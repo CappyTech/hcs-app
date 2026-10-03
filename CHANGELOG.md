@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.171.1] - 2026-12-05
+
+### Added
+- **Sitemap generator.** `npm run sitemap` writes `docs/SITEMAP.md` and `docs/sitemap.json`. They list every route the app serves: method, path, which roles can open it, and the route file it comes from. It reads Express's own route tables, so the generated list and record routes are included, and it needs no database. `npm run sitemap -- --check` fails if the committed files are out of date, and `tests/sitemap.test.js` runs that check.
+
+### Changed
+- The role guards in `authService` (`ensureRoles`, `ensureRole`, `ensureAnyRole`, `ensureModelAccess`, `ensureDepartment`) now carry an `__access` label that says what they check. This is for the sitemap only; what they allow is unchanged.
+- The sitemap lists the database wizard and the first-run page as conditional (they are never served together), and builds the wizard's router from its factory. It lists primary roles only: access that job roles get through permission groups isn't shown. Today it covers 997 routes. After adding, removing or re-guarding a route, run `npm run sitemap` and commit the result, or `npm test` fails.
+
 ## [6.171.0] - 2026-12-05
 
 ### Changed
