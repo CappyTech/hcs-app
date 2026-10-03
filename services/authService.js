@@ -192,6 +192,16 @@ async function ensureAuthenticated(req, res, next) {
   next();
 }
 
+// ── Access labels for tooling ─────────────────────────────────────────
+// Guards are anonymous closures, so nothing outside them can tell what a route
+// requires. Each factory labels the middleware it returns with `__access`;
+// scripts/generate-sitemap.mjs reads the label to list who can open each
+// route. The label is description only — the closure still does the check.
+function labelAccess(fn, access) {
+  fn.__access = access;
+  return fn;
+}
+
 // ── Block unless user has one of the required role(s) ────────────────
 // A job role (roles[]) never matches the listed roles directly -- they name
 // primary roles. It gets in only where its group grants reach:
@@ -224,7 +234,7 @@ function jobRoleGranted(req, roles, grant) {
 }
 
 function ensureRolesOrGrant(roles, grant) {
-  return (req, res, next) => {
+  return labelAccess((req, res, next) => {
     if (!req.user) {
       return next({
         statusCode: 401,
@@ -251,7 +261,7 @@ function ensureRolesOrGrant(roles, grant) {
       name: "ForbiddenError",
       message: "You do not have permission to access this page.",
     });
-  };
+  }, grant ? { roles, grant } : { roles });
 }
 
 // ── Group guard: a permission-group level, plus named legacy roles ────
@@ -275,13 +285,13 @@ function ensureGroup(groupOrGrants, level, ...roles) {
 
 // ── Shortcut — defaults to 'admin'. 'public' = passthrough. ────────
 function ensureRole(role = "admin") {
-  if (role === "public") return (req, res, next) => next();
+  if (role === "public") return labelAccess((req, res, next) => next(), { public: true });
   return ensureRoles(role);
 }
 
 // ── Allow any authenticated user (any role) ──────────────────────────
 function ensureAnyRole() {
-  return (req, res, next) => {
+  return labelAccess((req, res, next) => {
     if (!req.user) {
       return next({
         statusCode: 401,
@@ -290,13 +300,13 @@ function ensureAnyRole() {
       });
     }
     next();
-  };
+  }, { anyRole: true });
 }
 
 // ── RBAC-aware middleware: check role + model + operation ─────────────
 // Usage: ensureModelAccess('invoice', 'r')
 function ensureModelAccess(model, operation) {
-  return (req, res, next) => {
+  return labelAccess((req, res, next) => {
     if (!req.user) {
       return next({
         statusCode: 401,
@@ -322,7 +332,7 @@ function ensureModelAccess(model, operation) {
     req.rbac = { ownOnly, model, operation };
     if (ownRole) req.rbac.ownRole = ownRole;
     next();
-  };
+  }, { model, operation });
 }
 
 // ── Ownership check middleware ────────────────────────────────────────
@@ -395,7 +405,7 @@ function ensureRouteAccess(req, res, next) {
 
 // ── Department access middleware ──────────────────────────────────────
 function ensureDepartment(department) {
-  return (req, res, next) => {
+  return labelAccess((req, res, next) => {
     if (!req.user) {
       return next({
         statusCode: 401,
@@ -412,7 +422,7 @@ function ensureDepartment(department) {
       });
     }
     next();
-  };
+  }, { department });
 }
 
 export default {
@@ -436,3 +446,7 @@ export { ensureAuthenticated, ensureRouteAccess, rolesRequiring2FA, roleRequirin
 // auth guard on the static mount, so it is worth asserting against.
 export const PUBLIC_PREFIXES_FOR_TEST = PUBLIC_PREFIXES;
 export const PUBLIC_PATHS_FOR_TEST = PUBLIC_PATHS;
+
+// Exposed for scripts/generate-sitemap.mjs, so the sitemap marks public routes
+// with the same rule ensureAuthenticated applies rather than a copy of it.
+export { isPublicPath };
