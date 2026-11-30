@@ -443,9 +443,14 @@ describe('each PB notification fires exactly once', () => {
   it('PB-10 statement: once, from Mark reviewed or from following Paperless', async () => {
     const stmt = { paperlessId: 1124, title: 'CU0091724', correspondent: { name: 'IRIS Software' }, documentType: STATEMENT, created: new Date('2026-09-29'), classifiedAt: new Date() };
     const h = harness([stmt]);
-    const first = await entrySvc.markReviewed(h.OcrDocument, 1124, user, { notify: wire(h) });
+    const tagCalls = [];
+    const d = { modifyTags: async (id, changes) => { tagCalls.push([id, changes]); }, notify: wire(h) };
+    const first = await entrySvc.markReviewed(h.OcrDocument, 1124, user, d);
     assert.equal(first.firstTime, true);
-    assert.equal((await entrySvc.markReviewed(h.OcrDocument, 1124, user, { notify: wire(h) })).firstTime, false);
+    assert.equal(first.paperlessWarning, null);
+    assert.equal((await entrySvc.markReviewed(h.OcrDocument, 1124, user, d)).firstTime, false);
+    // Only the first mark touches Paperless: taking inbox off fires WF2 before cutover, and tag 21 is never added
+    assert.deepEqual(tagCalls, [[1124, { remove: ['inbox'] }]]);
     h.OcrDocument.rows[0].tags = [T.notifiedStatement];
     await syncDocument(h.OcrDocument, 1124, { notify: wire(h) });
     assert.equal(count(h, 'statement'), 1);
@@ -454,6 +459,17 @@ describe('each PB notification fires exactly once', () => {
     const res = await syncDocument(h2.OcrDocument, 1124, { notify: wire(h2) });
     assert.deepEqual(res.followed, ['mark_reviewed']);
     assert.equal(count(h2, 'statement'), 1);
+  });
+
+  it('PB-10 statement: a Paperless failure still marks it reviewed and says what to do by hand', async () => {
+    const stmt = { paperlessId: 1125, title: 'S1', correspondent: { name: 'X' }, documentType: STATEMENT, created: new Date('2026-09-29'), classifiedAt: new Date() };
+    const h = harness([stmt]);
+    const d = { modifyTags: async () => { throw new Error('down'); }, notify: wire(h) };
+    const res = await entrySvc.markReviewed(h.OcrDocument, 1125, user, d);
+    assert.equal(res.ok, true);
+    assert.equal(h.OcrDocument.rows[0].statementReviewed, true);
+    assert.match(res.paperlessWarning, /inbox tag/);
+    assert.equal(count(h, 'statement'), 1);
   });
 
   it('PB-6 Resend invoice adds the notify tag until cutover and logs every click', async () => {

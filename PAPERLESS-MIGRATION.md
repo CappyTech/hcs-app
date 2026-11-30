@@ -73,7 +73,7 @@ Agreed with Jack on 2 Oct 2026, filling gaps this document didn't cover.
   - **invoice_resend:** the Resend button. Until cutover it also adds the `notify` tag, so Paperless (WF9) sends.
   - **kashflow:** a successful send.
   - **credit_note:** flagging. Purchase Invoices only, as WF5. One-shot, so flagging again after an admin unflags doesn't re-email Bev.
-  - **statement:** Mark reviewed. This doesn't tag Paperless, because adding tag 21 would stop WF2 emailing Bev before cutover.
+  - **statement:** Mark reviewed. It never adds tag 21, because WF2 only emails Bev for statements that lack it. Since 6.164.1 the first mark takes `inbox` off in Paperless, as Complete entry does. WF2 runs on *Document updated*, and nobody saves statements in Paperless any more, so before that no statement reviewed in hcs-app was emailed until cutover.
 - **H6 unlink** removes `added` in Paperless as well as moving `sent` → `entered`. Otherwise following the tags would move it straight back. `notified/kashflow` stays.
 - **H6 failures:** a live send that fails stays `failed`, with per-channel results. The `paperless-notification-retry` job resends only the failed channels, with backoff from 10 minutes doubling, up to 5 attempts.
 - **Check in the H8 shadow comparison** two template details that weren't confirmed against live Paperless:

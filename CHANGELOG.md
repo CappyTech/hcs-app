@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.164.1] - 2026-11-30
+
+### Fixed
+- Supplier statements marked reviewed in hcs-app are emailed again. Until cutover, hcs-app only records the statement email (`NOTIFY_MODE=shadow`), and Paperless's WF2 really sends it when the statement is updated in Paperless. Review has moved to hcs-app, so nothing updated the statement in Paperless and no email went out. The first Mark reviewed now takes the `inbox` tag off in Paperless, as Complete entry does for invoices. That update fires WF2, which sends the email and adds tag 21. If Paperless can't be reached, the statement is still marked reviewed and the page says to save it in Paperless by hand.
+
 ## [6.164.0] - 2026-11-30
 
 ### Added
