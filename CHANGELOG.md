@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.162.0] - 2026-11-30
+
+### Added
+- **The invoice reader understands discounts.** A line with a discount now reads with its net price per unit, so the entry screen no longer warns that quantity × price isn't the line total. It reads a discount from a Disc / Discount column (a percentage, an amount off the line, or an amount off each unit, whichever makes the total), and a negative percentage printed beside the unit ("ea -15.00%" under "Per"). The printed price and the discount are kept on the read line. Invoices already read are read again.
+
+### Fixed
+- A column headed just "Rate" to the right of the VAT column is read as the VAT rate, not as a second price column.
+
 ## [6.161.1] - 2026-11-28
 
 ### Fixed

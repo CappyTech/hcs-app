@@ -104,6 +104,9 @@ function headingAt(rows, ri) {
     // "Product" then "Description": the first holds codes
     const descs = cols.filter((c) => c.type === 'desc');
     descs.slice(0, -1).forEach((c) => { c.type = 'code'; });
+    // "… Total  VAT  Rate": a bare "Rate" right of the VAT column is the VAT rate
+    const vatAt = cols.findIndex((c) => c.type === 'vatAmount');
+    if (vatAt >= 0) cols.slice(vatAt + 1).forEach((c) => { if (c.type === 'price' && /^rate$/i.test(bareHeading(c.str))) c.type = 'vatRate'; });
     const types = new Set(cols.map((c) => c.type).filter(Boolean));
     const hasAmount = types.has('net') || types.has('gross');
     // A hire invoice may have only "Description" and "Value", and a labour
@@ -290,7 +293,17 @@ function readTable(rows, start, head) {
     const cells = {};
     const text = [];
     const code = [];
-    for (const it of row.items) {
+    for (const item of row.items) {
+      // A discount printed beside the unit ("ea -15.00%" under "Per"): a
+      // negative percentage is never a VAT rate, so it's the line's discount
+      let it = item;
+      const off = item.str.match(NEGATIVE_PERCENT);
+      if (off) {
+        cells.discount = ((cells.discount || '') + ' ' + off[1]).trim();
+        const rest = item.str.slice(0, off.index).trim();
+        if (!rest) continue;
+        it = { ...item, str: rest, w: item.w * (rest.length / item.str.length) };
+      }
       const col = columnFor(cols, it);
       if (col.type === 'desc') text.push(it.str);
       else if (col.type === 'code') code.push(it.str);
@@ -313,23 +326,17 @@ function readTable(rows, start, head) {
       const net = Number(p.amount);
       const quantity = p.cells.qty != null ? parseNumber(p.cells.qty) : null;
       const quoted = p.cells.price != null ? parseNumber(p.cells.price) : null;
-      // TODO(discounts): p.cells.discount is read but not used, so a discounted
-      // line ("2 × 10.00, 10%, 18.00") keeps the printed price and the entry
-      // screen warns "2 × 10.00 is 20.00, not 18.00". The total is still right,
-      // and the send refuses lines that don't add up. Build this against the
-      // first real discounted invoice, not before:
-      //   1. save it as a fixture (/paperless/reading → tests/fixtures/invoices/)
-      //   2. percent → price × (1 − d/100); amount → price − d ÷ quantity
-      //   3. agree how it shows: net price per unit, or the discount kept apart
-      //      (entry form, KashFlow payload)
-      //   4. make consistencyWarnings (documentEntryService) and liveChecks accept it
       const per = pricedPer(quantity, quoted, net, p.cells.uom);
       let price = per > 1 ? Math.round((quoted / per) * 10000) / 10000 : quoted;
+      // A discount (a Disc column, or "-15.00%" beside the unit): the price is
+      // the net price per unit, the printed one kept as quotedPrice
+      const disc = per === 1 ? discountOf(p.cells.discount, quantity, quoted, net) : null;
+      if (disc) price = disc.price;
       // A unit price that includes VAT, next to a Net column (Screwfix: Unit
       // Price 26.99, Sub Total 26.99, Gross 26.99, Net 22.49). The entry form and
       // KashFlow take net prices, so the price is the net total per unit.
       const grossCells = [p.cells.gross, p.cells.net].map((c) => (c != null ? parseNumber(c) : null)).filter((v) => v != null);
-      const incVat = per === 1 && quantity > 0 && quoted > 0 && !sameMoney(quantity * quoted, net)
+      const incVat = per === 1 && !disc && quantity > 0 && quoted > 0 && !sameMoney(quantity * quoted, net)
         && grossCells.some((g) => sameMoney(g, quantity * quoted) && g > net);
       if (incVat) price = Math.round((net / quantity) * 10000) / 10000;
       const before = pending;
@@ -341,6 +348,7 @@ function readTable(rows, start, head) {
         quantity,
         price,
         ...(per > 1 ? { pricePer: per, quotedPrice: quoted } : {}),
+        ...(disc ? { discount: disc.discount, quotedPrice: quoted } : {}),
         total: net,
         vatRate: vatRateOf(p.cells, net),
         page: p.row.page,
@@ -363,6 +371,43 @@ function readTable(rows, start, head) {
     }
   });
   return { lines: lines.filter((l) => l.description || l.quantity != null), end: r };
+}
+
+// "-15.00%", "ea -15%": a percentage taken off, at the end of a cell
+const NEGATIVE_PERCENT = /(?:^|\s)(-\s?\d+(?:\.\d+)?\s*%)\s*$/;
+
+/**
+ * The line's discount, when quantity × price doesn't make the total and the
+ * discount does. A percentage ("15%", "-15.00%") comes off the price; a bare
+ * figure in a Disc column may be a percentage, an amount off the line, or an
+ * amount off each unit, so whichever makes the total. Returns
+ * { discount: { percent } | { amount }, price } with the net price per unit
+ * (to 4 places), or null when there's no discount or it doesn't add up.
+ */
+function discountOf(cell, quantity, price, total) {
+  if (!cell || !(quantity > 0) || !(price > 0) || !Number.isFinite(total)) return null;
+  if (sameMoney(quantity * price, total)) return null;
+  const r4 = (n) => Math.round(n * 10000) / 10000;
+  const tries = [];
+  for (const part of String(cell).split(/\s+(?=-?\s?\d)/)) {
+    const pct = part.match(/^-?\s?(\d+(?:\.\d+)?)\s*%$/);
+    if (pct) { tries.push({ percent: Number(pct[1]) }); continue; }
+    const n = parseMoney(part) ?? parseNumber(part);
+    if (n == null || !Number(n)) continue;
+    const d = Math.abs(Number(n));
+    tries.push({ percent: d }, { amount: d }, { amountEach: d });
+  }
+  for (const t of tries) {
+    if (t.percent != null && t.percent > 0 && t.percent < 100) {
+      const each = price * (1 - t.percent / 100);
+      if (sameMoney(quantity * each, total)) return { discount: { percent: t.percent }, price: r4(each) };
+    } else if (t.amount != null && sameMoney(quantity * price - t.amount, total)) {
+      return { discount: { amount: t.amount }, price: r4(total / quantity) };
+    } else if (t.amountEach != null && t.amountEach < price && sameMoney(quantity * (price - t.amountEach), total)) {
+      return { discount: { amount: Math.round(t.amountEach * quantity * 100) / 100 }, price: r4(price - t.amountEach) };
+    }
+  }
+  return null;
 }
 
 // Units that mean the price is per hundred or per thousand ("TH": bricks, blocks)

@@ -334,6 +334,41 @@ describe('line items', () => {
     assert.deepEqual(lines.map((l) => l.description), ['Labour']);
   });
 
+  it('a discount beside the unit ("ea -15.00%" under "Per"), and "Rate" after VAT is the VAT rate', () => {
+    const lines = findLines(page([
+      ['Item', 12, 795, 16, 8], ['Description', 36, 795, 42, 8], ['Qty', 300, 795, 13, 8], ['Price', 346, 795, 19, 8], ['Per', 398, 795, 12, 8], ['Total', 446, 795, 19, 8], ['VAT', 500, 795, 14, 8], ['Rate', 535, 795, 17, 8],
+      ['1', 18, 778, 4, 8], ['Soil pipe plug 110mm', 36, 778, 90, 8], ['1', 314, 778, 4, 8], ['5.81', 359, 778, 16, 8], ['ea -15.00%', 382, 778, 46, 8], ['4.94', 452, 778, 16, 8], ['0.99', 508, 778, 16, 8], ['20.00', 537, 778, 20, 8],
+      ['2', 18, 760, 4, 8], ['Junction 110mm x', 36, 760, 80, 8], ['1', 314, 760, 4, 8], ['17.87', 355, 760, 20, 8], ['ea', 382, 760, 8, 8], ['-35.00%', 400, 760, 30, 8], ['11.62', 448, 760, 20, 8], ['2.32', 508, 760, 16, 8], ['20.00', 537, 760, 20, 8],
+      ['45 Deg', 36, 750, 30, 8],
+      ['3', 18, 732, 4, 8], ['Adaptor coupling', 36, 732, 80, 8], ['2', 314, 732, 4, 8], ['5.71', 359, 732, 16, 8], ['ea', 412, 732, 8, 8], ['11.42', 448, 732, 20, 8], ['2.28', 508, 732, 16, 8], ['20.00', 537, 732, 20, 8],
+      ['Total Amount', 420, 300, 50, 8], ['£ 28.00', 525, 300, 30, 8],
+    ]));
+    assert.deepEqual(brief(lines), [
+      ['Soil pipe plug 110mm', 1, 4.9385, 4.94, 20],
+      ['Junction 110mm x 45 Deg', 1, 11.6155, 11.62, 20],
+      ['Adaptor coupling', 2, 5.71, 11.42, 20],
+    ]);
+    assert.deepEqual([lines[0].discount, lines[0].quotedPrice], [{ percent: 15 }, 5.81]);
+    assert.deepEqual(lines[1].discount, { percent: 35 });
+    assert.equal(lines[2].discount, undefined);
+  });
+
+  it('a Disc column: a percentage, an amount off the line, or an amount off each unit', () => {
+    const lines = findLines(page([
+      ['Description', 40, 600, 50, 9], ['Qty', 250, 600, 15, 9], ['Price', 300, 600, 22, 9], ['Disc', 360, 600, 18, 9], ['Net', 450, 600, 16, 9],
+      ['Timber 4x2', 40, 585, 50, 9], ['2', 258, 585, 5, 9], ['10.00', 300, 585, 22, 9], ['10%', 360, 585, 18, 9], ['18.00', 446, 585, 22, 9],
+      ['Screws', 40, 570, 30, 9], ['4', 258, 570, 5, 9], ['5.00', 302, 570, 18, 9], ['3.00', 360, 570, 18, 9], ['17.00', 446, 570, 22, 9],
+      ['Fixings', 40, 555, 30, 9], ['10', 256, 555, 9, 9], ['2.00', 302, 555, 18, 9], ['0.50', 360, 555, 18, 9], ['15.00', 446, 555, 22, 9],
+      ['Sand', 40, 540, 30, 9], ['3', 258, 540, 5, 9], ['4.00', 302, 540, 18, 9], ['', 360, 540, 1, 9], ['12.00', 446, 540, 22, 9],
+    ]));
+    assert.deepEqual(lines.map((l) => [l.quantity, l.price, l.total, l.discount]), [
+      [2, 9, 18, { percent: 10 }],
+      [4, 4.25, 17, { amount: 3 }],
+      [10, 1.5, 15, { amount: 5 }],
+      [3, 4, 12, undefined],
+    ]);
+  });
+
   it('leaves net lines alone, and lines that add up to neither goods nor goods + VAT', () => {
     const lines = [{ quantity: 1, price: 10, total: 10, vatRate: 20 }, { quantity: 1, price: 5, total: 5, vatRate: 20 }];
     assert.equal(netOfVat(lines, 15, 3), lines);
