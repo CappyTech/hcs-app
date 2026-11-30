@@ -11,6 +11,7 @@ import entryCtrl from '../controllers/documentEntryController.js';
 import readingCtrl from '../controllers/documentReadingController.js';
 import shadowCtrl from '../controllers/shadowReportController.js';
 import mailRuleCtrl from '../controllers/mailRuleController.js';
+import kfUpdateCtrl from '../controllers/kashflowPurchaseUpdateController.js';
 
 // Machine-to-machine: Paperless's "Document added" webhook. No session or CSRF
 // token (both exempted for this path); it authenticates with the shared secret.
@@ -94,6 +95,9 @@ router.post("/paperless/ocr/:paperlessId/draft/extra-lines", ...docs("manage"), 
 router.post("/paperless/ocr/:paperlessId/ingest", ...docs("manage"), ctrl.reIngestOne);
 router.post("/paperless/ocr/:paperlessId/sync-fields", ...docs("manage"), ctrl.syncPaperlessFields);
 router.post("/paperless/ocr/:paperlessId/unlink", ...docs("manage"), ctrl.unlinkKashflow);
+// Correct the lines of the linked purchase in KashFlow: preview, check, then update
+router.get("/paperless/ocr/:paperlessId/kashflow-update", ...docs("manage"), kfUpdateCtrl.getKashflowUpdate);
+router.post("/paperless/ocr/:paperlessId/kashflow-update", ...docs("manage"), kfUpdateCtrl.postKashflowUpdate);
 router.post("/paperless/ocr/:paperlessId/reassign", ...docs("manage"), ctrl.reassignPaperlessDocument);
 router.delete("/paperless/ocr/:paperlessId", ...docs("manage"), ctrl.deleteOcrDocument);
 router.post("/paperless/ocr/:paperlessId/remove", ...docs("manage"), ctrl.removeDeletedOcrDocument);
