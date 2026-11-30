@@ -862,8 +862,11 @@ export async function resendInvoice(OcrDocument, paperlessId, actor, deps = {}) 
 
 /**
  * Mark a supplier statement reviewed (PB-10). The first time sends the
- * statement email. Paperless isn't told: its WF2 already sends it on the first save there,
- * and adding tag 21 from here would stop that email before cutover.
+ * statement email. Until cutover, Paperless's WF2 is what really sends it, and
+ * WF2 runs when the statement is updated in Paperless. Nobody saves it there
+ * now that review is in hcs-app, so the first mark takes `inbox` off in
+ * Paperless, as Complete entry does: that update fires WF2. Tag 21 is never
+ * added from here, because WF2 only sends to statements that lack it.
  */
 export async function markReviewed(OcrDocument, paperlessId, actor, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
@@ -872,8 +875,14 @@ export async function markReviewed(OcrDocument, paperlessId, actor, deps = {}) {
   const note = reviewNote(current?.statement);
   const res = await markStatementReviewed(OcrDocument, paperlessId, actor, { note });
   if (!res.ok) return res;
-  const notification = res.firstTime ? await d.notify('statement', paperlessId, { actor }) : null;
-  return { ...res, notification };
+  if (!res.firstTime) return { ...res, notification: null };
+  const paperlessWarning = await tellPaperless(
+    `Taking "inbox" off statement ${paperlessId}`,
+    () => d.modifyTags(paperlessId, { remove: ['inbox'] }),
+    'Save the statement in Paperless (or take its inbox tag off) so the statement email is sent.',
+  );
+  const notification = await d.notify('statement', paperlessId, { actor });
+  return { ...res, paperlessWarning, notification };
 }
 
 /** The history note for a mark reviewed: how the statement stood against KashFlow at the time. */
