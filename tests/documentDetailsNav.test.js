@@ -50,12 +50,12 @@ describe('document details: the PDF, with the OCR text below it', () => {
   const page = (doc) => ejs.renderFile(file, {
     hasTag, title: 't', ingest: null, hasDrift: false, cfKashflowPurchaseId: null, hashDuplicate: null,
     slimDateTime: () => '', formatCurrency: () => '', csrfToken: 't',
-    doc: { paperlessId: 1149, title: 'x', tags: [], customFields: [], ocrText: 'line one\nline two', ...doc },
+    doc: { paperlessId: 501, title: 'x', tags: [], customFields: [], ocrText: 'line one\nline two', ...doc },
   });
 
   it('shows the PDF through the file route, and keeps the OCR text closed underneath', async () => {
     const html = await page({});
-    assert.match(html, /id="pdf-viewer" data-src="\/paperless\/ocr\/1149\/file"/);
+    assert.match(html, /id="pdf-viewer" data-src="\/paperless\/ocr\/501\/file"/);
     assert.match(html, /<script type="module" src="\/resources\/js\/document-viewer.js"><\/script>/);
     assert.match(html, /pdf_viewer\.css/);
     assert.match(html, /<details[^>]*\s data-ocr-text>/, 'OCR text starts closed');

@@ -18,7 +18,7 @@ const TILES = tiles.default || tiles;
 describe('Documents navigation', () => {
   it('the Documents dashboard has Document Queues and Shadow Report tiles', () => {
     const all = TILES.tiles || TILES;
-    for (const [key, link] of [['DocumentQueues', '/paperless/queues'], ['ShadowReport', '/paperless/shadow-report']]) {
+    for (const [key, link] of [['DocumentQueues', '/paperless/queues'], ['ShadowReport', '/paperless/shadow-report'], ['KashflowCheck', '/paperless/kashflow-check']]) {
       const tile = all[key];
       assert.ok(tile, `${key} tile missing`);
       assert.equal(tile.link, link);
@@ -32,6 +32,7 @@ describe('Documents navigation', () => {
     const links = {
       '/paperless/queues': ['mongoose/views/tailwindcss/overview/documents.ejs'],
       '/paperless/shadow-report': ['mongoose/views/tailwindcss/overview/documents.ejs', 'mongoose/views/tailwindcss/paperless/queue.ejs'],
+      '/paperless/kashflow-check': ['mongoose/views/tailwindcss/overview/documents.ejs'],
       '/entry': ['mongoose/views/tailwindcss/paperless/queue.ejs', 'mongoose/views/tailwindcss/paperless/read.ejs'],
     };
     for (const [href, files] of Object.entries(links)) {

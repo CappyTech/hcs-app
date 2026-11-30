@@ -1,0 +1,87 @@
+<%
+  const _money = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toFixed(2));
+  const _signed = (n) => (!n ? '—' : `${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(2)}`);
+  const _date = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { timeZone: 'Europe/London' }) : '—');
+  const _th = 'px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
+  const { rows, checked, noTotals, notSynced, total } = report;
+%>
+<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+
+  <div class="flex items-center gap-3 mb-6">
+    <a href="/paperless/ocr" class="text-sm text-green-700 dark:text-green-400 hover:underline">← All documents</a>
+    <span class="text-gray-400">/</span>
+    <h1 class="text-xl font-bold">KashFlow purchases that don't match their invoice</h1>
+  </div>
+
+  <p class="mb-4 text-sm text-gray-600 dark:text-gray-400 max-w-3xl">
+    Each document linked to a KashFlow purchase, with the purchase's net and VAT (as last synced from KashFlow) set against the totals entered from the invoice.
+    A line marked <em>looks like quantity × line total</em> was sent with the line's total as its rate. That's how a line with no unit price was sent before 6.111.7.
+  </p>
+
+  <div class="mb-4 flex flex-wrap gap-2 text-xs" data-check-counts>
+    <span class="px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300"><%= checked %> checked</span>
+    <span class="px-2.5 py-1 rounded-full <%= rows.length ? 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300' : 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' %>"><%= rows.length %> don't match</span>
+    <% if (noTotals) { %><span class="px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300" title="No total goods or VAT entered, so there's nothing to check against"><%= noTotals %> with no invoice totals</span><% } %>
+    <% if (notSynced) { %><span class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300" title="The purchase isn't in hcs-app's synced copy of KashFlow"><%= notSynced %> purchase not synced</span><% } %>
+    <span class="px-2.5 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400"><%= total %> linked documents</span>
+  </div>
+
+  <% if (!rows.length) { %>
+    <div class="text-sm text-gray-500 dark:text-gray-400 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center" data-check-empty>
+      Every checked purchase comes to its invoice's totals.
+    </div>
+  <% } else { %>
+    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+      <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+        <thead class="bg-gray-50 dark:bg-gray-800">
+          <tr>
+            <th class="<%= _th %> text-left">Document</th>
+            <th class="<%= _th %> text-left">Purchase</th>
+            <th class="<%= _th %> text-right">KashFlow net</th>
+            <th class="<%= _th %> text-right">Invoice net</th>
+            <th class="<%= _th %> text-right">Net over</th>
+            <th class="<%= _th %> text-right">VAT over</th>
+            <th class="<%= _th %> text-left">Lines</th>
+            <% if (canManage) { %><th class="<%= _th %>"></th><% } %>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
+          <% rows.forEach((r) => { %>
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition" data-mismatch="<%= r.paperlessId %>">
+              <td class="px-3 py-2 align-top">
+                <a href="/paperless/ocr/<%= r.paperlessId %>" class="text-green-700 dark:text-green-400 hover:underline font-medium">#<%= r.paperlessId %></a>
+                <div class="text-xs text-gray-500 dark:text-gray-400"><%= r.supplier %></div>
+                <div class="text-xs text-gray-500 dark:text-gray-400">Sent <%= _date(r.sentAt) %><%= r.subcontractor ? ' · subcontractor' : '' %></div>
+              </td>
+              <td class="px-3 py-2 align-top whitespace-nowrap">
+                #<%= r.purchaseNumber %>
+                <% if (r.paid) { %><div class="text-xs text-amber-700 dark:text-amber-400">Has payments</div><% } %>
+                <% if (r.onVatReturn) { %><div class="text-xs text-amber-700 dark:text-amber-400">On a VAT return</div><% } %>
+              </td>
+              <td class="px-3 py-2 align-top text-right"><%= _money(r.kfNet) %></td>
+              <td class="px-3 py-2 align-top text-right"><%= _money(r.invoiceNet) %></td>
+              <td class="px-3 py-2 align-top text-right font-semibold <%= r.netDiff ? 'text-red-700 dark:text-red-400' : '' %>"><%= _signed(r.netDiff) %></td>
+              <td class="px-3 py-2 align-top text-right <%= r.vatDiff ? 'text-red-700 dark:text-red-400' : '' %>"><%= _signed(r.vatDiff) %></td>
+              <td class="px-3 py-2 align-top text-xs text-gray-600 dark:text-gray-400">
+                <% r.suspects.forEach((s) => { %>
+                  <div>Line <%= s.number %>: <%= s.quantity %> × <%= _money(s.rate) %> = <%= _money(s.net) %>, looks like quantity × line total</div>
+                <% }) %>
+              </td>
+              <% if (canManage) { %>
+                <td class="px-3 py-2 align-top text-right whitespace-nowrap">
+                  <% if (!r.paid && !r.onVatReturn) { %>
+                    <a href="/paperless/ocr/<%= r.paperlessId %>/kashflow-update" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">Correct</a>
+                  <% } else { %>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">Correct in KashFlow</span>
+                  <% } %>
+                </td>
+              <% } %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">KashFlow figures are from the last sync. After a correction, the row goes once hcs-sync has pulled the purchase again.</p>
+  <% } %>
+
+</div>

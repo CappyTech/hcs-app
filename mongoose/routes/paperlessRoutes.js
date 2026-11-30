@@ -12,6 +12,7 @@ import readingCtrl from '../controllers/documentReadingController.js';
 import shadowCtrl from '../controllers/shadowReportController.js';
 import mailRuleCtrl from '../controllers/mailRuleController.js';
 import kfUpdateCtrl from '../controllers/kashflowPurchaseUpdateController.js';
+import kfCheckCtrl from '../controllers/kashflowMismatchController.js';
 
 // Machine-to-machine: Paperless's "Document added" webhook. No session or CSRF
 // token (both exempted for this path); it authenticates with the shared secret.
@@ -52,6 +53,8 @@ const docs = (level) => [
 router.post("/api/paperless/webhook", webhookLimiter, webhookCtrl.documentAdded);
 
 router.get("/paperless/shadow-report", ...docs("view"), shadowCtrl.getShadowReport);
+// Linked documents whose KashFlow purchase (as synced) doesn't come to the invoice
+router.get("/paperless/kashflow-check", ...docs("view"), kfCheckCtrl.getKashflowCheck);
 // Where to email each kind of document. Same access as the other Paperless
 // pages; canOpenGuide in mailRuleController mirrors this guard for links to it.
 router.get("/paperless/mail-rules", ...docs("view"), mailRuleCtrl.getGuide);

@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.164.0] - 2026-11-30
+
+### Added
+- **KashFlow check** (`/paperless/kashflow-check`, Documents, admins). It lists every document linked to a KashFlow purchase whose purchase net or VAT doesn't come to the totals entered from the invoice, biggest difference first. It uses hcs-app's synced copy of the purchases and never calls KashFlow. Lines with a quantity other than 1 whose rate is one of the invoice's line totals are marked "looks like quantity × line total". Before 6.111.7, that's how a line with no unit price was sent (bricks per thousand, ties per hundred). Each row links to the document's Correct the lines in KashFlow page. A purchase with payments or on a VAT return says to correct it in KashFlow instead. The page also counts documents with no invoice totals and purchases not yet synced. It's linked from the Documents overview and has a dashboard tile.
+
+### Fixed
+- `/paperless/ocr/:paperlessId/kashflow-update` (6.163.0) is now in the route access list, like the other document routes.
+
 ## [6.163.1] - 2026-11-30
 
 ### Changed

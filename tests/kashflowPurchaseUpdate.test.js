@@ -7,22 +7,22 @@ import upd from '../mongoose/services/paperless/kashflowPurchaseUpdateService.js
 import ctrl from '../mongoose/controllers/kashflowPurchaseUpdateController.js';
 import { auditTimeline } from '../mongoose/services/paperless/documentEntryService.js';
 
-// A purchase sent with one line as quantity × the line total (2 × 11.42 instead
-// of 2 × 5.71), so KashFlow has it 11.42 over. Made-up descriptions.
+// Made-up figures. A purchase sent with one line as quantity × the line total
+// (2 × 9.00 instead of 2 × 4.50), so KashFlow has it 9.00 over.
 const line = (Description, Quantity, Rate, VATAmount, extra = {}) => ({ Description, Quantity, Rate, VATAmount, VATLevel: 20, NominalCode: 2700, NominalName: 'Materials purchased', Id: 900 + Rate, ...extra });
 const purchase = (over = {}) => ({
   Id: 5001, Number: 4321, IssuedDate: '2026-11-28T00:00:00', DueDate: '2026-11-30T00:00:00',
-  SupplierCode: 'SUP01', SupplierName: 'Supplier', SupplierReference: 'INV-1', GrossAmount: 108.38, Status: 'Unpaid',
+  SupplierCode: 'SUP01', SupplierName: 'Supplier', SupplierReference: 'INV-1', GrossAmount: 88.2, Status: 'Unpaid',
   Currency: { Code: 'GBP', ExchangeRate: 1, Name: 'Pound', Symbol: '£' }, Permalink: 'x', VATReturnId: 0,
   LineItems: [
-    line('Plug', 1, 4.94, 0.99), line('Connector', 1, 8.59, 1.72), line('Clip', 1, 2.18, 0.44), line('Access pipe', 1, 18.64, 3.73),
-    line('Junction', 1, 11.62, 2.32), line('Pipe 3m', 1, 23.41, 4.68), line('Coupling', 2, 11.42, 2.28, { ProjectNumber: 12 }),
+    line('Plug', 1, 3, 0.6), line('Connector', 1, 7, 1.4), line('Clip', 1, 2, 0.4), line('Access pipe', 1, 15, 3),
+    line('Junction', 1, 10, 2), line('Pipe 3m', 1, 20, 4), line('Coupling', 2, 9, 1.8, { ProjectNumber: 12 }),
   ],
   PaymentLines: [],
   ...over,
 });
-const TOTALS = { NetAmount: 80.8, VATAmount: 16.16, GrossAmount: 96.96 };
-const fixLine7 = (n = 7) => ({ 'rate[]': Array.from({ length: n }, (_, i) => (i === 6 ? '5.71' : '')) });
+const TOTALS = { NetAmount: 66, VATAmount: 13.2, GrossAmount: 79.2 };
+const fixLine7 = (n = 7) => ({ 'rate[]': Array.from({ length: n }, (_, i) => (i === 6 ? '4.50' : '')) });
 
 describe('KashFlow purchase update: the body', () => {
   it('keeps the purchase as KashFlow has it, applying only the line edits', () => {
@@ -33,11 +33,11 @@ describe('KashFlow purchase update: the body', () => {
     assert.deepEqual(body.Currency, { Code: 'GBP', ExchangeRate: 1 }, 'response-only currency fields are left out');
     assert.equal(body.SupplierName, undefined);
     assert.deepEqual(body.PaymentLines, []);
-    assert.deepEqual(body.LineItems[6], { Description: 'Coupling', Quantity: 2, Rate: 5.71, VATLevel: 20, VATAmount: 2.28, NominalCode: 2700, NominalName: 'Materials purchased', ProjectNumber: 12 });
+    assert.deepEqual(body.LineItems[6], { Description: 'Coupling', Quantity: 2, Rate: 4.5, VATLevel: 20, VATAmount: 1.8, NominalCode: 2700, NominalName: 'Materials purchased', ProjectNumber: 12 });
     assert.equal(body.LineItems[6].Id, undefined, 'only request fields are sent');
-    assert.deepEqual(body.LineItems[0], { Description: 'Plug', Quantity: 1, Rate: 4.94, VATLevel: 20, VATAmount: 0.99, NominalCode: 2700, NominalName: 'Materials purchased' });
+    assert.deepEqual(body.LineItems[0], { Description: 'Plug', Quantity: 1, Rate: 3, VATLevel: 20, VATAmount: 0.6, NominalCode: 2700, NominalName: 'Materials purchased' });
     assert.equal(upd.updateTotalsProblem(body, TOTALS), null);
-    assert.match(upd.updateTotalsProblem(upd.buildUpdatePayload(p, []), TOTALS), /net 92\.22 \(invoice 80\.80\)/);
+    assert.match(upd.updateTotalsProblem(upd.buildUpdatePayload(p, []), TOTALS), /net 75\.00 \(invoice 66\.00\)/);
   });
 
   it('works out VAT again when a net changes and no VAT is typed', () => {
@@ -53,7 +53,7 @@ describe('KashFlow purchase update: the body', () => {
     const body = upd.buildUpdatePayload(p, upd.parseLineEdits(fixLine7(), 7).edits);
     const changes = upd.lineChanges(p, body);
     assert.deepEqual(changes.filter((c) => c.changed).map((c) => c.number), [7]);
-    assert.equal(upd.describeChanges(changes), 'Line 7: 2 × 11.42 → 2 × 5.71');
+    assert.equal(upd.describeChanges(changes), 'Line 7: 2 × 9 → 2 × 4.5');
   });
 
   it('reads the posted boxes: blanks keep KashFlow, bad numbers and zero quantities are refused, long arrays from qs', () => {
@@ -72,7 +72,7 @@ describe('KashFlow purchase update: the body', () => {
   });
 
   it('shows in the audit log', () => {
-    const rows = auditTimeline({ processingHistory: [{ field: 'kashflow', action: 'kashflow_update', at: new Date(), by: { name: 'Jo' }, note: 'Purchase #4321 updated in KashFlow. Line 7: 2 × 11.42 → 2 × 5.71' }] });
+    const rows = auditTimeline({ processingHistory: [{ field: 'kashflow', action: 'kashflow_update', at: new Date(), by: { name: 'Jo' }, note: 'Purchase #4321 updated in KashFlow. Line 7: 2 × 9 → 2 × 4.5' }] });
     assert.equal(rows[0].what, 'Updated in KashFlow');
     assert.match(rows[0].detail, /Line 7/);
   });
@@ -131,7 +131,7 @@ describe('KashFlow purchase update: the page', () => {
     assert.equal(r.rendered.locals.blocked, null);
     const html = await ejs.renderFile(path.resolve('mongoose/views/tailwindcss/paperless/kashflowUpdate.ejs'), { ...r.rendered.locals, csrfToken: 'c' }, { async: true });
     assert.match(html, /action="\/paperless\/ocr\/50\/kashflow-update"/);
-    assert.match(html, /name="rate\[\]" value="11.42"/);
+    assert.match(html, /name="rate\[\]" value="9"/);
     assert.doesNotMatch(html, /<script/);
   });
 
@@ -150,15 +150,15 @@ describe('KashFlow purchase update: the page', () => {
     assert.equal(r.redirectedTo, '/paperless/ocr/50');
     assert.equal(puts.length, 1);
     assert.equal(puts[0].n, 4321);
-    assert.equal(puts[0].body.LineItems[6].Rate, 5.71);
+    assert.equal(puts[0].body.LineItems[6].Rate, 4.5);
     assert.deepEqual(pulls, [4321]);
     assert.equal(pushes[0].action, 'kashflow_update');
-    assert.match(pushes[0].note, /Line 7: 2 × 11\.42 → 2 × 5\.71/);
+    assert.match(pushes[0].note, /Line 7: 2 × 9 → 2 × 4\.5/);
     assert.deepEqual(q.flashes, [['success', 'Purchase #4321 updated in KashFlow.']]);
   });
 
   it("doesn't send lines that don't come to the invoice, an unchanged purchase, or without the confirm box", async () => {
-    for (const body of [send({ 'rate[]': ['', '', '', '', '', '', '5.70'] }), { action: 'update', confirm: 'yes' }, send({ confirm: undefined })]) {
+    for (const body of [send({ 'rate[]': ['', '', '', '', '', '', '4.49'] }), { action: 'update', confirm: 'yes' }, send({ confirm: undefined })]) {
       const r = res();
       await ctrl.postKashflowUpdate(req(body), r, (e) => { throw e; });
       assert.ok(r.rendered.locals.problem, JSON.stringify(body));
@@ -167,7 +167,7 @@ describe('KashFlow purchase update: the page', () => {
   });
 
   it('refuses a purchase with payments, and whoever entered the invoice', async () => {
-    kfPurchase = purchase({ PaymentLines: [{ Id: 1, Amount: 96.96 }] });
+    kfPurchase = purchase({ PaymentLines: [{ Id: 1, Amount: 79.2 }] });
     const r = res();
     await ctrl.postKashflowUpdate(req(send()), r, (e) => { throw e; });
     assert.match(r.rendered.locals.blocked, /payment/);

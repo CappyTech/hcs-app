@@ -53,6 +53,7 @@ const tileIcons = {
   OcrDocumentIngest: 'bi-arrow-repeat',
   DocumentQueues: 'bi-list-check',
   ShadowReport: 'bi-clipboard-check',
+  KashflowCheck: 'bi-calculator',
   // Custom tiles (dashboardTilesConfig keys)
   DeletedItems: 'bi-trash',
   LogViewer: 'bi-terminal',
