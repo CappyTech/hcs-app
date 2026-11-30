@@ -364,6 +364,13 @@ export default {
         department: ['documents'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
+    KashflowCheck: {
+        title: 'KashFlow Check',
+        description: "Purchases in KashFlow that don't come to the invoice they were sent from.",
+        link: '/paperless/kashflow-check',
+        department: ['documents'],
+        buttonClass: 'bg-green-700 hover:bg-green-800'
+    },
     ShadowReport: {
         title: 'Shadow Report',
         description: 'What hcs-app would send against what Paperless sent, before the notification cutover.',
