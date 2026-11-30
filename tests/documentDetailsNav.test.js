@@ -45,6 +45,32 @@ describe('document details: way back to the queue', () => {
   });
 });
 
+describe('document details: the PDF, with the OCR text below it', () => {
+  const file = path.resolve('mongoose/views/tailwindcss/paperless/read.ejs');
+  const page = (doc) => ejs.renderFile(file, {
+    hasTag, title: 't', ingest: null, hasDrift: false, cfKashflowPurchaseId: null, hashDuplicate: null,
+    slimDateTime: () => '', formatCurrency: () => '', csrfToken: 't',
+    doc: { paperlessId: 1149, title: 'x', tags: [], customFields: [], ocrText: 'line one\nline two', ...doc },
+  });
+
+  it('shows the PDF through the file route, and keeps the OCR text closed underneath', async () => {
+    const html = await page({});
+    assert.match(html, /id="pdf-viewer" data-src="\/paperless\/ocr\/1149\/file"/);
+    assert.match(html, /<script type="module" src="\/resources\/js\/document-viewer.js"><\/script>/);
+    assert.match(html, /pdf_viewer\.css/);
+    assert.match(html, /<details[^>]*\s data-ocr-text>/, 'OCR text starts closed');
+    assert.match(html, /2 lines/);
+    assert.ok(html.indexOf('data-document-viewer') < html.indexOf('data-ocr-text'));
+  });
+
+  it('a document deleted in Paperless has no PDF to show, so the OCR text is open', async () => {
+    const html = await page({ deletedInPaperlessAt: new Date() });
+    assert.doesNotMatch(html, /id="pdf-viewer"/);
+    assert.doesNotMatch(html, /document-viewer\.js/);
+    assert.match(html, /<details[^>]*open data-ocr-text>/);
+  });
+});
+
 describe('readability and back links on linked documents', () => {
   it('the Unlink wording stays green on the green box in both themes, never grey (1.41:1 before)', () => {
     const view = fs.readFileSync(path.resolve('mongoose/views/tailwindcss/paperless/read.ejs'), 'utf8');
