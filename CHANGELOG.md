@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.163.1] - 2026-11-30
+
+### Changed
+- The document details page (`/paperless/ocr/:id`) shows the PDF itself, with zoom, through hcs-app's own file route, as the entry screen does. The OCR text moves into a section below it that starts closed. When the document has been deleted in Paperless, there is no PDF to show, so the OCR text section starts open instead.
+
 ## [6.163.0] - 2026-11-30
 
 ### Added

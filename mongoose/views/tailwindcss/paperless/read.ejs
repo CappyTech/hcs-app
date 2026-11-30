@@ -1,3 +1,4 @@
+<link rel="stylesheet" href="/resources/vendor/pdfjs/pdf_viewer.css">
 <div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
   <%
     // The queue this document is waiting in, if any
@@ -176,17 +177,34 @@
   <div class="grid lg:grid-cols-3 gap-6 items-start">
     <%# Main column: what the document says %>
     <div class="lg:col-span-2 space-y-6 min-w-0">
-      <section class="<%= _card %>">
-        <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
-          <h2 class="<%= _h2 %>">OCR Text</h2>
-          <% if (_ocr) { %><span class="text-xs text-gray-500 dark:text-gray-400"><%= _ocr.split('\n').length %> lines</span><% } %>
+      <%# The PDF itself, through hcs-app's file route (document-viewer.js, as on the entry screen) %>
+      <% if (!doc.deletedInPaperlessAt) { %>
+      <section class="<%= _card %>" data-document-viewer>
+        <div class="flex items-center gap-2 px-4 py-2 border-b border-gray-100 dark:border-gray-700">
+          <h2 class="<%= _h2 %> mr-auto">Document</h2>
+          <button type="button" id="pdf-zoom-out" class="text-xs px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800" aria-label="Zoom out"><i class="bi bi-zoom-out"></i></button>
+          <span id="pdf-zoom-label" class="text-xs text-gray-500 w-10 text-center">100%</span>
+          <button type="button" id="pdf-zoom-in" class="text-xs px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800" aria-label="Zoom in"><i class="bi bi-zoom-in"></i></button>
+          <button type="button" id="pdf-zoom-fit" class="text-xs px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800">Fit</button>
         </div>
+        <div id="pdf-viewer" data-src="/paperless/ocr/<%= doc.paperlessId %>/file" class="bg-gray-100 dark:bg-gray-800 rounded-b-2xl p-3 h-[75vh] overflow-auto">
+          <p id="pdf-status" class="text-sm text-gray-500 dark:text-gray-400 p-4 text-center">Loading document…</p>
+          <div id="pdf-pages"></div>
+        </div>
+      </section>
+      <% } %>
+
+      <details class="<%= _card %>" <%= doc.deletedInPaperlessAt ? 'open' : '' %> data-ocr-text>
+        <summary class="cursor-pointer flex items-center justify-between gap-2 px-4 py-3">
+          <span class="<%= _h2 %>">OCR Text</span>
+          <% if (_ocr) { %><span class="text-xs text-gray-500 dark:text-gray-400"><%= _ocr.split('\n').length %> lines</span><% } %>
+        </summary>
         <% if (_ocr) { %>
           <pre class="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed max-h-[60vh] overflow-auto mx-4 mb-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-100 dark:border-gray-700" tabindex="0" aria-label="OCR text"><%= _ocr %></pre>
         <% } else { %>
           <div class="mx-4 mb-4 text-sm text-gray-400 dark:text-gray-500 p-6 rounded-xl border border-dashed border-gray-200 dark:border-gray-700 text-center">No OCR text for this document.</div>
         <% } %>
-      </section>
+      </details>
 
       <section class="<%= _card %>">
         <h2 class="<%= _h2 %> px-4 pt-4 pb-3">Custom Fields</h2>
@@ -319,3 +337,4 @@
     </aside>
   </div>
 </div>
+<% if (!doc.deletedInPaperlessAt) { %><script type="module" src="/resources/js/document-viewer.js"></script><% } %>
