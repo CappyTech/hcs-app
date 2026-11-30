@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.163.0] - 2026-11-30
+
+### Added
+- **Correct a purchase's lines in KashFlow.** A document linked to a KashFlow purchase has a new **Correct the lines in KashFlow** button (Documents manage). The page fetches the purchase from KashFlow and shows each line with boxes for its description, quantity, rate and VAT. The invoice's own line is shown beside each one when the line counts match. **Check the totals** shows what the corrected lines come to. **Update KashFlow**, with the confirm box ticked, sends the purchase back to KashFlow. New routes `GET` and `POST /paperless/ocr/:paperlessId/kashflow-update`.
+- The corrected lines must come to the invoice's typed totals to the penny, as for a send. Everything else stays as KashFlow has it: the supplier, dates, reference, currency, and each line's nominal code, project and VAT rate. A line whose net changes and has no VAT typed gets its VAT worked out again at its rate.
+- It refuses a purchase on a submitted VAT return, because KashFlow won't change those. It also refuses a purchase with payments against it: KashFlow's update replaces the whole purchase, and sending payments back hasn't been tried. Whoever entered the invoice can't change the purchase, the same rule as sending it.
+- Each update is recorded in the document's audit log ("Updated in KashFlow", with each line's old and new quantity × rate). hcs-sync is then asked to pull the purchase, so hcs-app shows the new lines straight away.
+
 ## [6.162.0] - 2026-11-30
 
 ### Added

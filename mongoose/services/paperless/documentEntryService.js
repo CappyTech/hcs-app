@@ -581,7 +581,7 @@ const ACTION_WORDS = {
   unlink_unentered: 'Unlinked from KashFlow', reopen_entry: 'Entry reopened', flag_credit_note: 'Marked as a credit note',
   unflag_credit_note: 'Credit note flag removed', backfill: 'Backfilled from Paperless', follow_paperless: 'Followed a Paperless change',
   mark_reviewed: 'Marked reviewed', set_excluded: 'Queue exclusion changed', save_entry: 'Entry saved', change_type: 'Type changed',
-  set_supplier: 'Supplier set',
+  set_supplier: 'Supplier set', kashflow_update: 'Updated in KashFlow',
 };
 const NOTIFICATION_WORDS = {
   new_doc: 'New document posted', invoice: 'Invoice emailed', invoice_resend: 'Invoice email re-sent', kashflow: 'Added to KashFlow posted',
