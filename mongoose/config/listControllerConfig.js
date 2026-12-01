@@ -991,6 +991,7 @@ export default {
       'password',          // bcrypt hash
       'totpSecret',        // AES-256-CBC encrypted TOTP seed
       'totpEnabled',       // 2FA status — shown on the user detail view only
+      'passkeys',          // WebAuthn credentials — managed via Sign-in security card
       'emailVerificationToken', 'emailVerificationExpires',  // short-lived tokens
       // customPermissions — complex per-user RBAC overrides; managed via the admin UI
       'customPermissions'],
