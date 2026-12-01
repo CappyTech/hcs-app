@@ -7,6 +7,9 @@ All notable changes to hcs-app will be documented here. Format follows [Keep a C
 ### Fixed
 - A supplier statement's matched lines are compared with the invoice total, not only KashFlow's gross. When a credit was netted into a line in KashFlow, the purchase's gross is lower than the invoice, so a line the statement prints at the invoice total was flagged as a different amount. The matcher now takes the total entered from the invoice the purchase was sent from (or linked to), and a line agrees with either that or KashFlow's gross. The Matched table's column is now "Invoice total", with KashFlow's gross beneath it when the two differ. Statement readings are redone (reader version 5) the next time each statement is opened.
 
+### Security
+- engine.io 6.6.11 → 6.6.13 (via socket.io) for GHSA-v775-f652-7rv6, a denial of service from an unhandled upgrade error.
+
 ## [6.164.1] - 2026-11-30
 
 ### Fixed
