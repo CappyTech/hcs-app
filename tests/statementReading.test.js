@@ -329,6 +329,26 @@ describe('reading a statement document', () => {
     assert.equal(st.summaryText, 'No KashFlow supplier for this correspondent');
   });
 
+  it('compares a line with the invoice total when KashFlow’s gross differs (a credit netted into a line)', async () => {
+    const netted = { ...purchase(1, 'INV-1001', '2026-09-01', 60), SupplierId: 7, SupplierCode: 'ACM01', SupplierName: 'Acme Builders Merchants' };
+    const exact = { ...purchase(2, 'INV-1002', '2026-09-10', 36), SupplierId: 7, SupplierCode: 'ACM01', SupplierName: 'Acme Builders Merchants' };
+    const m = models({ purchases: [netted, exact] });
+    m.OcrDocument.docs.push(
+      { paperlessId: 9010, documentType: PI, correspondent: { name: 'Acme Builders Merchants' }, kashflowPurchaseNumber: 1, deletedInPaperlessAt: null, customFields: [], entry: { savedAt: new Date('2026-09-02'), totalGoods: 65, totalVat: 13, invoiceTotal: 78 } },
+      { paperlessId: 9011, documentType: PI, correspondent: { name: 'Acme Builders Merchants' }, kashflowPurchaseNumber: 2, deletedInPaperlessAt: null, customFields: [], entry: { savedAt: new Date('2026-09-11'), totalGoods: 30, totalVat: 6, invoiceTotal: 36 } },
+    );
+    const st = await svc.readStatement(9005, deps(m));
+    assert.equal(st.reconciliation.summary.status, 'reconciled');
+    const [first, second] = st.reconciliation.matched;
+    assert.equal(first.amountAgrees, true);
+    assert.equal(first.purchase.gross, 60);
+    assert.equal(first.purchase.invoiceTotal, 78, 'kept to show beside KashFlow’s gross');
+    assert.equal(second.purchase.invoiceTotal, null, 'not kept when it is the same as KashFlow’s');
+
+    const without = await svc.readStatement(9005, deps(models({ purchases: [netted, exact] })));
+    assert.equal(without.reconciliation.matched[0].amountAgrees, false, 'with no linked invoice, KashFlow’s gross is all there is');
+  });
+
   it('a failure is stored as an error, not thrown', async () => {
     const m = models();
     m.Supplier.findOne = () => { throw new Error('REST down'); };
