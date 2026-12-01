@@ -700,14 +700,14 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
                 <summary class="cursor-pointer px-3 py-2 font-medium">Matched (<%= rec.matched.length %>)<%= sum.amountDiffers ? `, ${sum.amountDiffers} with a different amount` : '' %></summary>
                 <div class="overflow-x-auto">
                 <table class="min-w-full text-xs">
-                  <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th class="px-3 py-1">Statement</th><th class="px-3 py-1 text-right">Amount</th><th class="px-3 py-1">Purchase</th><th class="px-3 py-1 text-right">Gross</th><th class="px-3 py-1">Matched by</th></tr></thead>
+                  <thead><tr class="text-left text-gray-500 dark:text-gray-400"><th class="px-3 py-1">Statement</th><th class="px-3 py-1 text-right">Amount</th><th class="px-3 py-1">Purchase</th><th class="px-3 py-1 text-right">Invoice total</th><th class="px-3 py-1">Matched by</th></tr></thead>
                   <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                     <% rec.matched.slice(0, SHOW).forEach((m) => { const l = stLine(m.line); const p = m.purchase; %>
                       <tr data-statement-line="<%= m.line %>" class="<%= m.amountAgrees ? '' : 'text-red-800 dark:text-red-300' %>">
                         <td class="px-3 py-1"><span class="font-mono"><%= l.ref || '—' %></span> <span class="text-gray-500 dark:text-gray-400 whitespace-nowrap"><%= day(l.date) %></span></td>
                         <td class="px-3 py-1 text-right whitespace-nowrap"><%= money(l.amount) %></td>
                         <td class="px-3 py-1"><% if (purchaseLink(p)) { %><a href="<%= purchaseLink(p) %>" class="text-green-700 dark:text-green-400 hover:underline">#<%= p.number %></a><% } else { %>#<%= p.number %><% } %> <span class="font-mono text-gray-500 dark:text-gray-400"><%= p.reference || '' %></span></td>
-                        <td class="px-3 py-1 text-right whitespace-nowrap"><%= money(p.gross) %><%= m.amountAgrees ? '' : ' ≠' %></td>
+                        <td class="px-3 py-1 text-right whitespace-nowrap"><%= money(p.invoiceTotal ?? p.gross) %><%= m.amountAgrees ? '' : ' ≠' %><% if (p.invoiceTotal != null) { %><div class="text-gray-500 dark:text-gray-400" title="KashFlow's gross differs from the invoice total, e.g. a credit netted into a line">KashFlow <%= money(p.gross) %></div><% } %></td>
                         <td class="px-3 py-1 text-gray-500 dark:text-gray-400"><%= m.by === 'reference' ? 'reference' : 'amount and date' %><%= m.parts ? `, ${m.parts} lines make ${money(m.partsTotal)}` : '' %></td>
                       </tr>
                     <% }) %>

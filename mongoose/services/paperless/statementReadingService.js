@@ -24,9 +24,10 @@ import { isDocumentType, documentTypeQuery } from '../../config/paperlessTypesCo
 import { supplierFor, extractItems, packItem, unpackItem, READER_VERSION } from './documentReadingService.js';
 import { groupRows, charBox, unionBox } from '../../../public/js/invoice-field-finder.js';
 import __paperlessClient from './paperlessClient.js';
+import { invoiceTotalsOf } from './kashflowMismatchService.js';
 
 // Bump when the parser or matcher changes enough that stored readings should be redone
-export const STATEMENT_READER_VERSION = 4; // 4: read by column from the PDF's positioned text, with a supplier's taught layout
+export const STATEMENT_READER_VERSION = 5; // 4: read by column from the PDF's positioned text, with a supplier's taught layout; 5: amounts compared with the invoice total
 /** Days either side of a statement line's date that a purchase may be issued and still match on amount. */
 export const DATE_TOLERANCE_DAYS = 5;
 const MAX_LINES = 400;
@@ -693,13 +694,18 @@ export function stillOwed(p, upTo = null) {
   return round2(now + paidSince);
 }
 
-/** The purchase as kept on the reading: enough to show and link, nothing more. */
-export const slimPurchase = (p) => ({
+/**
+ * The purchase as kept on the reading: enough to show and link, nothing more.
+ * `invoiceTotal` is the total typed from the invoice it was sent from, when
+ * that differs from KashFlow's gross (a credit netted into a line, say).
+ */
+export const slimPurchase = (p, invoiceTotal = null) => ({
   uuid: p.uuid || null,
   number: p.Number ?? null,
   reference: p.SupplierReference || null,
   date: toIso(p.IssuedDate),
   gross: p.GrossAmount ?? null,
+  invoiceTotal: invoiceTotal != null && !sameMoney(invoiceTotal, p.GrossAmount) ? invoiceTotal : null,
   paid: p.TotalPaidAmount ?? null,
   due: stillOwed(p),
   status: p.Status || null,
@@ -765,11 +771,19 @@ const lineScore = (l, ref) => {
  *
  * @param {{header, lines}} parsed  from parseStatement
  * @param {Array} purchases         REST purchases for this supplier
+ * @param {Map} [opts.invoiceTotals] purchase Number → the total typed from its invoice.
+ *   A statement prints the invoice's total, so a line agrees with either that
+ *   or KashFlow's gross (they differ when a credit was netted into a line).
  * @returns {object} reconciliation, as stored on OcrDocument.statement.reconciliation
  */
-export function reconcile(parsed, purchases = [], { toleranceDays = DATE_TOLERANCE_DAYS } = {}) {
+export function reconcile(parsed, purchases = [], { toleranceDays = DATE_TOLERANCE_DAYS, invoiceTotals = new Map() } = {}) {
   const { header, lines } = parsed;
-  const pool = purchases.map((p) => ({ p, ref: normRef(p.SupplierReference), gross: p.GrossAmount, date: toIso(p.IssuedDate), used: false }));
+  const pool = purchases.map((p) => {
+    const total = invoiceTotals.get(Number(p.Number)) ?? null;
+    return { p, ref: normRef(p.SupplierReference), gross: p.GrossAmount, total, date: toIso(p.IssuedDate), used: false };
+  });
+  const agrees = (amount, x) => sameMoney(amount, x.total) || sameMoney(amount, x.gross);
+  const slim = (x) => slimPurchase(x.p, x.total);
   const matched = [];
   const onStatementOnly = [];
   const candidates = lines.map((l, i) => ({ l, i })).filter(({ l }) => l.kind === 'invoice' || l.kind === 'credit');
@@ -795,28 +809,28 @@ export function reconcile(parsed, purchases = [], { toleranceDays = DATE_TOLERAN
         const [only] = hits;
         only.used = true;
         const partsTotal = round2(parts.reduce((s, o) => s + o.l.amount, 0));
-        const purchase = slimPurchase(only.p);
+        const purchase = slim(only);
         for (const o of parts) {
           done.add(o.i);
-          matched.push({ line: o.i, by: 'reference', amountAgrees: sameMoney(partsTotal, only.gross), parts: parts.length, partsTotal, purchase });
+          matched.push({ line: o.i, by: 'reference', amountAgrees: agrees(partsTotal, only), parts: parts.length, partsTotal, purchase });
         }
         continue;
       }
       const [hit] = hits;
       hit.used = true;
-      matched.push({ line: c.i, by: 'reference', amountAgrees: sameMoney(c.l.amount, hit.gross), purchase: slimPurchase(hit.p) });
+      matched.push({ line: c.i, by: 'reference', amountAgrees: agrees(c.l.amount, hit), purchase: slim(hit) });
     }
   }
   const left = candidates.filter((c) => !done.has(c.i));
   // Pass 2: by amount and date
   for (const c of left) {
-    const sameAmount = pool.filter((x) => !x.used && sameMoney(x.gross, c.l.amount));
+    const sameAmount = pool.filter((x) => !x.used && agrees(c.l.amount, x));
     const hit = c.l.date
       ? sameAmount.filter((x) => x.date && daysApart(x.date, c.l.date) <= toleranceDays).sort((a, b) => daysApart(a.date, c.l.date) - daysApart(b.date, c.l.date))[0]
       : (sameAmount.length === 1 ? sameAmount[0] : null);
     if (hit) {
       hit.used = true;
-      matched.push({ line: c.i, by: 'amount', amountAgrees: true, purchase: slimPurchase(hit.p) });
+      matched.push({ line: c.i, by: 'amount', amountAgrees: true, purchase: slim(hit) });
     } else onStatementOnly.push(c.i);
   }
 
@@ -825,11 +839,11 @@ export function reconcile(parsed, purchases = [], { toleranceDays = DATE_TOLERAN
   // listed as missing from the statement
   for (const [i, l] of lines.entries()) {
     if (l.kind !== 'payment' || !l.date) continue;
-    const hit = pool.filter((x) => !x.used && sameMoney(x.gross, l.amount) && x.date && daysApart(x.date, l.date) <= toleranceDays)
+    const hit = pool.filter((x) => !x.used && agrees(l.amount, x) && x.date && daysApart(x.date, l.date) <= toleranceDays)
       .sort((a, b) => daysApart(a.date, l.date) - daysApart(b.date, l.date))[0];
     if (hit) {
       hit.used = true;
-      matched.push({ line: i, by: 'payment', amountAgrees: true, purchase: slimPurchase(hit.p) });
+      matched.push({ line: i, by: 'payment', amountAgrees: true, purchase: slim(hit) });
     }
   }
 
@@ -843,7 +857,7 @@ export function reconcile(parsed, purchases = [], { toleranceDays = DATE_TOLERAN
   const inKashflowOnly = (periodStart && periodEnd && header.periodSource === 'printed'
     ? pool.filter((x) => !x.used && x.date && x.date >= periodStart && x.date <= periodEnd)
     : pool.filter((x) => !x.used && stillOwed(x.p, upTo) > 0.005 && (!upTo || (x.date && x.date <= upTo)))
-  ).map((x) => slimPurchase(x.p));
+  ).map(slim);
 
   // Payments: what the statement says it received against KashFlow's payment lines in the period.
   // A statement that prints no period and starts from nothing doesn't cover what
@@ -956,6 +970,24 @@ export async function purchasesFor(Purchase, supplier) {
 }
 
 /**
+ * The total typed from each purchase's invoice, by KashFlow purchase number:
+ * from the documents sent to (or linked with) those purchases.
+ */
+export async function invoiceTotalsFor(OcrDocument, purchases) {
+  const numbers = [...new Set(purchases.map((p) => Number(p.Number)).filter(Number.isFinite))];
+  const out = new Map();
+  if (!OcrDocument || !numbers.length) return out;
+  const docs = await OcrDocument.find({ kashflowPurchaseNumber: { $in: numbers }, deletedInPaperlessAt: null })
+    .select('paperlessId correspondent documentType customFields entry kashflowPurchaseNumber').lean();
+  for (const doc of docs) {
+    const t = invoiceTotalsOf(doc);
+    const total = t?.GrossAmount ?? (t?.NetAmount != null && t?.VATAmount != null ? round2(t.NetAmount + t.VATAmount) : null);
+    if (Number.isFinite(total)) out.set(Number(doc.kashflowPurchaseNumber), total);
+  }
+  return out;
+}
+
+/**
  * The PDF's positioned text, as stored in DocumentText (shared with the
  * invoice reader), fetched from Paperless and stored the first time. Empty
  * when there's no text layer or the PDF can't be had: the OCR text is read instead.
@@ -1020,7 +1052,7 @@ export async function readStatement(paperlessId, deps = {}) {
       lineCount: parsed.lines.length,
       unread: parsed.unread,
       purchaseCount: purchases.length,
-      reconciliation: supplier ? reconcile(parsed, purchases) : null,
+      reconciliation: supplier ? reconcile(parsed, purchases, { invoiceTotals: await invoiceTotalsFor(OcrDocument, purchases) }) : null,
     };
   } catch (err) {
     logger.warn(`[statementReading] ${paperlessId}: ${err.message}`);
@@ -1131,6 +1163,6 @@ export default {
   findDates, findMoney, findRefs, lineKind, normRef, parseStatement, referenceColumns, isOpenItemHeading,
   TAUGHT_ROLES, headingRole, headingColumns, applyTaught, parseStatementItems, parseStatementDocument, boxLines,
   changeLayout, teachLayout,
-  refsMatch, refMatchScore, reconcile, slimPurchase, stillOwed, summaryText,
+  refsMatch, refMatchScore, reconcile, invoiceTotalsFor, slimPurchase, stillOwed, summaryText,
   purchasesFor, readStatement, readStatementSoon, readMissing, needsReading,
 };
