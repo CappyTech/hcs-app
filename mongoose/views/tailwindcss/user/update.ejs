@@ -150,7 +150,7 @@
                   <span class="font-medium text-gray-700 dark:text-gray-200">Model Access:</span>
                   <div class="mt-1 flex flex-wrap gap-1.5">
                     <% details.models.forEach(m => { %>
-                      <span class="inline-flex items-center gap-1 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded text-xs">
+                      <span class="inline-flex flex-wrap items-center max-w-full gap-1 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded text-xs">
                         <strong><%= m.model %></strong>
                         <% m.operations.forEach(op => { %>
                           <span class="<%= (op.ownOnly || op.sitesOnly) ? 'text-amber-600 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400' %>"><%= op.label %><%= op.ownOnly ? '*' : op.sitesOnly ? '†' : '' %></span>
@@ -161,7 +161,7 @@
                 </div>
               <% } %>
               <% if (details.customRoutes && details.customRoutes.length) { %>
-                <div>
+                <div class="break-words">
                   <span class="font-medium text-gray-700 dark:text-gray-200">Routes:</span>
                   <span class="ml-1 text-xs"><%= details.customRoutes.join(', ') %></span>
                 </div>
