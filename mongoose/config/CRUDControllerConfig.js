@@ -533,7 +533,7 @@ export default {
         });
       }
     },
-    hideFields: ['_id', '__v', 'password', 'totpSecret', 'totpEnabled', 'totpBackupCodes', 'passkeys', 'emailVerificationToken', 'emailVerificationExpires', 'passwordResetToken', 'passwordResetExpires', 'smsResetOtp', 'smsResetExpires', 'customPermissions.departments', 'customPermissions.models', 'customPermissions.models.$*', 'customPermissions.routes',
+    hideFields: ['_id', '__v', 'uuid', 'emailVerified', 'password', 'totpSecret', 'totpEnabled', 'totpBackupCodes', 'passkeys', 'emailVerificationToken', 'emailVerificationExpires', 'passwordResetToken', 'passwordResetExpires', 'smsResetOtp', 'smsResetExpires', 'customPermissions.departments', 'customPermissions.models', 'customPermissions.models.$*', 'customPermissions.routes',
       // Opaque unsubscribe token: authorises notification changes, so never shown
       'notificationToken',
       // Job roles change only through POST /admin/users/:uuid/roles (userRolesController)
@@ -543,9 +543,9 @@ export default {
     // a stray value posted here would overwrite (or fail to cast) the whole set.
     bodyDeny: ['roles', 'canSeeValues', 'customPermissions'],
     fieldOrder: [
-      'username', 'email', 'phoneNumber', 'emailVerified', 'role',
+      'username', 'email', 'phoneNumber', 'role',
       'employeeId', 'subcontractorId', 'clientId',
-      'uuid', 'createdAt', 'updatedAt',
+      'createdAt', 'updatedAt',
     ],
     labelOverrides: {
       employeeId: 'Employee',
