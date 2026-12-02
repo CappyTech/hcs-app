@@ -18,7 +18,10 @@
 //   - a job or location → work; "OFF" → off; "Sick"/"SSP" → sick
 //   - holidays are not written: approved holiday requests are the record of
 //     leave, and the sheet page never writes holiday attendance over them
-//   - every record is pending, for the usual two-stage approval
+//   - every record is approved, by the admin who ran the import: the sheet
+//     is the office's record of the week, so it skips the two-stage
+//     approval. As with any final approval, each employee day gets its
+//     hourly rate saved (attendanceRateService) and holiday accrual runs
 //   - a day that already has attendance for that person is left alone, as
 //     are days in a locked payroll period and days after today
 //   - each person with days written is told once, listing them
@@ -33,6 +36,8 @@ import { defaultDailyHours, listSubcontractors } from './weeklyFlowService.js';
 import { addDays } from './weeklySheetService.js';
 import store from './workbookImportStore.js';
 import personNotices from './personNoticeService.js';
+import attendanceRates from './attendanceRateService.js';
+import holidayAccrualService from './holidayAccrualService.js';
 import jobRegisterService, { jobLabel, jobTarget } from './jobRegisterService.js';
 
 const DAY_COLS = [3, 4, 5, 6, 7, 8]; // D–I: Monday to Saturday
@@ -398,6 +403,11 @@ async function takenPersonDays(from, to) {
  * flat names, because the body parser compacts sparse bracket arrays).
  * Unknown ids count as skipped, never as errors. Returns the counts.
  */
+/** The status fields for an imported day: approved by whoever ran the import. Pure. */
+export function importedApproval(actorId, now = new Date()) {
+  return { status: 'approved', approvedBy: actorId || null, approvedAt: now };
+}
+
 /** Can this upload be imported (again)? Not yet imported, or imported with days that couldn't be saved. Pure. */
 export function canImport(staged) {
   return !staged.importedAt || Number(staged.result?.failed) > 0;
@@ -453,8 +463,9 @@ export async function runImport(uuid, body = {}, { today, actorId = null } = {})
 
   const { records, skipped } = planAttendance({ cells, personFor, placeFor, taken, lockedDays, today: todayKey });
 
+  const approvedAt = new Date();
   const docs = records.map((r) => {
-    const doc = { ...r.who, date: localDate(r.day), type: r.type, status: 'pending', notes: `${NOTE_PREFIX}: "${r.text}"`.slice(0, 2000) };
+    const doc = { ...r.who, date: localDate(r.day), type: r.type, ...importedApproval(actorId, approvedAt), notes: `${NOTE_PREFIX}: "${r.text}"`.slice(0, 2000) };
     if (r.target) Object.assign(doc, r.target);
     if (r.type === 'work' && r.who.employeeId) {
       const h = defaultDailyHours(employees.get(String(r.who.employeeId)));
@@ -485,6 +496,18 @@ export async function runImport(uuid, body = {}, { today, actorId = null } = {})
     }
   }
 
+  // Approved on import: save each employee day's rate, then holiday accrual
+  if (written.length) {
+    await attendanceRates.stampApproved(written);
+    for (const d of written) {
+      try {
+        await holidayAccrualService.updateAccrualFromAttendance(d);
+      } catch (err) {
+        logger.warn(`[weeklySheetImport] Holiday accrual update failed for ${d.uuid || d._id}: ${err.message}`);
+      }
+    }
+  }
+
   // Tell each person about their days (never throws)
   if (written.length) {
     const TYPE_LABEL = { off: 'Off', sick: 'Sick' };
@@ -508,5 +531,5 @@ export async function runImport(uuid, body = {}, { today, actorId = null } = {})
 
 export default {
   text, keyOf, classifyCell, findHeaderRow, parseWeekSheet, parseAttendanceWorkbook, suggestPerson, suggestPlace,
-  readPersonChoice, readPlaceChoice, placeChoiceStillOffered, readChoices, saveForLater, canImport, planAttendance, loadChoices, stageUpload, loadMapping, runImport,
+  readPersonChoice, readPlaceChoice, placeChoiceStillOffered, readChoices, saveForLater, importedApproval, canImport, planAttendance, loadChoices, stageUpload, loadMapping, runImport,
 };
