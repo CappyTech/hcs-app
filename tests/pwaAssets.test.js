@@ -113,6 +113,34 @@ describe('PWA wiring', () => {
       assert.match(src, /^\/brand\/icon-\d+\.png$/, `${src} should be an unversioned /brand/ icon`);
     }
   });
+
+  it('points the offline page favicon at a precached icon', () => {
+    // It linked /resources/images/favicon.ico, which doesn't exist, so every
+    // offline load logged a failed fetch.
+    const sw = read('public/service-worker.js');
+    const icon = read('public/offline.html').match(/<link rel="icon" href="([^"]+)"/)?.[1];
+    assert.ok(icon && sw.includes(`'${icon}'`), `${icon} should be precached`);
+  });
+
+  it('never resolves respondWith() to undefined', () => {
+    // `.catch(() => cached)` with nothing cached threw "Failed to convert value
+    // to 'Response'" in the worker.
+    const sw = read('public/service-worker.js');
+    assert.doesNotMatch(sw, /\.catch\(\(\) => cached\)/);
+    assert.doesNotMatch(sw, /\.catch\(\(\) => caches\.match\(OFFLINE_URL\)\)/);
+  });
+
+  it('gives /offline.html its own CSP that allows its style block by hash', () => {
+    // The worker replays the precached response with its headers, so the
+    // app-wide per-request nonce would block the page's <style>.
+    const app = read('app.js');
+    const route = app.slice(app.indexOf("app.get('/offline.html'"), app.indexOf("app.get('/favicon.ico'"));
+    assert.match(route, /Content-Security-Policy/);
+    assert.match(route, /style-src 'sha256-\$\{styleHash\}'/);
+    assert.match(route, /default-src 'none'/);
+    // Browsers hash the style text after turning CRLF into LF.
+    assert.match(route, /replace\(\/\\r\\n\?\/g, '\\n'\)/);
+  });
 });
 
 describe('third-party browser assets are self-hosted', () => {

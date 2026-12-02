@@ -26,7 +26,9 @@
 
 // Bump when the precache list or caching rules change; the activate handler deletes
 // every cache that does not match.
-const VERSION = 'v4';
+// v5: re-precache /offline.html with its own CSP (v4 copies carry the app-wide
+// nonce CSP, which blocks the page's <style>).
+const VERSION = 'v5';
 const STATIC_CACHE = `hcs-static-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 // The offline page embeds this logo. It must be precached alongside the page: it is
@@ -104,7 +106,7 @@ self.addEventListener('fetch', (event) => {
   // No page HTML is stored.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match(OFFLINE_URL)),
+      fetch(request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error()),
     );
     return;
   }
@@ -128,7 +130,8 @@ self.addEventListener('fetch', (event) => {
         const cached = await cache.match(request);
         const network = fetch(request)
           .then((response) => keep(cache, request, response))
-          .catch(() => cached);
+          // respondWith() rejects undefined: with nothing cached, fail as a network error.
+          .catch(() => cached || Response.error());
         return cached || network;
       }),
     );

@@ -6,7 +6,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Offline — {{COMPANY_NAME}}</title>
-  <link rel="icon" href="/resources/images/favicon.ico" type="image/x-icon">
+  <!-- Precached by the service worker (see PRECACHE), so it loads offline too. -->
+  <link rel="icon" href="/brand/icon-192.png" type="image/png">
   <!--
     Deliberately self-contained: this page is precached by the service worker and shown
     when the network is unreachable, so it cannot depend on the Tailwind bundle, the
