@@ -132,6 +132,24 @@ export default {
     // filter was reading a truthy object and letting everything through until
     // it was fixed alongside this.
     department: ['attendance', 'management'],
+    // Delete selected confirmation (bulkDeleteService.describeRecords): who,
+    // where (the first of job, contract, project, location the day has),
+    // then what. The date is the label.
+    bulkDeleteFields: [
+      ['employeeId', 'subcontractorId'],
+      ['jobRegisterId', 'contractId', 'projectId', 'locationId'],
+      'type',
+      'status',
+      'hoursWorked',
+    ],
+    bulkDeleteTransforms: {
+      jobRegisterId: {
+        fromModel: 'jobRegister',
+        matchField: '_id',
+        returnField: (j) => [j.projectNumber, j.site].filter((x) => x != null && String(x).trim()).join(' '),
+      },
+      contractId: { fromModel: 'contract', matchField: '_id', returnField: 'title' },
+    },
     tabsby: 'type',
     tabsValues: [
       { value: 'all', label: 'All' },

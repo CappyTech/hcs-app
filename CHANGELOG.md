@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.166.2] - 2026-12-02
+
+### Changed
+- On the Delete selected confirmation for attendance, each day now shows who and where first: the employee or subcontractor, then the site (the day's job from the Job Register, else its contract, project or location), then the type, status and hours, such as "Alex Smith · 41010 1 Test St · Work · Approved · Hours worked: 8". Other lists keep showing their columns in list order. Plain values read as words ("Work", "Approved") rather than as stored.
+
 ## [6.166.1] - 2026-12-02
 
 ### Fixed
