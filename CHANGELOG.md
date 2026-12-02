@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.165.1] - 2026-12-02
+
+### Security
+- minimatch 11.0.4 → 11.0.10 (via ejs → jake → filelist) for GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75: slow compiles of long wildcard patterns, `escape()` output that doesn't match the literal input, and a pattern cache that can exhaust memory.
+- ws 8.21.0 → 8.23.1 (via socket.io-adapter 2.5.9) for GHSA-37g9-w4hg-h9qr, a memory exhaustion from unbounded automatic pong responses.
+
 ## [6.165.0] - 2026-12-02
 
 ### Added
