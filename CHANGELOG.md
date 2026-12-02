@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.166.1] - 2026-12-02
+
+### Fixed
+- The Delete selected confirmation page lists records you can recognise instead of their ids. A record whose list links on a date (attendance) is labelled with the date, such as "Mon 5 Jan 2026", and each record shows its other list columns beneath, with people, sites and projects by name as on the list page, such as "work · approved · Alex Smith · Hours worked: 8".
+
 ## [6.166.0] - 2026-12-02
 
 ### Changed

@@ -1074,9 +1074,10 @@ for (const namespace of ["REST", "INTERNAL"]) {
         try {
           if (!confirming) {
             const docs = await Model.find({ uuid: { $in: uuids } }).lean();
-            const records = docs
-              .filter((d) => !keep.has(d.uuid))
-              .map((d) => ({ uuid: d.uuid, label: bulkDelete.recordLabel(d, config.linkField) }));
+            const records = await bulkDelete.describeRecords(
+              docs.filter((d) => !keep.has(d.uuid)),
+              { ...(listControllerConfig[modelName] || {}), ...config },
+            );
             const skippedSelf = docs.some((d) => keep.has(d.uuid));
             if (!records.length) {
               req.flash('error', skippedSelf ? 'You cannot delete your own account.' : 'None of the ticked records exist any more.');

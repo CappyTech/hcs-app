@@ -1,4 +1,4 @@
-import { AUDIT_EXCLUDE_MODELS } from './mongooseDatabaseService.js';
+import mdb, { AUDIT_EXCLUDE_MODELS } from './mongooseDatabaseService.js';
 import { UUID_V4 } from './dataCheckService.js';
 
 /**
@@ -44,18 +44,89 @@ export function parseBulkUuids(body = {}) {
   return { uuids, tooMany: uuids.length > BULK_DELETE_MAX };
 }
 
+/** A value as short text for the confirmation page, or '' when it has none. */
+export function displayValue(v) {
+  if (v === undefined || v === null || v === '') return '';
+  if (v instanceof Date) {
+    if (Number.isNaN(v.getTime())) return '';
+    return v.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' }).replace(',', '');
+  }
+  if (v && v._bsontype === 'Decimal128') return v.toString();
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (typeof v === 'object') return '';
+  return String(v);
+}
+
 /** A short label for a record on the confirmation page. */
 export function recordLabel(doc, linkField) {
   const candidates = [linkField, 'name', 'title', 'username', 'registrationNumber', 'email'];
   for (const k of candidates) {
-    const v = k ? doc?.[k] : undefined;
-    if (v !== undefined && v !== null && v !== '' && typeof v !== 'object') return String(v);
+    const text = k ? displayValue(doc?.[k]) : '';
+    if (text) return text;
   }
   const first = doc?.firstName || doc?.forename;
   const last = doc?.lastName || doc?.surname;
   if (first || last) return [first, last].filter(Boolean).join(' ');
   return doc?.uuid || '';
 }
+
+/** Most extra fields shown beside each record's label. */
+const DETAIL_MAX = 5;
+
+/**
+ * The records for the confirmation page: { uuid, label, details }. `details`
+ * lists the record's other list columns (the list config's fieldOrder, minus
+ * the link field and hidden fields), with references resolved through the
+ * list's fieldTransforms, as the list page shows them: "Work · approved ·
+ * Alex Smith · Hours worked: 8". One lookup per referenced field; a lookup
+ * that fails leaves that field out rather than showing an id.
+ */
+export async function describeRecords(docs, cfg = {}, db = mdb) {
+  const linkField = cfg.linkField;
+  const hidden = new Set([...(cfg.hideFields || []), '_id', '__v', 'uuid', 'createdAt', 'updatedAt']);
+  const fields = (cfg.fieldOrder || []).filter((f) => f !== linkField && !hidden.has(f));
+  const transforms = cfg.fieldTransforms || {};
+  const labels = cfg.labelOverrides || {};
+
+  // field -> Map(String(ref) -> text)
+  const resolved = {};
+  for (const field of fields) {
+    const t = transforms[field];
+    if (!t?.fromModel) continue;
+    const values = [...new Map(docs.map((d) => d[field]).filter((v) => v != null).map((v) => [String(v?._id ?? v), v?._id ?? v])).values()];
+    if (!values.length) continue;
+    const Model = db?.INTERNAL?.[t.fromModel] || db?.REST?.[t.fromModel];
+    if (typeof Model?.find !== 'function') continue;
+    const matchFields = Array.isArray(t.matchField) ? t.matchField : [t.matchField || '_id'];
+    const returnField = t.returnField || 'name';
+    try {
+      // The first match field is the one records hold (an _id); the others
+      // would need other value types
+      const found = await Model.find({ [matchFields[0]]: { $in: values } }).lean();
+      resolved[field] = new Map(found.map((m) => [String(m[matchFields[0]]), displayValue(m[returnField])]));
+    } catch {
+      resolved[field] = new Map();
+    }
+  }
+
+  return docs.map((d) => {
+    const details = [];
+    for (const field of fields) {
+      if (details.length >= DETAIL_MAX) break;
+      const v = d[field];
+      let text;
+      if (resolved[field]) text = v == null ? '' : resolved[field].get(String(v?._id ?? v)) || '';
+      else if (transforms[field]) text = '';
+      else text = displayValue(v);
+      if (!text) continue;
+      const isNumber = typeof v === 'number' || v?._bsontype === 'Decimal128';
+      details.push(isNumber ? `${labels[field] || humanise(field)}: ${text}` : text);
+    }
+    return { uuid: d.uuid, label: recordLabel(d, linkField), details: details.join(' · ') };
+  });
+}
+
+const humanise = (f) => f.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase()).replace(/ ([A-Z])/g, (m, c) => ` ${c.toLowerCase()}`);
 
 /**
  * The uuids the person may not delete in this batch: their own user account.
@@ -87,6 +158,8 @@ export default {
   canBulkDelete,
   parseBulkUuids,
   recordLabel,
+  displayValue,
+  describeRecords,
   protectedUuids,
   deleteRecords,
 };
