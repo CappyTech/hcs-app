@@ -207,7 +207,7 @@ export const postWeeklySheetImport = async (req, res, next) => {
   try {
     const r = await sheetImport.runImport(req.params.uuid, req.body || {}, { actorId: req.user?._id });
     const s = r.skipped;
-    let msg = `Imported ${plural(r.created, 'day')} of attendance across ${plural(r.weeks, 'week')}, all pending approval.`;
+    let msg = `Imported ${plural(r.created, 'day')} of attendance across ${plural(r.weeks, 'week')}, all approved.`;
     req.flash('success', msg);
     const left = [
       s.existing && `${s.existing} already recorded`,

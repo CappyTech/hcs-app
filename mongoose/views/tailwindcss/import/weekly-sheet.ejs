@@ -50,7 +50,7 @@
   <% } else if (staged.importedAt) { %>
     <div class="rounded-2xl border border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 p-4 mb-6 text-sm text-gray-700 dark:text-gray-300">
       <i class="bi bi-check-circle-fill text-green-600" aria-hidden="true"></i>
-      This upload was imported on <%= new Date(staged.importedAt).toLocaleString('en-GB') %>. <a href="/weekly-flow" class="text-green-700 dark:text-green-400 hover:underline">Approve the weeks in the weekly flow</a>.
+      This upload was imported on <%= new Date(staged.importedAt).toLocaleString('en-GB') %>. The days it wrote are approved: see them in the <a href="/weekly-flow" class="text-green-700 dark:text-green-400 hover:underline">weekly flow</a>.
     </div>
   <% } %>
 
@@ -67,7 +67,7 @@
       <%= parsed.counts.note %> cells of hours or pay written in a day, and the Sunday column.
       <% if (parsed.skippedSheets.length) { %>Tabs skipped: <%= parsed.skippedSheets.map((s) => `“${s.sheet}” (${s.reason})`).join(', ') %>.<% } %>
     </p>
-    <p>Days that already have attendance, days in a locked payroll period and days after today are left alone. Everything imported is pending approval.</p>
+    <p>Days that already have attendance, days in a locked payroll period and days after today are left alone. Everything imported is approved, by you.</p>
   </div>
 
   <form method="POST" action="/weekly-sheet/import/<%= staged.uuid %>">
@@ -147,7 +147,7 @@
         <button type="submit" class="<%= primaryBtn %>"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> <%= staged.importedAt ? 'Import the missing days' : 'Import attendance' %></button>
         <% if (!staged.importedAt) { %><button type="submit" formaction="/weekly-sheet/import/<%= staged.uuid %>/save" class="<%= secondaryBtn %>"><i class="bi bi-bookmark" aria-hidden="true"></i> Save for later</button><% } %>
         <a href="/weekly-sheet/import" class="<%= secondaryBtn %>">Back to uploads</a>
-        <span class="text-xs text-gray-500 dark:text-gray-400">Records are created as pending. <%= staged.saved ? 'Saved: kept until imported or deleted.' : 'Save keeps your matches; unsaved uploads expire after a day.' %></span>
+        <span class="text-xs text-gray-500 dark:text-gray-400">Records are created as approved. <%= staged.saved ? 'Saved: kept until imported or deleted.' : 'Save keeps your matches; unsaved uploads expire after a day.' %></span>
       </div>
     <% } %>
   </form>

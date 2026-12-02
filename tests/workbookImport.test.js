@@ -8,6 +8,7 @@ import ejs from 'ejs';
 import ExcelJS from 'exceljs';
 import mdb from '../mongoose/services/mongooseDatabaseService.js';
 import notifyService from '../services/notifyService.js';
+import holidayAccrualService from '../mongoose/services/holidayAccrualService.js';
 import { readWorkbook, flattenValue, dayOf, isXlsxUpload, fillColour, colourName, themePalette } from '../mongoose/services/xlsxReaderService.js';
 import jobImport, {
   cellText, cellInt, cellMoney, cellDate, siteKey, parseRow, pairQuotesWithJobs, parseJobRegWorkbook,
@@ -17,7 +18,7 @@ import jobImport, {
 import { stageOf as jobStageOf, matchJob } from '../mongoose/services/jobRegisterService.js';
 import sheetImport, {
   classifyCell, parseWeekSheet, parseAttendanceWorkbook, suggestPerson, suggestPlace,
-  readPersonChoice, readPlaceChoice, planAttendance,
+  readPersonChoice, readPlaceChoice, planAttendance, importedApproval,
 } from '../mongoose/services/weeklySheetImportService.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -614,7 +615,7 @@ describe('Running the imports', () => {
   });
   after(() => { mdb.INTERNAL = saved.INTERNAL; mdb.REST = saved.REST; });
 
-  it('imports the weekly sheet as pending records with the sheet text in the notes', async () => {
+  it('imports the weekly sheet as approved records with the sheet text in the notes', async () => {
     inserted = []; created = []; locations = [{ _id: 'a'.repeat(24), name: 'Office' }];
     await sheetImport.stageUpload({
       sheets: [weekTab('11 JAN 26', '2026-01-05', [['ALEX', '1 TEST ST', 'Office', '1 Test St', 'New Place', 'OFF', null], ['Visitor', '1 Test St']])],
@@ -633,6 +634,8 @@ describe('Running the imports', () => {
     // Alex is told once about the days written; the admin who ran it is not
     const told = [];
     mock.method(notifyService, 'notifyUsers', async (args) => { told.push(args); return { recipients: args.users.length }; });
+    const accrued = [];
+    mock.method(holidayAccrualService, 'updateAccrualFromAttendance', async (d) => { accrued.push(d); });
     mdb.INTERNAL.user = {
       find: () => query([{ _id: 'ua', employeeId: E1 }, { _id: 'admin', employeeId: E1 }]),
     };
@@ -652,7 +655,10 @@ describe('Running the imports', () => {
     assert.equal(created.length, 0, 'no location made');
     assert.equal(locations.length, 1);
     const mon = inserted.find((d) => d.date.getDate() === 5);
-    assert.equal(mon.status, 'pending');
+    assert.equal(mon.status, 'approved');
+    assert.equal(mon.approvedBy, 'admin', 'approved by whoever ran the import');
+    assert.ok(mon.approvedAt instanceof Date);
+    assert.equal(accrued.length, 3, 'holiday accrual runs for each day written');
     assert.equal(mon.type, 'work');
     // The job, its contract, and the contract's project (no synced project has 41010)
     assert.equal(String(mon.jobRegisterId), J1);
@@ -1173,5 +1179,13 @@ describe('Importing a weekly sheet again after failures', () => {
     assert.match(html, /couldn't be saved/);
     assert.match(html, /Import the missing days/);
     assert.doesNotMatch(html, /Save for later/);
+  });
+});
+
+describe('Weekly sheet days are approved on import', () => {
+  it('stamps each day approved by whoever ran the import', () => {
+    const now = new Date('2026-12-02T10:00:00Z');
+    assert.deepEqual(importedApproval('admin1', now), { status: 'approved', approvedBy: 'admin1', approvedAt: now });
+    assert.equal(importedApproval(undefined, now).approvedBy, null);
   });
 });

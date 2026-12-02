@@ -208,7 +208,7 @@ export async function importedDays({ uploadId, days = [], actorId = null, db = m
       const res = await send(users.get(key), {
         type: 'attendance',
         subject: `${n} ${n === 1 ? 'day' : 'days'} of your attendance recorded from the weekly sheet`,
-        text: `These days were recorded for you from the weekly attendance sheet. Check them before they're approved:\n\n${capLines(list.map((d) => `${dayLabel(d.day)}: ${d.label}`)).join('\n')}`,
+        text: `These days were recorded and approved for you from the weekly attendance sheet. If any are wrong, tell the office:\n\n${capLines(list.map((d) => `${dayLabel(d.day)}: ${d.label}`)).join('\n')}`,
         smsText: `${n} ${n === 1 ? 'day' : 'days'} of your attendance were recorded from the weekly sheet. Check them in the app.`,
         link: weeklyLinkFor(list[0].day),
         // An import retried after failures writes other days: those are told too

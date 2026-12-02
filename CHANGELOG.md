@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.166.0] - 2026-12-02
+
+### Changed
+- Days imported from the weekly attendance workbook (`/weekly-sheet/import`) are approved straight away, by the admin who ran the import, instead of waiting as pending for the two-stage approval. As with any final approval, each employee day gets its current hourly rate saved and holiday accrual runs. The notice each person gets now says the days were recorded and approved, and to tell the office if any are wrong. Days imported before this release are unchanged: use Approve all on `/attendances` for those.
+
 ## [6.165.1] - 2026-12-02
 
 ### Security
