@@ -9,6 +9,7 @@ import { withListControls } from '../services/listDefinitionService.js';
 import { ENTITIES as SEARCH_ENTITIES, buildFilter } from '../services/searchService.js';
 import CRUDControllerConfig from '../config/CRUDControllerConfig.js';
 import bulkDelete from '../services/bulkDeleteService.js';
+import rbac from '../config/rolePermissionsConfig.js';
 
 /**
  * The fields a list's search box matches: the list's own searchFields, else
@@ -626,6 +627,16 @@ function countActiveFilters(req, filterConfigs) {
           activeFilterCount,
           bulkDeleteAction,
           bulkDeleteMax: bulkDelete.BULK_DELETE_MAX,
+          // "Approve selected" for attendance approvers (Site Ops approve,
+          // project scope counts: the route checks each record's site).
+          bulkApproveAction: ns === 'INTERNAL' && modelName === 'attendance'
+            && rbac.hasGroup(req.user, 'siteOps', 'approve', { project: true })
+            ? '/attendance/approve-selected'
+            : null,
+          bulkApproveAllAction: ns === 'INTERNAL' && modelName === 'attendance'
+            && rbac.hasGroup(req.user, 'siteOps', 'approve', { project: true })
+            ? '/attendance/approve-all'
+            : null,
         });
       } catch (err) {
         logger.error(`Error listing ${modelName}:`, err);

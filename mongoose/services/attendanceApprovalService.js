@@ -314,6 +314,35 @@ export async function plannedFor(who, day, db = mdb) {
 export async function approveRange(req, start, end, db = mdb) {
   const records = await db.INTERNAL.attendance
     .find({ date: { $gte: start, $lte: end }, status: { $in: APPROVABLE } }).lean();
+  return approveRecords(req, records, db);
+}
+
+/**
+ * Approve what this viewer can among the records ticked on the list page
+ * (POST /attendance/approve-selected). Same rules as approveRange; `skipped`
+ * is every ticked record that didn't move (not waiting, already approved,
+ * not this viewer's step, a day still to come, or gone).
+ */
+export async function approveSelected(req, uuids, db = mdb) {
+  const records = uuids.length
+    ? await db.INTERNAL.attendance.find({ uuid: { $in: uuids }, status: { $in: APPROVABLE } }).lean()
+    : [];
+  const { counts, approved } = await approveRecords(req, records, db);
+  const skipped = uuids.length - counts.approved - counts['site-approved'];
+  return { counts: { ...counts, skipped }, approved };
+}
+
+/**
+ * Approve what this viewer can across every attendance record waiting for
+ * approval, any date ("Approve all" on the /attendances list). Same rules as
+ * approveRange; `waiting` counts what's left for another approver.
+ */
+export async function approveAll(req, db = mdb) {
+  const records = await db.INTERNAL.attendance.find({ status: { $in: APPROVABLE } }).lean();
+  return approveRecords(req, records, db);
+}
+
+async function approveRecords(req, records, db) {
   const ctx = await contextFor(req, records, db);
   const now = new Date();
   const moves = new Map(); // `${from}>${next}` -> [_id]
@@ -372,6 +401,6 @@ export function contractInScope(scope, contractId) {
 export default {
   AWAITING, APPROVABLE, isDue, isOwner, managedSites, needsSiteStep, contextFor, decideApprove, decideReject,
   decideNotAttended, decideConfirm, approveLabelFor, notAttendedUpdate, notAttendedOne, confirmOne, plannedFor,
-  approvalUpdate, rejectionUpdate, actionsFor, approveOne, rejectOne, approveRange,
+  approvalUpdate, rejectionUpdate, actionsFor, approveOne, rejectOne, approveRange, approveSelected, approveAll,
   writeScopeFor, contractInScope,
 };

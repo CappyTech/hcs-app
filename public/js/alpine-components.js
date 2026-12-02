@@ -543,7 +543,8 @@ document.addEventListener('alpine:init', function () {
 
   /**
    * bulkSelect – the checkboxes on an INTERNAL list page (listTable.ejs) that
-   * pick records for "Delete selected…". Purely presentational: it keeps the
+   * pick records for "Delete selected…" (and "Approve selected" on
+   * /attendances). Purely presentational: it keeps the
    * count, ticks every row from the header box and disables the button while
    * nothing is ticked. The form posts normally; the server confirms the count.
    * Usage:  <div x-data="bulkSelect">
