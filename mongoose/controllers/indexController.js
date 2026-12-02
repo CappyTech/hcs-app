@@ -16,6 +16,8 @@ import { canUserOpenPath } from '../services/overviewAccess.js';
 import modules from '../../services/moduleService.js';
 import tileMeta from '../config/dashboardTileMetaConfig.js';
 import dashboardCountService from '../services/dashboardCountService.js';
+import personAttendance from '../services/personAttendanceService.js';
+import { scopeQuery } from '../../services/dataScopingService.js';
 import { endOfToday, endOfWeek, endOfMonth } from 'date-fns';
 
 const denyGuard = (config, op) =>
@@ -56,18 +58,28 @@ const canUseTile = (tile, userRole) => {
 // Helper: get all visible listable models for a department, filtered by role.
 // Async because tiles are decorated with best-effort counts (see
 // dashboardCountService — cached and time-boxed, so this stays fast).
-const getDashboardModels = async (department, userRole) => {
-  const standardModels = Object.entries(listConfig)
+const getDashboardModels = async (department, userRole, req = null) => {
+  const ownOnly = new Set();
+  const candidates = Object.entries(listConfig)
     .filter(
-      ([model, config]) =>
-        config?.department?.includes(department) &&
-        !denyGuard(config, "l") &&
+      ([model, config]) => {
+        if (!config?.department?.includes(department) || denyGuard(config, "l")) return false;
         // .allowed, not the bare return value: canAccess returns
         // { allowed, ownOnly }, and an object is always truthy — so this
         // filter passed for every role and every model, showing a
         // department's whole tile list to anyone who could open it.
-        rbac.canAccess(userRole, model, "l").allowed,
-    )
+        if (rbac.canAccess(userRole, model, "l").ownOnly) ownOnly.add(model);
+        return rbac.canAccess(userRole, model, "l").allowed;
+      },
+    );
+  // Own-records lists: a user with no linked record only gets a 403 there
+  // (listController), so the tile goes. scopeQuery returns null for exactly that.
+  const reachable = await Promise.all(candidates.map(async ([model]) => {
+    if (!ownOnly.has(model) || !req?.user) return true;
+    try { return (await scopeQuery(req, model, "l")) !== null; } catch { return true; }
+  }));
+  const standardModels = candidates
+    .filter((_, i) => reachable[i])
     .map(([model, config]) => {
       const desc =
         typeof config.description === "object"
@@ -85,9 +97,14 @@ const getDashboardModels = async (department, userRole) => {
       };
     });
 
+  // An employee or subcontractor not linked to their record is sent away from
+  // pages that only show "your own" (needsOwnRecord), so hide those tiles.
+  const ownRole = ["employee", "subcontractor"].includes(req?.user?.role);
+  const linked = ownRole ? Boolean(await personAttendance.ownPersonPath(req.user).catch(() => "unknown")) : true;
   const extraTiles = Object.entries(customTiles)
     // A configurable external link that is unset (e.g. ONEDRIVE_URL) hides its tile
     .filter(([, tile]) => tile.department?.includes(department) && canUseTile(tile, userRole) && tile.link)
+    .filter(([, tile]) => !(tile.needsOwnRecord && !linked))
     .map(([key, tile]) => ({ tileKey: key, ...tile }));
 
   // Dedupe by destination. A model-driven tile and a custom tile can point at the
@@ -107,8 +124,10 @@ const getDashboardModels = async (department, userRole) => {
   });
 
   // Decorate: icon, group, external flag, and best-effort count.
+  // Counts are company-wide totals, so a tile whose list only shows the user's
+  // own records gets none (an employee saw "Attendances 150").
   const counts = await dashboardCountService.getCountsFor(
-    tiles.map((t) => ({ tileKey: t.tileKey, model: t.model })),
+    tiles.filter((t) => !ownOnly.has(t.model)).map((t) => ({ tileKey: t.tileKey, model: t.model })),
   );
   for (const tile of tiles) {
     tile.icon = tile.icon || tileMeta.iconFor(tile.tileKey);
@@ -290,7 +309,7 @@ export const renderDepartment = (slug) => {
       const models =
         dept.special === "create"
           ? getCreateModels(userRole)
-          : await getDashboardModels(slug, userRole);
+          : await getDashboardModels(slug, userRole, req);
       res.render(path.join("tailwindcss", "partials", "listModels"), {
         title: dept.title,
         models,

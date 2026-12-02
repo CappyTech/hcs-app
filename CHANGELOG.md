@@ -2,6 +2,17 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.166.4] - 2026-12-02
+
+### Fixed
+- Record a site induction (`/inductions/record`), the daily attendance page on a day with subcontractors assigned, and the RAMS briefing form no longer fail with a server error. Subcontractors (suppliers) are stored on the REST connection, and these lookups now name that model instead of searching the internal database. A new test flags any lookup of a REST record from another connection that leaves the model out.
+- The notifications bell opens your own notifications again. The email outbox list had taken the same address, `/notifications`, so admins saw the outbox and everyone else got "access denied". The outbox list now lives at `/admin/notifications`.
+- The Contract Assignment link on an attendance record opens the assignment (`/assignment/read/…`) instead of a missing page.
+- On the Accountant page, each account's progress bar shows how much is agreed. The Content-Security-Policy blocked the bar's inline width, so every bar showed as full. It is now a native progress bar.
+- An employee or subcontractor not linked to their own record no longer sees attendance tiles that only send them back to Home. Tiles for lists that show only the user's own records no longer show a company-wide count (an employee saw "Attendances 150").
+- "Home", the first item in the top navigation, is no longer cut off at the left edge when the menu is wider than the screen.
+- The config check no longer warns about `listPath` on 19 list configs. It is a valid key.
+
 ## [6.166.3] - 2026-12-02
 
 ### Fixed

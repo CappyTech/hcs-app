@@ -1472,6 +1472,13 @@ export default {
   // this business uses neither the product catalogue nor purchase orders), so
   // a tile would advertise a permanently empty page. Add config here if that
   // ever changes; the models and routes already exist.
+  // The email outbox's raw list. Its default address, /notifications, is the
+  // bell's own page (inAppNotificationRoutes); listRoutes mounts first, so the
+  // list took it: admins saw the outbox, everyone else a 403.
+  notification: {
+    pathOverride: '/admin/notifications',
+    listPath: '/admin/notifications',
+  },
   journal: {
     title: 'Journals',
     description: {

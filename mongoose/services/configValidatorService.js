@@ -31,7 +31,7 @@ const KNOWN_LIST_KEYS = new Set([
   'tabsby', 'tabsValues', 'tabsDynamic',
   'headerActions', 'baseFilter', 'aliasOf',
   'readView', 'readLocals', 'searchFields', 'handlesDocuments',
-  'pathOverride', 'basePath',
+  'pathOverride', 'basePath', 'listPath', // listPath: the tile link (indexController)
 ]);
 
 // Options honoured by CRUDController.

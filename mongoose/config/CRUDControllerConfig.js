@@ -226,7 +226,8 @@ export default {
         linkTo: (matched) => `/location/read/${matched.uuid}`
       },
       contractAssignmentId: {
-        linkTo: (matched) => `/contractAssignment/read/${matched.uuid}`
+        // The field's ref is 'assignment'; there is no contractAssignment model or route.
+        linkTo: (matched) => `/assignment/read/${matched.uuid}`
       }
     }
   },

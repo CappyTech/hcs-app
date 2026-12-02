@@ -154,3 +154,30 @@ describe('re-induction reminders', () => {
     assert.deepEqual(taskService.resolveStaleSystemTasks.mock.calls.map((c) => c.arguments[0]), ['training:', 'induction:']);
   });
 });
+
+describe('formOptions', () => {
+  // Suppliers are on the REST connection, so populating them by ref name from an
+  // INTERNAL model threw MissingSchemaError and took /inductions/record and
+  // /rams/brief down with a 500.
+  it('populates subcontractors with the REST supplier model', async () => {
+    const supplier = { modelName: 'supplier' };
+    const calls = [];
+    const chain = (result) => {
+      const q = { populate: (arg) => { calls.push(arg); return q; }, select: () => q, sort: () => q, lean: async () => result };
+      return q;
+    };
+    const contractId = oid();
+    const subId = oid();
+    const db = {
+      INTERNAL: {
+        contract: { find: () => chain([{ _id: contractId, title: 'Site A' }]) },
+        assignment: { find: () => chain([{ contractId, assignedEmployees: [], assignedSubcontractors: [{ _id: subId, Name: 'Acme Ltd' }] }]) },
+      },
+      REST: { supplier },
+    };
+    const { people } = await ctrl.formOptions(null, new Date(), db);
+    const subs = calls.find((c) => (c?.path || c) === 'assignedSubcontractors');
+    assert.equal(subs?.model, supplier);
+    assert.deepEqual(people.map((p) => p.label), ['Acme Ltd']);
+  });
+});

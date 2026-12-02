@@ -7,7 +7,11 @@
 %>
 <% const _nav = locals.nav || { items: [], home: { href: '/', active: false }, help: { href: '/help', active: false } }; %>
 <nav class="fixed top-0 w-full bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700 shadow-sm z-50 print:hidden" aria-label="Main navigation" data-nav-style="tabs">
-  <div class="max-w-7xl mx-auto flex items-center justify-center gap-1 sm:gap-2 px-2 py-2 overflow-x-auto">
+  <%# Centred by first:ml-auto / last:mr-auto on the tabs (_navItem), not justify-center: once the
+      row overflows, justify-center pushes Home off the left edge where scrolling
+      can't reach it. Auto margins centre it when it fits and start it at the left
+      when it doesn't. %>
+  <div class="max-w-7xl mx-auto flex items-center justify-start gap-1 sm:gap-2 px-2 py-2 overflow-x-auto">
     <% const _navCls = (active) => active
          ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30 font-medium'
          : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-green-600 dark:hover:text-green-400'; %>
@@ -15,7 +19,7 @@
         breakpoint, which left phone users — the on-site staff who most need this —
         with ~11 unlabelled icons and no way to tell CIS from Payroll from Finance.
         The row already scrolls horizontally, so the labels cost nothing but width. %>
-    <% const _navItem = 'inline-flex flex-col items-center gap-0.5 px-1.5 sm:px-2 py-1 rounded-lg text-[10px] sm:text-xs leading-tight whitespace-nowrap shrink-0 transition'; %>
+    <% const _navItem = 'first:ml-auto last:mr-auto inline-flex flex-col items-center gap-0.5 px-1.5 sm:px-2 py-1 rounded-lg text-[10px] sm:text-xs leading-tight whitespace-nowrap shrink-0 transition'; %>
     <a href="/" class="<%= _navItem %> <%= _navCls(_nav.home.active) %>" <%- _nav.home.active ? 'aria-current="page"' : '' %>>
       <i class="bi bi-house text-base" aria-hidden="true"></i>
       <span>Home</span>
