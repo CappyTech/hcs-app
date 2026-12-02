@@ -24,7 +24,10 @@
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Records to delete</h2>
       <ul id="bulk-delete-records" class="divide-y divide-gray-100 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-xl mb-6 max-h-96 overflow-y-auto">
         <% records.forEach((r) => { %>
-          <li class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300"><%= r.label %></li>
+          <li class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">
+            <span class="font-medium text-gray-900 dark:text-gray-100"><%= r.label %></span>
+            <% if (r.details) { %><span class="block text-xs text-gray-500 dark:text-gray-400"><%= r.details %></span><% } %>
+          </li>
         <% }) %>
       </ul>
 

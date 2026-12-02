@@ -83,6 +83,42 @@ describe('recordLabel', () => {
     assert.equal(svc.recordLabel({ firstName: 'A', lastName: 'B' }), 'A B');
     assert.equal(svc.recordLabel({ uuid: U(1) }), U(1));
   });
+
+  it('shows a date link field as a date, not the uuid', () => {
+    assert.equal(svc.recordLabel({ uuid: U(1), date: new Date('2026-01-05T00:00:00Z') }, 'date'), 'Mon 5 Jan 2026');
+  });
+});
+
+describe('describeRecords', () => {
+  const E1 = 'e'.repeat(24);
+  const cfg = {
+    linkField: 'date',
+    hideFields: ['uuid'],
+    fieldOrder: ['date', 'type', 'status', 'employeeId', 'subcontractorId', 'hoursWorked', 'notes'],
+    labelOverrides: { employeeId: 'Employee' },
+    fieldTransforms: {
+      employeeId: { fromModel: 'employee', matchField: '_id', returnField: 'name' },
+      subcontractorId: { fromModel: 'supplier', matchField: '_id', returnField: 'Name' },
+    },
+  };
+
+  it('lists the other list columns, with references resolved to names', async () => {
+    const asked = [];
+    const db = { INTERNAL: { employee: { find: (f) => { asked.push(f); return { lean: async () => [{ _id: E1, name: 'Alex Smith' }] }; } } } };
+    const [r] = await svc.describeRecords([
+      { uuid: U(1), date: new Date('2026-01-05T00:00:00Z'), type: 'work', status: 'approved', employeeId: E1, hoursWorked: 8 },
+    ], cfg, db);
+    assert.equal(r.uuid, U(1));
+    assert.equal(r.label, 'Mon 5 Jan 2026');
+    assert.equal(r.details, 'work · approved · Alex Smith · Hours worked: 8');
+    assert.deepEqual(asked, [{ _id: { $in: [E1] } }], 'one lookup per referenced field');
+  });
+
+  it('leaves out a reference it cannot resolve rather than showing an id', async () => {
+    const db = { INTERNAL: { employee: { find: () => { throw new Error('cast'); } } } };
+    const [r] = await svc.describeRecords([{ uuid: U(2), date: new Date('2026-01-06T00:00:00Z'), type: 'off', employeeId: E1 }], cfg, db);
+    assert.equal(r.details, 'off');
+  });
 });
 
 describe('routes', () => {
