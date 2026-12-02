@@ -9,6 +9,7 @@ import useragent from 'express-useragent';
 import cookieParser from 'cookie-parser';
 import logger from './services/loggerService.js';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
@@ -243,7 +244,24 @@ const main = async () => {
   app.get('/offline.html', (req, res) => {
     res.type('html');
     res.setHeader('Cache-Control', 'no-cache');
-    res.send(__brand.offlineHtml());
+    // The service worker precaches this response headers and all, and replays it
+    // later, so the app-wide CSP's per-request nonce would block the page's
+    // <style>. Give it its own policy instead: that exact style block by hash,
+    // the precached logo, and no scripts at all.
+    const html = __brand.offlineHtml();
+    // The HTML parser turns CRLF into LF before hashing, so match it (a
+    // Windows checkout serves this template with CRLF line endings).
+    const css = (html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '').replace(/\r\n?/g, '\n');
+    const styleHash = createHash('sha256').update(css, 'utf8').digest('base64');
+    res.setHeader('Content-Security-Policy', [
+      "default-src 'none'",
+      `style-src 'sha256-${styleHash}'`,
+      "img-src 'self'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      "frame-ancestors 'none'",
+    ].join('; '));
+    res.send(html);
   });
   app.get('/favicon.ico', brandCorp, sendIcon(32));
   // Every view's <head> reads these, including /setup before the database exists.

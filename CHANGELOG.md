@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.166.3] - 2026-12-02
+
+### Fixed
+- The offline page (shown when the app can't reach the server) is styled again. The service worker kept the page together with the app-wide Content-Security-Policy, whose per-request nonce blocked the page's own styles. `/offline.html` now sends its own policy, which allows only that page's style block (by SHA-256 hash), images from the app itself, and no scripts. The service worker cache moves to v5, so devices drop the old copy.
+- The offline page no longer logs a failed favicon fetch: it links the precached `/brand/icon-192.png` instead of the missing `/resources/images/favicon.ico`. When an image or the offline page is neither reachable nor cached, the service worker now fails it as a normal network error instead of throwing "Failed to convert value to 'Response'".
+
 ## [6.166.2] - 2026-12-02
 
 ### Changed
