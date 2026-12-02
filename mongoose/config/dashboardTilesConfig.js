@@ -199,6 +199,7 @@ export default {
         title: 'Attendance by Person',
         description: "One employee's or subcontractor's days across weeks, with totals and approval.",
         link: '/attendance/person',
+        needsOwnRecord: true, // an unlinked employee/subcontractor is sent back to Home
         department: ['attendance', 'payroll', 'human-resources'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },

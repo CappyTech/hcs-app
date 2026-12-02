@@ -35,11 +35,13 @@ describe('dashboard tile role filtering', () => {
   });
 
   it('indexController never uses canAccess as a bare boolean', () => {
-    const calls = indexControllerSrc.match(/rbac\.canAccess\([^)]*\)(\.allowed)?/g) || [];
+    // Reading a named property (.allowed, or .ownOnly for the tile counts) is fine;
+    // the bug was using the returned object itself as the answer.
+    const calls = indexControllerSrc.match(/rbac\.canAccess\([^)]*\)(\.(allowed|ownOnly))?/g) || [];
     assert.ok(calls.length >= 2, `expected the dashboard filters, found ${calls.length}`);
     for (const call of calls) {
       assert.ok(
-        call.endsWith('.allowed'),
+        call.endsWith('.allowed') || call.endsWith('.ownOnly'),
         `"${call}" reads canAccess as a boolean; it returns { allowed, ownOnly }`,
       );
     }

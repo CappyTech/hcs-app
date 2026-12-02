@@ -51,7 +51,8 @@ export async function formOptions(scope, now = new Date(), db = mdb) {
         weekStart: { $gte: new Date(now.getTime() - PEOPLE_WINDOW_BACK), $lte: new Date(now.getTime() + PEOPLE_WINDOW_AHEAD) },
       })
       .populate('assignedEmployees', 'name')
-      .populate('assignedSubcontractors', 'Name name')
+      // Suppliers live on the REST connection, so the model has to be named.
+      .populate({ path: 'assignedSubcontractors', select: 'Name name', model: db.REST?.supplier })
       .lean();
     for (const a of assignments) {
       const add = (value, label) => {

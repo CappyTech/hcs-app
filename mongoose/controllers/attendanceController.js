@@ -73,7 +73,7 @@ async function recordFormFor(req, date) {
         weekStart: { $gt: new Date(day.getTime() - 7 * DAY_MS), $lte: new Date(day.getTime() + DAY_MS - 1) },
       })
       .populate("assignedEmployees", "name")
-      .populate("assignedSubcontractors", "Name name")
+      .populate({ path: "assignedSubcontractors", select: "Name name", model: mdb.REST?.supplier }) // suppliers are on the REST connection
       .lean();
     for (const a of assignments) {
       for (const e of a.assignedEmployees || []) {
@@ -1302,7 +1302,7 @@ export const inlineCreateVehicleDeployment = async (req, res, next) => {
       .findById(record._id)
       .populate('vehicleId', '_id uuid registrationNumber make model bodyType')
       .populate('driverEmployeeId', '_id uuid name')
-      .populate('driverSubcontractorId', '_id uuid Name')
+      .populate({ path: 'driverSubcontractorId', select: '_id uuid Name', model: mdb.REST?.supplier })
       .populate('locationId', '_id uuid name')
       .populate('contractId', '_id uuid title location')
       .lean();
@@ -1347,7 +1347,7 @@ export const updateVehicleDeployment = async (req, res, next) => {
       .findOneAndUpdate({ uuid: req.params.uuid }, update, { new: true, runValidators: true })
       .populate('vehicleId', '_id uuid registrationNumber make model bodyType')
       .populate('driverEmployeeId', '_id uuid name')
-      .populate('driverSubcontractorId', '_id uuid Name')
+      .populate({ path: 'driverSubcontractorId', select: '_id uuid Name', model: mdb.REST?.supplier })
       .populate('locationId', '_id uuid name')
       .populate('contractId', '_id uuid title location')
       .lean();
