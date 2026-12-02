@@ -1,4 +1,5 @@
 import { describe, it, before, after } from 'node:test';
+import listConfig from '../mongoose/config/listControllerConfig.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -110,14 +111,48 @@ describe('describeRecords', () => {
     ], cfg, db);
     assert.equal(r.uuid, U(1));
     assert.equal(r.label, 'Mon 5 Jan 2026');
-    assert.equal(r.details, 'work · approved · Alex Smith · Hours worked: 8');
+    assert.equal(r.details, 'Work · Approved · Alex Smith · Hours worked: 8');
     assert.deepEqual(asked, [{ _id: { $in: [E1] } }], 'one lookup per referenced field');
   });
 
   it('leaves out a reference it cannot resolve rather than showing an id', async () => {
     const db = { INTERNAL: { employee: { find: () => { throw new Error('cast'); } } } };
     const [r] = await svc.describeRecords([{ uuid: U(2), date: new Date('2026-01-06T00:00:00Z'), type: 'off', employeeId: E1 }], cfg, db);
-    assert.equal(r.details, 'off');
+    assert.equal(r.details, 'Off');
+  });
+
+  it('follows bulkDeleteFields: person, then the first site the record has, then what', async () => {
+    const S1 = 's'.repeat(24); const J1 = 'j'.repeat(24); const L1 = 'l'.repeat(24);
+    const model = (rows) => ({ find: () => ({ lean: async () => rows }) });
+    const db = {
+      INTERNAL: {
+        employee: model([{ _id: E1, name: 'Alex Smith' }]),
+        jobRegister: model([{ _id: J1, projectNumber: 41010, site: '1 Test St' }]),
+        location: model([{ _id: L1, name: 'Office' }]),
+      },
+      REST: { supplier: model([{ _id: S1, Name: 'Sub Ltd' }]) },
+    };
+    const own = {
+      ...cfg,
+      fieldOrder: [...cfg.fieldOrder, 'jobRegisterId', 'locationId'],
+      fieldTransforms: { ...cfg.fieldTransforms, locationId: { fromModel: 'location', matchField: '_id', returnField: 'name' } },
+      bulkDeleteFields: [['employeeId', 'subcontractorId'], ['jobRegisterId', 'locationId'], 'type', 'status', 'hoursWorked'],
+      bulkDeleteTransforms: { jobRegisterId: { fromModel: 'jobRegister', matchField: '_id', returnField: (j) => `${j.projectNumber} ${j.site}` } },
+    };
+    const day = new Date('2026-01-05T00:00:00Z');
+    const [a, b] = await svc.describeRecords([
+      { uuid: U(1), date: day, type: 'work', status: 'pending', employeeId: E1, jobRegisterId: J1, locationId: L1, hoursWorked: 8 },
+      { uuid: U(2), date: day, type: 'work', status: 'site-approved', subcontractorId: S1, locationId: L1 },
+    ], own, db);
+    assert.equal(a.details, 'Alex Smith · 41010 1 Test St · Work · Pending · Hours worked: 8', 'the job wins over the location');
+    assert.equal(b.details, 'Sub Ltd · Office · Work · Site-approved');
+  });
+
+  it('the attendance list config puts the person and site first', () => {
+    assert.deepEqual(listConfig.attendance.bulkDeleteFields.slice(0, 2), [
+      ['employeeId', 'subcontractorId'],
+      ['jobRegisterId', 'contractId', 'projectId', 'locationId'],
+    ]);
   });
 });
 

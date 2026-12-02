@@ -74,18 +74,32 @@ export function recordLabel(doc, linkField) {
 const DETAIL_MAX = 5;
 
 /**
- * The records for the confirmation page: { uuid, label, details }. `details`
- * lists the record's other list columns (the list config's fieldOrder, minus
- * the link field and hidden fields), with references resolved through the
- * list's fieldTransforms, as the list page shows them: "Work · approved ·
- * Alex Smith · Hours worked: 8". One lookup per referenced field; a lookup
- * that fails leaves that field out rather than showing an id.
+ * The records for the confirmation page: { uuid, label, details }.
+ *
+ * `details` follows the list config's `bulkDeleteFields` when it has one: the
+ * fields that tell records apart, in order. An entry that is an array means
+ * "the first of these the record has" (attendance: the employee or the
+ * subcontractor; the job, contract, project or location). Every entry with a
+ * value is shown. Without it, the list's other columns (fieldOrder, minus the
+ * link field and hidden fields) are used, up to DETAIL_MAX.
+ *
+ * References are resolved through the list's fieldTransforms, overlaid with
+ * `bulkDeleteTransforms`; a transform's returnField may be a function of the
+ * matched document. One lookup per referenced field; a lookup that fails
+ * leaves that field out rather than showing an id. For example:
+ * "Alex Smith · 41010 1 Test St · Work · Approved · Hours worked: 8".
  */
 export async function describeRecords(docs, cfg = {}, db = mdb) {
   const linkField = cfg.linkField;
   const hidden = new Set([...(cfg.hideFields || []), '_id', '__v', 'uuid', 'createdAt', 'updatedAt']);
-  const fields = (cfg.fieldOrder || []).filter((f) => f !== linkField && !hidden.has(f));
-  const transforms = cfg.fieldTransforms || {};
+  const chosen = Array.isArray(cfg.bulkDeleteFields) && cfg.bulkDeleteFields.length;
+  // Each entry: the fields to try, first with a value wins
+  const entries = chosen
+    ? cfg.bulkDeleteFields.map((e) => (Array.isArray(e) ? e : [e]))
+    : (cfg.fieldOrder || []).filter((f) => f !== linkField && !hidden.has(f)).map((f) => [f]);
+  const max = chosen ? Infinity : DETAIL_MAX;
+  const fields = [...new Set(entries.flat())];
+  const transforms = { ...(cfg.fieldTransforms || {}), ...(cfg.bulkDeleteTransforms || {}) };
   const labels = cfg.labelOverrides || {};
 
   // field -> Map(String(ref) -> text)
@@ -103,24 +117,33 @@ export async function describeRecords(docs, cfg = {}, db = mdb) {
       // The first match field is the one records hold (an _id); the others
       // would need other value types
       const found = await Model.find({ [matchFields[0]]: { $in: values } }).lean();
-      resolved[field] = new Map(found.map((m) => [String(m[matchFields[0]]), displayValue(m[returnField])]));
+      const textOf = typeof returnField === 'function' ? (m) => String(returnField(m) ?? '') : (m) => displayValue(m[returnField]);
+      resolved[field] = new Map(found.map((m) => [String(m[matchFields[0]]), textOf(m)]));
     } catch {
       resolved[field] = new Map();
     }
   }
 
   return docs.map((d) => {
-    const details = [];
-    for (const field of fields) {
-      if (details.length >= DETAIL_MAX) break;
+    const textFor = (field) => {
       const v = d[field];
       let text;
       if (resolved[field]) text = v == null ? '' : resolved[field].get(String(v?._id ?? v)) || '';
       else if (transforms[field]) text = '';
       else text = displayValue(v);
-      if (!text) continue;
+      if (!text) return '';
       const isNumber = typeof v === 'number' || v?._bsontype === 'Decimal128';
-      details.push(isNumber ? `${labels[field] || humanise(field)}: ${text}` : text);
+      if (isNumber) return `${labels[field] || humanise(field)}: ${text}`;
+      // Plain values ("work", "approved") read as words; names are left as they are
+      return resolved[field] ? text : text.charAt(0).toUpperCase() + text.slice(1);
+    };
+    const details = [];
+    for (const tries of entries) {
+      if (details.length >= max) break;
+      for (const field of tries) {
+        const text = textFor(field);
+        if (text) { details.push(text); break; }
+      }
     }
     return { uuid: d.uuid, label: recordLabel(d, linkField), details: details.join(' · ') };
   });
