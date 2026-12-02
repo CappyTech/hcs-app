@@ -20,6 +20,7 @@ import { scopeQuery, matchesFilter } from '../../services/dataScopingService.js'
 import rbac from '../config/rolePermissionsConfig.js';
 import holidayAccrualService from '../services/holidayAccrualService.js';
 import approval from '../services/attendanceApprovalService.js';
+import bulkDelete from '../services/bulkDeleteService.js';
 import __paperlessUpdateService from '../services/paperless/paperlessUpdateService.js';
 import __paperlessClient from '../services/paperless/paperlessClient.js';
 import mongoose from 'mongoose';
@@ -552,6 +553,77 @@ export const bulkApproveAttendance = async (req, res, next) => {
     res.redirect("back");
   } catch (err) {
     logger.error(`[attendanceController] Error bulk approving attendance: ${err.message}`, { stack: err.stack });
+    next(err);
+  }
+};
+
+/**
+ * POST /attendance/approve-selected — "Approve selected" on the /attendances
+ * list. Each ticked record moves as far as this viewer may take it (the same
+ * rules as the week's bulk approve); the rest are counted as skipped.
+ */
+export const approveSelectedAttendance = async (req, res, next) => {
+  const listPath = "/attendances";
+  try {
+    const { uuids, tooMany } = bulkDelete.parseBulkUuids(req.body);
+    if (!uuids.length) {
+      req.flash("error", "Tick at least one record to approve.");
+      return res.redirect(listPath);
+    }
+    if (tooMany) {
+      req.flash("error", `You can approve up to ${bulkDelete.BULK_DELETE_MAX} records at a time.`);
+      return res.redirect(listPath);
+    }
+
+    const { counts, approved } = await approval.approveSelected(req, uuids);
+
+    for (const record of approved) {
+      try {
+        await holidayAccrualService.updateAccrualFromAttendance(record);
+      } catch (accrualErr) {
+        logger.warn(`[attendanceController] Holiday accrual update failed for ${record.uuid}: ${accrualErr.message}`);
+      }
+    }
+
+    const parts = [];
+    if (counts.approved) parts.push(`${counts.approved} approved`);
+    if (counts["site-approved"]) parts.push(`${counts["site-approved"]} approved for the site`);
+    if (parts.length) req.flash("success", `${parts.join(", ")}.`);
+    if (counts.skipped) {
+      req.flash("error", `${counts.skipped} ticked record${counts.skipped === 1 ? " was" : "s were"} not approved: not waiting for approval, not your step, or a day still to come.`);
+    }
+    logger.info(`[attendanceController] Approve selected (${uuids.length}) by ${req.user?._id}: ${JSON.stringify(counts)}`);
+    res.redirect(listPath);
+  } catch (err) {
+    logger.error(`[attendanceController] Error approving selected attendance: ${err.message}`, { stack: err.stack });
+    next(err);
+  }
+};
+
+/**
+ * POST /attendance/approve-all — "Approve all" on the /attendances list:
+ * every record waiting for approval, any date, each moved as far as this
+ * viewer may take it.
+ */
+export const approveAllAttendance = async (req, res, next) => {
+  try {
+    const { counts, approved } = await approval.approveAll(req);
+    for (const record of approved) {
+      try {
+        await holidayAccrualService.updateAccrualFromAttendance(record);
+      } catch (accrualErr) {
+        logger.warn(`[attendanceController] Holiday accrual update failed for ${record.uuid}: ${accrualErr.message}`);
+      }
+    }
+    const parts = [];
+    if (counts.approved) parts.push(`${counts.approved} approved`);
+    if (counts["site-approved"]) parts.push(`${counts["site-approved"]} approved for the site`);
+    if (counts.waiting) parts.push(`${counts.waiting} waiting for another approver`);
+    req.flash("success", parts.length ? `${parts.join(", ")}.` : "Nothing waiting for your approval.");
+    logger.info(`[attendanceController] Approve all by ${req.user?._id}: ${JSON.stringify(counts)}`);
+    res.redirect("/attendances");
+  } catch (err) {
+    logger.error(`[attendanceController] Error approving all attendance: ${err.message}`, { stack: err.stack });
     next(err);
   }
 };
@@ -1291,4 +1363,4 @@ export const updateVehicleDeployment = async (req, res, next) => {
 };
 
 
-export default { getDailyAttendance, recordDay, getWeeklyAttendance, approveAttendance, rejectAttendance, notAttendedAttendance, confirmAttendance, bulkApproveAttendance, renderSubmitAttendance, submitAttendance, addStatementPurchase, removeStatementPurchase, updateAttendance, inlineCreateAttendance, inlineCreateAssignment, updateAssignment, inlineCreateVehicleDeployment, updateVehicleDeployment };
+export default { getDailyAttendance, recordDay, getWeeklyAttendance, approveAttendance, rejectAttendance, notAttendedAttendance, confirmAttendance, bulkApproveAttendance, approveSelectedAttendance, approveAllAttendance, renderSubmitAttendance, submitAttendance, addStatementPurchase, removeStatementPurchase, updateAttendance, inlineCreateAttendance, inlineCreateAssignment, updateAssignment, inlineCreateVehicleDeployment, updateVehicleDeployment };

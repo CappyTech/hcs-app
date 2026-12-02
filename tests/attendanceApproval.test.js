@@ -168,7 +168,7 @@ describe('approveOne / approveRange', () => {
         return r;
       },
       find(filter) {
-        const res = rows.filter((r) => (filter.status?.$in ? filter.status.$in.includes(r.status)
+        const res = rows.filter((r) => (filter.uuid?.$in && !filter.uuid.$in.includes(r.uuid)) ? false : (filter.status?.$in ? filter.status.$in.includes(r.status)
           : filter._id?.$in ? filter._id.$in.some((id) => String(id) === String(r._id)) && r.status === filter.status : true));
         const p = Promise.resolve(res);
         p.lean = async () => res;
@@ -228,6 +228,81 @@ describe('approveOne / approveRange', () => {
     assert.equal(approved.length, 0, 'no holiday accrual before the final step');
     assert.equal(mine.status, 'site-approved');
     assert.equal(notMine.status, 'pending');
+  });
+});
+
+describe('approveSelected', () => {
+  function attendanceModel(rows) {
+    return {
+      find(filter) {
+        const res = rows.filter((r) => (filter.uuid
+          ? filter.uuid.$in.includes(r.uuid) && filter.status.$in.includes(r.status)
+          : filter._id.$in.some((id) => String(id) === String(r._id)) && r.status === filter.status));
+        const p = Promise.resolve(res);
+        p.lean = async () => res;
+        return p;
+      },
+      async updateMany(filter, update) {
+        let n = 0;
+        for (const r of rows) {
+          if (filter._id.$in.some((id) => String(id) === String(r._id)) && r.status === filter.status) { Object.assign(r, update); n++; }
+        }
+        return { modifiedCount: n };
+      },
+    };
+  }
+
+  it('moves only the ticked records, and counts the rest as skipped', async () => {
+    const ticked = rec({ contractId: C_OTHER });
+    const notTicked = rec({ contractId: C_OTHER });
+    const alreadyApproved = rec({ status: 'approved' });
+    const waitsForSite = rec();
+    const rows = [ticked, notTicked, alreadyApproved, waitsForSite];
+    const db = { INTERNAL: { attendance: attendanceModel(rows), contract: contractModel() } };
+    const uuids = [ticked.uuid, alreadyApproved.uuid, waitsForSite.uuid, 'gone'];
+    const { counts, approved } = await approval.approveSelected(reqFor(CM, noSites), uuids, db);
+    assert.equal(counts.approved, 1);
+    assert.equal(counts['site-approved'], 0);
+    assert.equal(counts.skipped, 3);
+    assert.deepEqual(approved.map((r) => r.uuid), [ticked.uuid]);
+    assert.equal(notTicked.status, 'pending', 'unticked records are left alone');
+    assert.equal(waitsForSite.status, 'pending', 'waits for the site manager');
+  });
+
+  it('a Site Manager site-approves the ticked records on their sites', async () => {
+    const mine = rec();
+    const rows = [mine];
+    const db = { INTERNAL: { attendance: attendanceModel(rows), contract: contractModel() } };
+    const { counts, approved } = await approval.approveSelected(reqFor(SM), [mine.uuid], db);
+    assert.equal(counts['site-approved'], 1);
+    assert.equal(counts.skipped, 0);
+    assert.equal(approved.length, 0);
+    assert.equal(mine.status, 'site-approved');
+  });
+
+  it('approveAll moves every waiting record the viewer may, on any date', async () => {
+    const old = rec({ contractId: C_OTHER, date: new Date('2020-01-06') });
+    const recent = rec({ status: 'site-approved', siteApprovedBy: SM._id });
+    const waitsForSite = rec();
+    const rows = [old, recent, waitsForSite];
+    const db = { INTERNAL: { attendance: {
+      ...attendanceModel(rows),
+      find(filter) {
+        const res = filter.status?.$in ? rows.filter((r) => filter.status.$in.includes(r.status))
+          : rows.filter((r) => filter._id.$in.some((id) => String(id) === String(r._id)) && r.status === filter.status);
+        const p = Promise.resolve(res); p.lean = async () => res; return p;
+      },
+    }, contract: contractModel() } };
+    const { counts, approved } = await approval.approveAll(reqFor(CM, noSites), db);
+    assert.deepEqual(counts, { 'site-approved': 0, approved: 2, waiting: 1 });
+    assert.deepEqual(approved.map((r) => r.uuid).sort(), [old.uuid, recent.uuid].sort());
+    assert.equal(waitsForSite.status, 'pending');
+  });
+
+  it('nothing ticked does nothing', async () => {
+    const db = { INTERNAL: { attendance: attendanceModel([]), contract: contractModel() } };
+    const { counts } = await approval.approveSelected(reqFor(ADMIN), [], db);
+    assert.equal(counts.skipped, 0);
   });
 });
 

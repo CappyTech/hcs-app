@@ -2,6 +2,13 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.165.0] - 2026-12-02
+
+### Added
+- **Approve selected** on the Attendances list (`/attendances`). Tick records, as for Delete selected, and each one moves as far as you may take it: approved for the site by its Site Manager, the final approval by a Contracts Manager (not the one who approved it for the site), or approved in one step by admin. Planned days that haven't come yet are left alone. The message counts what was approved and how many ticked records weren't. Up to 100 at a time (`POST /attendance/approve-selected`).
+- **Approve all…** beside it approves every attendance record waiting for your approval, on any date and any page, after a confirmation (`POST /attendance/approve-all`). It follows the same rules, and the message counts what's left for another approver.
+- Both buttons show to anyone with Site Ops approve (project scope counts); the server checks each record. Records reaching the final approval get their rate saved, holiday accrual and a notice to the person, as with the week's bulk approve.
+
 ## [6.164.2] - 2026-12-01
 
 ### Fixed

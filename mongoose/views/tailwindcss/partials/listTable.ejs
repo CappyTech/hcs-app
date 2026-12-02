@@ -296,22 +296,43 @@
     <%
       // Bulk delete: INTERNAL models whose single delete this person may use.
       // The checkboxes sit in the table and join the form by its id.
-      const _bulk = typeof bulkDeleteAction === 'string' && bulkDeleteAction
+      const _bulkDel = typeof bulkDeleteAction === 'string' && bulkDeleteAction
         && typeof canModel === 'function' && canModel(modelName, 'd');
+      // Approve selected (attendance): the same ticks, posted to the approve route.
+      const _bulkApprove = typeof bulkApproveAction === 'string' && bulkApproveAction;
+      const _bulk = _bulkDel || _bulkApprove;
     %>
     <% if (_bulk) { %>
     <div x-data="bulkSelect">
-      <form id="bulk-delete-form" method="POST" action="<%= bulkDeleteAction %>"
+      <form id="bulk-delete-form" method="POST" action="<%= _bulkDel ? bulkDeleteAction : bulkApproveAction %>"
             class="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
         <%- include('./csrfHidden.ejs') %>
         <span class="text-gray-500 dark:text-gray-400">
           <span x-bind="countText">0 selected</span>
           <span class="text-xs">· up to <%= typeof bulkDeleteMax !== 'undefined' ? bulkDeleteMax : 100 %> at a time</span>
         </span>
-        <button type="submit" x-bind="submitBtn"
-          class="inline-flex items-center gap-1.5 text-sm bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg shadow-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
-          <i class="bi bi-trash"></i> Delete selected…
-        </button>
+        <span class="flex flex-wrap items-center gap-2">
+          <% if (_bulkApprove) { %>
+          <button type="submit" x-bind="submitBtn" formaction="<%= bulkApproveAction %>" id="bulk-approve-btn"
+            class="inline-flex items-center gap-1.5 text-sm bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg shadow-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
+            <i class="bi bi-check2-all"></i> Approve selected
+          </button>
+          <% } %>
+          <% if (typeof bulkApproveAllAction === 'string' && bulkApproveAllAction) { %>
+          <%# Not bound to the tick count: approves every record waiting, on any page. %>
+          <button type="submit" formaction="<%= bulkApproveAllAction %>" id="bulk-approve-all-btn"
+            data-confirm="Approve every attendance record waiting for your approval, on every page and any date?"
+            class="inline-flex items-center gap-1.5 text-sm border border-green-600 text-green-700 hover:bg-green-50 dark:text-green-400 dark:border-green-500 dark:hover:bg-green-900/20 px-3 py-1.5 rounded-lg font-medium transition">
+            <i class="bi bi-check-all"></i> Approve all…
+          </button>
+          <% } %>
+          <% if (_bulkDel) { %>
+          <button type="submit" x-bind="submitBtn" formaction="<%= bulkDeleteAction %>"
+            class="inline-flex items-center gap-1.5 text-sm bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg shadow-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
+            <i class="bi bi-trash"></i> Delete selected…
+          </button>
+          <% } %>
+        </span>
       </form>
     <% } %>
 

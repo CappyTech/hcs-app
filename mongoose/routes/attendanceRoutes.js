@@ -164,6 +164,18 @@ router.post(
   authService.ensureGroup(SITE_APPROVE),
   ctrl.bulkApproveAttendance,
 );
+// "Approve selected" on the /attendances list (the service checks each record).
+router.post(
+  "/attendance/approve-selected",
+  authService.ensureGroup(SITE_APPROVE),
+  ctrl.approveSelectedAttendance,
+);
+// "Approve all" on the /attendances list: every record waiting, any date.
+router.post(
+  "/attendance/approve-all",
+  authService.ensureGroup(SITE_APPROVE),
+  ctrl.approveAllAttendance,
+);
 router.post(
   "/attendance/:uuid/approve",
   authService.ensureGroup(SITE_APPROVE),
