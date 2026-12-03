@@ -181,6 +181,26 @@ export default {
         hideFromAdmin: true, // the route is for employees and subcontractors only
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
+    // Employees reach holiday only from here: the HR area holding the
+    // Holiday Requests list is not theirs to open.
+    MyHolidayRequest: {
+        title: 'Request holiday',
+        description: 'Ask for time off. It stays pending until it is approved.',
+        link: '/holidayRequest/create',
+        department: ['attendance', 'user'],
+        onlyRoles: ['employee'],
+        needsOwnRecord: true,
+        buttonClass: 'bg-green-700 hover:bg-green-800'
+    },
+    MyHolidayRequests: {
+        title: 'Your holiday requests',
+        description: 'See your holiday requests and whether each was approved.',
+        link: '/holidayrequests',
+        department: ['attendance', 'user'],
+        onlyRoles: ['employee'],
+        needsOwnRecord: true,
+        buttonClass: 'bg-green-700 hover:bg-green-800'
+    },
     MyDailyAttendance: {
         title: 'Your Daily Attendance',
         description: 'View your daily attendance history.',

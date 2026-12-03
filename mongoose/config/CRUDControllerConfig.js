@@ -39,6 +39,11 @@ const vehicleLabel = (vehicle) => {
  * a Forbidden page rather than a 500.
  */
 const ATTENDANCE_OWNER_FIELD = { employee: 'employeeId', subcontractor: 'subcontractorId' };
+// An employee raising their own holiday request: no job role gives them HR
+// edit, which would let them raise requests for anyone.
+export const holidaySelfServiceOnly = (req) =>
+  req.user?.role === 'employee' && !rbac.hasGroup(req.user, 'hr', 'edit');
+
 // Set only by the approval routes (attendanceApprovalService), never a form.
 const ATTENDANCE_APPROVAL_FIELDS = [
   'siteApprovedBy', 'siteApprovedAt', 'approvedBy', 'approvedAt',
@@ -729,11 +734,17 @@ export default {
     // Employees may only submit for themselves, always starting as pending —
     // unless a job role gives them HR edit, which raises requests for anyone
     beforeCreate: async (cleanedData, req) => {
-      if (req.user?.role === 'employee' && !rbac.hasGroup(req.user, 'hr', 'edit')) {
+      if (holidaySelfServiceOnly(req)) {
         cleanedData.employeeId = req.user.employeeId;
         cleanedData.status = 'pending';
+        // Review notes are the approver's; the request's own words go in Reason
+        delete cleanedData.reviewNotes;
       }
     },
+    // The same employee doesn't see the fields the server sets or the approver
+    // fills in, nor a picker listing every active colleague
+    formHideFields: (req) =>
+      holidaySelfServiceOnly(req) ? ['employeeId', 'status', 'reviewNotes'] : [],
     afterCreate: (doc) =>
       __holidayRequestService.notifyNewRequest(doc),
     afterUpdate: (updated, req, { previous }) =>

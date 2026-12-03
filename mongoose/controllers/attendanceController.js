@@ -698,6 +698,12 @@ function refuseSubmission(req, res, message, fieldId) {
   return res.redirect("/attendance/submit");
 }
 
+// True when a self-service day is work or training but names no project or
+// location: the attendance model's pre-validate hook would refuse it.
+export function needsPlace(data) {
+  return ["work", "training"].includes(data.type) && !data.projectId && !data.locationId;
+}
+
 // A Mongoose validation/cast problem, named by its on-screen label.
 function attendanceInputProblem(err) {
   const entries = err?.name === "CastError" && err.path ? [[err.path, err]] : Object.entries(err?.errors || {});
@@ -797,6 +803,18 @@ export const submitAttendance = async (req, res, next) => {
       logger.info(`[attendanceController] Planned attendance ${planned.uuid} confirmed by ${req.user.username} (${role})`);
       req.flash("success", "Confirmed your planned day. It's pending until the week is approved.");
       return res.redirect("/daily/" + format(new Date(data.date), "yyyy-MM-dd"));
+    }
+
+    // The attendance model refuses a work or training day with nowhere to put
+    // it. Say so on the form, under Location, rather than letting the save
+    // throw a plain Error (which reached the 500 page).
+    if (needsPlace(data)) {
+      return refuseSubmission(
+        req,
+        res,
+        "Location: a work or training day needs a location or a project. Choose one from either list. If the place you worked isn't listed, ask an administrator to add it.",
+        "locationId",
+      );
     }
 
     const record = new mdb.INTERNAL.attendance(data);

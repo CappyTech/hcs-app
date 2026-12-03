@@ -228,6 +228,16 @@ export function applyRecordLocks(schema, locks) {
   return schema;
 }
 
+// Fields this user should not see on a create form (config.formHideFields(req)
+// → field names), e.g. an employee's own holiday request, where the server sets
+// who it is for and its status. Pure apart from the config call; hiding a field
+// also keeps its reference list (a picker of other people) off the page.
+export function applyFormHide(schema, config, req) {
+  if (typeof config?.formHideFields !== "function") return schema;
+  for (const f of config.formHideFields(req) || []) delete schema[f];
+  return schema;
+}
+
 // Pickers for these models hide retired records unless a model's own
 // referenceFilters says otherwise: leavers shouldn't be offered on new records.
 export const DEFAULT_REFERENCE_FILTERS = {
@@ -678,7 +688,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
       // CREATE
       crudController[`create${baseName}`] = async (req, res, next) => {
         if (req.method === "GET") {
-          const schema = extractSchema(Model, config);
+          const schema = applyFormHide(extractSchema(Model, config), config, req);
           const referenceData = await fetchReferenceData(schema, config);
 
           let formData = { ...req.query };
@@ -738,7 +748,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           {
             const xorErrors = formErrors(config, req.body);
             if (xorErrors.length > 0) {
-              const schema = extractSchema(Model, config);
+              const schema = applyFormHide(extractSchema(Model, config), config, req);
               const referenceData = await fetchReferenceData(schema, config);
 
               return res
@@ -788,7 +798,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           res.redirect(listPathFor(modelName));
         } catch (err) {
           if (isValidationError(err)) {
-            const schema = extractSchema(Model, config);
+            const schema = applyFormHide(extractSchema(Model, config), config, req);
             const { errors, fieldErrors } = describeValidationError(err, schema);
             const referenceData = await fetchReferenceData(schema, config);
             return res.status(400).render(
