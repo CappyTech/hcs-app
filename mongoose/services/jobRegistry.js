@@ -34,6 +34,7 @@ import __documentEntryService from './paperless/documentEntryService.js';
 import __cisCheckService from './paperless/cisCheckService.js';
 import __staffologyRateSyncService from './staffologyRateSyncService.js';
 import __attendanceRateService from './attendanceRateService.js';
+import __licenceCheckInService from './licenceCheckInService.js';
 
 /**
  * Single place where all background jobs are registered.
@@ -377,6 +378,13 @@ function registerAll() {
     description: "Roll unused holiday entitlement into the new holiday year, capped by each employee's carry-over policy.",
     intervalMs: DAY,
     run: () => __holidayCarryOverService.applyCarryOverOnce(),
+  });
+
+  scheduler.register('licence-check-in', {
+    description: 'Managed deployments only (CONTROL_PLANE_URL and CONTROL_PLANE_TOKEN set): report version, licence state, modules in use and user count to hcs-control, and install the licence it sends back. Does nothing otherwise.',
+    intervalMs: DAY,
+    initialDelayMs: MINUTE,
+    run: () => __licenceCheckInService.checkIn(),
   });
 }
 

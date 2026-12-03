@@ -113,6 +113,19 @@
   <% } %>
 
       <main id="main-content" class="focus:outline-none flex-grow w-full <%= isAuthenticated ? _mainPad : 'pt-6' %> pb-6 px-4 sm:px-6 lg:px-8" tabindex="-1" data-content-width="<%= _contentWidth %>">
+        <% if (typeof licenceBanner !== 'undefined' && licenceBanner && isAuthenticated) { %>
+        <!-- Licence: read-only for everyone, expiry warnings for admins -->
+        <% const _lb = licenceBanner.level === 'danger'
+             ? { box: 'border-red-300 bg-red-50 dark:bg-red-900/20 dark:border-red-700', icon: 'text-red-500', text: 'text-red-800 dark:text-red-200', link: 'text-red-700 dark:text-red-300' }
+             : { box: 'border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700', icon: 'text-amber-500', text: 'text-amber-800 dark:text-amber-200', link: 'text-amber-700 dark:text-amber-300' }; %>
+        <div role="status" class="max-w-7xl mx-auto mb-4 rounded-xl border <%= _lb.box %> px-4 py-3 flex items-center gap-3 print:hidden">
+          <i class="bi bi-patch-exclamation-fill <%= _lb.icon %>"></i>
+          <p class="text-sm <%= _lb.text %> flex-grow"><%= licenceBanner.message %></p>
+          <% if (licenceBanner.link) { %>
+          <a href="<%= licenceBanner.link %>" class="text-sm <%= _lb.link %> underline whitespace-nowrap">Licence</a>
+          <% } %>
+        </div>
+        <% } %>
         <% if (typeof maintenanceActive !== 'undefined' && maintenanceActive && isAuthenticated) { %>
         <!-- Maintenance active: only admins can see pages, remind them it's on -->
         <div class="max-w-7xl mx-auto mb-4 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 px-4 py-3 flex items-center gap-3 print:hidden">

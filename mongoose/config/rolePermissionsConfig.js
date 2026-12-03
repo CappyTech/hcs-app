@@ -354,6 +354,9 @@ const routeAccess = {
   // Maintenance mode controls
   '/admin/maintenance':   ['admin'],
 
+  // Licence (what it covers, check-in, paste a key)
+  '/admin/licence':       ['admin'],
+
   // Security audit trail
   '/admin/security-events': ['admin'],
   '/audit':                 ['admin'],

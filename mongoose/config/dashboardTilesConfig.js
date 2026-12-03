@@ -87,6 +87,13 @@ export default {
         department: ['admin'],
         buttonClass: 'bg-indigo-700 hover:bg-indigo-800'
     },
+    Licence: {
+        title: 'Licence',
+        description: "What this company's licence covers, when it renews, and the check-in with hcs-control.",
+        link: '/admin/licence',
+        department: ['admin'],
+        buttonClass: 'bg-green-700 hover:bg-green-800'
+    },
     Branding: {
         title: 'Branding',
         description: 'The app icon and brand colour people see on every page, in the browser tab and on an installed app.',
