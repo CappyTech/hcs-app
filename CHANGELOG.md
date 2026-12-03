@@ -2,6 +2,13 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.166.5] - 2026-12-03
+
+### Fixed
+- Submitting a work or training day with no location or project no longer shows a server error page. The form says under Location that the day needs a location or a project, and keeps what was typed. When the company has no projects or locations yet, the form says so, and says that sick, holiday, leave and off days don't need one.
+- An employee raising their own holiday request no longer sees Employee, Status or Review Notes on the form. The server already set who the request is for and kept it pending. It now also drops review notes an employee sends, since those are the approver's. Hiding Employee also keeps the list of every active colleague off the employee's page. Admins, and employees whose job role gives HR edit, keep every field. The generic create form takes a new per-request `formHideFields(req)` option for this.
+- Employees can find holiday requests: Request holiday and Your holiday requests now appear on the Attendance and User pages, for employees only (a new `onlyRoles` option on custom tiles). The Holiday Requests list sits in Human Resources, which employees can't open, so nothing they could open linked to it before.
+
 ## [6.166.4] - 2026-12-02
 
 ### Fixed
