@@ -20,6 +20,7 @@
  */
 
 import configService from './configService.js';
+import licenceService from './licenceService.js';
 import MODULES from '../mongoose/config/modulesConfig.js';
 
 const byId = new Map(MODULES.map((m) => [m.id, m]));
@@ -37,13 +38,20 @@ function switchedOn(id) {
   return !OFF.test(String(raw ?? '').trim());
 }
 
+/** A paid add-on that this deployment's licence does not include. */
+function unlicensed(mod) {
+  return !!mod?.licensed && !licenceService.allowsModule(mod.id);
+}
+
 /**
  * Is a module on? Unknown ids are core, so on. A module is off when it is
- * switched off or anything it requires is off.
+ * switched off, is a paid add-on the licence does not include, or anything it
+ * requires is off.
  */
 export function isEnabled(id, seen = new Set()) {
   const mod = byId.get(id);
   if (!mod) return true;
+  if (unlicensed(mod)) return false;
   if (!switchedOn(id)) return false;
   if (seen.has(id)) return true; // a requires-cycle would be a config error; don't loop
   seen.add(id);
@@ -55,10 +63,14 @@ export function disabledModules() {
   return MODULES.filter((m) => !isEnabled(m.id));
 }
 
-/** Why a module is off: 'switched-off', or the id of the required module that is off. */
+/**
+ * Why a module is off: 'not-licensed', 'switched-off', or the id of the
+ * required module that is off.
+ */
 export function offReason(id) {
-  if (!switchedOn(id)) return 'switched-off';
   const mod = byId.get(id);
+  if (unlicensed(mod)) return 'not-licensed';
+  if (!switchedOn(id)) return 'switched-off';
   return (mod?.requires || []).find((r) => !isEnabled(r)) || null;
 }
 
@@ -135,6 +147,15 @@ function offModulesFor(path) {
 
 function offMessage(off) {
   const labels = off.map((id) => byId.get(id)?.label || id).join(', ');
+  // A module off because of the licence (its own, or one it requires) can't be
+  // switched on from Configuration, so don't send the admin there.
+  const licence = off.some((id) => {
+    const reason = offReason(id);
+    return reason === 'not-licensed' || offReason(reason) === 'not-licensed';
+  });
+  if (licence) {
+    return `${labels} is not included in this company's licence. An administrator can see what the licence covers under Admin → Licence.`;
+  }
   return `${labels} is switched off for this company. An administrator can switch it on under Admin → Configuration → Modules.`;
 }
 

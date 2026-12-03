@@ -1,0 +1,122 @@
+<%
+  const fmt = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+  const fmtTime = (d) => d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+  const tone = {
+    unenforced: 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300',
+    valid: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300',
+    expiring: 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300',
+    grace: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
+    lapsed: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
+    missing: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
+    invalid: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
+  }[status.state];
+  const lic = status.licence;
+%>
+<div class="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
+
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
+        <i class="bi bi-patch-check-fill text-green-600"></i> Licence
+      </h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+        What this company's licence covers and when it ends. It renews automatically when this deployment checks in with hcs-control.
+      </p>
+    </div>
+    <a href="/admin" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Admin</a>
+  </div>
+
+  <!-- Current state -->
+  <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6 space-y-4">
+    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium <%= tone %>"><%= stateLabel %></span>
+
+    <% if (!status.enforced) { %>
+      <p class="text-sm text-gray-600 dark:text-gray-400">
+        This deployment has no licence public key (LICENCE_PUBLIC_KEY), so every module is available and nothing is ever read-only.
+      </p>
+    <% } else if (!lic) { %>
+      <p class="text-sm text-gray-600 dark:text-gray-400">
+        <% if (status.error) { %><%= status.error %> <% } %>
+        Until a valid licence is installed the system is read-only and paid add-ons are off. Paste the licence key below, or check in with hcs-control.
+      </p>
+    <% } else { %>
+      <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+        <div><dt class="text-gray-500 dark:text-gray-400">Company</dt><dd class="text-gray-900 dark:text-gray-100"><%= lic.company || '—' %></dd></div>
+        <div><dt class="text-gray-500 dark:text-gray-400">Plan</dt><dd class="text-gray-900 dark:text-gray-100"><%= lic.plan || '—' %></dd></div>
+        <div><dt class="text-gray-500 dark:text-gray-400">Paid up until</dt><dd class="text-gray-900 dark:text-gray-100"><%= fmt(status.expiresAt) %></dd></div>
+        <div><dt class="text-gray-500 dark:text-gray-400">Read-only from</dt><dd class="text-gray-900 dark:text-gray-100"><%= fmt(status.readOnlyFrom) %> <span class="text-gray-500 dark:text-gray-400">(<%= status.graceDays %> days' grace)</span></dd></div>
+        <div><dt class="text-gray-500 dark:text-gray-400">Issued</dt><dd class="text-gray-900 dark:text-gray-100"><%= lic.iat ? fmt(lic.iat * 1000) : '—' %></dd></div>
+        <div><dt class="text-gray-500 dark:text-gray-400">Licence id</dt><dd class="text-gray-900 dark:text-gray-100 font-mono text-xs break-all"><%= lic.jti || '—' %></dd></div>
+      </dl>
+      <% if (status.state === 'lapsed') { %>
+        <p class="text-sm text-red-700 dark:text-red-300">Everyone can still view and export everything, but nothing can be created or changed until the licence is renewed.</p>
+      <% } %>
+    <% } %>
+  </div>
+
+  <!-- Modules -->
+  <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Modules</h2>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Paid add-ons need the licence. Anything the licence includes can still be switched off under <a href="/admin/config" class="underline">Configuration → Modules</a>.</p>
+    </div>
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-50 dark:bg-gray-800 text-left text-gray-600 dark:text-gray-300">
+        <tr><th scope="col" class="px-6 py-2 font-medium">Module</th><th scope="col" class="px-6 py-2 font-medium">Licence</th><th scope="col" class="px-6 py-2 font-medium">Status</th></tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+        <% modules.forEach((m) => { %>
+        <tr>
+          <td class="px-6 py-2 text-gray-900 dark:text-gray-100"><%= m.label %></td>
+          <td class="px-6 py-2 text-gray-600 dark:text-gray-400">
+            <% if (!m.licensed && m.via) { %>Comes with <%= m.via %><% } else if (!m.licensed) { %>Included in Core<% } else if (m.included) { %><span class="text-green-700 dark:text-green-400">Paid add-on, included</span><% } else { %><span class="text-red-700 dark:text-red-400">Paid add-on, not included</span><% } %>
+          </td>
+          <td class="px-6 py-2">
+            <% if (m.enabled) { %><span class="text-green-700 dark:text-green-400">On</span><% } else if (m.reason === 'not-licensed') { %><span class="text-gray-500 dark:text-gray-400">Off (licence)</span><% } else if (m.reason === 'switched-off') { %><span class="text-gray-500 dark:text-gray-400">Switched off</span><% } else { %><span class="text-gray-500 dark:text-gray-400">Off (needs <%= (modules.find((x) => x.id === m.reason) || {}).label || m.reason %>)</span><% } %>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if (status.enforced) { %>
+  <!-- Check-in -->
+  <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6 space-y-3">
+    <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">hcs-control check-in</h2>
+    <% if (!checkInConfigured) { %>
+      <p class="text-sm text-gray-600 dark:text-gray-400">This deployment is not connected to hcs-control (CONTROL_PLANE_URL and CONTROL_PLANE_TOKEN), so licences have to be pasted below.</p>
+    <% } else { %>
+      <p class="text-sm text-gray-600 dark:text-gray-400">
+        Checks in once a day.
+        <% if (lastCheckIn) { %>
+          Last check-in <%= fmtTime(lastCheckIn.at) %>:
+          <% if (lastCheckIn.ok) { %><span class="text-green-700 dark:text-green-400">OK<%= lastCheckIn.renewed ? ', licence renewed' : '' %></span><% } else { %><span class="text-red-700 dark:text-red-400"><%= lastCheckIn.error %></span><% } %>
+        <% } else { %>
+          No check-in since the app last started.
+        <% } %>
+      </p>
+      <form method="POST" action="/admin/licence/check-in">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600 transition">
+          <i class="bi bi-arrow-repeat"></i> Check in now
+        </button>
+      </form>
+    <% } %>
+  </div>
+
+  <!-- Paste -->
+  <form method="POST" action="/admin/licence" class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6 space-y-4">
+    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+    <div>
+      <label for="licence" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Install a licence key</label>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Paste the key from hcs-control. It is checked before it replaces the current one.</p>
+      <textarea id="licence" name="licence" rows="4" required spellcheck="false" autocomplete="off"
+                class="mt-2 w-full font-mono text-xs rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-green-500"></textarea>
+    </div>
+    <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 shadow-sm transition">
+      <i class="bi bi-patch-check"></i> Install licence
+    </button>
+  </form>
+  <% } %>
+</div>

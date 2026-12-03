@@ -30,6 +30,9 @@
  *   departments departmentsConfig slugs it owns
  *   help        help category ids and article ids it owns
  *   jobs        jobRegistry names that skip while it is off
+ *   licensed    a paid add-on: where licensing is enforced (licenceService),
+ *               it is off unless the company's licence lists its id. Modules
+ *               that require it inherit that.
  *
  * Keep this file dependency-free: rolePermissionsConfig reads it through
  * moduleService, and everything imports rolePermissionsConfig.
@@ -38,6 +41,7 @@ export default [
   {
     id: 'finance',
     label: 'Finance',
+    licensed: true,
     description: 'Invoices, purchases, customers, quotes, the chart of accounts and the accountant portal, read from the accounting system (KashFlow) by hcs-sync. Suppliers and projects stay, because attendance and contracts use them.',
     paths: ['/finance', '/overview/finance', '/accountant', '/kashflow', '/receipts', '/countries', '/currencies', '/quotecategories', '/purchaseordercategories'],
     models: [
@@ -85,6 +89,7 @@ export default [
   {
     id: 'payroll',
     label: 'Payroll',
+    licensed: true,
     description: 'Pay runs, PAYE and National Insurance, pensions and HMRC RTI submissions, or, once Staffology is connected and tested, the pay runs, payslips and My pay pages from Staffology. Switch off if payroll is done elsewhere and not wanted here.',
     paths: ['/payroll', '/settings/payroll', '/overview/payroll', '/my-pay'],
     models: ['payrollRun', 'payrollSubmission', 'payrollConfig', 'payrollEntry', 'payrollTaxRates'],
