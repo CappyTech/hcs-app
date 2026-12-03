@@ -89,6 +89,7 @@ import { paperlessUiBase as __paperlessUiBase } from './mongoose/services/paperl
 import __organisation from './services/organisationService.js';
 import __brand from './services/brandService.js';
 import __moduleService from './services/moduleService.js';
+import __licenceService from './services/licenceService.js';
 import __staffologyMode from './services/staffologyModeService.js';
 import { migrateLegacyKinds as __migrateNotificationKinds } from './mongoose/services/paperless/notificationLogService.js';
 import __paperlessRoutes from './mongoose/routes/paperlessRoutes.js';
@@ -677,6 +678,8 @@ const main = async () => {
       // bypass the maintenance page, so remind them it's on)
       res.locals.maintenanceActive = maintenance.isMaintenanceOn();
       res.locals.maintenanceNotice = String(configService.get('MAINTENANCE_NOTICE', '') || '').trim();
+      // Licence banner: read-only for everyone, expiry warnings for admins.
+      res.locals.licenceBanner = __licenceService.bannerFor(req.user);
       res.locals.icoNumber = configService.get('ICO_NUMBER', '[ICO_NUMBER not set]');
       res.locals.lastfetched = null;
       res.locals.session = null;
@@ -688,6 +691,9 @@ const main = async () => {
     // (admins too). After the view locals so the error page renders normally,
     // and before the route rule, which would otherwise answer 403 first.
     appRouter.use(__moduleService.gate);
+    // Licence lapsed (or missing where licensing is enforced): signed-in people
+    // can still read and export, but every change answers 403.
+    appRouter.use(__licenceService.readOnlyGate);
     // Payroll run in Staffology (key saved + connection test passed): the
     // in-house pay-run pages redirect to their Staffology counterparts.
     appRouter.use(__staffologyMode.gate);

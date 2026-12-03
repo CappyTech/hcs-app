@@ -137,6 +137,15 @@ export const GROUPS = [
     ],
   },
   {
+    id: 'licence',
+    label: 'Licence',
+    icon: 'bi-patch-check-fill',
+    description: 'The signed licence for this deployment, issued by hcs-control. It is renewed automatically by the daily check-in; Admin → Licence shows what it covers and takes a pasted one. Has no effect unless the deployment sets LICENCE_PUBLIC_KEY.',
+    keys: [
+      { key: 'LICENCE_KEY', label: 'Licence key', type: 'secret', help: 'The licence token from hcs-control. Paste a new one under Admin → Licence, which checks it before saving.' },
+    ],
+  },
+  {
     id: 'modules',
     label: 'Modules',
     icon: 'bi-toggles',

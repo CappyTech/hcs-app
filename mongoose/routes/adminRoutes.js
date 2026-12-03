@@ -5,6 +5,7 @@ import ctrl from '../controllers/adminController.js';
 import userRolesCtrl from '../controllers/userRolesController.js';
 import signInSecurityCtrl from '../controllers/userSignInSecurityController.js';
 import brandingCtrl from '../controllers/brandingController.js';
+import licenceCtrl from '../controllers/licenceController.js';
 
 router.get(
   "/admin/deleted-items",
@@ -65,6 +66,26 @@ router.post(
   "/admin/maintenance",
   authService.ensureRole("admin"),
   ctrl.postMaintenance,
+);
+
+// Licence: what the licence covers, check-in with hcs-control, paste a key.
+// The POSTs stay open while the licence is read-only (licenceService).
+router.get(
+  "/admin/licence",
+  authService.ensureRole("admin"),
+  licenceCtrl.getLicence,
+);
+
+router.post(
+  "/admin/licence",
+  authService.ensureRole("admin"),
+  licenceCtrl.postLicence,
+);
+
+router.post(
+  "/admin/licence/check-in",
+  authService.ensureRole("admin"),
+  licenceCtrl.postCheckIn,
 );
 
 // Branding: the app icon. The colour is a setting on Configuration → Appearance.
