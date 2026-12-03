@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.170.0] - 2026-12-05
+
+### Added
+- Licensing for managed deployments. When the deployment sets `LICENCE_PUBLIC_KEY` (hcs-control's Ed25519 public key), the app checks a signed licence (`LICENCE_KEY`, kept in the config store) that lists the paid add-ons and the paid-up date. Finance and Payroll are now paid add-ons: where licensing is enforced they are off unless the licence includes them, and CIS, Bank and Job Register follow Finance. A page that is off because of the licence says so instead of pointing to Configuration. Without `LICENCE_PUBLIC_KEY` nothing changes: every module is available and the app is never read-only.
+- Read-only mode when the licence lapses. After the paid-up date there is a grace period (14 days unless the licence says otherwise), with a banner for admins. After it, or when the licence is missing or fails its checks, signed-in people can still view and export everything, but every change answers 403 with an explanation. Signing in and out, keeping a session alive and installing a licence still work. Admins see a warning banner from 30 days before the paid-up date.
+- Admin → Licence (`/admin/licence`): the licence's company, plan, paid-up and read-only dates, which modules it covers and whether each is on, the last check-in, a Check in now button and a box to paste a licence key. A pasted licence must pass the same checks, be for the same deployment, and be no older than the installed one.
+- A daily `licence-check-in` job for deployments with `CONTROL_PLANE_URL` and `CONTROL_PLANE_TOKEN` set. It reports the version, licence state, modules in use and user count to hcs-control and installs the licence sent back. If hcs-control can't be reached, the app keeps its current licence.
+
 ## [6.169.0] - 2026-12-05
 
 Stale KashFlow links on the Documents overview were nearly all duplicates. The same invoice was already in KashFlow, keyed by hand, when the document was sent, and someone later deleted the app's copy. They only appeared from 27 November, once hcs-sync started marking purchases deleted in KashFlow.
