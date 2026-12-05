@@ -96,7 +96,12 @@ function sourcePill(f) {
               </div>
             </div>
 
-            <% if (f.type === 'boolean') { %>
+            <% if (f.locked) { %>
+              <p class="text-sm text-gray-700 dark:text-gray-300">
+                <%= f.isSet ? 'Installed.' : 'Not set.' %>
+                <a href="<%= f.locked %>" class="text-emerald-700 dark:text-emerald-400 underline">Change it on its own page</a>, which checks it before saving.
+              </p>
+            <% } else if (f.type === 'boolean') { %>
               <select id="field-<%= f.key %>" name="<%= f.key %>" <%- _inv('field-' + f.key) %>
                 class="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100">
                 <option value="">No change (currently <%= f.display || 'unset' %>)</option>
@@ -157,11 +162,11 @@ function sourcePill(f) {
         </div>
       </form>
 
-      <% if (group.counts.store) { %>
+      <% if (group.fields.some(function (f) { return f.stored && !f.locked; })) { %>
         <div class="mt-8">
           <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Managed here</h2>
           <div class="space-y-2">
-            <% group.fields.filter(function (f) { return f.stored; }).forEach(function (f) { %>
+            <% group.fields.filter(function (f) { return f.stored && !f.locked; }).forEach(function (f) { %>
               <form method="POST" action="/admin/config/<%= group.id %>/revert" class="flex items-center justify-between gap-3 text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2">
                 <input type="hidden" name="_csrf" value="<%= csrf %>">
                 <input type="hidden" name="key" value="<%= f.key %>">

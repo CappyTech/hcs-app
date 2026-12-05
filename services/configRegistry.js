@@ -142,7 +142,10 @@ export const GROUPS = [
     icon: 'bi-patch-check-fill',
     description: 'The signed licence for this deployment, issued by hcs-control. It is renewed automatically by the daily check-in; Admin → Licence shows what it covers and takes a pasted one. Has no effect unless the deployment sets LICENCE_PUBLIC_KEY.',
     keys: [
-      { key: 'LICENCE_KEY', label: 'Licence key', type: 'secret', help: 'The licence token from hcs-control. Paste a new one under Admin → Licence, which checks it before saving.' },
+      // locked: only Admin → Licence (which checks the licence) and the check-in
+      // job write it. Saved or reverted here, an older licence could be put back
+      // after a cancellation, or another company's installed unchecked.
+      { key: 'LICENCE_KEY', label: 'Licence key', type: 'secret', locked: '/admin/licence', help: 'The licence token from hcs-control. Paste a new one under Admin → Licence, which checks it before saving.' },
     ],
   },
   {
@@ -441,8 +444,13 @@ export function isSecret(key) {
   return Boolean(KEY_INDEX.get(key)?.secret || KEY_INDEX.get(key)?.type === 'secret');
 }
 
+/** Written only by its own page (a path), never from Configuration: save, revert and adopt skip it. */
+export function isLocked(key) {
+  return Boolean(KEY_INDEX.get(key)?.locked);
+}
+
 export function managedKeys() {
   return Array.from(KEY_INDEX.keys());
 }
 
-export default { GROUPS, BOOTSTRAP_KEYS, findKey, findGroup, isManaged, isSecret, managedKeys };
+export default { GROUPS, BOOTSTRAP_KEYS, findKey, findGroup, isManaged, isSecret, isLocked, managedKeys };
