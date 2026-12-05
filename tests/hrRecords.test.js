@@ -203,6 +203,10 @@ describe('HR records access', () => {
       assert.ok(listConfig[m]?.listPath, `list ${m}`);
       assert.ok(EMPLOYEE_HR_RECORDS.some((d) => d.model === m), `employee page card ${m}`);
     }
+    for (const m of ['absenceRecord', 'familyLeave', 'hrCase', 'employeeReview', 'employeeChecklist', 'healthSurveillance']) {
+      // hideFields also removes a field from the form, so only system fields.
+      assert.deepEqual(listConfig[m].hideFields, ['_id', 'createdAt', 'updatedAt', 'uuid'], `${m} hides no editable field`);
+    }
     const human = overviews.getArea('human');
     for (const m of ['absenceRecord', 'familyLeave', 'employeeReview', 'employeeChecklist', 'hrCase']) {
       assert.ok(human.children.includes(m), m);
