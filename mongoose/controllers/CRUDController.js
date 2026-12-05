@@ -152,8 +152,15 @@ const extractSchema = (model, config = {}) => {
     // ("Iterator value [ is not an entry object"). Skip it and its `.$*` path.
     if (path.instance === "Map" || field.endsWith(".$*")) return;
 
+    // A sub-document or list of them (bank lines, rule conditions, quotes on
+    // a job) has no single form control: a text box posts a string Mongoose
+    // can't cast ("isn't a valid embedded"). Show it read-only instead; the
+    // pages built for those records edit them.
+    const isSubdoc = !!(path.$isSingleNested || path.$isMongooseDocumentArray);
+
     schema[field] = {
       type: path.instance,
+      isSubdoc,
       required: path.isRequired || false,
       enum: path.enumValues?.length ? path.enumValues : undefined,
       default: path.defaultValue,
@@ -165,7 +172,7 @@ const extractSchema = (model, config = {}) => {
           .replace(/\b\w/g, (c) => c.toUpperCase())
           // A link to a record reads as the record ("Project"), a stored id as "ID".
           .replace(/ Id$/, path.options?.ref ? "" : " ID"),
-      readOnly: SYSTEM_FIELDS.includes(field) || !!config.readOnly?.includes?.(field),
+      readOnly: isSubdoc || SYSTEM_FIELDS.includes(field) || !!config.readOnly?.includes?.(field),
       ref:
         path.options?.ref?.toLowerCase() ||
         (Array.isArray(path.options?.type) &&
@@ -263,6 +270,23 @@ export function referenceFilterFor(key, field, config = {}, { skipFilters = fals
   return ids.length ? { $or: [filter, { _id: { $in: ids } }] } : filter;
 }
 
+// The model a field's `ref` names. extractSchema lowercases refs (they double
+// as URL segments: /payrollrun/create) but models register under their own
+// casing (payrollRun), so an exact lookup missed every camelCase ref and the
+// form fell back to a free-text box that could only fail as "not a valid
+// objectid".
+export function refModelFor(ref, db = mdb) {
+  if (!ref) return null;
+  for (const ns of ["REST", "INTERNAL", "PAPERLESS"]) {
+    const bucket = db[ns];
+    if (!bucket) continue;
+    if (typeof bucket[ref]?.find === "function") return bucket[ref];
+    const key = Object.keys(bucket).find((k) => k.toLowerCase() === String(ref).toLowerCase());
+    if (key && typeof bucket[key]?.find === "function") return bucket[key];
+  }
+  return typeof db[ref]?.find === "function" ? db[ref] : null;
+}
+
 // Fetch reference data (for fields with .ref)
 // skipFilters: when true, ignore referenceFilters (used by read/delete views to resolve any referenced item)
 // keep: the record being edited, whose current references stay in the pickers
@@ -276,12 +300,8 @@ const fetchReferenceData = async (
   for (const [key, field] of Object.entries(schema)) {
     if (!field.ref) continue;
     // Look up the referenced model across all namespaces
-    const refModel =
-      mdb.REST?.[field.ref] ||
-      mdb.INTERNAL?.[field.ref] ||
-      mdb.PAPERLESS?.[field.ref] ||
-      mdb[field.ref];
-    if (!refModel || typeof refModel.find !== "function") continue;
+    const refModel = refModelFor(field.ref);
+    if (!refModel) continue;
     const filter = referenceFilterFor(key, field, config, { skipFilters, keep });
     referenceData[key] = await refModel
       .find(filter)
@@ -322,19 +342,44 @@ export function applyClearWhenBlank(cleaned, config) {
  */
 export function describeValidationError(err, schema = {}) {
   const fieldErrors = {};
+  // A unique index refused the value (E11000): name the field and say it's taken.
+  if (err?.code === 11000) {
+    const paths = Object.keys(err.keyValue || err.keyPattern || {});
+    for (const p of paths.length ? paths : ['_record']) {
+      const rawLabel = schema?.[p]?.label || p;
+      const label = String(rawLabel).includes('.') ? String(rawLabel).split('.').pop().trim() : String(rawLabel);
+      fieldErrors[p] = p === '_record'
+        ? 'A record with these details already exists.'
+        : `${label} is already used by another record. Use a different value.`;
+    }
+    return { errors: Object.values(fieldErrors), fieldErrors };
+  }
   const entries = err?.name === 'CastError' && err.path
     ? [[err.path, err]]
     : Object.entries(err?.errors || {});
   for (const [p, e] of entries) {
-    const rawLabel = schema?.[p]?.label || p;
+    // An item of a list fails as "pinned.0": name the list, not "0".
+    const basePath = String(p).replace(/\.\d+(?=\.|$)/g, '');
+    const rawLabel = schema?.[p]?.label || schema?.[basePath]?.label || basePath;
     const label = String(rawLabel).includes('.') ? String(rawLabel).split('.').pop().trim() : String(rawLabel);
+    const itemIndex = basePath !== p ? String(p).match(/\.(\d+)$/)?.[1] : null;
     let msg;
     if (e?.kind === 'required') msg = `${label} is required.`;
     else if (e?.name === 'CastError') msg = `${label} isn't a valid ${String(e.kind || 'value').toLowerCase()}. Check the format and try again.`;
     else if (e?.kind === 'enum') msg = `${label} must be one of the listed options.`;
     else if (e?.kind === 'min' || e?.kind === 'max') msg = `${label}: ${String(e.message).replace(/^Path `[^`]+` \(([^)]*)\) is /, 'the value $1 is ')}`;
-    else msg = String(e?.message || 'Invalid value.').replace(/^Path `[^`]+`/, label);
-    fieldErrors[p] = msg;
+    else {
+      msg = String(e?.message || 'Invalid value.').replace(/^Path `[^`]+`/, label);
+      // Mongoose fills {PATH} for a list item with "pinned.0" or the bare index ("0 is invalid")
+      if (itemIndex != null) {
+        for (const lead of [String(p), itemIndex]) {
+          if (msg.startsWith(`${lead} `)) { msg = `${label}${msg.slice(lead.length)}`; break; }
+        }
+      }
+    }
+    // Keyed by the field the form renders, so the message sits beside the list
+    const prev = fieldErrors[basePath];
+    fieldErrors[basePath] = prev && prev !== msg ? `${prev} ${msg}` : msg;
   }
   return { errors: Object.values(fieldErrors), fieldErrors };
 }
@@ -352,7 +397,32 @@ export function singularTitle(title) {
   return t.replace(/s$/i, '');
 }
 
-const isValidationError = (err) => err?.name === 'ValidationError' || (err?.name === 'CastError' && !!err.path);
+// "AccidentReport" → "Accident Report" for models with no configured title.
+export const humanName = (name) => String(name || "").replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+
+/**
+ * Validate a document before saving it from a generic form. Many models refuse
+ * a record in a pre('validate') hook with next(new Error('…')), which reached
+ * the form as a 500 page. Anything validate() throws that isn't already a
+ * ValidationError came from such a rule, so it is re-thrown as one: the form is
+ * shown again with the rule's own message.
+ */
+export async function validateForForm(doc) {
+  try {
+    await doc.validate();
+  } catch (err) {
+    if (err?.name === 'ValidationError' || err?.name === 'CastError') throw err;
+    const formErr = new Error(err?.message || 'This record could not be saved.');
+    formErr.name = 'ValidationError';
+    formErr.errors = { _form: { message: formErr.message } };
+    throw formErr;
+  }
+}
+
+const isValidationError = (err) =>
+  err?.name === 'ValidationError' ||
+  (err?.name === 'CastError' && !!err.path) ||
+  err?.code === 11000;
 
 function validateXorGroups(data, xorGroups) {
   const errors = [];
@@ -666,7 +736,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           }
 
           res.render(viewPath, {
-            title: `${singularTitle(config.title || baseName)} details`,
+            title: `${singularTitle(config.title || humanName(baseName))} details`,
             listPath: listPathFor(modelName),
             item,
             schema,
@@ -697,8 +767,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           for (const key of Object.keys(formData)) {
             const refField = schema[key];
             // Try both namespaces for refField
-            const refModel =
-              mdb.REST?.[refField?.ref] || mdb.INTERNAL?.[refField?.ref];
+            const refModel = refModelFor(refField?.ref);
             if (refField?.ref && refModel) {
               const candidate = await refModel
                 .findOne({ uuid: formData[key] })
@@ -732,7 +801,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           return res.render(
             path.join("tailwindcss", "partials", "form-create"),
             {
-              title: `Create ${singularTitle(config.title || baseName)}`,
+              title: `Create ${singularTitle(config.title || humanName(baseName))}`,
               formData,
               schema,
               referenceData,
@@ -754,7 +823,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
               return res
                 .status(400)
                 .render(path.join("tailwindcss", "partials", "form-create"), {
-                  title: `Create ${singularTitle(config.title || baseName)}`,
+                  title: `Create ${singularTitle(config.title || humanName(baseName))}`,
                   formData: req.body,
                   schema,
                   referenceData,
@@ -779,6 +848,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           }
 
           const doc = new Model(cleanedData);
+          await validateForForm(doc);
           await doc.save();
           // Hook: update holiday accruals when creating attendance for an employee
           if (modelName === "attendance") {
@@ -804,7 +874,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             return res.status(400).render(
               path.join('tailwindcss', 'partials', 'form-create'),
               {
-                title: `Create ${singularTitle(config.title || baseName)}`,
+                title: `Create ${singularTitle(config.title || humanName(baseName))}`,
                 formData: req.body,
                 schema,
                 referenceData,
@@ -849,7 +919,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             }
 
             return res.render(updateViewPath, {
-              title: `Update ${singularTitle(config.title || baseName)}`,
+              title: `Update ${singularTitle(config.title || humanName(baseName))}`,
               formData: item,
               schema,
               referenceData,
@@ -879,7 +949,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
               return res
                 .status(400)
                 .render(path.join("tailwindcss", "partials", "form-update"), {
-                  title: `Update ${singularTitle(config.title || baseName)}`,
+                  title: `Update ${singularTitle(config.title || humanName(baseName))}`,
                   formData: req.body,
                   schema,
                   referenceData,
@@ -920,9 +990,9 @@ for (const namespace of ["REST", "INTERNAL"]) {
 
             // if this field is a ref, and it's not already a valid ObjectId…
             // Try both namespaces for refModel
-            const refModel =
-              mdb.REST?.[schema[key]?.ref] || mdb.INTERNAL?.[schema[key]?.ref];
+            const refModel = refModelFor(schema[key]?.ref);
             if (
+              refModel &&
               schema[key]?.ref &&
               typeof val === "string" &&
               !mongoose.Types.ObjectId.isValid(val)
@@ -957,6 +1027,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             const doc = await Model.findOne({ uuid: req.params.uuid });
             if (!doc) return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
             doc.set(cleaned);
+            await validateForForm(doc);
             updated = await doc.save();
           } else {
             updated = await Model.findOneAndUpdate(
@@ -993,7 +1064,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
               return res
                 .status(400)
                 .render(path.join("tailwindcss", "partials", "form-update"), {
-                  title: `Update ${singularTitle(config.title || baseName)}`,
+                  title: `Update ${singularTitle(config.title || humanName(baseName))}`,
                   formData: req.body,
                   schema,
                   referenceData,
@@ -1032,7 +1103,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             return res.render(
               path.join("tailwindcss", "partials", "form-delete"),
               {
-                title: `Delete ${singularTitle(config.title || baseName)}`,
+                title: `Delete ${singularTitle(config.title || humanName(baseName))}`,
                 item,
                 schema,
                 referenceData,
@@ -1066,7 +1137,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
       // BULK DELETE: POST /<model>/bulk-delete shows what was ticked and asks
       // to confirm the count; POST /<model>/bulk-delete/confirm deletes them,
       // one findOneAndDelete per record like the single delete above.
-      const label = config.title || baseName;
+      const label = config.title || humanName(baseName);
       const actionBase = `/${(config.modelRename || modelName).toLowerCase()}/bulk-delete`;
       crudController[`bulkDelete${baseName}`] = async (req, res, next) => {
         const listPath = listPathFor(modelName);

@@ -2,6 +2,25 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.166.6] - 2026-12-05
+
+Found by driving every generic create, edit and read page in a local Docker run.
+
+### Fixed
+- A record a model's own rule refuses (an IR35 employee with no supplier, a GDPR request reviewed by its requester, an accident report naming both an employee and a subcontractor, a task that recurs with no due date, and the like) no longer shows a server error page. The form comes back with the rule's message and keeps what was typed.
+- A value that must be unique and is already taken (a phone number another user has, a job's project number) now says so beside the field instead of showing a server error page.
+- Read pages no longer fail with a server error for a record holding a list of words or rows that aren't payment lines (bank matches, email types, payroll submissions, statement imports).
+- Pickers for links to Payroll Run, Payroll Entry and Statement Import now list those records. The form offered a text box that could only fail with "isn't a valid objectid".
+- Sub-records with no form control of their own (bank rule conditions, bank lines, a job's quotes and invoices) are shown read-only instead of as a text box that always failed with "isn't a valid embedded".
+- A text box whose default is worked out by code no longer shows that code as its placeholder ("Default: () => ({})").
+- A rejected item in a list is named by its field ("Pinned is invalid") rather than its position ("0 is invalid"), and the message sits beside the field.
+- The profile page's list of pages a person can open no longer links to My pay when payroll isn't in Staffology mode (it answered with a 404), or to a page in a module the company has switched off.
+- Models with no configured title read as words: "Create Bank Rule" and "Bank Matches" rather than "Create BankRule" and "BankMatchs".
+
+### Security
+- Audit log and security event records can no longer be created, edited or deleted through the generic pages. They stay listable and readable; only the app writes them. KashFlow and Paperless API logs and workbook imports can no longer be created or edited there either.
+- The generic App Config pages are gone. They listed the encrypted form of secret settings and let any key, the session secret included, be overwritten or deleted without the checks at Admin → Configuration, which stays the place to change settings.
+
 ## [6.166.5] - 2026-12-03
 
 ### Fixed

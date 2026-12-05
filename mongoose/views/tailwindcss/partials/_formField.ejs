@@ -55,6 +55,23 @@
     + (_fieldError ? `aria-invalid="true" aria-describedby="${_errId}" ` : '');
 %>
 <% if (readOnlyField) { %>
+  <%
+    // Worked out before the branches below: declared inside the Payments branch
+    // it was out of scope for 2b, so any record with a non-empty list that
+    // isn't payments/lines crashed its read page ("_isPlainObjectRow is not defined").
+    // Guard: ref arrays (assignedEmployees, assignedSubcontractors, …) hold ObjectIds,
+    // which are typeof 'object'. They must be resolved to names/links by branch 3 via
+    // referenceData — not dumped here as a raw table (that prints the ObjectId's internal
+    // {"type":"Buffer","data":[…]}). Also skip BSON ObjectIds, Buffers and Dates.
+    const _firstRow = Array.isArray(selectedValue) ? selectedValue[0] : null;
+    const _isPlainObjectRow = _firstRow != null
+      && typeof _firstRow === 'object'
+      && !Array.isArray(_firstRow)
+      && !_firstRow._bsontype
+      && !(_firstRow instanceof Date)
+      && !(typeof Buffer !== 'undefined' && Buffer.isBuffer(_firstRow))
+      && !(typeof Buffer !== 'undefined' && Buffer.isBuffer(_firstRow.buffer));
+  %>
   <% /* 1) Special case: Assignments array pretty table */ %>
   <% if (Array.isArray(selectedValue) && selectedValue.length > 0 && (selectedValue[0]?.contractId || selectedValue[0]?.weekStart || selectedValue[0]?.title)) { %>
     <% const assignmentsTableRaw = selectedValue.map(row => ({
@@ -178,20 +195,6 @@
     </div>
 
   <% /* 2b) Generic array-of-objects pretty table (e.g., Contacts) */ %>
-  <%
-    // Guard: ref arrays (assignedEmployees, assignedSubcontractors, …) hold ObjectIds,
-    // which are typeof 'object'. They must be resolved to names/links by branch 3 via
-    // referenceData — not dumped here as a raw table (that prints the ObjectId's internal
-    // {"type":"Buffer","data":[…]}). Also skip BSON ObjectIds, Buffers and Dates.
-    const _firstRow = Array.isArray(selectedValue) ? selectedValue[0] : null;
-    const _isPlainObjectRow = _firstRow != null
-      && typeof _firstRow === 'object'
-      && !Array.isArray(_firstRow)
-      && !_firstRow._bsontype
-      && !(_firstRow instanceof Date)
-      && !(typeof Buffer !== 'undefined' && Buffer.isBuffer(_firstRow))
-      && !(typeof Buffer !== 'undefined' && Buffer.isBuffer(_firstRow.buffer));
-  %>
   <% } else if (!field.ref && Array.isArray(selectedValue) && selectedValue.length > 0 && _isPlainObjectRow) { %>
     <% 
       const rows = selectedValue.map(r => r || {});
@@ -537,7 +540,7 @@
         name="<%= fieldName %>"
         <%- _a11y %>
         value="<%= selectedValue || '' %>"
-        placeholder="<%= field.default ? `Default: ${field.default}` : '' %>"
+        placeholder="<%= (field.default != null && typeof field.default !== 'function' && field.default !== '') ? `Default: ${field.default}` : '' %>"
         class="w-full rounded-xl border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500"
       >
     <% } %>

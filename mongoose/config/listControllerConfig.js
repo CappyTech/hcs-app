@@ -2080,4 +2080,36 @@ export default {
       { value: 'Other', label: 'Other' }
     ],
   },
+
+  // Records the app writes about itself. The generic forms let an admin create,
+  // edit or delete them, which meant inventing or erasing audit and security
+  // history (and a hand-made workbook import broke its review page). They stay
+  // listable and readable; only the app writes them.
+  auditLog: {
+    title: 'Audit Log',
+    deny: ['c', 'u', 'd'],
+  },
+  securityEvent: {
+    title: 'Security Events',
+    deny: ['c', 'u', 'd'],
+  },
+  kashflowApiLog: {
+    title: 'KashFlow API Log',
+    deny: ['c', 'u'],
+  },
+  paperlessApiLog: {
+    title: 'Paperless API Log',
+    deny: ['c', 'u'],
+  },
+  workbookImport: {
+    title: 'Workbook Imports',
+    deny: ['c', 'u'],
+  },
+  // Settings are changed at Admin → Configuration, which validates each value
+  // and keeps secrets write-only. The generic pages listed secret ciphertext
+  // and let a key (SESSION_SECRET included) be overwritten or deleted directly.
+  appConfig: {
+    title: 'App Config',
+    deny: ['c', 'r', 'u', 'd', 'l'],
+  },
 };

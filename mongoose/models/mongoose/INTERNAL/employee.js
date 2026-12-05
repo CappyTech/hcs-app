@@ -138,12 +138,15 @@ employeeSchema.add({
   }
 });
 
+// invalidate() rather than next(new Error()): a plain Error reached the generic
+// form as a 500 page, while a ValidationError re-shows the form with the
+// message beside the field.
 employeeSchema.pre('validate', function (next) {
   if (this.ir35 && !this.subcontractorSupplierId) {
-    return next(new Error('IR35 employees must be linked to a supplier record (subcontractorSupplierId).'));
+    this.invalidate('subcontractorSupplierId', 'An IR35 employee must be linked to their supplier record. Choose one, or set IR35 to False.');
   }
   if (!this.ir35 && this.subcontractorSupplierId) {
-    return next(new Error('subcontractorSupplierId can only be set when ir35 is true.'));
+    this.invalidate('subcontractorSupplierId', 'A supplier record can only be linked when IR35 is True.');
   }
   next();
 });

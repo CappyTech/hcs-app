@@ -3,6 +3,9 @@
  * with no parameters. routeAccess also holds permission prefixes and
  * form-only (POST) paths, which aren't pages to link to.
  */
+import staffologyMode from './staffologyModeService.js';
+import modules from './moduleService.js';
+
 const cache = new WeakMap();
 
 function walk(stack, out) {
@@ -32,7 +35,10 @@ export function pagePaths(app) {
  */
 export function onlyPages(routes, app) {
   const pages = pagePaths(app);
-  return pages.size ? routes.filter((r) => pages.has(r.toLowerCase())) : routes;
+  const listed = pages.size ? routes.filter((r) => pages.has(r.toLowerCase())) : routes;
+  // A page the payroll mode or a switched-off module hides isn't one either:
+  // /my-pay outside Staffology mode answered the profile page's link with a 404.
+  return listed.filter((r) => modules.isPathEnabled(r) && !staffologyMode.hidesPath(r));
 }
 
 export default { pagePaths, onlyPages };

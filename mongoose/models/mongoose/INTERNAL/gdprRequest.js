@@ -82,13 +82,15 @@ gdprRequestSchema.pre('save', function (next) {
 });
 
 // Core separation-of-duties guard: a user may never review their own request.
-// This runs on every save so it cannot be bypassed by a direct findOneAndUpdate.
-gdprRequestSchema.pre('save', function (next) {
+// This runs on every save (save validates first) so it cannot be bypassed by a
+// direct findOneAndUpdate. A validation error rather than a plain Error, so a
+// form shows it beside the field instead of a 500 page.
+gdprRequestSchema.pre('validate', function (next) {
   if (
     this.reviewedBy &&
     String(this.reviewedBy) === String(this.requestedBy)
   ) {
-    return next(new Error('A user may not review their own GDPR request.'));
+    this.invalidate('reviewedBy', 'A user may not review their own GDPR request.');
   }
   next();
 });
