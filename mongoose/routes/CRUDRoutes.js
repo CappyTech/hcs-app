@@ -72,6 +72,28 @@ export const guardsFor = (originalModel, action) => {
   return resolved.length ? resolved : [defaultModelGuard(originalModel, ACTION_OPS[action])];
 };
 
+/**
+ * Would this person get past the guards for an action on a model? Runs the
+ * real guards against a stand-in request, so a link is shown exactly when the
+ * page will open. A guard that doesn't answer at once counts as no: a link
+ * left out is better than one that ends in "Access Denied".
+ */
+export function canUseAction(user, model, action, path = "/") {
+  if (!user) return false;
+  const guards = guardsFor(model, action);
+  const req = { user, path, originalUrl: path, method: "GET", headers: {}, session: {} };
+  for (const guard of guards) {
+    let outcome;
+    try {
+      guard(req, { locals: {} }, (err) => { outcome = !err; });
+    } catch (_) {
+      return false;
+    }
+    if (outcome !== true) return false;
+  }
+  return true;
+}
+
 // Bulk delete (INTERNAL list pages): the same guards as the single delete,
 // so whoever can delete one record can delete several, and nobody else.
 for (const [key, handler] of Object.entries(crudController)) {

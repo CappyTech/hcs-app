@@ -113,8 +113,13 @@
           <% } %>
         </div>
         <div class="flex items-center gap-2">
+          <% const _tl = locals.taskLinks || {}; %>
+          <% if (_tl.list) { %>
           <a href="/tasks" class="inline-block py-1 -my-1 text-xs text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 hover:underline">View all</a>
+          <% } %>
+          <% if (_tl.create) { %>
           <a href="/task/create" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 transition"><i class="bi bi-plus-lg"></i> New Task</a>
+          <% } %>
         </div>
       </div>
       <!-- Quick Add -->
@@ -146,7 +151,7 @@
       <% if (taskGroups.length > 0) { %>
         <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <% for (const g of taskGroups) { %>
-            <%- include('partials/taskCard', { title: g.title, tasks: g.list, emptyMsg: '', showRecurrence: true }) %>
+            <%- include('partials/taskCard', { title: g.title, tasks: g.list, emptyMsg: '', showRecurrence: true, linkTasks: (locals.taskLinks || {}).read }) %>
           <% } %>
         </div>
       <% } else { %>

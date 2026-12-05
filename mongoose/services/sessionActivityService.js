@@ -6,6 +6,9 @@ import listConfig from '../config/listControllerConfig.js';
 // Pages to skip when tracking visit history
 const SKIP_PREFIXES = ['/resources/', '/favicon.', '/healthz', '/i-am-stuck', '/service-unavailable', '/__debug'];
 const MAX_FREQUENT_PAGES = 10;
+// Kept per session; a little over what is shown so the order can settle.
+const MAX_STORED_PAGES = 30;
+const MAX_TRACKED_PATH = 200;
 
 // Map a path to a human-readable label
 function labelForPath(p) {
@@ -58,12 +61,41 @@ export const trackPageVisit = function trackPageVisit(req, res, next) {
   // Only track meaningful page routes (not API/POST endpoints)
   if (p === '/') return next(); // home page is always accessible, no need to track
 
-  if (!req.session._pageVisits) req.session._pageVisits = {};
-  const visits = req.session._pageVisits;
-  visits[p] = (visits[p] || 0) + 1;
+  if (p.length > MAX_TRACKED_PATH) return next();
+
+  // Counted once the page has answered, and only if it opened: a 404, a 403
+  // or a form's URL used to land in "Frequently Visited" as a dead link (and
+  // any URL someone typed was kept in their session). res.end is wrapped
+  // because express-session saves the session from inside its own res.end,
+  // which this runs before.
+  const end = res.end;
+  res.end = function (...args) {
+    res.end = end;
+    try {
+      const type = String(res.getHeader?.('Content-Type') || '');
+      if (res.statusCode === 200 && type.includes('text/html') && req.session) {
+        recordVisit(req.session, p);
+      }
+    } catch (_) { /* never block the response */ }
+    return end.apply(this, args);
+  };
 
   next();
 };
+
+// Add one visit, keeping the most-visited MAX_STORED_PAGES paths.
+export function recordVisit(session, p) {
+  if (!session._pageVisits) session._pageVisits = {};
+  const visits = session._pageVisits;
+  visits[p] = (visits[p] || 0) + 1;
+  const keys = Object.keys(visits);
+  if (keys.length > MAX_STORED_PAGES) {
+    keys.sort((a, b) => visits[a] - visits[b]);
+    for (const k of keys.slice(0, keys.length - MAX_STORED_PAGES)) {
+      if (k !== p) delete visits[k];
+    }
+  }
+}
 
 // Get the top N most-visited pages for a session, with labels
 export const getFrequentPages = function getFrequentPages(session, limit = MAX_FREQUENT_PAGES) {
@@ -91,4 +123,4 @@ export const touchSessionActivity = async function touchSessionActivity(req, res
   }
 };
 
-export default { trackPageVisit, getFrequentPages, touchSessionActivity };
+export default { trackPageVisit, getFrequentPages, touchSessionActivity, recordVisit };

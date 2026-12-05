@@ -2,6 +2,24 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.166.9] - 2026-12-05
+
+Found by breaking a local Docker run on purpose (stopping and freezing the database, restarting the app, ending a session mid-form, sending bad posts, hitting the rate limit) and watching what a signed-in employee saw.
+
+### Fixed
+- A stopped or frozen database showed a page that kept loading for 30 seconds to over a minute before the "temporarily unavailable" page. Driver timeouts now notice it within about 5 to 10 seconds. They can be changed with `MONGO_SERVER_SELECTION_TIMEOUT_MS`, `MONGO_HEARTBEAT_FREQUENCY_MS`, `MONGO_CONNECT_TIMEOUT_MS` and `MONGO_SOCKET_TIMEOUT_MS`.
+- When a form was sent while the database was down, the "temporarily unavailable" page retried the form's address as a page and, once the app was back, showed "Page Not Found". It now says what was sent wasn't saved, and goes back to the page the form was on.
+- A form sent after its session had ended (12-hour lifetime, or signed out in another tab) gave a blank page reading "Forbidden (CSRF)". The person now goes back to the page, or to sign in when the session is gone, with a message that nothing was saved. Scripts get JSON.
+- If MongoDB wasn't reachable when the app started, the app showed the maintenance page until someone restarted the container. It now tries again every 10 seconds (`MONGO_STARTUP_RETRY_SECONDS`).
+- A post the app couldn't read, or one too large to accept, showed "400 - SyntaxError: Expected property name…" or "413 - PayloadTooLargeError" as bare text with no way back. These errors now show a plain explanation on a page with a Go back button. An unexpected crash says "Something went wrong" instead of showing the code's internal error. The detail is still logged.
+- Hitting the rate limit showed a bare line of text. Browsers now get the app's error page, and scripts get JSON.
+- The home page's Tasks card offered View all, New Task and a link on each task to people who can't open those pages, so every one of them ended in "Access Denied". The links now appear only for people the task pages let in.
+- "Frequently Visited" counted pages that failed: 404s, 403s and form addresses, so it showed dead links. It also kept every URL a person typed in their session. It now counts only pages that opened, and keeps a short list.
+- The security log recorded the wrong actor for a sign-in made in a browser that was still signed in as someone else.
+
+### Security
+- The database setup wizard at `/setup` needs no sign-in. It appeared whenever the app started without being able to reach a database, including a restart of a working deployment that relies on the default host names. Anyone who reached the site then could point the app at their own database, or use the wizard's connection test to probe the internal network. The wizard now appears only on a fresh install. A deployment that has used a database waits for it instead.
+- A failure while explaining a refused CSRF token can no longer let the request through. It stays refused.
 ## [6.166.8] - 2026-12-05
 
 ### Fixed

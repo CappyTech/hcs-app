@@ -29,12 +29,16 @@ function clientIp(req) {
  */
 function record(type, req, data = {}) {
   const ctx = req ? null : auditContext.get();
+  // Whoever signs in is the actor of their own sign-in. Taken from the
+  // request, a browser still signed in as someone else recorded that person
+  // ("login_success — user: sam, actor: admin").
+  const self = type === 'login_success';
   const doc = {
     type,
     userId: data.userId ?? null,
     username: data.username ?? null,
-    actorId: data.actorId ?? req?.user?._id ?? ctx?.actorId ?? null,
-    actorName: data.actorName ?? req?.user?.username ?? (ctx?.actorName || null),
+    actorId: data.actorId ?? (self ? data.userId ?? null : undefined) ?? req?.user?._id ?? ctx?.actorId ?? null,
+    actorName: data.actorName ?? (self ? data.username ?? null : undefined) ?? req?.user?.username ?? (ctx?.actorName || null),
     ip: req ? clientIp(req) : (ctx?.ip || null),
     userAgent: req?.headers?.['user-agent']?.slice(0, 300) ?? null,
     meta: data.meta || {},

@@ -1,3 +1,13 @@
+const FLASH_COOKIE = { maxAge: 5000, httpOnly: false };
+
+/**
+ * Leave a message for the next page from code that runs before this
+ * middleware (req.flash doesn't exist yet there), e.g. the CSRF check.
+ */
+export function flashNextPage(res, type, message) {
+  res.cookie("__flash", JSON.stringify({ [type]: [message] }), FLASH_COOKIE);
+}
+
 export default (req, res, next) => {
   let flashData = {};
   const raw = req.cookies?.__flash;
@@ -34,10 +44,7 @@ export default (req, res, next) => {
   const originalEnd = res.end;
   res.end = function (...args) {
     if (Object.keys(flashToSet).length > 0 && !res.headersSent) {
-      res.cookie("__flash", JSON.stringify(flashToSet), {
-        maxAge: 5000,
-        httpOnly: false,
-      });
+      res.cookie("__flash", JSON.stringify(flashToSet), FLASH_COOKIE);
     }
     originalEnd.apply(this, args);
   };

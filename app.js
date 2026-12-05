@@ -363,9 +363,18 @@ const main = async () => {
   // only if none answers does the wizard appear — and when it saves, startup
   // continues in this process. No restart, nothing under /app/config.
   let wizardActive = false;
+  let waitForDefaultHost = false;
   if (!bootstrapSecrets.hasMongoConfig()) {
     const found = await bootstrapSecrets.probeDefaultMongoHosts();
-    if (!found) {
+    if (!found && bootstrapSecrets.hasSeenDatabase()) {
+      // This deployment has run against a database before, so it isn't a
+      // fresh install: the database is just not up yet (a server reboot can
+      // start the app first). The wizard needs no sign-in, so offering it now
+      // would let anyone who reached the site point the app at their own
+      // database. Wait for the database instead; the maintenance page shows.
+      waitForDefaultHost = true;
+      logger.warn('[startup] The database is not answering yet — this deployment has used one before, so waiting for it (the setup wizard stays off)');
+    } else if (!found) {
       wizardActive = true;
       logger.warn('[startup] No database configured and none of the default hosts answer — mounting the database wizard at /setup');
     }
@@ -412,8 +421,23 @@ const main = async () => {
   if (phase2Started) return;
   phase2Started = true;
   try {
-    await mdb.connect();
+    try {
+      await mdb.connect();
+    } catch (err) {
+      // MongoDB not reachable yet (a server reboot can start the app first).
+      // Nothing is mounted at this point, so try again rather than showing
+      // the maintenance page until someone restarts the container.
+      if (process.env.SSH_TUNNEL_ENABLED !== 'true') {
+        const retrySeconds = Number(process.env.MONGO_STARTUP_RETRY_SECONDS) || 10;
+        logger.error(`[startup] Failed to connect to MongoDB: ${err.message} — retrying in ${retrySeconds}s`);
+        phase2Started = false;
+        setTimeout(mountFullApp, retrySeconds * 1000);
+        return;
+      }
+      throw err;
+    }
     logger.info('[startup] MongoDB connected — mounting full application');
+    try { bootstrapSecrets.markDatabaseSeen(); } catch (e) { logger.warn('[startup] Could not note that a database was used: ' + e.message); }
 
     // SESSION_SECRET: from the environment when set, otherwise the one this
     // deployment generated and keeps (encrypted) in INTERNAL.appconfigs.
@@ -878,6 +902,16 @@ const main = async () => {
     }));
     wizardStack.use((req, res) => res.redirect('/setup'));
     logger.info('[startup] Database wizard ready at /setup — the app will continue in this process once a database is saved');
+    return;
+  }
+
+  if (waitForDefaultHost) {
+    const retrySeconds = Number(process.env.MONGO_STARTUP_RETRY_SECONDS) || 10;
+    const tryAgain = async () => {
+      if (await bootstrapSecrets.probeDefaultMongoHosts()) return mountFullApp();
+      setTimeout(tryAgain, retrySeconds * 1000);
+    };
+    setTimeout(tryAgain, retrySeconds * 1000);
     return;
   }
 
