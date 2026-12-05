@@ -55,7 +55,8 @@ export function parseMoney(text) {
   let neg = false;
   if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
   if (s.startsWith('-')) { neg = true; s = s.slice(1); }
-  s = s.replace(/^£\s?/, '');
+  // "£275.00p": pounds with a pence mark after them
+  s = s.replace(/^£\s?/, '').replace(/(?<=\.\d{2})p$/i, '');
   if (!/^(\d{1,3}(,\d{3})+|\d+)\.\d{2}$/.test(s)) return null;
   const v = s.replace(/,/g, '');
   return neg ? `-${v}` : v;
@@ -89,7 +90,8 @@ export const FIELDS = [
   {
     field: 'invoiceDate', label: 'Invoice date', type: 'date',
     labels: [
-      { re: /(invoice|tax\s*point|document|doc\.?)\s*date\b/iy, below: true },
+      // also "Invoice / Tax Date:"
+      { re: /(invoice|tax\s*point|document|doc\.?)(\s*[/&]\s*tax(\s*point)?)?\s*date\b/iy, below: true },
       { re: /(date\s*(of\s*)?(invoice|issue|supply)|issue\s*date|date\s*issued)\b/iy, below: true },
       // A receipt's "Date and Time: 30/11/2026 21:02" (MerseyFlow)
       { re: /(payment\s*|transaction\s*)?date\s*(and|&)\s*time\b/iy, below: false, rank: 2 },
@@ -109,13 +111,13 @@ export const FIELDS = [
   {
     field: 'totalGoods', label: 'Total goods', type: 'money',
     labels: [
-      { re: /(total\s*goods|goods\s*total|net\s*total|total\s*net|sub[\s-]?total|total\s*\(?\s*(ex(cl(uding)?)?\.?|before)\s*(vat|tax)\)?|net\s*amount|goods\s*value)(?=\W|$)/iy, below: true },
+      { re: /(total\s*goods|goods\s*total|net\s*total|total\s*net|sub[\s-]?total|total\s*\(?\s*(ex(cl(uding)?)?\.?|before)\s*(vat|tax)\)?|net\s*amount|goods\s*(value|amount))(?=\W|$)/iy, below: true },
     ],
   },
   {
     field: 'totalVat', label: 'Total VAT', type: 'money',
     labels: [
-      { re: /(total\s*vat|vat\s*total|vat\s*amount|tax\s*amount|total\s*tax|vat\s*@\s*\d+(\.\d+)?\s*%)/iy, below: true },
+      { re: /(total\s*vat|vat\s*total|vat\s*amount|tax\s*amount|total\s*tax|vat\s*(@|at)\s*\d+(\.\d+)?\s*%)/iy, below: true },
       // Bare "VAT", the amount further along the row past any rate: Beers prints
       // "V AT   20.00%   8.28" (the OCR splits the word). Ranked last; the
       // goods + VAT = total check settles it when it's wrong.
@@ -125,12 +127,14 @@ export const FIELDS = [
   {
     field: 'invoiceTotal', label: 'Invoice total', type: 'money',
     labels: [
-      { re: /(total\s*due|inv(oice|\.)?\s*total|amount\s*due|balance\s*due|grand\s*total|total\s*\(?\s*inc(l(uding)?)?\.?\s*(vat|tax)\)?|total\s*payable|amount\s*payable|total\s*amount|total\s*paid)(?=\W|$)/iy, below: true },
+      { re: /(total\s*due|inv(oice|\.)?\s*total|amount\s*due|balance\s*due|grand\s*total|total\s*\(?\s*inc(l(uding)?)?\.?\s*(vat|tax)\)?|total\s*payable|amount\s*payable|total\s*amount|total\s*paid|inc(l(uding)?)?\.?\s*vat)(?=\W|$)/iy, below: true },
       // "Gross = £6,901.09": a subcontractor's total before the CIS deduction,
       // which findFields prefers when the "Invoice Total" is after it
       { re: /gross(\s*(total|amount|value))?(?=\W|$)/iy, below: false, rank: 2 },
       // Bare "Total" (or "Total Charge"), but not the goods or VAT subtotals
       { re: /total\b(?!\s*\(?\s*(goods|vat|net|ex|excl|excluding|before|tax|qty|quantity|weight|items?|discount|units?)\b)/iy, below: false, rank: 3 },
+      // A receipt's "Amount: £100.00": only with its colon
+      { re: /amount(?=\s*:)/iy, below: false, rank: 3 },
     ],
   },
 ];
@@ -163,8 +167,23 @@ export function groupRows(items) {
     const row = rows.find((r) => r.page === it.page && Math.abs(r.y - it.y) <= Math.min(r.h, it.h) * 0.45);
     if (row) { row.items.push(it); row.h = Math.max(row.h, it.h); } else rows.push({ page: it.page, y: it.y, h: it.h, items: [it] });
   }
-  for (const r of rows) r.items.sort((p, q) => p.x - q.x);
-  return rows;
+  // Each item to the row it sits nearest. Taken first-come, a value just
+  // under a line of text joined that line before its own label, a fraction
+  // lower, had started a row ("Remittances to …" over "VAT at 20%  £20.00"),
+  // so the label and its figure were on different rows.
+  for (const r of rows) {
+    for (const it of [...r.items]) {
+      let best = r;
+      for (const q of rows) {
+        if (q.page !== it.page || q === r) continue;
+        if (Math.abs(q.y - it.y) < Math.abs(best.y - it.y) && Math.abs(q.y - it.y) <= Math.min(q.h, it.h) * 0.45) best = q;
+      }
+      if (best !== r) { r.items.splice(r.items.indexOf(it), 1); best.items.push(it); best.h = Math.max(best.h, it.h); }
+    }
+  }
+  const kept = rows.filter((r) => r.items.length);
+  for (const r of kept) r.items.sort((p, q) => p.x - q.x);
+  return kept;
 }
 
 /** Box around chars [from, to) of one item, sized by share of its width. */
@@ -205,6 +224,8 @@ export function unionBox(boxes) {
   return { page: bs[0].page, x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
 }
 
+const LEAD_IN = /^(copy|original|duplicate|reprint(ed)?|sales)\s+/i;
+
 /**
  * Match `re` (sticky) at the start of item `i` in a row, spanning further
  * items if the label is split ("Invoice" "No."). Returns where it ends.
@@ -219,8 +240,18 @@ function matchLabelAt(row, i, re) {
     starts.push(text.length);
     text += row.items[k].str;
   }
-  re.lastIndex = text.length - text.trimStart().length;
-  const m = re.exec(text);
+  const lead = text.length - text.trimStart().length;
+  re.lastIndex = lead;
+  let m = re.exec(text);
+  // A label after a word that only says what kind of copy this is
+  // ("Copy Invoice No. A123", "Sales Invoice No")
+  if (!m) {
+    const word = LEAD_IN.exec(text.slice(lead));
+    if (word) {
+      re.lastIndex = lead + word[0].length;
+      m = re.exec(text);
+    }
+  }
   if (!m) return null;
   const end = m.index + m[0].length;
   let k = starts.length - 1;
@@ -248,8 +279,12 @@ function touchingRun(items, k, lead = items[k].str) {
  */
 // A value with a time after it ("30/11/2026 21:02", "1 Dec 2026 9.15am"): the part before the time, or null
 const withoutTime = (text) => {
-  const m = String(text).trim().match(/^(.*\S)\s+(at\s+)?\d{1,2}[:.]\d{2}(:\d{2})?\s*([ap]\.?m\.?)?$/i);
-  return m ? m[1] : null;
+  const s = String(text).trim();
+  const m = s.match(/^(.*\S)\s+(at\s+)?\d{1,2}[:.]\d{2}(:\d{2})?\s*([ap]\.?m\.?)?$/i);
+  if (m) return m[1];
+  // or the time first, as tills print it: "21:02 30/11/2026" (a colon, so "10.25 x" stays)
+  const f = s.match(/^\d{1,2}:\d{2}(:\d{2})?\s*([ap]\.?m\.?)?,?\s+(\S.*)$/i);
+  return f ? f[3] : null;
 };
 
 function* valuePieces(rows, rowIdx, hit, below, pageWidth) {
@@ -262,7 +297,7 @@ function* valuePieces(rows, rowIdx, hit, below, pageWidth) {
     yield { text: restTrim.trim(), box: charBox(labelItem, from, from + restTrim.trimEnd().length), sameRow: true };
     // "30/11/2026 21:02": the date without the time after it
     const dated = withoutTime(restTrim);
-    if (dated) yield { text: dated, box: charBox(labelItem, from, from + dated.length), sameRow: true };
+    if (dated) { const at = from + restTrim.indexOf(dated); yield { text: dated, box: charBox(labelItem, at, at + dated.length), sameRow: true }; }
   }
   const right = hit.labelBox.x + hit.labelBox.w;
   for (let k = hit.lastItem + 1; k < row.items.length; k++) {
@@ -275,7 +310,7 @@ function* valuePieces(rows, rowIdx, hit, below, pageWidth) {
     if (run) yield { ...run, sameRow: true };
     yield { text: s.trim(), box: charBox(it, it.str.length - s.length, it.str.trimEnd().length), sameRow: true };
     const dated = withoutTime(s);
-    if (dated) yield { text: dated, box: charBox(it, it.str.length - s.length, it.str.length - s.length + dated.length), sameRow: true };
+    if (dated) { const at = it.str.length - s.length + s.indexOf(dated); yield { text: dated, box: charBox(it, at, at + dated.length), sameRow: true }; }
     // A two-part value, e.g. "£" "45.42" or "28 Sep" "2026"
     const next = row.items[k + 1];
     if (next && next.x - (it.x + it.w) < it.h * 1.5) {
@@ -562,7 +597,10 @@ export function findFields(items, opts = {}) {
   const fits = (g, v, t) => g && v && t && g !== t && near(Number(g.value) + Number(v.value), t.value);
   if (fits(pick.totalGoods, pick.totalVat, pick.invoiceTotal)) return pick;
   // A bare "Total" line can be the goods figure ("Total Charge" above "VAT" and "TOTAL")
-  const G = [...cands.totalGoods, ...cands.invoiceTotal.filter((c) => c.generic).map((c) => ({ ...c, field: 'totalGoods', label: 'Total goods' }))];
+  // A total-labelled figure can be the goods when goods + VAT make another
+  // total on the page ("Total Amount £100.00 · Total VAT £20.00 · Invoice
+  // Total …"). A plain total label costs a little more.
+  const G = [...cands.totalGoods, ...cands.invoiceTotal.map((c) => ({ ...c, field: 'totalGoods', label: 'Total goods', score: c.score + (c.generic ? 0 : 5) }))];
   let best = null;
   for (const g of G) for (const v of cands.totalVat) for (const t of cands.invoiceTotal) {
     if (g.value === t.value || !fits(g, v, t)) continue;
@@ -585,8 +623,21 @@ export function findFields(items, opts = {}) {
       // receipt: "Amount: £100.00"): the VAT can only be nothing
       pick.totalVat = { field: 'totalVat', label: 'Total VAT', value: '0.00', text: '0.00', page: t.page, box: null, labelBox: null, generic: false, derived: 'no VAT on the document', noVat: true, score: t.score };
     }
+  } else if (!pick.totalGoods && !pick.totalVat && Number(pick.invoiceTotal?.value) > 0 && !mentionsVat(items)) {
+    // Only an amount, and VAT not mentioned anywhere bar a registration number
+    // (a receipt reading just "Amount: £100.00"): the goods are the whole
+    // amount and the VAT is nothing. "VAT included at 20%" with no figure
+    // leaves both for the person. Pointed at the amount's own box.
+    const t = pick.invoiceTotal;
+    pick.totalGoods = { ...t, field: 'totalGoods', label: 'Total goods', derived: 'the whole amount, no VAT on the document' };
+    pick.totalVat = { field: 'totalVat', label: 'Total VAT', value: '0.00', text: '0.00', page: t.page, box: null, labelBox: null, generic: false, derived: 'no VAT on the document', noVat: true, score: t.score };
   }
   return pick;
+}
+
+/** Does the document say anything about VAT, other than a registration number? */
+export function mentionsVat(items) {
+  return items.some((it) => /\bv\s?a\s?t\b(?!\s*(reg(istration|istered)?|no\b|number|#))/i.test(it.str) && !/\bv\s?a\s?t\s*reg(istration|istered)?\b/i.test(it.str));
 }
 
 /** Normalise a form value the same way, so it can be compared with a guess. */
@@ -625,4 +676,4 @@ export function locateValue(items, field, value) {
   return locateAll(items, field, value)[0] || null;
 }
 
-export default { FIELDS, customLabels, fitBox, toItems, groupRows, findCandidates, findFields, locateAll, locateValue, normalise, parseDate, parseMoney, parseReference, unionBox, charBox, startsLabel };
+export default { FIELDS, customLabels, fitBox, toItems, groupRows, findCandidates, findFields, locateAll, locateValue, normalise, parseDate, parseMoney, parseReference, unionBox, charBox, startsLabel, mentionsVat };

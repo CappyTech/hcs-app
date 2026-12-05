@@ -461,3 +461,63 @@ describe('no VAT printed and goods are the total', () => {
     assert.equal(f.totalVat?.value, '20.00');
   });
 });
+
+describe('reader 17: labels and layouts from the fixture comparison', () => {
+  it('a label after "Copy" still counts ("Copy Invoice No.")', () => {
+    const f = findFields(page([[29, 120, 110, 'Copy Invoice No.'], [200, 120, 60, 'A12345678']]));
+    assert.equal(f.invoiceNumber?.value, 'A12345678');
+  });
+
+  it('"Invoice / Tax Date" is the invoice date', () => {
+    const f = findFields(page([[29, 120, 100, 'Invoice / Tax Date:'], [200, 120, 60, '02/11/2026']]));
+    assert.equal(f.invoiceDate?.value, '2026-11-02');
+  });
+
+  it('"Goods Value", "VAT @ 20%" and "Total inc VAT" are the three totals', () => {
+    const f = findFields(page([
+      [300, 140, 60, 'Goods Value'], [450, 140, 40, '£50.00'],
+      [300, 120, 60, 'VAT @ 20%'], [450, 120, 40, '£10.00'],
+      [300, 100, 60, 'Total inc VAT'], [450, 100, 40, '£60.00'],
+    ]));
+    assert.deepEqual([f.totalGoods?.value, f.totalVat?.value, f.invoiceTotal?.value], ['50.00', '10.00', '60.00']);
+  });
+
+  it('pounds with a pence mark after them ("£275.00p")', () => {
+    assert.equal(parseMoney('£275.00p'), '275.00');
+    assert.equal(parseMoney('275p'), null);
+  });
+
+  it('a lone "Amount:" with no VAT mentioned is the goods, VAT nothing', () => {
+    const f = findFields(page([[29, 140, 60, 'RECEIPT'], [29, 100, 50, 'Amount:'], [120, 100, 40, '£100.00']]));
+    assert.equal(f.invoiceTotal?.value, '100.00');
+    assert.equal(f.totalGoods?.value, '100.00');
+    assert.equal(f.totalVat?.value, '0.00');
+  });
+
+  it('a total with "VAT included" and no VAT figure leaves goods and VAT for the person', () => {
+    const f = findFields(page([[29, 140, 60, 'RECEIPT'], [300, 100, 40, 'Total'], [450, 100, 40, '£60.00'], [29, 60, 120, 'VAT included at 20%']]));
+    assert.equal(f.invoiceTotal?.value, '60.00');
+    assert.ok(!f.totalGoods);
+    assert.ok(!f.totalVat);
+  });
+
+  it('a VAT registration number alone does not count as VAT mentioned', () => {
+    assert.equal(finder.mentionsVat(toItems([item([29, 100, 120, 'VAT Reg No 123456789'])], 1)), false);
+    assert.equal(finder.mentionsVat(toItems([item([29, 100, 120, 'VAT included at 20%'])], 1)), true);
+  });
+
+  it('a value sitting slightly lower joins the row it is nearest ("VAT at 20%" not the row below)', () => {
+    const f = findFields(page([
+      [300, 140, 60, 'Sub Total'], [450, 140, 40, '£100.00'],
+      [300, 122, 60, 'VAT at 20%'], [450, 119, 40, '£20.00'],
+      [300, 113, 60, 'Payments'],
+      [300, 100, 60, 'Total'], [450, 100, 40, '£120.00'],
+    ]));
+    assert.equal(f.totalVat?.value, '20.00');
+  });
+
+  it('the time before the date ("21:02 30/11/2026")', () => {
+    const f = findFields(page([[29, 120, 140, 'Date: 21:02 30/11/2026']]));
+    assert.equal(f.invoiceDate?.value, '2026-11-30');
+  });
+});
