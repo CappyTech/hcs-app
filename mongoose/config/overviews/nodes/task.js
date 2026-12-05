@@ -22,7 +22,10 @@ export default {
       { field: 'siteId', label: 'Site' },
     ],
   },
-  actions: [{ label: 'New task', href: '/task/create', op: 'c' }],
+  actions: [
+    { label: 'New task', href: '/task/create', op: 'c' },
+    { label: 'Upcoming system tasks', href: '/tasks/upcoming', route: '/tasks/upcoming', icon: 'bi-calendar-check' },
+  ],
 
   figures: {
     open: { label: 'Open tasks', where: { completed: false } },

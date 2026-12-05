@@ -49,6 +49,13 @@ router.get(
   ctrl.getJobs,
 );
 
+// What the compliance jobs would create, reword or close (read-only)
+router.get(
+  "/tasks/upcoming",
+  authService.ensureRole("admin"),
+  ctrl.getUpcomingSystemTasks,
+);
+
 // Read-only: admin, and System view (a Director)
 router.get(
   "/admin/security-events",

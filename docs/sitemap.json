@@ -15548,6 +15548,15 @@
       "source": "listRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/tasks/upcoming",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "adminRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/trainingrecord",
       "access": "signed-in",

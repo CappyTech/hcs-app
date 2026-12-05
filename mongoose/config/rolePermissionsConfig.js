@@ -365,6 +365,9 @@ const routeAccess = {
   // Background jobs dashboard
   '/admin/jobs':          ['admin'],
 
+  // Upcoming system tasks (what the compliance jobs would do)
+  '/tasks/upcoming':      ['admin'],
+
   // Maintenance mode controls
   '/admin/maintenance':   ['admin'],
 

@@ -176,11 +176,14 @@ async function notifyHolder(User, source, rec, { what, dateStr, isExpired }) {
   }
 }
 
-async function scanSource(source, { User, userIds, bookUserIds, now, horizon, stats, newAlerts, bookAlerts, approveAlerts }) {
+/**
+ * The reminders one source would raise, without writing anything. `ctx` needs
+ * userIds, bookUserIds, now, horizon and daysAhead. Shared by the scan below
+ * and the upcoming-tasks preview.
+ */
+async function collectSource(source, { userIds, bookUserIds, now, horizon, daysAhead = DEFAULT_DAYS_AHEAD }) {
   const Model = mdb.INTERNAL?.[source.model];
-  if (!Model) return;
-  const errorsBefore = stats.errors;
-  const currentKeys = new Set();
+  if (!Model) return null;
   const field = source.field || 'expiryDate';
   let records = await Model.find(source.query ? source.query() : { ...(source.where || {}), [field]: { $ne: null, $lte: horizon } }).lean();
   const dateOf = source.dateOf || ((rec) => new Date(rec[field]));
@@ -192,40 +195,58 @@ async function scanSource(source, { User, userIds, bookUserIds, now, horizon, st
   if (!source.bookOnly) records = records.filter((rec) => !isLeaver(rec, names));
   const baseIds = (source.bookOnly || source.approveOnly) ? bookUserIds : userIds;
 
-  for (const rec of records) {
+  return records.map((rec) => {
     const date = dateOf(rec);
     const isExpired = date < now;
     const daysLeft = Math.ceil((date - now) / DAY_MS);
     const dateStr = date.toISOString().slice(0, 10);
-    const systemKey = `${source.prefix}${rec._id}:${dateStr}`;
-    currentKeys.add(systemKey);
-
     const who = source.who ? source.who(rec, names) : holderName(rec, names);
     const what = source.label(rec, names);
     const subject = `${what} – ${who}`;
-    const title = `[${isExpired ? 'EXPIRED' : 'EXPIRING'}] ${subject}`;
-    const description = `${who}: ${what} ${isExpired ? 'expired' : 'expires'} on ${dateStr}. ${source.advice}; this task closes itself once the date is updated.`;
     const suffix = isExpired ? `expired ${Math.abs(daysLeft)} day(s) ago` : `expires in ${daysLeft} day(s)`;
-    const recipients = [...new Map([...baseIds, ...source.extraUserIds(rec, names)].map((id) => [String(id), id])).values()];
+    return {
+      key: `${source.prefix}${rec._id}:${dateStr}`,
+      title: `[${isExpired ? 'EXPIRED' : 'EXPIRING'}] ${subject}`,
+      legacyTitles: [`[EXPIRED] ${subject}`, `[EXPIRING] ${subject}`],
+      description: `${who}: ${what} ${isExpired ? 'expired' : 'expires'} on ${dateStr}. ${source.advice}; this task closes itself once the date is updated.`,
+      dueDate: date,
+      priority: isExpired ? 'high' : 'normal',
+      userIds: [...new Map([...baseIds, ...source.extraUserIds(rec, names)].map((id) => [String(id), id])).values()],
+      // A RIDDOR deadline is raised the day the entry is marked reportable.
+      appearsOn: source.query ? new Date(rec.occurredAt) : new Date(date.getTime() - daysAhead * DAY_MS),
+      alert: `${who} — ${what} ${suffix}`,
+      rec, what, dateStr, isExpired,
+    };
+  });
+}
 
+async function scanSource(source, ctx) {
+  const { User, stats, newAlerts, bookAlerts, approveAlerts } = ctx;
+  const items = await collectSource(source, ctx);
+  if (!items) return;
+  const errorsBefore = stats.errors;
+  const currentKeys = new Set();
+
+  for (const item of items) {
+    currentKeys.add(item.key);
     try {
       const r = await taskService.ensureSystemTask({
-        systemKey,
-        title,
-        legacyTitles: [`[EXPIRED] ${subject}`, `[EXPIRING] ${subject}`],
-        description,
-        dueDate: date,
-        priority: isExpired ? 'high' : 'normal',
-        userIds: recipients,
+        systemKey: item.key,
+        title: item.title,
+        legacyTitles: item.legacyTitles,
+        description: item.description,
+        dueDate: item.dueDate,
+        priority: item.priority,
+        userIds: item.userIds,
       });
       stats.created += r.created;
       stats.skipped += r.skipped;
       if (r.created > 0 || r.updated > 0) {
-        (source.bookOnly ? bookAlerts : source.approveOnly ? approveAlerts : newAlerts).push(`${who} — ${what} ${suffix}`);
-        await notifyHolder(User, source, rec, { what, dateStr, isExpired });
+        (source.bookOnly ? bookAlerts : source.approveOnly ? approveAlerts : newAlerts).push(item.alert);
+        await notifyHolder(User, source, item.rec, { what: item.what, dateStr: item.dateStr, isExpired: item.isExpired });
       }
     } catch (err) {
-      logger.error(`[healthSafetyComplianceService] Failed to create task for ${rec.uuid}: ${err.message}`);
+      logger.error(`[healthSafetyComplianceService] Failed to create task for ${item.rec.uuid}: ${err.message}`);
       stats.errors++;
     }
   }
@@ -260,7 +281,7 @@ async function checkExpiriesAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD, now
   const approveAlerts = [];
   const ctx = {
     User, userIds: people.map((u) => u._id), bookUserIds: bookPeople.map((u) => u._id),
-    now, horizon: new Date(now.getTime() + daysAhead * DAY_MS), stats, newAlerts, bookAlerts, approveAlerts,
+    now, daysAhead, horizon: new Date(now.getTime() + daysAhead * DAY_MS), stats, newAlerts, bookAlerts, approveAlerts,
   };
   for (const source of SOURCES) {
     try {
@@ -345,8 +366,38 @@ async function checkExpiriesAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD, now
   return stats;
 }
 
+/**
+ * Every source's reminders as of `now`, without writing anything: for the
+ * upcoming-tasks preview. A source that fails to load reports its error.
+ */
+async function collectReminders({ daysAhead = DEFAULT_DAYS_AHEAD, now = new Date() } = {}) {
+  const User = mdb.INTERNAL?.user;
+  if (!User || !SOURCES.some((s) => mdb.INTERNAL?.[s.model])) return { sources: [], skipped: 'models' };
+  const people = await healthSafetyUsers(User);
+  if (!people.length) return { sources: [], skipped: 'no-admins' };
+  const bookPeople = await healthSafetyUsers(User, 'approve');
+  const ctx = {
+    userIds: people.map((u) => u._id), bookUserIds: bookPeople.map((u) => u._id),
+    now, daysAhead, horizon: new Date(now.getTime() + daysAhead * DAY_MS),
+  };
+  const sources = [];
+  for (const source of SOURCES) {
+    try {
+      const items = await collectSource(source, ctx);
+      if (items) sources.push({ prefix: source.prefix, items: items.map(({ rec, what, dateStr, isExpired, ...item }) => item) });
+    } catch (err) {
+      sources.push({ prefix: source.prefix, items: [], error: err.message });
+    }
+  }
+  return { sources };
+}
+
+export const PREFIXES = SOURCES.map((s) => s.prefix);
+
 export default {
   checkExpiriesAndCreateTasks,
+  collectReminders,
+  PREFIXES,
   healthSafetyJobRoles,
   healthSafetyUsers,
 };

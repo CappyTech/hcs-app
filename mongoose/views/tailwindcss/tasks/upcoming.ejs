@@ -1,0 +1,160 @@
+<%
+  const d = (v) => (v ? fmtDate(v) : '—');
+  const dt = (v) => (v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : null);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
+  const coming = (i) => ['new', 'partial', 'reworded'].includes(i.state);
+  const totals = { create: 0, reword: 0, close: 0, settled: 0 };
+  areas.forEach((a) => {
+    a.items.forEach((i) => {
+      if (i.state === 'new' || i.state === 'partial') totals.create++;
+      else if (i.state === 'reworded') totals.reword++;
+      else totals.settled++;
+    });
+    totals.close += a.closing.length;
+  });
+  const choiceLabel = (n) => (n === 0 ? 'Next run' : `${n} days ahead`);
+  const pill = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap';
+  const what = (i) => {
+    if (i.state === 'new' && i.appearsOn) return { cls: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300', icon: 'bi-calendar-plus', text: `Created from ${d(i.appearsOn)}` };
+    if (i.state === 'new') return { cls: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300', icon: 'bi-plus-circle', text: 'Created on the next run' };
+    if (i.state === 'partial') return { cls: 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300', icon: 'bi-person-plus', text: `Added for ${plural(i.missing, 'more person', 'more people')}` };
+    if (i.state === 'reworded') return { cls: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300', icon: 'bi-pencil', text: 'Open; wording changes to this' };
+    if (i.state === 'handled') return { cls: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300', icon: 'bi-check2-all', text: 'Completed; not raised again' };
+    return { cls: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300', icon: 'bi-check2-square', text: 'Already open' };
+  };
+%>
+<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
+
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
+        <i class="bi bi-calendar-check text-green-600" aria-hidden="true"></i> Upcoming system tasks
+      </h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-3xl">
+        What the compliance checks will create, change or close, worked out from the records as they are now.
+        Nothing is created from this page. Updating a record first (an expiry date, a written statement, a review) changes the answer.
+      </p>
+    </div>
+    <div class="flex gap-4 text-sm whitespace-nowrap">
+      <a href="/tasks" class="text-indigo-600 hover:underline dark:text-indigo-400">Tasks</a>
+      <a href="/admin/jobs" class="text-indigo-600 hover:underline dark:text-indigo-400">Background jobs</a>
+    </div>
+  </div>
+
+  <nav aria-label="How far ahead" class="flex flex-wrap items-center gap-2">
+    <span class="text-sm text-gray-500 dark:text-gray-400 mr-1">Show as of:</span>
+    <% choices.forEach((n) => { %>
+      <a href="/tasks/upcoming?days=<%= n %>"
+         class="px-3 py-1.5 rounded-lg text-sm font-medium border <%= n === days ? 'bg-green-600 border-green-600 text-white' : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' %>"
+         <%= n === days ? 'aria-current=page' : '' %>><%= choiceLabel(n) %></a>
+    <% }) %>
+    <span class="text-sm text-gray-500 dark:text-gray-400 ml-1"><%= days === 0 ? `(today, ${d(asOf)})` : `(${d(asOf)})` %></span>
+  </nav>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
+    <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6">
+      <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">To be created</div>
+      <div class="mt-1 text-3xl font-bold text-green-700 dark:text-green-400" data-upcoming-total="create"><%= totals.create %></div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6">
+      <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Wording changes</div>
+      <div class="mt-1 text-3xl font-bold text-amber-700 dark:text-amber-400" data-upcoming-total="reword"><%= totals.reword %></div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6">
+      <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Will close themselves</div>
+      <div class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100" data-upcoming-total="close"><%= totals.close %></div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6">
+      <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">Open or done already</div>
+      <div class="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100" data-upcoming-total="settled"><%= totals.settled %></div>
+    </div>
+  </div>
+
+  <% areas.forEach((area) => {
+       const ahead = area.items.filter(coming);
+       const settled = area.items.filter((i) => !coming(i));
+  %>
+    <section class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6 space-y-4" data-upcoming-area="<%= area.id %>">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100"><%= area.label %></h2>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            Job <span class="font-mono"><%= area.job %></span>
+            <% if (area.nextRunAt) { %>· next run <%= dt(area.nextRunAt) %><% } else if (area.scheduled) { %>· runs daily<% } %>
+            <% if (area.lastRunAt) { %>· last run <%= dt(area.lastRunAt) %><% } %>
+          </p>
+        </div>
+      </div>
+
+      <% if (area.error) { %>
+        <div class="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Couldn't work this out: <%= area.error %>
+        </div>
+      <% } %>
+      <% if (area.notice) { %>
+        <p class="text-sm text-gray-500 dark:text-gray-400"><i class="bi bi-info-circle" aria-hidden="true"></i> <%= area.notice %></p>
+      <% } else if (!area.error && !area.items.length && !area.closing.length) { %>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Nothing due by <%= d(asOf) %>.</p>
+      <% } %>
+
+      <% if (ahead.length) { %>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm">
+            <thead>
+              <tr class="text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                <th scope="col" class="py-2 pr-4 font-medium">Task</th>
+                <th scope="col" class="py-2 pr-4 font-medium">Due</th>
+                <th scope="col" class="py-2 pr-4 font-medium">Priority</th>
+                <th scope="col" class="py-2 pr-4 font-medium">Given to</th>
+                <th scope="col" class="py-2 font-medium">What happens</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+              <% ahead.forEach((i) => { const w = what(i); %>
+                <tr data-upcoming-state="<%= i.state %>">
+                  <td class="py-2 pr-4 align-top">
+                    <div class="font-medium text-gray-900 dark:text-gray-100"><%= i.title %></div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 max-w-xl"><%= i.description %></div>
+                  </td>
+                  <td class="py-2 pr-4 align-top whitespace-nowrap text-gray-700 dark:text-gray-300"><%= d(i.dueDate) %></td>
+                  <td class="py-2 pr-4 align-top">
+                    <% if (i.priority === 'high') { %><span class="<%= pill %> bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300">High</span><% } else { %><span class="text-gray-600 dark:text-gray-400">Normal</span><% } %>
+                  </td>
+                  <td class="py-2 pr-4 align-top whitespace-nowrap text-gray-700 dark:text-gray-300"><%= plural(i.people, 'person', 'people') %></td>
+                  <td class="py-2 align-top"><span class="<%= pill %> <%= w.cls %>"><i class="bi <%= w.icon %>" aria-hidden="true"></i> <%= w.text %></span></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (area.closing.length) { %>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Will close themselves (<%= area.closing.length %>)</h3>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Open now, but no longer due by <%= d(asOf) %>: the record was updated, or the person or vehicle is no longer active.</p>
+          <ul class="mt-2 space-y-1 text-sm">
+            <% area.closing.forEach((t) => { %>
+              <li class="text-gray-700 dark:text-gray-300" data-upcoming-state="closing"><i class="bi bi-x-circle text-gray-400" aria-hidden="true"></i> <%= t.title %> <span class="text-xs text-gray-500 dark:text-gray-400">· due <%= d(t.dueDate) %></span></li>
+            <% }) %>
+          </ul>
+        </div>
+      <% } %>
+
+      <% if (settled.length) { %>
+        <details>
+          <summary class="cursor-pointer text-sm text-green-700 dark:text-green-400">Open or done already (<%= settled.length %>)</summary>
+          <ul class="mt-2 space-y-1 text-sm">
+            <% settled.forEach((i) => { const w = what(i); %>
+              <li class="flex flex-wrap items-center gap-2 text-gray-700 dark:text-gray-300" data-upcoming-state="<%= i.state %>">
+                <span><%= i.title %></span>
+                <span class="text-xs text-gray-500 dark:text-gray-400">due <%= d(i.dueDate) %></span>
+                <span class="<%= pill %> <%= w.cls %>"><i class="bi <%= w.icon %>" aria-hidden="true"></i> <%= w.text %></span>
+              </li>
+            <% }) %>
+          </ul>
+        </details>
+      <% } %>
+    </section>
+  <% }) %>
+</div>
