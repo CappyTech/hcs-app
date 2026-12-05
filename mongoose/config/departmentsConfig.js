@@ -26,6 +26,8 @@
  *                it; the dashboard stays at its address
  *  - overviewFirst  with navArea: the dashboard address sends anyone who can
  *                open the area to it; the rest still get the tile page
+ *  - intro       optional line under the dashboard heading
+ *  - describeTiles  show each compact tile's description under its title
  *  - special     'create' = tiles come from getCreateModels, not departments
  *
  * Object order defines nav + route order. Keep this file dependency-free
@@ -39,6 +41,10 @@ export default {
     group: 'system',
     navArea: 'admin',
     roles: ['admin'],
+    intro: 'Who can sign in, how the app is set up, and whether it is running well.',
+    // A tile title alone ("Data Check", "Configuration") doesn't say what the
+    // page is for, so each tile shows its one-line description too.
+    describeTiles: true,
   },
   'construction-industry-scheme': {
     title: 'Construction Industry Scheme',

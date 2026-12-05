@@ -1029,6 +1029,7 @@ export default {
   },
   user: {
     title: 'Users',
+    description: 'Who can sign in: add people, set their role and job roles, and manage their sign-in and 2FA.',
     linkField: 'username',
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid',
       // Security-sensitive fields — must never appear in any list or table output

@@ -2,9 +2,12 @@
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
     <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
     <div class="p-6 sm:p-8">
-    <h1 class="text-3xl font-bold text-center mb-8 text-gray-900 dark:text-gray-100">
+    <h1 class="text-3xl font-bold text-center <%= typeof intro !== 'undefined' && intro ? 'mb-2' : 'mb-8' %> text-gray-900 dark:text-gray-100">
       <%= title %>
     </h1>
+    <% if (typeof intro !== 'undefined' && intro) { %>
+      <p class="text-center text-sm text-gray-600 dark:text-gray-400 mb-8"><%= intro %></p>
+    <% } %>
 
     <%
       // Group tiles, preserving first-seen order. A tile becomes a highlighted
@@ -21,6 +24,7 @@
       const isAttention = (m) => m.count && Number(m.count.attention) > 0;
       const hasValue = (m) => m.count && m.count.value !== undefined && m.count.value !== null;
       const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('en-GB') : n);
+      const describe = typeof describeTiles !== 'undefined' && describeTiles;
     %>
 
     <% groupOrder.forEach(function(g) {
@@ -60,7 +64,14 @@
               <a href="<%= m.link %>"<%= m.external ? ' target="_blank" rel="noopener"' : '' %>
                  class="flex items-center gap-3 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
                 <i class="bi <%= m.icon || 'bi-table' %> text-lg text-gray-500 dark:text-gray-400 shrink-0"></i>
+                <% if (describe && m.description) { %>
+                  <span class="flex-1 min-w-0">
+                    <span class="block text-sm font-medium text-gray-800 dark:text-gray-200 truncate"><%= m.cta || m.title %></span>
+                    <span class="block text-xs text-gray-500 dark:text-gray-400 line-clamp-2"><%= m.description %></span>
+                  </span>
+                <% } else { %>
                 <span class="flex-1 min-w-0 text-sm font-medium text-gray-800 dark:text-gray-200 truncate"><%= m.cta || m.title %></span>
+                <% } %>
                 <% if (m.external) { %><i class="bi bi-box-arrow-up-right text-xs text-gray-400 dark:text-gray-500 shrink-0"></i><% } %>
                 <% if (hasValue(m)) { %>
                   <span class="text-xs text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap"><%= fmt(m.count.value) %><%= m.count.label ? ' ' + m.count.label : '' %></span>
