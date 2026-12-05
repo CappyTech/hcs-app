@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.168.3] - 2026-12-05
+
+### Fixed
+- Opening a record from a list (a purchase, an invoice, an employee, any model) showed "Page Not Found" since 6.166.9. That release had the dashboard import a helper from the CRUD routes file, which loaded the routes before the database connected, so no read, edit, create or delete pages were made. The CRUD routes now add any that are missing once the models have loaded, whenever the file was first imported.
+
 ## [6.168.2] - 2026-12-05
 
 Found by running the reader over every saved reading fixture and comparing its guesses with what was entered, then throwing made-up documents at it. Header fields read correctly went from 86–95% to 92–100%. Reader version 17, so documents are read again.
