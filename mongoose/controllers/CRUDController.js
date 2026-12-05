@@ -481,12 +481,27 @@ function cleanBodyForUpdate(obj) {
   return result;
 }
 
-// Register handlers for both REST and INTERNAL namespaces
+// Register handlers for both REST and INTERNAL namespaces.
+//
+// The models only appear on `mdb` once mdb.connect() has run, but this module
+// can be imported earlier: anything that statically imports CRUDRoutes.js
+// (e.g. indexController for canUseAction) loads it during app.js's top-level
+// imports. Building the handlers only at import time then made none, and every
+// /<model>/read|update|delete page fell through to the generic 404 (6.166.9).
+// So this runs at import (for callers that set up mdb first, like the tests)
+// and again from CRUDRoutes until both namespaces are loaded. Each model is
+// registered once.
+const registeredModels = new Set();
+
+export function registerModelHandlers() {
 for (const namespace of ["REST", "INTERNAL"]) {
   if (!mdb[namespace]) continue;
   for (const modelName of Object.keys(mdb[namespace])) {
     const model = mdb[namespace][modelName];
     if (typeof model?.find !== "function") continue;
+    const registeredKey = `${namespace}.${modelName}`;
+    if (registeredModels.has(registeredKey)) continue;
+    registeredModels.add(registeredKey);
 
     const Model = model;
     const baseName = capitalize(modelName);
@@ -1202,5 +1217,11 @@ for (const namespace of ["REST", "INTERNAL"]) {
     }
   }
 }
+}
+
+/** True once mdb.connect() has loaded both namespaces this controller serves. */
+export const modelsLoaded = () => Boolean(mdb.REST?.connection && mdb.INTERNAL?.connection);
+
+registerModelHandlers();
 
 export default crudController;

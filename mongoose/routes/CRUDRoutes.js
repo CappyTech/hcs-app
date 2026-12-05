@@ -1,11 +1,19 @@
 import express from 'express';
-import crudController from '../controllers/CRUDController.js';
+import crudController, { registerModelHandlers, modelsLoaded } from '../controllers/CRUDController.js';
 import crudConfig from '../config/CRUDControllerConfig.js';
 import authService from '../../services/authService.js';
 import __listControllerConfig from '../config/listControllerConfig.js';
 import { UUID_V4 } from '../services/dataCheckService.js';
 
 const router = express.Router();
+
+// First on the router: add any routes missing because the models weren't on
+// `mdb` yet (see registerRoutes). Express reads the stack as it goes, so routes
+// added here are matched by this same request.
+router.use((req, res, next) => {
+  ensureRoutes();
+  next();
+});
 
 router.param("uuid", (req, res, next, uuid) => {
   if (!UUID_V4.test(uuid)) {
@@ -94,11 +102,25 @@ export function canUseAction(user, model, action, path = "/") {
   return true;
 }
 
+// Handlers routed so far, by controller key ("readPurchase", ...).
+const routedHandlers = new Set();
+
+/**
+ * Adds routes for every CRUD handler not routed yet. The handlers come from
+ * the models on `mdb`, which only exist after mdb.connect(); this module can be
+ * imported before that (indexController imports canUseAction from here), and
+ * routing only at import then left every /<model>/read|update|delete page as
+ * the generic 404. So it runs at import and again on requests until both
+ * namespaces are loaded.
+ */
+function registerRoutes() {
 // Bulk delete (INTERNAL list pages): the same guards as the single delete,
 // so whoever can delete one record can delete several, and nobody else.
 for (const [key, handler] of Object.entries(crudController)) {
+  if (routedHandlers.has(key)) continue;
   const match = key.match(/^bulkDelete([A-Z][a-zA-Z]*)$/);
   if (!match) continue;
+  routedHandlers.add(key);
   const originalModel = match[1].charAt(0).toLowerCase() + match[1].slice(1);
   const mergedConfig = {
     ...(__listControllerConfig[originalModel] || {}),
@@ -111,8 +133,10 @@ for (const [key, handler] of Object.entries(crudController)) {
 }
 
 for (const [key, handler] of Object.entries(crudController)) {
+  if (routedHandlers.has(key)) continue;
   const match = key.match(/^(create|read|update|delete)([A-Z][a-zA-Z]*)$/);
   if (!match) continue;
+  routedHandlers.add(key);
 
   const [_, action, modelName] = match;
   const originalModel = modelName.charAt(0).toLowerCase() + modelName.slice(1);
@@ -151,5 +175,15 @@ for (const [key, handler] of Object.entries(crudController)) {
       break;
   }
 }
+}
+
+let routesComplete = false;
+function ensureRoutes() {
+  if (routesComplete) return;
+  registerModelHandlers();
+  registerRoutes();
+  routesComplete = modelsLoaded();
+}
+ensureRoutes();
 
 export default router;
