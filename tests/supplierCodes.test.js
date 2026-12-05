@@ -206,7 +206,10 @@ describe('a subcontractor invoice\'s CIS deduction', () => {
   it('is never VAT, and the invoice total is the gross before it', () => {
     const f = findFields(items);
     assert.equal(f.invoiceTotal.value, '1050.00');
-    assert.equal(f.totalVat, null);
+    // Not the £200 CIS: with VAT mentioned nowhere, the VAT is worked out as nothing
+    assert.equal(f.totalVat?.value, '0.00');
+    assert.equal(f.totalVat.box, null);
+    assert.equal(f.totalGoods?.value, '1050.00');
   });
 
   it('is explained when typed as VAT or taken off the total, instead of "doesn\'t add up"', () => {

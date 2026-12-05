@@ -2,6 +2,18 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.168.2] - 2026-12-05
+
+Found by running the reader over every saved reading fixture and comparing its guesses with what was entered, then throwing made-up documents at it. Header fields read correctly went from 86–95% to 92–100%. Reader version 17, so documents are read again.
+
+### Fixed
+- Labels with a word before them ("Copy Invoice No."), "Invoice / Tax Date", "Goods Value", "VAT @ 20%" and "Total inc VAT" are now read.
+- A receipt with only "Amount: £100.00" fills the goods with the amount and the VAT with nothing, but only when VAT isn't mentioned anywhere except a VAT number. "VAT included at 20%" leaves both for the person.
+- "£275.00p" reads as £275.00.
+- A figure printed a little lower than its label now goes with that label, not the row underneath.
+- When the only total is a generic "Total Amount" and there's a separate VAT figure, the total counts as the goods.
+- A date with the time in front of it ("21:02 30/11/2026") is read. The box drawn around a date that has a time is now in the right place.
+
 ## [6.168.1] - 2026-12-05
 
 ### Changed
