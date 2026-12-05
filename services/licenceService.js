@@ -18,6 +18,11 @@
  * remove it from the Configuration page. With no key (our own install, a
  * developer's machine) every module is allowed and nothing is read-only.
  *
+ * LICENCE_DEPLOYMENT_ID (environment only, like the key) binds the deployment
+ * to its own licences: when set, a licence whose `dep` differs is invalid, so
+ * another company's licence can't be installed here. Every deployment checks
+ * against the same public key, so without it any valid licence would do.
+ *
  * The licence itself (LICENCE_KEY) lives in the managed config store, where
  * the check-in job and Admin → Licence write it. It is a JWT signed with
  * Ed25519 (alg EdDSA). Its payload:
@@ -151,6 +156,13 @@ function verified(token, keyState, now) {
   return r;
 }
 
+/** The error for a licence issued to another deployment, or null. */
+export function deploymentMismatch(payload) {
+  const want = String(configService.get('LICENCE_DEPLOYMENT_ID', '') || '').trim();
+  if (!want || payload?.dep === want) return null;
+  return 'The licence is for a different deployment.';
+}
+
 // ── Status ──────────────────────────────────────────────────────────────────
 
 /** Everything the app and the Licence page need to know, at `now`. */
@@ -167,6 +179,8 @@ export function status(now = Date.now()) {
 
   const r = verified(token, keyState, now);
   if (!r.ok) return { ...base, state: 'invalid', readOnly: true, error: r.error };
+  const otherDeployment = deploymentMismatch(r.payload);
+  if (otherDeployment) return { ...base, state: 'invalid', readOnly: true, error: otherDeployment };
 
   const licence = r.payload;
   const expiresAt = new Date(licence.exp * 1000);
@@ -263,6 +277,6 @@ export function _resetForTests() {
 
 export default {
   ISSUER, GRACE_DAYS_DEFAULT, WARN_DAYS, READ_ONLY_MESSAGE,
-  parsePublicKey, verify, status, isEnforced, allowsModule, isReadOnly,
+  parsePublicKey, verify, deploymentMismatch, status, isEnforced, allowsModule, isReadOnly,
   readOnlyGate, bannerFor, _resetForTests,
 };

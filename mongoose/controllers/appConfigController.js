@@ -65,7 +65,7 @@ function describeKey(entry) {
     // True when compose.env also sets it and the store has taken over: the env
     // line no longer does anything.
     shadowsEnv: configStore.has(entry.key) && Boolean(configService.startupEnvValue(entry.key)),
-    adoptable: !configStore.has(entry.key) && Boolean(configService.startupEnvValue(entry.key)),
+    adoptable: !registry.isLocked(entry.key) && !configStore.has(entry.key) && Boolean(configService.startupEnvValue(entry.key)),
   };
 }
 
@@ -156,6 +156,7 @@ export const postGroup = async (req, res, next) => {
     let restartNeeded = false;
     const fieldErrors = {};
     for (const entry of group.keys) {
+      if (registry.isLocked(entry.key)) continue; // its own page checks it before saving
       const raw = req.body[entry.key];
       if (raw === undefined) continue;
       let value = String(raw).trim();
@@ -220,7 +221,7 @@ export const postAdopt = async (req, res, next) => {
   try {
     const group = registry.findGroup(req.params.group);
     if (!group) return res.status(404).render(path.join('tailwindcss', 'error'), { title: '404 - Not Found', error: { title: '404 - Not Found', message: 'No such settings group.' } });
-    const only = req.body.key ? [req.body.key] : group.keys.map((k) => k.key);
+    const only = (req.body.key ? [req.body.key] : group.keys.map((k) => k.key)).filter((k) => !registry.isLocked(k));
     const adopted = await configStore.adoptFromEnv(only, req.session?.user?.username || null);
     req.flash(
       adopted ? 'success' : 'info',
@@ -241,7 +242,9 @@ export const postRevert = async (req, res, next) => {
   try {
     const group = registry.findGroup(req.params.group);
     const key = req.body.key;
-    if (!group || !registry.isManaged(key)) {
+    // Only a key of this group, and never a locked one (reverting the licence
+    // would let an older one be installed after it)
+    if (!group || !registry.isManaged(key) || registry.isLocked(key) || !group.keys.some((k) => k.key === key)) {
       return res.status(404).render(path.join('tailwindcss', 'error'), { title: '404 - Not Found', error: { title: '404 - Not Found', message: 'No such settings group.' } });
     }
     await configStore.unset(key);

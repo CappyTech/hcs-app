@@ -85,6 +85,8 @@ export async function acceptLicence(token, by = 'hcs-control') {
   const key = licenceService.parsePublicKey(configService.get('LICENCE_PUBLIC_KEY', ''));
   const r = licenceService.verify(token, key);
   if (!r.ok) throw new Error(r.error);
+  const otherDeployment = licenceService.deploymentMismatch(r.payload);
+  if (otherDeployment) throw new Error(otherDeployment);
   if (current.licence?.dep && r.payload.dep && current.licence.dep !== r.payload.dep) {
     throw new Error('The licence is for a different deployment.');
   }

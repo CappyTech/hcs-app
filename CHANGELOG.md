@@ -2,6 +2,18 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.172.1] - 2026-12-05
+
+Found by attacking the licence check (6.170.0) on a local deployment with licensing switched on.
+
+### Security
+- An admin could undo a cancellation or downgrade: revert the licence key on the Configuration page, then paste back an older licence under Admin → Licence. The "older than the one installed" check had nothing left to compare against. The Configuration page also saved any licence pasted there with no checks at all, including one issued to another company. The licence key is now locked to Admin → Licence: Configuration shows it but can't save, revert or adopt it.
+- New optional `LICENCE_DEPLOYMENT_ID` (set by whoever runs the deployment, not on the Configuration page): when set, a licence whose deployment id differs is invalid. Every deployment checks against the same public key, so without it a valid licence issued to another company was accepted too.
+
+### Fixed
+- Revert on the Configuration page now only takes a key from the group it was posted to.
+- In `compose.env.example`, a `\n` in the licence notes had become a real line break, leaving a line that wasn't commented out.
+
 ## [6.172.0] - 2026-12-05
 
 ### Added

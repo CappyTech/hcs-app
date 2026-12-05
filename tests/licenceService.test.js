@@ -24,7 +24,7 @@ const good = (over = {}) => ({
   modules: ['finance'], iat: sec(NOW - DAY), exp: sec(NOW + 100 * DAY), grace: 14, jti: 'lic_1', ...over,
 });
 
-const KEYS = ['LICENCE_PUBLIC_KEY', 'LICENCE_KEY', ...modules.MODULES.map((m) => modules.configKey(m.id))];
+const KEYS = ['LICENCE_PUBLIC_KEY', 'LICENCE_KEY', 'LICENCE_DEPLOYMENT_ID', ...modules.MODULES.map((m) => modules.configKey(m.id))];
 
 describe('licenceService', () => {
   const saved = {};
@@ -183,6 +183,20 @@ describe('licenceService', () => {
       assert.equal(licence.bannerFor({ role: 'admin' }, exp + DAY).level, 'danger');
       assert.equal(licence.bannerFor({ role: 'employee' }, exp + 20 * DAY).level, 'danger');
       assert.equal(licence.bannerFor({ role: 'employee' }, exp + 20 * DAY).link, null);
+    });
+  });
+  describe('deployment binding', () => {
+    it("refuses another deployment's licence when LICENCE_DEPLOYMENT_ID is set", () => {
+      enforce(sign(good({ dep: 'dep_2' })));
+      assert.equal(licence.status(NOW).state, 'valid', 'unbound: any valid licence');
+      process.env.LICENCE_DEPLOYMENT_ID = 'dep_1';
+      licence._resetForTests();
+      const s = licence.status(NOW);
+      assert.equal(s.state, 'invalid');
+      assert.equal(s.readOnly, true);
+      assert.match(s.error, /different deployment/);
+      process.env.LICENCE_KEY = sign(good({ dep: 'dep_1' }));
+      assert.equal(licence.status(NOW).state, 'valid');
     });
   });
 });
