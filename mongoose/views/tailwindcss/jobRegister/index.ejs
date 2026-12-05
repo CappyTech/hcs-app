@@ -69,6 +69,10 @@
     <div class="flex flex-wrap gap-2">
       <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
         <a href="/job-register/import" class="<%= secondaryBtn %> whitespace-nowrap"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i> Import workbook</a>
+        <form method="POST" action="/job-register/contracts" class="inline">
+          <%- include('../partials/csrfHidden') %>
+          <button type="submit" class="<%= secondaryBtn %> whitespace-nowrap" title="Gives every won job that isn't completed and has no contract its contract, as winning it does now. A contract already on the job's KashFlow project is linked instead."><i class="bi bi-building-add" aria-hidden="true"></i> Make missing contracts</button>
+        </form>
       <% } %>
       <% if (typeof isAdmin !== 'undefined' && isAdmin && locals.oneDriveOn) { %>
         <form method="POST" action="/job-register/onedrive-folders" class="inline">

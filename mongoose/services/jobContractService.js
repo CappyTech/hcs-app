@@ -3,6 +3,8 @@
 //
 //   ensureContract(job)    called by onJobWon: the job gets a contract
 //   completeContract(job)  called by onJobCompleted: its contract is closed
+//   makeMissingContracts() the Job Register's admin button: every open job
+//                          with no contract gets one
 //
 // A job is won before it always has its project number, and onJobWon runs
 // again when the number arrives, so ensureContract waits for it: an open job
@@ -24,7 +26,7 @@
 // throws: a step that fails is logged and said.
 import logger from '../../services/loggerService.js';
 import mdb from './mongooseDatabaseService.js';
-import { jobLabel, isOpenJob } from './jobRegisterService.js';
+import { jobLabel, isOpenJob, OPEN_JOB_FILTER } from './jobRegisterService.js';
 
 const OPEN = ['Planned', 'In Progress'];
 
@@ -95,39 +97,75 @@ async function link(job, contractId) {
   return (r?.modifiedCount ?? r?.nModified ?? 0) > 0;
 }
 
-/** A won job gets its contract (see the top of this file). */
+/**
+ * Give a won job its contract (see the top of this file). Returns
+ * { result: 'made' | 'linked' | 'none', title } and throws on failure.
+ */
+async function ensure(given) {
+  const job = (await mdb.INTERNAL.jobRegister.findOne({ uuid: String(given?.uuid || '') }).lean()) || given;
+  if (!job?.uuid || job.cancelled || job.projectNumber == null) return { result: 'none' };
+  const ids = await kashflowIds(job);
+
+  if (job.contractId) {
+    await fillLinks(idOf(job.contractId), ids);
+    return { result: 'none' };
+  }
+
+  if (ids.projectId) {
+    const existing = await mdb.INTERNAL.contract.findOne({ projectId: ids.projectId, status: { $in: OPEN } }).select('_id title').lean();
+    if (existing) {
+      if (!(await link(job, existing._id))) return { result: 'none' };
+      await fillLinks(existing._id, ids);
+      logger.info(`[jobContract] Linked ${label(job)} to its project's contract "${existing.title}"`);
+      return { result: 'linked', title: existing.title };
+    }
+  }
+
+  const made = await mdb.INTERNAL.contract.create(contractFromJob(job, ids));
+  if (!(await link(job, made._id))) {
+    await mdb.INTERNAL.contract.deleteOne({ _id: made._id });
+    return { result: 'none' };
+  }
+  logger.info(`[jobContract] Made contract "${made.title}" for ${label(job)}`);
+  return { result: 'made', title: made.title };
+}
+
+/** A won job gets its contract, as notices for the save's flash. Never throws. */
 export async function ensureContract(given) {
   try {
-    const job = (await mdb.INTERNAL.jobRegister.findOne({ uuid: String(given?.uuid || '') }).lean()) || given;
-    if (!job?.uuid || job.cancelled || job.projectNumber == null) return [];
-    const ids = await kashflowIds(job);
-
-    if (job.contractId) {
-      await fillLinks(idOf(job.contractId), ids);
-      return [];
-    }
-
-    if (ids.projectId) {
-      const existing = await mdb.INTERNAL.contract.findOne({ projectId: ids.projectId, status: { $in: OPEN } }).select('_id title').lean();
-      if (existing) {
-        if (!(await link(job, existing._id))) return [];
-        await fillLinks(existing._id, ids);
-        logger.info(`[jobContract] Linked ${label(job)} to its project's contract "${existing.title}"`);
-        return [{ type: 'success', text: `Linked the job to the contract "${existing.title}".` }];
-      }
-    }
-
-    const made = await mdb.INTERNAL.contract.create(contractFromJob(job, ids));
-    if (!(await link(job, made._id))) {
-      await mdb.INTERNAL.contract.deleteOne({ _id: made._id });
-      return [];
-    }
-    logger.info(`[jobContract] Made contract "${made.title}" for ${label(job)}`);
-    return [{ type: 'success', text: `Made the contract "${made.title}" for the site. Add its Site Manager on the contract.` }];
+    const r = await ensure(given);
+    if (r.result === 'made') return [{ type: 'success', text: `Made the contract "${r.title}" for the site. Add its Site Manager on the contract.` }];
+    if (r.result === 'linked') return [{ type: 'success', text: `Linked the job to the contract "${r.title}".` }];
+    return [];
   } catch (err) {
     logger.warn(`[jobContract] Couldn't make the contract for ${label(given)}: ${err.message}`);
     return [{ type: 'error', text: `The contract couldn't be made: ${err.message}` }];
   }
+}
+
+/**
+ * The Job Register's Make missing contracts (admin): every open job (won,
+ * numbered, not cancelled or completed) with no contract gets one, as a win
+ * would give it. Jobs won before contracts were made automatically, and
+ * imported ones (the import runs no hooks), are the ones it finds. Returns
+ * { checked, made, linked, failed }.
+ */
+export async function makeMissingContracts() {
+  const jobs = await mdb.INTERNAL.jobRegister.find({ ...OPEN_JOB_FILTER, contractId: { $in: [null] } })
+    .select('uuid projectNumber').sort({ projectNumber: 1 }).lean();
+  const out = { checked: jobs.length, made: 0, linked: 0, failed: 0 };
+  for (const job of jobs) {
+    try {
+      const r = await ensure(job);
+      if (r.result === 'made') out.made += 1;
+      else if (r.result === 'linked') out.linked += 1;
+    } catch (err) {
+      out.failed += 1;
+      logger.warn(`[jobContract] Couldn't make the contract for ${label(job)}: ${err.message}`);
+    }
+  }
+  logger.info(`[jobContract] Missing contracts: ${out.made} made, ${out.linked} linked, ${out.failed} failed of ${out.checked}`);
+  return out;
 }
 
 /** A completed job closes its contract, unless another open job still uses it. */
@@ -149,4 +187,4 @@ export async function completeContract(given) {
   }
 }
 
-export default { ensureContract, completeContract, contractFromJob, wonQuoteNumber };
+export default { ensureContract, completeContract, makeMissingContracts, contractFromJob, wonQuoteNumber };

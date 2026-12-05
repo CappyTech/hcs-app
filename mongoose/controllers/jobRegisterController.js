@@ -4,6 +4,7 @@ import jobRegister from '../services/jobRegisterService.js';
 import jobImport from '../services/jobRegisterImportService.js';
 import kfCreate from '../services/jobRegisterKashflowService.js';
 import lifecycle from '../services/jobRegisterLifecycleService.js';
+import jobContract from '../services/jobContractService.js';
 import oneDrive from '../../services/oneDriveFolderService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import overviewEngine from '../services/overviewEngine.js';
@@ -404,12 +405,35 @@ export const postLinkFolders = async (req, res) => {
   res.redirect('/job-register');
 };
 
+/**
+ * POST /job-register/contracts: every open job with no contract gets one, as
+ * winning it would (jobContractService.makeMissingContracts). Admin only.
+ */
+export const postMakeContracts = async (req, res) => {
+  try {
+    const r = await jobContract.makeMissingContracts();
+    const s = (n) => (n === 1 ? '' : 's');
+    if (!r.checked) req.flash('success', 'Every open job already has its contract.');
+    else {
+      const parts = [];
+      if (r.made) parts.push(`made ${r.made} contract${s(r.made)}`);
+      if (r.linked) parts.push(`linked ${r.linked} job${s(r.linked)} to ${r.linked === 1 ? 'a contract' : 'contracts'} already on ${r.linked === 1 ? 'its' : 'their'} KashFlow project`);
+      const did = parts.length ? `${parts.join(' and ')}.` : 'nothing to do.';
+      req.flash(r.failed ? 'error' : 'success', `Open jobs without a contract: ${r.checked}. ${did.charAt(0).toUpperCase()}${did.slice(1)}${r.made ? ` Add ${r.made === 1 ? 'its' : "each one's"} Site Manager on the contract.` : ''}${r.failed ? ` ${r.failed} couldn't be made; see the log.` : ''}`);
+    }
+  } catch (err) {
+    logger.warn(`[jobRegisterController] Make missing contracts failed: ${err.message}`);
+    req.flash('error', `The missing contracts couldn't be made: ${err.message}`);
+  }
+  res.redirect('/job-register');
+};
+
 function flashCreated(req, label, r) {
   flashNotices(req, [kfCreate.createdNotice(label, r)]);
 }
 
 export default {
-  getKashflowQuote, postKashflowQuote, postKashflowProject, postSyncFolder, postLinkFolders, getLinkClients, postLinkClients, postLinkFromKashflow,
+  getKashflowQuote, postKashflowQuote, postKashflowProject, postSyncFolder, postLinkFolders, postMakeContracts, getLinkClients, postLinkClients, postLinkFromKashflow,
   getRegister, postFillNext, postFillNextEdit, postCreate, getShow, getEdit, postUpdate,
   postAddQuote, postUpdateQuote, postRemoveQuote, postAddInvoice, postUpdateInvoice, postRemoveInvoice, postAddFromKashflow, readFilters,
 };
