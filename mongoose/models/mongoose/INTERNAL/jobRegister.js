@@ -90,8 +90,8 @@ const jobRegisterSchema = new mongoose.Schema({
   importedAt: { type: Date },
   editedAt: { type: Date },
 
-  // The contract that runs the job on site, once it has one. A won job with
-  // no contract is a "job for allocation" on the weekly sheet.
+  // The contract that runs the job on site. Made (or linked) automatically
+  // when the job is won and has its project number (jobContractService).
   contractId: { type: mongoose.Schema.Types.ObjectId, ref: 'contract' },
 
   // Create in KashFlow (project): when it was created there from here, and

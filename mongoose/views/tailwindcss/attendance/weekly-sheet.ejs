@@ -213,9 +213,9 @@
     <div class="<%= card %> p-4">
       <h2 class="<%= h2 %> mb-3">Jobs for allocation</h2>
       <% if (!jobs.length) { %>
-        <p class="text-sm text-gray-500 dark:text-gray-400">Every won job in the <a href="/job-register?stage=won" class="text-green-700 dark:text-green-400 hover:underline">Job Register</a> has a contract or someone booked on it.</p>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Every won job in the <a href="/job-register?stage=won" class="text-green-700 dark:text-green-400 hover:underline">Job Register</a> has someone booked on it.</p>
       <% } else { %>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Won in the Job Register and not completed, with no contract and nobody booked on it yet.</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Won in the Job Register and not completed, with nobody booked on it yet.</p>
         <ul class="divide-y divide-gray-100 dark:divide-gray-700 text-sm">
           <% jobs.forEach((j) => { const detail = [j.description, j.client, j.contact].map((x) => String(x == null ? '' : x).trim()).filter(Boolean).join(', '); %>
             <li class="py-1.5">

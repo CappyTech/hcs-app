@@ -391,18 +391,19 @@ describe('Won jobs not yet completed', () => {
       savedINTERNAL = mdb.INTERNAL;
       filters = {};
       mdb.INTERNAL = {
-        jobRegister: { find: (f) => { filters.job = f; return query(JOBS.filter((j) => !j.contractId)); } },
+        jobRegister: { find: (f) => { filters.job = f; return query(JOBS); } },
         attendance: { distinct: async (field, f) => { filters.attendance = { field, f }; return [OAK]; } },
       };
     });
     after(() => { mdb.INTERNAL = savedINTERNAL; });
 
-    it('are open jobs with no contract and no attendance booked on them', async () => {
-      assert.deepEqual(await jobRegisterService.jobsForAllocation(), []);
-      assert.deepEqual(filters.job, { ...jobRegisterService.OPEN_JOB_FILTER, contractId: { $in: [null] } });
+    it('are open jobs with no attendance booked on them, contract or not', async () => {
+      // Jasmine is on a contract but nobody is booked on it: still for allocation
+      assert.deepEqual((await jobRegisterService.jobsForAllocation()).map((j) => j.projectNumber), [41299]);
+      assert.deepEqual(filters.job, jobRegisterService.OPEN_JOB_FILTER);
       assert.equal(filters.attendance.field, 'jobRegisterId');
       mdb.INTERNAL.attendance.distinct = async () => [];
-      assert.deepEqual((await jobRegisterService.jobsForAllocation()).map((j) => j.projectNumber), [41300]);
+      assert.deepEqual((await jobRegisterService.jobsForAllocation()).map((j) => j.projectNumber), [41299, 41300]);
     });
   });
 });

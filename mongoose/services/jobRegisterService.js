@@ -1335,11 +1335,12 @@ export async function openJobs() {
 }
 
 /**
- * The weekly sheet's "jobs for allocation": won jobs not yet completed, with
- * no contract, that no attendance is booked against yet.
+ * The weekly sheet's "jobs for allocation": won jobs not yet completed that
+ * no attendance is booked against yet. (A won job gets its contract
+ * automatically, so having one says nothing about whether it's staffed.)
  */
 export async function jobsForAllocation() {
-  const rows = await mdb.INTERNAL.jobRegister.find({ ...OPEN_JOB_FILTER, contractId: { $in: [null] } })
+  const rows = await mdb.INTERNAL.jobRegister.find(OPEN_JOB_FILTER)
     .select(OPEN_JOB_FIELDS).sort({ projectNumber: -1 }).lean();
   if (!rows.length) return rows;
   const booked = await mdb.INTERNAL.attendance.distinct('jobRegisterId', { jobRegisterId: { $in: rows.map((r) => r._id) } });

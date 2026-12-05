@@ -9,7 +9,8 @@
 // (jobRegisterKashflowService). With OneDrive job folders on, the first
 // quote gets its folder, a won job's folder moves to the live jobs folder and
 // a completed job's to Completed Jobs (oneDriveFolderService); the folder is
-// kept on the job. Any other stage change that changes where the folder
+// kept on the job. A won job gets its contract, the site record, and a
+// completed job's contract is closed (jobContractService). Any other stage change that changes where the folder
 // belongs (back a stage, cancelled, uncancelled) moves it there, and a changed
 // site or number renames it (onFolderChange). The register's form saves call
 // fireStageHooks with the job before and after, so a hook runs once, when the
@@ -28,6 +29,7 @@ import { stageOf } from './jobRegisterService.js';
 import kfCreate from './jobRegisterKashflowService.js';
 import mdb from './mongooseDatabaseService.js';
 import oneDrive from '../../services/oneDriveFolderService.js';
+import jobContract from './jobContractService.js';
 
 const DONE = new Set(['completed', 'invoiced']);
 const WON_OR_LATER = new Set(['won', 'completed', 'invoiced']);
@@ -256,12 +258,12 @@ export async function onQuoteAdded(job, quote) {
 export async function onJobWon(job) {
   logger.info(`[jobRegisterLifecycle] ${label(job)} won`);
   const kf = await kfCreate.autoJobWon(job);
-  return [...kf.notices, ...await liveFolder(job)];
+  return [...kf.notices, ...await jobContract.ensureContract(job), ...await liveFolder(job)];
 }
 
 export async function onJobCompleted(job) {
   logger.info(`[jobRegisterLifecycle] ${label(job)} completed`);
-  return completedFolder(job);
+  return [...await jobContract.completeContract(job), ...await completedFolder(job)];
 }
 
 /**
