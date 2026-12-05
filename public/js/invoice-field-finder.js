@@ -313,6 +313,9 @@ function* wrappedRows(rows) {
         for (let j = i; j < Math.min(row.items.length, i + 3); j++) {
           if (j > i && row.items[j].x - (row.items[j - 1].x + row.items[j - 1].w) > head.h * 1.5) break;
           const upper = row.items.slice(i, j + 1);
+          // A label with its own figure further along its row ("VAT  £5.38"
+          // over "Total  £32.28") is complete: it doesn't run on into the next
+          if (row.items.slice(j + 1).some((it) => parseMoney(it.str) != null)) break;
           yield { rk, upperCount: upper.length, row: { page: lower.page, y: lower.y, h: Math.max(row.h, lower.h), items: [...upper, ...lower.items.slice(m)] } };
         }
       }
@@ -554,6 +557,18 @@ export function findFields(items, opts = {}) {
     if (!best || s < best.s) best = { s, g, v, t };
   }
   if (best) Object.assign(pick, { totalGoods: best.g, totalVat: best.v, invoiceTotal: best.t });
+  else if (pick.totalGoods && pick.invoiceTotal && near(pick.totalGoods.value, pick.invoiceTotal.value)) {
+    // A subtotal that already includes VAT (a Toolstation order email:
+    // "Subtotal £32.28 … VAT £5.38 … Total £32.28"). Goods are the total less
+    // the VAT, which the document never prints, so there's no box to point at.
+    const t = pick.invoiceTotal;
+    const v = cands.totalVat.find((c) => Number(c.value) > 0 && Number(c.value) < Number(t.value));
+    if (v) {
+      const value = (Number(t.value) - Number(v.value)).toFixed(2);
+      pick.totalGoods = { field: 'totalGoods', label: 'Total goods', value, text: value, page: t.page, box: null, labelBox: null, generic: false, derived: `${t.text} less VAT ${v.text}`, score: t.score + v.score };
+      pick.totalVat = v;
+    }
+  }
   return pick;
 }
 

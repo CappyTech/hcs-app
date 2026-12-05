@@ -56,6 +56,9 @@ export function parseNumber(text) {
   return m ? Number(m[1]) : null;
 }
 
+/** A quantity: a number, or one with a times sign ("x1", "2 x", "×3" in an order email). */
+export const parseQty = (text) => parseNumber(String(text || '').trim().replace(/^[x×]\s*(?=\d)|(?<=\d)\s*[x×]$/i, ''));
+
 const cleanText = (s) => s.replace(/\.{3,}/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Words of a row, merged into phrases where they sit close together. */
@@ -312,7 +315,7 @@ function readTable(rows, start, head) {
     let amount = cells.amount != null ? parseMoney(cells.amount) ?? (parseNumber(cells.amount) != null ? parseNumber(cells.amount).toFixed(2) : null) : null;
     // No amount column: quantity × price
     if (!amountCol) {
-      const q = cells.qty != null ? parseNumber(cells.qty) : null;
+      const q = cells.qty != null ? parseQty(cells.qty) : null;
       const pr = cells.price != null ? parseMoney(cells.price) ?? parseNumber(cells.price) : null;
       amount = q != null && pr != null ? (Math.round(q * Number(pr) * 100) / 100).toFixed(2) : null;
     }
@@ -324,7 +327,7 @@ function readTable(rows, start, head) {
   parsed.forEach((p, i) => {
     if (p.amount != null) {
       const net = Number(p.amount);
-      const quantity = p.cells.qty != null ? parseNumber(p.cells.qty) : null;
+      const quantity = p.cells.qty != null ? parseQty(p.cells.qty) : null;
       const quoted = p.cells.price != null ? parseNumber(p.cells.price) : null;
       const per = pricedPer(quantity, quoted, net, p.cells.uom);
       let price = per > 1 ? Math.round((quoted / per) * 10000) / 10000 : quoted;
@@ -609,4 +612,4 @@ export function findVatNumbersInText(text) {
   return out;
 }
 
-export default { findLines, findDayLines, fillMissingRates, netOfVat, findPaymentTerms, dueFromTerms, describeTerms, DUE_KINDS, findVatNumbers, findVatNumbersInText, normaliseVatNumber, parseNumber };
+export default { findLines, findDayLines, fillMissingRates, netOfVat, findPaymentTerms, dueFromTerms, describeTerms, DUE_KINDS, findVatNumbers, findVatNumbersInText, normaliseVatNumber, parseNumber, parseQty };

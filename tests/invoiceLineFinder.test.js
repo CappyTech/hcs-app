@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { toItems, findFields } from '../public/js/invoice-field-finder.js';
 import lineFinder from '../public/js/invoice-line-finder.js';
 
-const { findLines, fillMissingRates, netOfVat, findPaymentTerms, findVatNumbers, normaliseVatNumber, parseNumber } = lineFinder;
+const { findLines, fillMissingRates, netOfVat, findPaymentTerms, findVatNumbers, normaliseVatNumber, parseNumber, parseQty } = lineFinder;
 
 // [str, x, y, width, height] as PDF.js reports them, page 1
 const page = (rows) => toItems(rows.map(([str, x, y, w, h]) => ({ str, transform: [h, 0, 0, h, x, y], width: w, height: h })), 1);
@@ -506,5 +506,54 @@ describe('VAT-inclusive prices (Screwfix layout, two lines)', () => {
     };
     const f = findFields(fiveLines, { layout });
     assert.deepEqual([f.totalGoods?.value, f.totalVat?.value, f.invoiceTotal?.value], ['50.00', '10.00', '60.00']);
+  });
+});
+
+describe('an order confirmation email (Toolstation): "x1" quantities, VAT-inclusive subtotal', () => {
+  // Code / Description / Qty / Price, a long description wrapped either side of
+  // its figures, then Subtotal (gross), Delivery, Discount, VAT, Total
+  const email = () => page([
+    ['Code', 130, 470, 29, 12], ['Description', 191, 470, 60, 12], ['Qty', 365, 470, 19, 12], ['Price', 399, 470, 27, 12],
+    ['Exterior wood stain &', 191, 451, 141, 12],
+    ['AB100', 130, 445, 36, 12], ['x1', 365, 445, 13, 12], ['£9.79', 399, 445, 30, 12],
+    ['protector 5L', 191, 439, 102, 12],
+    ['11111', 130, 421, 33, 12], ['Grass seed', 191, 421, 107, 12], ['x1', 365, 421, 13, 12], ['£19.49', 399, 421, 37, 12],
+    ['22222', 130, 403, 33, 12], ['Paint brush', 191, 403, 141, 12], ['x1', 365, 403, 13, 12], ['£3.00', 399, 403, 30, 12],
+    ['Subtotal', 130, 384, 44, 12], ['£32.28', 399, 384, 37, 12],
+    ['Delivery', 130, 367, 43, 12], ['£0.00', 399, 367, 30, 12],
+    ['Discount', 130, 351, 47, 12], ['£0.00', 399, 351, 30, 12],
+    ['VAT', 130, 334, 23, 12], ['£5.38', 399, 334, 30, 12],
+    ['Total', 130, 318, 29, 12], ['£32.28', 399, 318, 37, 12],
+  ]);
+
+  it('reads "x1", "2 x" and "×3" as quantities', () => {
+    assert.deepEqual(['x1', '2 x', '×3', '4', 'x', 'box'].map(parseQty), [1, 2, 3, 4, null, null]);
+  });
+
+  it('reads the lines, the description from the rows either side of the figures', () => {
+    const lines = findLines(email());
+    assert.deepEqual(lines.map((l) => [l.description, l.code, l.quantity, l.price, l.total]), [
+      ['Exterior wood stain & protector 5L', 'AB100', 1, 9.79, 9.79],
+      ['Grass seed', '11111', 1, 19.49, 19.49],
+      ['Paint brush', '22222', 1, 3, 3],
+    ]);
+  });
+
+  it('VAT is the VAT row, not the Total under it; goods are the total less VAT', () => {
+    const f = findFields(email(), { pageWidth: 596 });
+    assert.equal(f.totalVat.value, '5.38');
+    assert.equal(f.invoiceTotal.value, '32.28');
+    assert.equal(f.totalGoods.value, '26.90');
+    assert.equal(f.totalGoods.box, null);
+    assert.match(f.totalGoods.derived, /less VAT/);
+  });
+
+  it('so the lines become net and add up to goods', () => {
+    const f = findFields(email(), { pageWidth: 596 });
+    const g = f.totalGoods.value;
+    const v = f.totalVat.value;
+    const net = netOfVat(fillMissingRates(findLines(email()), g, v), g, v);
+    assert.ok(net.every((l) => l.vatInclusive && l.vatRate === 20));
+    assert.equal(Math.round(net.reduce((s, l) => s + l.total, 0) * 100) / 100, 26.9);
   });
 });
