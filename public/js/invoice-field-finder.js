@@ -91,6 +91,8 @@ export const FIELDS = [
     labels: [
       { re: /(invoice|tax\s*point|document|doc\.?)\s*date\b/iy, below: true },
       { re: /(date\s*(of\s*)?(invoice|issue|supply)|issue\s*date|date\s*issued)\b/iy, below: true },
+      // A receipt's "Date and Time: 30/11/2026 21:02" (MerseyFlow)
+      { re: /(payment\s*|transaction\s*)?date\s*(and|&)\s*time\b/iy, below: false, rank: 2 },
       { re: /date\b/iy, below: false, rank: 2 },
     ],
   },
@@ -244,6 +246,12 @@ function touchingRun(items, k, lead = items[k].str) {
  * Value pieces to try after a label: the rest of the label's own item
  * ("Date: 01/02/2026"), then items further along the row, then items under it.
  */
+// A value with a time after it ("30/11/2026 21:02", "1 Dec 2026 9.15am"): the part before the time, or null
+const withoutTime = (text) => {
+  const m = String(text).trim().match(/^(.*\S)\s+(at\s+)?\d{1,2}[:.]\d{2}(:\d{2})?\s*([ap]\.?m\.?)?$/i);
+  return m ? m[1] : null;
+};
+
 function* valuePieces(rows, rowIdx, hit, below, pageWidth) {
   const row = rows[rowIdx];
   const labelItem = row.items[hit.lastItem];
@@ -252,6 +260,9 @@ function* valuePieces(rows, rowIdx, hit, below, pageWidth) {
   if (restTrim.trim()) {
     const from = labelItem.str.length - restTrim.length;
     yield { text: restTrim.trim(), box: charBox(labelItem, from, from + restTrim.trimEnd().length), sameRow: true };
+    // "30/11/2026 21:02": the date without the time after it
+    const dated = withoutTime(restTrim);
+    if (dated) yield { text: dated, box: charBox(labelItem, from, from + dated.length), sameRow: true };
   }
   const right = hit.labelBox.x + hit.labelBox.w;
   for (let k = hit.lastItem + 1; k < row.items.length; k++) {
@@ -263,6 +274,8 @@ function* valuePieces(rows, rowIdx, hit, below, pageWidth) {
     const run = touchingRun(row.items, k, s);
     if (run) yield { ...run, sameRow: true };
     yield { text: s.trim(), box: charBox(it, it.str.length - s.length, it.str.trimEnd().length), sameRow: true };
+    const dated = withoutTime(s);
+    if (dated) yield { text: dated, box: charBox(it, it.str.length - s.length, it.str.length - s.length + dated.length), sameRow: true };
     // A two-part value, e.g. "£" "45.42" or "28 Sep" "2026"
     const next = row.items[k + 1];
     if (next && next.x - (it.x + it.w) < it.h * 1.5) {

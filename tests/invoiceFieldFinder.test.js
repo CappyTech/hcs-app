@@ -427,3 +427,20 @@ describe('custom label words', () => {
     assert.equal(finder.customLabels(['', 'x', null, 'a'.repeat(61)]).length, 0);
   });
 });
+
+describe('a payment receipt (MerseyFlow): "Date and Time: 30/11/2026 21:02"', () => {
+  it('reads the date, without the time after it', () => {
+    const f = findFields(page([
+      [507, 243, 60, '01/12/2026'],
+      [29, 171, 203, 'PAYMENT RECEIPT'],
+      [29, 90, 182, 'Date and Time: 30/11/2026 21:02'],
+      [29, 77, 100, 'Type: PURCHASE'],
+    ]));
+    assert.equal(f.invoiceDate?.value, '2026-11-30');
+  });
+
+  it('a date with a time is still a date in its own item ("Date"  "1 Dec 2026 9.15am")', () => {
+    const f = findFields(page([[29, 90, 30, 'Date:'], [80, 90, 120, '1 Dec 2026 9.15am']]));
+    assert.equal(f.invoiceDate?.value, '2026-12-01');
+  });
+});
