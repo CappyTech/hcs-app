@@ -110,9 +110,9 @@ export default [
   {
     id: 'health-safety',
     label: 'Health & Safety',
-    description: 'Training and cards, site inductions, RAMS and briefings, and the accident book.',
+    description: 'Training and cards, site inductions, RAMS and briefings, the accident book and health surveillance.',
     paths: ['/health-safety', '/overview/healthSafety', '/inductions', '/rams', '/accident-report', '/accidents'],
-    models: ['trainingRecord', 'induction', 'rams', 'ramsBriefing', 'accidentReport'],
+    models: ['trainingRecord', 'induction', 'rams', 'ramsBriefing', 'accidentReport', 'healthSurveillance'],
     departments: ['health-safety'],
     help: ['health-safety'],
     jobs: ['training-expiry'],

@@ -201,4 +201,40 @@ export default [
       ],
     },
   },
+  {
+    id: 'healthSurveillance',
+    model: 'healthSurveillance',
+    label: { one: 'Health surveillance check', many: 'Health surveillance' },
+    icon: 'bi-heart-pulse',
+    description: 'HAVS, skin, hearing and lung function checks, and when the next is due.',
+    parents: ['healthSafety'],
+    overviewPath: '/overview/healthSurveillance',
+    listPath: '/healthSurveillances',
+    list: {
+      columns: [
+        { field: 'employeeId', label: 'Employee' },
+        { field: 'type', label: 'Type' },
+        { field: 'checkDate', label: 'Checked' },
+        { field: 'outcome', label: 'Outcome' },
+        { field: 'provider', label: 'Provider' },
+        { field: 'nextDueDate', label: 'Next due' },
+      ],
+    },
+    actions: [{ label: 'Record a check', href: '/healthSurveillance/create', op: 'c' }],
+    figures: {
+      all: { label: 'Checks recorded', where: {} },
+      overdue: { label: 'Next check overdue', severity: 'critical', where: { nextDueDate: { $beforeNow: true } } },
+      dueSoon: { label: 'Due in 30 days', severity: 'warning', where: { nextDueDate: { $withinNextDays: 30 } } },
+      restricted: { label: 'Restrictions or referrals', severity: 'warning', where: { outcome: { $in: ['Fit with restrictions', 'Referred', 'Unfit for this work'] } } },
+    },
+    summary: ['overdue', 'dueSoon'],
+    overview: {
+      figures: ['all', 'overdue', 'dueSoon', 'restricted'],
+      breakdowns: [{ label: 'By type', by: 'type' }],
+      lists: [
+        { figure: 'dueSoon', sort: { nextDueDate: 1 }, limit: 10,
+          columns: [{ field: 'employeeId', label: 'Employee', ref: { model: 'employee', field: 'name' } }, { field: 'type', label: 'Type' }, { field: 'nextDueDate', label: 'Due', format: 'date' }] },
+      ],
+    },
+  },
 ];

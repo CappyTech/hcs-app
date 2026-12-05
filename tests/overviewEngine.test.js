@@ -123,7 +123,7 @@ describe('buildArea', () => {
 
   it('shows each child with its summary figures, each linking one level down', async () => {
     const page = await engine.buildArea(admin, 'human');
-    assert.deepStrictEqual(page.cards.map((c) => c.id), ['employee', 'leave', 'attendance', 'weekly', 'task']);
+    assert.deepStrictEqual(page.cards.map((c) => c.id), ['employee', 'leave', 'attendance', 'weekly', 'absenceRecord', 'familyLeave', 'employeeReview', 'employeeChecklist', 'hrCase', 'task']);
     const leave = page.cards.find((c) => c.id === 'leave');
     assert.equal(leave.href, '/overview/holiday'); // Holiday opens its overview, not a list
     assert.equal(leave.figures[0].href, '/holidayRequests?view=holidayRequest.pending');

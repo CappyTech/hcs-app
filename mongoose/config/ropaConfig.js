@@ -9,8 +9,8 @@
 import org from '../../services/organisationService.js';
 
 const ropa = {
-  version: '2026-08-21',
-  lastUpdated: '2026-08-21',
+  version: '2026-12-05',
+  lastUpdated: '2026-12-05',
   controller: {
     // The data controller is whichever company this deployment belongs to.
     get name() { return org.companyName(); },
@@ -40,6 +40,34 @@ const ropa = {
       systems: ['INTERNAL.attendance', 'INTERNAL.employee', 'INTERNAL.payrollEntry', 'REST.purchase'],
       retention: '6 years (PAYE/CIS statutory minimum)',
       recipients: ['internal_payroll', 'hmrc'],
+      crossBorderTransfer: 'None',
+    },
+    {
+      id: 'A2a',
+      name: 'Employment records: absence, leave, reviews and cases',
+      purpose: 'Manage sickness absence, family leave, probation and reviews, starters and leavers, and disciplinary and grievance cases',
+      // Health and pregnancy details are special category: Art. 9(2)(b),
+      // employment law obligations (SSP, fit notes, family leave rights,
+      // reasonable adjustments). Conduct records: contract and legal
+      // obligation (Acas Code, unfair dismissal law).
+      lawfulBasis: ['contract', 'legal_obligation', 'art9_employment'],
+      dataCategories: ['employment', 'health (special category)', 'family circumstances', 'conduct'],
+      subjectCategories: ['employees'],
+      systems: ['INTERNAL.employee', 'INTERNAL.absenceRecord', 'INTERNAL.familyLeave', 'INTERNAL.employeeReview', 'INTERNAL.employeeChecklist', 'INTERNAL.hrCase'],
+      retention: 'Employment + 6 years; sickness and SSP records 3 years after the tax year; spent warnings disregarded after expiry',
+      recipients: ['internal_hr', 'internal_admins'],
+      crossBorderTransfer: 'None',
+    },
+    {
+      id: 'A5a',
+      name: 'Health surveillance',
+      purpose: 'Meet COSHH, Control of Vibration and Control of Noise regulations by recording health checks for exposed workers',
+      lawfulBasis: ['legal_obligation', 'art9_employment'],
+      dataCategories: ['health (special category)', 'employment'],
+      subjectCategories: ['employees'],
+      systems: ['INTERNAL.healthSurveillance'],
+      retention: '40 years from the last entry (HSE requirement for health records)',
+      recipients: ['internal_health_safety', 'occupational_health_provider'],
       crossBorderTransfer: 'None',
     },
     {

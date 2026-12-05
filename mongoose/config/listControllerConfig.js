@@ -34,6 +34,31 @@ import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
+// HR records card on the employee page: one row per HR record type the
+// viewer may list, with this employee's count and a link to their records.
+// Types the viewer can't list (e.g. absence below HR approve) aren't shown.
+export const EMPLOYEE_HR_RECORDS = [
+  { model: 'absenceRecord', label: 'Sickness absence', icon: 'bi-thermometer-half', listPath: '/absenceRecords' },
+  { model: 'familyLeave', label: 'Family leave', icon: 'bi-balloon-heart', listPath: '/familyLeaves' },
+  { model: 'employeeReview', label: 'Reviews', icon: 'bi-clipboard-check', listPath: '/employeeReviews' },
+  { model: 'employeeChecklist', label: 'Starter & leaver checklists', icon: 'bi-list-check', listPath: '/employeeChecklists' },
+  { model: 'hrCase', label: 'Disciplinary & grievance', icon: 'bi-shield-exclamation', listPath: '/hrCases' },
+  { model: 'trainingRecord', label: 'Training & cards', icon: 'bi-person-vcard', listPath: '/trainingRecords' },
+  { model: 'healthSurveillance', label: 'Health surveillance', icon: 'bi-heart-pulse', listPath: '/healthSurveillances' },
+];
+
+export async function loadEmployeeHrRecords(item, user) {
+  if (!item?._id || !user) return [];
+  const roles = rbac.rolesOf(user);
+  const rows = await Promise.all(EMPLOYEE_HR_RECORDS.map(async (def) => {
+    const Model = mdb.INTERNAL?.[def.model];
+    if (!Model || !rbac.canAccess(roles, def.model, 'l', user.customPermissions).allowed) return null;
+    const count = await Model.countDocuments({ employeeId: item._id });
+    return { ...def, count, href: `${def.listPath}?employeeId=${item._id}`, createHref: `/${def.model}/create` };
+  }));
+  return rows.filter(Boolean);
+}
+
 export default {
   assignment: {
     title: 'Assignments',
@@ -433,7 +458,8 @@ export default {
         // Policies card: documents assigned to this employee in Company Docs.
         loadEmployeePolicies(item, req?.user),
       ]);
-      return { relatedVehicles, relatedHolidayRequests, relatedHolidayEntitlements, relatedManager, relatedLinkedSupplier, employeePolicies };
+      const hrRecords = await loadEmployeeHrRecords(item, req?.user);
+      return { relatedVehicles, relatedHolidayRequests, relatedHolidayEntitlements, relatedManager, relatedLinkedSupplier, employeePolicies, hrRecords };
     },
   },
   holiday: {
@@ -1983,6 +2009,214 @@ export default {
         fromModel: 'user',
         matchField: '_id',
         returnField: 'username',
+      },
+    },
+  },
+  // ── HR records (see CRUDControllerConfig for access) ────────────────
+  absenceRecord: {
+    title: 'Sickness Absence',
+    listPath: '/absencerecords',
+    description: {
+      create: 'Record a spell of sickness, its fit note and the return-to-work conversation.',
+      manage: 'Sickness absence: dates, fit notes and return-to-work conversations.',
+    },
+    linkField: 'startDate',
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'details', 'fitNote', 'returnToWork'],
+    fieldOrder: ['employeeId', 'startDate', 'endDate', 'reason', 'selfCertified', 'workRelated'],
+    sortField: 'startDate',
+    sortOrder: -1,
+    department: ['human-resources'],
+    labelOverrides: {
+      employeeId: 'Employee', startDate: 'From', endDate: 'Back', selfCertified: 'Self-certified',
+      workRelated: 'Work-related', 'fitNote.receivedDate': 'Fit note received', 'fitNote.status': 'Fit note says',
+      'fitNote.validUntil': 'Fit note until', 'fitNote.adjustments': 'Adjustments advised',
+      'returnToWork.date': 'Return-to-work conversation', 'returnToWork.heldBy': 'Held by', 'returnToWork.notes': 'Return-to-work notes',
+    },
+    fieldTransforms: {
+      employeeId: {
+        fromModel: 'employee',
+        matchField: '_id',
+        returnField: 'name',
+        linkTo: (matched) => `/employee/read/${matched.uuid}`
+      },
+    },
+  },
+  familyLeave: {
+    title: 'Family Leave',
+    listPath: '/familyleaves',
+    description: {
+      create: 'Record maternity, paternity, adoption, shared parental, neonatal, carer\'s or bereavement leave.',
+      manage: 'Family and statutory leave: notice, dates, keeping-in-touch days and statutory pay.',
+    },
+    linkField: 'type',
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes', 'noticeReceivedDate'],
+    fieldOrder: ['employeeId', 'type', 'dueDate', 'startDate', 'endDate', 'expectedReturnDate', 'statutoryPay', 'kitDaysUsed'],
+    sortField: 'startDate',
+    sortOrder: -1,
+    department: ['human-resources'],
+    labelOverrides: {
+      employeeId: 'Employee', dueDate: 'Due / placement', noticeReceivedDate: 'Notice received',
+      startDate: 'From', endDate: 'To', expectedReturnDate: 'Expected back', statutoryPay: 'Statutory pay',
+      kitDaysUsed: 'KIT days used',
+    },
+    fieldTransforms: {
+      employeeId: {
+        fromModel: 'employee',
+        matchField: '_id',
+        returnField: 'name',
+        linkTo: (matched) => `/employee/read/${matched.uuid}`
+      },
+    },
+    tabsby: 'type',
+    tabsValues: [
+      { value: 'all', label: 'All' },
+      { value: 'Maternity', label: 'Maternity' },
+      { value: 'Paternity', label: 'Paternity' },
+      { value: 'Adoption', label: 'Adoption' },
+      { value: 'Shared parental', label: 'Shared parental' },
+    ],
+  },
+  hrCase: {
+    title: 'Disciplinary & Grievance',
+    listPath: '/hrcases',
+    description: {
+      create: 'Open a disciplinary, grievance or capability case.',
+      manage: 'Disciplinary, grievance and capability cases, following the Acas Code of Practice.',
+    },
+    linkField: 'type',
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'summary', 'investigationFindings', 'outcomeReasons', 'appealOutcome', 'hearingChair', 'companion', 'investigator'],
+    fieldOrder: ['employeeId', 'type', 'status', 'raisedDate', 'hearingDate', 'outcome', 'warningExpiryDate'],
+    sortField: 'raisedDate',
+    sortOrder: -1,
+    department: ['human-resources'],
+    labelOverrides: {
+      employeeId: 'Employee', raisedDate: 'Raised', hearingDate: 'Hearing', hearingChair: 'Chaired by',
+      companion: 'Accompanied by', investigationFindings: 'Investigation findings', outcomeDate: 'Outcome given',
+      outcomeReasons: 'Reasons', warningExpiryDate: 'Warning expires', appealDate: 'Appeal heard', appealOutcome: 'Appeal outcome',
+      closedDate: 'Closed',
+    },
+    fieldTransforms: {
+      employeeId: {
+        fromModel: 'employee',
+        matchField: '_id',
+        returnField: 'name',
+        linkTo: (matched) => `/employee/read/${matched.uuid}`
+      },
+    },
+    tabsby: 'status',
+    tabsValues: [
+      { value: 'all', label: 'All' },
+      { value: 'Raised', label: 'Raised' },
+      { value: 'Investigating', label: 'Investigating' },
+      { value: 'Hearing arranged', label: 'Hearing arranged' },
+      { value: 'Outcome given', label: 'Outcome given' },
+      { value: 'Appeal', label: 'Appeal' },
+      { value: 'Closed', label: 'Closed' },
+    ],
+  },
+  employeeReview: {
+    title: 'Reviews',
+    listPath: '/employeereviews',
+    description: {
+      create: 'Record a probation review, appraisal or one-to-one.',
+      manage: 'Probation reviews, appraisals and one-to-ones, and when the next is due.',
+    },
+    linkField: 'type',
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'objectives', 'notes'],
+    fieldOrder: ['employeeId', 'type', 'reviewDate', 'reviewer', 'outcome', 'nextReviewDate'],
+    sortField: 'reviewDate',
+    sortOrder: -1,
+    department: ['human-resources'],
+    labelOverrides: { employeeId: 'Employee', reviewDate: 'Date', nextReviewDate: 'Next review' },
+    fieldTransforms: {
+      employeeId: {
+        fromModel: 'employee',
+        matchField: '_id',
+        returnField: 'name',
+        linkTo: (matched) => `/employee/read/${matched.uuid}`
+      },
+    },
+    tabsby: 'type',
+    tabsValues: [
+      { value: 'all', label: 'All' },
+      { value: 'Probation', label: 'Probation' },
+      { value: 'Annual appraisal', label: 'Annual appraisal' },
+      { value: 'One-to-one', label: 'One-to-one' },
+    ],
+  },
+  employeeChecklist: {
+    title: 'Starter & Leaver Checklists',
+    listPath: '/employeechecklists',
+    description: {
+      create: 'Start a checklist for someone joining or leaving.',
+      manage: 'Starter and leaver checklists: what is done and what is still open.',
+    },
+    linkField: 'type',
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes',
+      'writtenStatementIssued', 'rightToWorkChecked', 'starterDetailsToPayroll', 'emergencyContact', 'pensionAssessed',
+      'policiesAcknowledged', 'inductionDone', 'ppeIssued', 'trainingRecorded', 'accountCreated',
+      'resignationRecorded', 'finalPayToPayroll', 'holidaySettled', 'p45Issued', 'kitReturned', 'vehicleReturned',
+      'accountDisabled', 'exitInterview'],
+    fieldOrder: ['employeeId', 'type', 'dueDate', 'completedDate'],
+    sortField: 'dueDate',
+    sortOrder: -1,
+    department: ['human-resources'],
+    labelOverrides: {
+      employeeId: 'Employee', dueDate: 'Start / last day', completedDate: 'Completed',
+      writtenStatementIssued: 'Written statement of terms issued (day one)',
+      rightToWorkChecked: 'Right to work checked and copy kept',
+      starterDetailsToPayroll: 'P45 or starter checklist, bank details and NI number to payroll',
+      emergencyContact: 'Emergency contact recorded',
+      pensionAssessed: 'Assessed for pension auto-enrolment',
+      policiesAcknowledged: 'Handbook and policies given and acknowledged',
+      inductionDone: 'Company and site induction done',
+      ppeIssued: 'PPE issued',
+      trainingRecorded: 'Cards and training recorded',
+      accountCreated: 'App account created',
+      resignationRecorded: 'Leaver: resignation or notice recorded in writing',
+      finalPayToPayroll: 'Leaver: final pay and leaving date to payroll',
+      holidaySettled: 'Leaver: holiday owed or overtaken worked out',
+      p45Issued: 'Leaver: P45 issued',
+      kitReturned: 'Leaver: PPE, tools and keys returned',
+      vehicleReturned: 'Leaver: vehicle and fuel card returned',
+      accountDisabled: 'Leaver: app and email accounts disabled',
+      exitInterview: 'Leaver: exit conversation held',
+    },
+    fieldTransforms: {
+      employeeId: {
+        fromModel: 'employee',
+        matchField: '_id',
+        returnField: 'name',
+        linkTo: (matched) => `/employee/read/${matched.uuid}`
+      },
+    },
+    tabsby: 'type',
+    tabsValues: [
+      { value: 'all', label: 'All' },
+      { value: 'Starter', label: 'Starter' },
+      { value: 'Leaver', label: 'Leaver' },
+    ],
+  },
+  healthSurveillance: {
+    title: 'Health Surveillance',
+    listPath: '/healthsurveillances',
+    description: {
+      create: 'Record a HAVS, skin, hearing or lung function check.',
+      manage: 'Health surveillance checks for people exposed to vibration, noise, dust or chemicals.',
+    },
+    linkField: 'type',
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes', 'restrictions'],
+    fieldOrder: ['employeeId', 'type', 'checkDate', 'outcome', 'provider', 'nextDueDate'],
+    sortField: 'nextDueDate',
+    sortOrder: 1,
+    department: ['health-safety'],
+    labelOverrides: { employeeId: 'Employee', checkDate: 'Checked', nextDueDate: 'Next due' },
+    fieldTransforms: {
+      employeeId: {
+        fromModel: 'employee',
+        matchField: '_id',
+        returnField: 'name',
+        linkTo: (matched) => `/employee/read/${matched.uuid}`
       },
     },
   },

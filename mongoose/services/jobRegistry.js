@@ -341,8 +341,14 @@ function registerAll() {
     run: () => __hrComplianceService.checkExpiriesAndCreateTasks(),
   });
 
+  scheduler.register('hr-records', {
+    description: 'Create tasks (for admins and job roles with HR at approve; completing one completes all) and a daily email for probation reviews due within 30 days, new starters with no written statement of terms, sickness over 7 days with no fit note, return-to-work conversations not recorded, and reviews due within 14 days; close them once the record is updated. Never names an absence reason.',
+    intervalMs: DAY,
+    run: () => __hrComplianceService.checkHrRecords(),
+  });
+
   scheduler.register('training-expiry', {
-    description: 'Create tasks (for admins and Health & Safety job roles, plus the site managers for a re-induction or RAMS review; completing one completes all) and email alerts for cards, training, site re-inductions and RAMS reviews expired or due within 30 days, and email the person; plus RIDDOR reports due on accident book entries (book readers only, no names); close them once the date is updated.',
+    description: 'Create tasks (for admins and Health & Safety job roles, plus the site managers for a re-induction or RAMS review; completing one completes all) and email alerts for cards, training, site re-inductions and RAMS reviews expired or due within 30 days, and email the person; plus RIDDOR reports due on accident book entries and health surveillance checks due (H&S approve only; no outcomes); close them once the date is updated.',
     intervalMs: DAY,
     run: () => __healthSafetyComplianceService.checkExpiriesAndCreateTasks(),
   });

@@ -79,6 +79,34 @@ employeeSchema.add({
   subcontractorSupplierId: { type: mongoose.Schema.Types.ObjectId, ref: 'supplier', default: null }
 });
 
+// Personal details, probation, the written statement and leaving.
+// dateOfBirth lets the minimum-wage age band be checked; the written
+// statement of terms is a day-one legal right (Employment Rights Act s.1),
+// so the dates it was issued and signed are kept. hrComplianceService
+// reminds admins before probationEndDate and when no statement is recorded.
+employeeSchema.add({
+  dateOfBirth: { type: Date, default: null },
+  address: {
+    line1: { type: String, trim: true, default: null },
+    line2: { type: String, trim: true, default: null },
+    town: { type: String, trim: true, default: null },
+    postcode: { type: String, trim: true, uppercase: true, default: null },
+  },
+  probation: {
+    endDate: { type: Date, default: null },
+    outcome: { type: String, enum: ['pending', 'passed', 'extended', 'failed', null], default: null },
+  },
+  writtenStatement: {
+    issuedDate: { type: Date, default: null },
+    signedDate: { type: Date, default: null },
+  },
+  leaving: {
+    noticeGivenDate: { type: Date, default: null },
+    lastWorkingDate: { type: Date, default: null },
+    reason: { type: String, enum: ['resigned', 'dismissed', 'redundancy', 'end-of-contract', 'retired', 'mutual-agreement', 'other', null], default: null },
+  },
+});
+
 // Overhead: none of this person's work is costed to a job (office, yard,
 // management). Their days need no site or assignment.
 employeeSchema.add({

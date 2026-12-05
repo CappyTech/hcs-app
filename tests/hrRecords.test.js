@@ -1,0 +1,293 @@
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import mongoose from 'mongoose';
+import absenceModel, { absenceDays, needsFitNote, bradfordFactor } from '../mongoose/models/mongoose/INTERNAL/absenceRecord.js';
+import familyLeaveModel from '../mongoose/models/mongoose/INTERNAL/familyLeave.js';
+import hrCaseModel from '../mongoose/models/mongoose/INTERNAL/hrCase.js';
+import reviewModel from '../mongoose/models/mongoose/INTERNAL/employeeReview.js';
+import checklistModel, { outstandingSteps, STARTER_STEPS } from '../mongoose/models/mongoose/INTERNAL/employeeChecklist.js';
+import surveillanceModel from '../mongoose/models/mongoose/INTERNAL/healthSurveillance.js';
+import employeeModel from '../mongoose/models/mongoose/INTERNAL/employee.js';
+import rbac from '../mongoose/config/rolePermissionsConfig.js';
+import accessGroups from '../mongoose/config/accessGroupsConfig.js';
+import listConfig, { EMPLOYEE_HR_RECORDS } from '../mongoose/config/listControllerConfig.js';
+import crudConfig, { syncProbationFromReview } from '../mongoose/config/CRUDControllerConfig.js';
+import overviews from '../mongoose/config/overviews/index.js';
+import modules from '../mongoose/config/modulesConfig.js';
+import mdb from '../mongoose/services/mongooseDatabaseService.js';
+import taskService from '../mongoose/services/taskService.js';
+import notificationService from '../services/notificationService.js';
+import hrCompliance from '../mongoose/services/hrComplianceService.js';
+
+const model = (def, name) => mongoose.models[name] || mongoose.model(name, def.schema.clone());
+const Absence = model(absenceModel, 'absenceRecordTest');
+const FamilyLeave = model(familyLeaveModel, 'familyLeaveTest');
+const HrCase = model(hrCaseModel, 'hrCaseTest');
+const Review = model(reviewModel, 'employeeReviewTest');
+const Checklist = model(checklistModel, 'employeeChecklistTest');
+const Surveillance = model(surveillanceModel, 'healthSurveillanceTest');
+const Employee = model(employeeModel, 'employeeHrTest');
+const oid = () => new mongoose.Types.ObjectId();
+const days = (n, from = new Date()) => new Date(from.getTime() + n * 864e5);
+const allows = (perms, op) => new RegExp(`(^|,)${op}(:own)?(,|$)`).test(perms || '');
+
+describe('employee record basics', () => {
+  it('keeps date of birth, address, probation, written statement and leaving details', async () => {
+    const e = new Employee({
+      name: 'Test Person', dateOfBirth: new Date('2006-05-01'),
+      address: { line1: '1 Test Street', postcode: 'ab1 2cd' },
+      probation: { endDate: days(30), outcome: 'pending' },
+      writtenStatement: { issuedDate: new Date(), signedDate: new Date() },
+      leaving: { reason: 'resigned' },
+    });
+    await e.validate();
+    assert.equal(e.address.postcode, 'AB1 2CD');
+    await assert.rejects(() => new Employee({ name: 'X', probation: { outcome: 'maybe' } }).validate(), /outcome/);
+  });
+});
+
+describe('sickness absence', () => {
+  it('counts calendar days, and needs a fit note after 7', () => {
+    const now = new Date('2026-12-10T12:00:00Z');
+    assert.equal(absenceDays({ startDate: new Date('2026-12-01'), endDate: new Date('2026-12-07') }), 7);
+    assert.equal(absenceDays({ startDate: new Date('2026-12-03') }, now), 8);
+    assert.equal(needsFitNote({ startDate: new Date('2026-12-03') }, now), true);
+    assert.equal(needsFitNote({ startDate: new Date('2026-12-03'), fitNote: { receivedDate: now } }, now), false);
+  });
+
+  it('works out the Bradford factor as spells squared times days', () => {
+    const recs = [
+      { startDate: new Date('2026-01-01'), endDate: new Date('2026-01-01') },
+      { startDate: new Date('2026-02-01'), endDate: new Date('2026-02-02') },
+    ];
+    assert.equal(bradfordFactor(recs), 4 * 3);
+  });
+
+  it('refuses an end before the start, a fit note without what it says, and a return-to-work while still off', async () => {
+    const base = { employeeId: oid(), reason: 'Other', startDate: days(-3) };
+    await new Absence(base).validate();
+    await assert.rejects(() => new Absence({ ...base, endDate: days(-5) }).validate(), /ends before it starts/);
+    await assert.rejects(() => new Absence({ ...base, fitNote: { receivedDate: new Date() } }).validate(), /not fit/);
+    await assert.rejects(() => new Absence({ ...base, returnToWork: { date: new Date() } }).validate(), /end date/);
+  });
+
+  it('keeps the health fields out of the audit trail', () => {
+    assert.deepEqual(absenceModel.schema.get('auditRedact'), ['reason', 'details', 'fitNote', 'returnToWork']);
+  });
+});
+
+describe('family leave', () => {
+  it('holds the statutory maximums and keeping-in-touch limits', async () => {
+    const base = { employeeId: oid(), startDate: new Date('2026-01-05') };
+    await new FamilyLeave({ ...base, type: 'Maternity', endDate: new Date('2027-01-03'), kitDaysUsed: 10 }).validate();
+    await assert.rejects(() => new FamilyLeave({ ...base, type: 'Paternity', endDate: new Date('2026-02-05') }).validate(), /at most 2 weeks/);
+    await assert.rejects(() => new FamilyLeave({ ...base, type: 'Maternity', kitDaysUsed: 11 }).validate(), /up to 10/);
+    await assert.rejects(() => new FamilyLeave({ ...base, type: "Carer's", kitDaysUsed: 1 }).validate(), /no keeping-in-touch/);
+  });
+});
+
+describe('disciplinary and grievance cases', () => {
+  it('needs an outcome date, and an expiry for a written warning', async () => {
+    const base = { employeeId: oid(), type: 'Disciplinary', raisedDate: days(-20), summary: 'Summary' };
+    await new HrCase(base).validate();
+    await assert.rejects(() => new HrCase({ ...base, outcome: 'No action' }).validate(), /date the outcome/);
+    await assert.rejects(() => new HrCase({ ...base, outcome: 'First written warning', outcomeDate: days(-1) }).validate(), /expires/);
+    const closed = new HrCase({ ...base, status: 'Closed' });
+    await closed.validate();
+    assert.ok(closed.closedDate);
+  });
+});
+
+describe('reviews', () => {
+  it('keeps probation outcomes to probation reviews, and an extension needs a next date', async () => {
+    const base = { employeeId: oid(), reviewDate: days(-1) };
+    await assert.rejects(() => new Review({ ...base, type: 'One-to-one', outcome: 'Passed' }).validate(), /probation review/);
+    await assert.rejects(() => new Review({ ...base, type: 'Probation', outcome: 'Extended' }).validate(), /next review/);
+    await new Review({ ...base, type: 'Probation', outcome: 'Extended', nextReviewDate: days(60) }).validate();
+  });
+
+  describe('copying a probation outcome onto the employee', () => {
+    let saved; let calls;
+    beforeEach(() => { saved = mdb.INTERNAL; calls = []; mdb.INTERNAL = { employee: { updateOne: async (q, u) => { calls.push([q, u]); } } }; });
+    afterEach(() => { mdb.INTERNAL = saved; });
+
+    it('sets the outcome, and moves the end date on an extension', async () => {
+      const employeeId = oid();
+      const next = days(60);
+      await syncProbationFromReview({ type: 'Probation', outcome: 'Extended', employeeId, nextReviewDate: next });
+      assert.deepEqual(calls[0], [{ _id: employeeId }, { $set: { 'probation.outcome': 'extended', 'probation.endDate': next } }]);
+      await syncProbationFromReview({ type: 'Probation', outcome: 'Passed', employeeId });
+      assert.deepEqual(calls[1][1], { $set: { 'probation.outcome': 'passed' } });
+      await syncProbationFromReview({ type: 'Annual appraisal', outcome: 'Completed', employeeId });
+      assert.equal(calls.length, 2);
+    });
+  });
+});
+
+describe('starter and leaver checklists', () => {
+  it('completes itself when every step for its type is ticked, and reopens when one is unticked', async () => {
+    const c = new Checklist({ employeeId: oid(), type: 'Starter' });
+    await c.validate();
+    assert.equal(c.completedDate, null);
+    assert.equal(outstandingSteps(c).length, Object.keys(STARTER_STEPS).length);
+    for (const k of Object.keys(STARTER_STEPS)) c[k] = true;
+    await c.validate();
+    assert.ok(c.completedDate);
+    c.ppeIssued = false;
+    await c.validate();
+    assert.equal(c.completedDate, null);
+  });
+
+  it('a leaver checklist ignores the starter steps', async () => {
+    const c = new Checklist({ employeeId: oid(), type: 'Leaver' });
+    assert.ok(!outstandingSteps(c).includes('ppeIssued'));
+    assert.ok(outstandingSteps(c).includes('p45Issued'));
+  });
+});
+
+describe('health surveillance', () => {
+  it('needs the restrictions when fit with restrictions', async () => {
+    const base = { employeeId: oid(), type: 'Hand-arm vibration (HAVS)', checkDate: days(-1) };
+    await new Surveillance({ ...base, outcome: 'Fit', nextDueDate: days(364) }).validate();
+    await assert.rejects(() => new Surveillance({ ...base, outcome: 'Fit with restrictions' }).validate(), /restrictions/);
+    await assert.rejects(() => new Surveillance({ ...base, outcome: 'Fit', nextDueDate: days(-5) }).validate(), /before this one/);
+  });
+
+  it('is part of the Health & Safety module', () => {
+    const hs = modules.find((m) => m.id === 'health-safety');
+    assert.ok(hs.models.includes('healthSurveillance'));
+  });
+});
+
+describe('HR records access', () => {
+  it('health, pregnancy and conduct records open only at HR approve, not to an Office Manager', () => {
+    const hr = accessGroups.groups.hr;
+    assert.deepEqual(hr.approveModels, ['absenceRecord', 'familyLeave', 'hrCase']);
+    const office = rbac.roleModelAccess.officeManager;
+    for (const m of hr.approveModels) assert.equal(office[m], undefined, `office manager has no ${m}`);
+    assert.ok(allows(office.employeeReview, 'c') && allows(office.employeeChecklist, 'u'));
+    for (const role of ['payrollHr', 'director']) {
+      for (const m of hr.approveModels) assert.ok(allows(rbac.roleModelAccess[role][m], 'r'), `${role} reads ${m}`);
+    }
+  });
+
+  it('health surveillance opens at H&S approve only', () => {
+    assert.ok(accessGroups.groups.healthSafety.approveModels.includes('healthSurveillance'));
+    assert.ok(allows(rbac.roleModelAccess.healthSafetyAdvisor.healthSurveillance, 'r'));
+    assert.equal(rbac.roleModelAccess.siteManager?.healthSurveillance, undefined);
+  });
+
+  it('employees read their own absence, leave, reviews and surveillance, never cases', () => {
+    const emp = rbac.roleModelAccess.employee;
+    for (const m of ['absenceRecord', 'familyLeave', 'employeeReview', 'healthSurveillance']) {
+      assert.equal(emp[m], 'r:own,l:own', m);
+      assert.equal(rbac.ownershipFields.employee.modelFields[m], 'employeeId', m);
+    }
+    assert.equal(emp.hrCase, undefined);
+    assert.equal(emp.employeeChecklist, undefined);
+  });
+
+  it('the sensitive overviews open at approve, the others at view', () => {
+    for (const r of ['/overview/absenceRecord', '/overview/familyLeave', '/overview/hrCase']) {
+      assert.ok(rbac.routeAccess[r].includes('payrollHr'), r);
+      assert.ok(!rbac.routeAccess[r].includes('officeManager'), r);
+    }
+    assert.ok(rbac.routeAccess['/overview/employeeReview'].includes('officeManager'));
+    assert.ok(rbac.routeAccess['/overview/healthSurveillance'].includes('healthSafetyAdvisor'));
+  });
+
+  it('has CRUD, list and overview config, with health reads logged', () => {
+    for (const m of ['absenceRecord', 'familyLeave', 'hrCase', 'employeeReview', 'employeeChecklist', 'healthSurveillance']) {
+      assert.ok(crudConfig[m], `crud ${m}`);
+      assert.equal(crudConfig[m].middleware, undefined, `${m} is decided by the RBAC matrix`);
+      assert.ok(listConfig[m]?.listPath, `list ${m}`);
+      assert.ok(EMPLOYEE_HR_RECORDS.some((d) => d.model === m), `employee page card ${m}`);
+    }
+    const human = overviews.getArea('human');
+    for (const m of ['absenceRecord', 'familyLeave', 'employeeReview', 'employeeChecklist', 'hrCase']) {
+      assert.ok(human.children.includes(m), m);
+      assert.ok(overviews.getNode(m), m);
+    }
+    assert.ok(overviews.getArea('healthSafety').children.includes('healthSurveillance'));
+    assert.deepEqual(overviews.validate(), []);
+  });
+});
+
+describe('HR record reminders', () => {
+  const now = new Date('2026-12-10T09:00:00Z');
+  const e1 = { _id: oid(), name: 'Person One', hireDate: new Date('2026-11-20'), probation: { endDate: new Date('2026-12-20') } };
+  const e2 = { _id: oid(), name: 'Person Two', hireDate: new Date('2020-01-01'), writtenStatement: { issuedDate: new Date('2020-01-01') }, probation: { endDate: new Date('2026-12-01'), outcome: 'passed' } };
+
+  it('raises probation, written statement, fit note, return-to-work and review reminders', () => {
+    const items = hrCompliance.hrReminderItems({
+      now,
+      employees: [e1, e2],
+      absences: [
+        { _id: 'a1', employeeId: e2._id, startDate: new Date('2026-12-01') },
+        { _id: 'a2', employeeId: e2._id, startDate: new Date('2026-11-01'), endDate: new Date('2026-11-03') },
+        { _id: 'a3', employeeId: oid(), startDate: new Date('2026-11-01') }, // not an active employee
+      ],
+      reviews: [
+        { _id: 'r1', employeeId: e2._id, type: 'One-to-one', nextReviewDate: new Date('2026-12-15') },
+        { _id: 'r2', employeeId: e2._id, type: 'Annual appraisal', nextReviewDate: new Date('2027-06-01') },
+      ],
+    });
+    const titles = items.map((i) => i.title);
+    assert.deepEqual(titles, [
+      '[DUE] Probation review – Person One',
+      '[MISSING] Written statement of terms – Person One',
+      '[ACTION] Fit note needed – Person Two',
+      '[ACTION] Return-to-work conversation – Person Two',
+      '[DUE] One-to-one – Person Two',
+    ]);
+    assert.ok(items.every((i) => i.key.startsWith('hr:')));
+    assert.ok(items.every((i) => !/Other|reason/i.test(i.title)), 'no absence reason in a title');
+  });
+
+  describe('the daily scan', () => {
+    let saved; let ensureCalls; let emails; let resolved;
+    beforeEach(() => {
+      saved = { INTERNAL: mdb.INTERNAL, ensure: taskService.ensureSystemTask, resolve: taskService.resolveStaleSystemTasks, enqueue: notificationService.enqueue };
+      ensureCalls = []; emails = []; resolved = [];
+      taskService.ensureSystemTask = mock.fn(async (a) => { ensureCalls.push(a); return { created: a.userIds.length, updated: 0, skipped: 0 }; });
+      taskService.resolveStaleSystemTasks = mock.fn(async (prefix, keys) => { resolved.push([prefix, keys]); return 0; });
+      notificationService.enqueue = mock.fn(async (n) => { emails.push(n); return {}; });
+      const chain = (v) => ({ select: () => ({ lean: async () => v, sort: () => ({ lean: async () => v }) }), lean: async () => v, sort: () => ({ lean: async () => v }) });
+      mdb.INTERNAL = {
+        employee: { find: () => chain([e1]) },
+        user: {
+          find: (q) => {
+            assert.deepEqual(q.$or[0], { role: 'admin' });
+            assert.ok(q.$or[1].roles.$in.includes('payrollHr'));
+            assert.ok(!q.$or[1].roles.$in.includes('officeManager'));
+            return chain([{ _id: 'admin1', email: 'a@example.test', emailVerified: true }]);
+          },
+        },
+        absenceRecord: { find: () => chain([]) },
+        employeeReview: { find: () => chain([]) },
+      };
+    });
+    afterEach(() => {
+      mdb.INTERNAL = saved.INTERNAL;
+      taskService.ensureSystemTask = saved.ensure; taskService.resolveStaleSystemTasks = saved.resolve;
+      notificationService.enqueue = saved.enqueue;
+    });
+
+    it('gives each item one shared task, closes stale ones under its own prefix, and sends one email', async () => {
+      const stats = await hrCompliance.checkHrRecords({ now });
+      assert.equal(stats.errors, 0);
+      assert.equal(ensureCalls.length, 2);
+      assert.deepEqual(ensureCalls[0].userIds, ['admin1']);
+      assert.equal(resolved[0][0], 'hr:');
+      assert.equal(emails.length, 1);
+      assert.equal(emails[0].category, 'hr');
+    });
+
+    it('closes nothing when a reminder fails', async () => {
+      taskService.ensureSystemTask = mock.fn(async () => { throw new Error('db down'); });
+      const stats = await hrCompliance.checkHrRecords({ now });
+      assert.equal(stats.errors, 2);
+      assert.equal(resolved.length, 0);
+    });
+  });
+});

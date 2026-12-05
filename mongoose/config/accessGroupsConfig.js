@@ -170,11 +170,15 @@ export const groups = {
     // No 'employee' here on purpose: the employee record carries pay rates and
     // the NI number, and there is no field-level split yet, so the whole
     // record sits in Payroll. HR without Payroll manages holidays and tasks.
-    description: 'Holidays and their approval, and tasks.',
+    description: 'Holidays and their approval, tasks, reviews and starter/leaver checklists; at approve, sickness absence, family leave and disciplinary/grievance cases.',
     departments: ['human-resources'],
-    models: ['holiday', 'employeeHoliday', 'holidayRequest', 'holidayDismissal', 'holidayCustom', 'task'],
+    models: ['holiday', 'employeeHoliday', 'holidayRequest', 'holidayDismissal', 'holidayCustom', 'task', 'employeeReview', 'employeeChecklist'],
+    // Health, pregnancy and conduct records: opened only from approve up
+    // (Payroll / HR Officer, Director), not to an Office Manager at edit.
+    approveModels: ['absenceRecord', 'familyLeave', 'hrCase'],
     routes: {
-      view: ['/overview/employee', '/overview/holiday', '/overview/human', '/overview/task'],
+      view: ['/overview/employee', '/overview/holiday', '/overview/human', '/overview/task', '/overview/employeeReview', '/overview/employeeChecklist'],
+      approve: ['/overview/absenceRecord', '/overview/familyLeave', '/overview/hrCase'],
     },
   },
   fleet: {
@@ -200,10 +204,12 @@ export const groups = {
     // at approve (/accidents); reporting (/accident-report) is open to anyone
     // on site.
     models: ['trainingRecord', 'induction', 'rams', 'ramsBriefing'],
+    // Health surveillance outcomes are health data: approve and up only.
+    approveModels: ['healthSurveillance'],
     routes: {
       view: ['/overview/healthSafety', '/overview/trainingRecord', '/overview/induction', '/overview/rams', '/overview/ramsBriefing'],
       edit: ['/inductions/record', '/rams/brief'],
-      approve: ['/accidents', '/overview/accidentReport'],
+      approve: ['/accidents', '/overview/accidentReport', '/overview/healthSurveillance'],
     },
   },
   documents: {

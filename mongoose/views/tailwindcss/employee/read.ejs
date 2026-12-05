@@ -201,6 +201,23 @@
     </div>
   <% } %>
 
+  <!-- HR records (only the types this viewer may list) -->
+  <% if (typeof hrRecords !== 'undefined' && Array.isArray(hrRecords) && hrRecords.length) { %>
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+        <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400"><i class="bi bi-folder2-open mr-1.5 text-green-600"></i>HR Records</h2>
+      </div>
+      <ul class="divide-y divide-gray-100 dark:divide-gray-700">
+        <% hrRecords.forEach(r => { %>
+          <li class="px-6 py-3 flex items-center justify-between text-sm">
+            <a href="<%= r.href %>" class="text-green-700 dark:text-green-400 hover:underline"><i class="bi <%= r.icon %> mr-1.5"></i><%= r.label %></a>
+            <span class="text-gray-500 dark:text-gray-400"><%= r.count %> record<%= r.count === 1 ? '' : 's' %></span>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+
   <!-- Policies (documents assigned in Company Docs) -->
   <% if (typeof employeePolicies !== 'undefined' && employeePolicies) { %>
     <%- include('../partials/_employee-policies-card', { item, employeePolicies }) %>
