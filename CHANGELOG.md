@@ -9,6 +9,7 @@ All notable changes to hcs-app will be documented here. Format follows [Keep a C
 - An open contract already on the job's KashFlow project (one made by hand) is linked instead of a second being made. A job that already has a contract only gets that contract's missing KashFlow links filled in, never overwritten.
 - Completing a job marks its contract Completed, unless another open job still uses it.
 - The job page links to its contract.
+- "Make missing contracts" on the Job Register (admins) gives every open job with no contract its contract, by the same rules as a win. This covers jobs won before this release and imported ones, since the workbook import doesn't make contracts. Completed and cancelled jobs are left alone.
 
 ### Changed
 - The weekly sheet's "Jobs for allocation" lists won jobs nobody is booked on yet, whether or not they have a contract, since every won job now gets one.

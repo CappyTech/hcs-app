@@ -8,9 +8,10 @@ import mongoose from 'mongoose';
  * stand-ins on mdb; OneDrive and KashFlow are switched off for the hook test.
  */
 import mdb from '../mongoose/services/mongooseDatabaseService.js';
-import jobContract, { contractFromJob, wonQuoteNumber, ensureContract, completeContract } from '../mongoose/services/jobContractService.js';
+import jobContract, { contractFromJob, wonQuoteNumber, ensureContract, completeContract, makeMissingContracts } from '../mongoose/services/jobContractService.js';
 import lifecycle from '../mongoose/services/jobRegisterLifecycleService.js';
 import oneDrive from '../services/oneDriveFolderService.js';
+import ctrl from '../mongoose/controllers/jobRegisterController.js';
 
 const d = (s) => new Date(`${s}T12:00:00Z`);
 const oid = () => new mongoose.Types.ObjectId();
@@ -25,7 +26,10 @@ const wonJob = () => ({
 });
 
 const copy = (v) => (v == null ? v : JSON.parse(JSON.stringify(v), (k, x) => (k.endsWith('Date') && typeof x === 'string' ? new Date(x) : x)));
-const q = (v) => ({ select: () => ({ lean: async () => copy(v) }), lean: async () => copy(v) });
+const q = (v) => {
+  const self = { select: () => self, sort: () => self, lean: async () => copy(v) };
+  return self;
+};
 
 let jobs; let contracts; let rest;
 function fakeDb() {
@@ -33,6 +37,7 @@ function fakeDb() {
     if (v && typeof v === 'object' && !(v instanceof mongoose.Types.ObjectId)) {
       if (v.$in) return v.$in.some((x) => (x == null ? doc[k] == null : same(doc[k], x) || doc[k] === x));
       if (v.$ne != null) return doc[k] !== v.$ne;
+      if (v.$type === 'number') return typeof doc[k] === 'number';
     }
     return same(doc[k], v) || doc[k] === v;
   });
@@ -190,6 +195,61 @@ describe('completeContract', () => {
     assert.deepEqual(await completeContract(job()), []);
     delete job().contractId;
     assert.deepEqual(await completeContract(job()), []);
+  });
+});
+
+describe('Make missing contracts', () => {
+  it('gives every open job without a contract its contract, linking where the project has one', async () => {
+    const P2 = oid();
+    rest.projects[800303] = P2;
+    contracts.push({ _id: oid(), title: 'By hand', location: 'x', status: 'Planned', projectId: P2 });
+    const has = oid();
+    jobs.push(
+      { uuid: 'linked', projectNumber: 800303, site: 'Linked Site' },
+      { uuid: 'has', projectNumber: 800304, site: 'Has One', contractId: has },
+      { uuid: 'done', projectNumber: 800305, site: 'Done', completed: true },
+      { uuid: 'off', projectNumber: 800306, site: 'Off', cancelled: true },
+      { uuid: 'enq', site: 'No number yet', quotes: [{ number: 900309, status: 'won' }] },
+    );
+    assert.deepEqual(await makeMissingContracts(), { checked: 2, made: 1, linked: 1, failed: 0 });
+    assert.ok(same(jobs.find((j) => j.uuid === 'linked').contractId, contracts[0]._id));
+    assert.equal(contracts.length, 2);
+    assert.equal(contracts[1].title, '800301 3 Example Lane, Testtown');
+    for (const u of ['done', 'off', 'enq']) assert.equal(jobs.find((j) => j.uuid === u).contractId, undefined);
+    assert.deepEqual(await makeMissingContracts(), { checked: 0, made: 0, linked: 0, failed: 0 });
+  });
+
+  it('counts a job it could not do and carries on', async () => {
+    jobs.push({ uuid: 'second', projectNumber: 800307, site: 'Second' });
+    const real = mdb.INTERNAL.contract.create;
+    let n = 0;
+    mdb.INTERNAL.contract.create = async (doc) => { n += 1; if (n === 1) throw new Error('nope'); return real(doc); };
+    assert.deepEqual(await makeMissingContracts(), { checked: 2, made: 1, linked: 0, failed: 1 });
+  });
+});
+
+describe('The Make missing contracts button', () => {
+  const run = async (answer) => {
+    const real = jobContract.makeMissingContracts;
+    jobContract.makeMissingContracts = async () => { if (answer instanceof Error) throw answer; return answer; };
+    const flashes = [];
+    let to;
+    await ctrl.postMakeContracts({ flash: (type, text) => flashes.push([type, text]) }, { redirect: (u) => { to = u; } });
+    jobContract.makeMissingContracts = real;
+    assert.equal(to, '/job-register');
+    return flashes;
+  };
+
+  it('says what it did', async () => {
+    assert.deepEqual(await run({ checked: 0, made: 0, linked: 0, failed: 0 }), [['success', 'Every open job already has its contract.']]);
+    assert.deepEqual(await run({ checked: 3, made: 2, linked: 1, failed: 0 }), [['success',
+      "Open jobs without a contract: 3. Made 2 contracts and linked 1 job to a contract already on its KashFlow project. Add each one's Site Manager on the contract."]]);
+    assert.deepEqual(await run({ checked: 2, made: 1, linked: 0, failed: 1 }), [['error',
+      "Open jobs without a contract: 2. Made 1 contract. Add its Site Manager on the contract. 1 couldn't be made; see the log."]]);
+  });
+
+  it('says when it failed', async () => {
+    assert.deepEqual(await run(new Error('db down')), [['error', "The missing contracts couldn't be made: db down"]]);
   });
 });
 
