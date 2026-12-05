@@ -143,7 +143,7 @@ const getDashboardModels = async (department, userRole, req = null) => {
     const c = counts.get(tile.tileKey);
     if (c) tile.count = c;
   }
-  return tiles;
+  return tileMeta.sortByGroup(department, tiles);
 };
 
 // Helper: get all creatable models, filtered by role
@@ -331,6 +331,8 @@ export const renderDepartment = (slug) => {
           : await getDashboardModels(slug, userRole, req);
       res.render(path.join("tailwindcss", "partials", "listModels"), {
         title: dept.title,
+        intro: dept.intro,
+        describeTiles: Boolean(dept.describeTiles),
         models,
       });
     } catch (err) {

@@ -20,6 +20,8 @@ import { queueFilter } from './paperless/documentQueueService.js';
 import mdb from './mongooseDatabaseService.js';
 import { KF_ELIGIBLE_MATCH } from './documentsOverviewService.js';
 import logger from '../../services/loggerService.js';
+import { isMaintenanceOn } from '../../services/maintenanceService.js';
+import jobScheduler from './jobSchedulerService.js';
 
 const TTL_MS = parseInt(process.env.DASHBOARD_COUNT_TTL_MS, 10) || 60_000;
 const LOOKUP_TIMEOUT_MS = parseInt(process.env.DASHBOARD_COUNT_TIMEOUT_MS, 10) || 2_000;
@@ -84,7 +86,17 @@ const providers = {
     const waiting = await M.countDocuments(queueFilter('needs-entry'));
     return { value: waiting, attention: waiting, label: 'to enter' };
   },
+  // Admin — the app is closed to everyone else while maintenance mode is on.
+  MaintenanceMode: async () => (isMaintenanceOn() ? { attention: 1, label: 'is on' } : null),
+  // Admin — background jobs whose last run failed.
+  BackgroundJobs: async () => {
+    const failed = jobScheduler.getStatus().filter((j) => j.lastOutcome === 'error').length;
+    return failed ? { attention: failed, label: 'failed' } : null;
+  },
 };
+
+// In-memory reads: never cached, so turning maintenance off shows at once.
+const UNCACHED = new Set(['MaintenanceMode', 'BackgroundJobs']);
 
 async function compute(tile) {
   const provider = providers[tile.tileKey];
@@ -97,6 +109,9 @@ async function compute(tile) {
 }
 
 async function one(tile) {
+  if (UNCACHED.has(tile.tileKey)) {
+    try { return await compute(tile); } catch { return null; }
+  }
   const cached = _cache.get(tile.tileKey);
   if (cached && Date.now() - cached.at < TTL_MS) return cached.val;
   try {

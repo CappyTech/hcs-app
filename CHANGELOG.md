@@ -2,6 +2,16 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.173.1] - 2026-12-05
+
+### Changed
+- **Admin page sorted into sections.** `/admin` was 18 tiles in one unordered list with titles only. They now sit under People & access, Settings, Health & logs, Data & privacy and Reference, each with its one-line description, under a short intro. Departments can opt in to tile descriptions (`describeTiles`) and an intro line (`intro`) in `departmentsConfig.js`, and set a heading order in `tileGroupOrder`.
+- Data Check, Overview Settings, Job Roles, Licence and Branding have their own icons instead of the generic table icon.
+- The Users tile says what the page is for instead of "View all Users records in a table".
+
+### Added
+- **Maintenance Mode** becomes a highlighted card while maintenance is on, and **Background Jobs** shows how many jobs failed their last run. Both are read live, not cached.
+
 ## [6.173.0] - 2026-12-05
 
 ### Added

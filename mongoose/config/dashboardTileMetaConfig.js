@@ -56,6 +56,11 @@ const tileIcons = {
   KashflowCheck: 'bi-calculator',
   // Custom tiles (dashboardTilesConfig keys)
   DeletedItems: 'bi-trash',
+  DataCheck: 'bi-database-check',
+  OverviewSettings: 'bi-layout-text-window-reverse',
+  JobRoles: 'bi-person-lines-fill',
+  Licence: 'bi-patch-check',
+  Branding: 'bi-brush',
   LogViewer: 'bi-terminal',
   BackgroundJobs: 'bi-gear-wide-connected',
   SecurityEvents: 'bi-shield-lock',
@@ -112,6 +117,33 @@ const tileGroups = {
     DailyAttendance: 'Attendance',
     WeeklyAttendance: 'Attendance',
   },
+  // Admin had 18 tiles in one unordered list; sorted by job instead.
+  admin: {
+    user: 'People & access',
+    JobRoles: 'People & access',
+    SecurityEvents: 'People & access',
+    ConnectionSettings: 'Settings',
+    Branding: 'Settings',
+    EmailDashboard: 'Settings',
+    OverviewSettings: 'Settings',
+    MaintenanceMode: 'Settings',
+    Licence: 'Settings',
+    BackgroundJobs: 'Health & logs',
+    LogViewer: 'Health & logs',
+    AuditLog: 'Health & logs',
+    MailFilteringLog: 'Health & logs',
+    DataCheck: 'Data & privacy',
+    DeletedItems: 'Data & privacy',
+    GdprCompliance: 'Data & privacy',
+    ApiReference: 'Reference',
+    UiGuidelines: 'Reference',
+  },
+};
+
+// Heading order for grouped departments; groups not listed keep first-seen
+// order after these, and tiles keep their order within a group.
+const tileGroupOrder = {
+  admin: ['People & access', 'Settings', 'Health & logs', 'Data & privacy', 'Reference'],
 };
 
 const DEFAULT_ICON = 'bi-table';
@@ -123,5 +155,14 @@ function iconFor(tileKey) {
 function groupFor(department, tileKey) {
   return (tileGroups[department] && tileGroups[department][tileKey]) || DEFAULT_GROUP;
 }
+/** Tiles sorted into the department's heading order (stable within a group). */
+function sortByGroup(department, tiles) {
+  const order = tileGroupOrder[department];
+  if (!order) return tiles;
+  const rank = (g) => { const i = order.indexOf(g); return i === -1 ? order.length : i; };
+  return tiles.map((t, i) => [t, i])
+    .sort((a, b) => rank(a[0].group) - rank(b[0].group) || a[1] - b[1])
+    .map(([t]) => t);
+}
 
-export default { tileIcons, tileGroups, iconFor, groupFor, DEFAULT_ICON, DEFAULT_GROUP };
+export default { tileIcons, tileGroups, tileGroupOrder, iconFor, groupFor, sortByGroup, DEFAULT_ICON, DEFAULT_GROUP };
