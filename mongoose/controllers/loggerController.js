@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import logger from '../../services/loggerService.js';
 import mdb from '../services/mongooseDatabaseService.js';
+import staffologyApiLog from '../../services/staffologyApiLogService.js';
 import { fileURLToPath } from 'node:url';
 import { dirname as _esmDirname } from 'node:path';
 const __filename = fileURLToPath(import.meta.url);
@@ -223,4 +224,35 @@ export const getPaperlessApiLogsData = async (req, res) => {
   }
 };
 
-export default { getLogs, getLogsApi, clearLogs, downloadLogs, getKashflowApiLogs, getPaperlessApiLogs, getKashflowApiLogsData, getPaperlessApiLogsData };
+/* ── GET /logs/staffology  (Staffology API log viewer: hcs-app + hcs-sync) ── */
+export const getStaffologyApiLogs = async (req, res) => {
+  try {
+    const entries = await staffologyApiLog.recentEntries({ limit: 500 });
+    const stats = { request: 0, response: 0, error: 0 };
+    for (const e of entries) if (stats[e.direction] != null) stats[e.direction]++;
+    res.render(path.join("tailwindcss", "admin", "apiLogs"), {
+      title: 'Staffology API Logs',
+      source: 'staffology',
+      entries,
+      stats,
+      showOrigin: true,
+      unavailable: !mdb.INTERNAL?.staffologyApiLog && !mdb.STAFFOLOGY?.connection,
+    });
+  } catch (err) {
+    logger.error(`Staffology API logs page error: ${err.message}`);
+    res.status(500).render(path.join("tailwindcss", "error"), { title: "500 - Error", error: { title: "500 - Error", message: "Failed to load API logs." } });
+  }
+};
+
+/* ── GET /logs/staffology/data  (JSON) ── */
+export const getStaffologyApiLogsData = async (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit, 10) || 200, 500);
+    const entries = await staffologyApiLog.recentEntries({ limit, direction: req.query.direction });
+    res.json({ entries });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export default { getLogs, getLogsApi, clearLogs, downloadLogs, getKashflowApiLogs, getPaperlessApiLogs, getKashflowApiLogsData, getPaperlessApiLogsData, getStaffologyApiLogs, getStaffologyApiLogsData };

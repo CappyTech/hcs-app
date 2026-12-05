@@ -21,6 +21,7 @@ import emailService from '../../services/emailService.js';
 import paperlessClient from '../services/paperless/paperlessClient.js';
 import oneDriveFolderService from '../../services/oneDriveFolderService.js';
 import staffologyMode from '../../services/staffologyModeService.js';
+import { loggedGet } from '../../services/staffologyApiLogService.js';
 import jobStateService from '../services/jobStateService.js';
 
 // ── Live connection tests ────────────────────────────────────────────────────
@@ -104,7 +105,7 @@ const TESTS = {
     const employerId = configService.get('STAFFOLOGY_EMPLOYER_ID');
     let employers;
     try {
-      const resp = await axios.get('https://api.staffology.co.uk/employers', {
+      const resp = await loggedGet(axios, 'https://api.staffology.co.uk/employers', {
         auth: { username: 'hcs-app', password: key },
         headers: { Accept: 'application/json' },
         timeout: 10_000,
