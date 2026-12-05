@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.168.1] - 2026-12-05
+
+### Changed
+- When a document prints no VAT and goods are the total, the Total VAT hint now says "None on the document, so 0" instead of "Matches the document". Nothing is printed for it to match.
+
 ## [6.168.0] - 2026-12-05
 
 ### Added

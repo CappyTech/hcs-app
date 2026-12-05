@@ -583,7 +583,7 @@ export function findFields(items, opts = {}) {
     } else if (!cands.totalVat.length && Number(t.value) > 0) {
       // No VAT printed at all, and goods are the total (a MerseyFlow top-up
       // receipt: "Amount: £100.00"): the VAT can only be nothing
-      pick.totalVat = { field: 'totalVat', label: 'Total VAT', value: '0.00', text: '0.00', page: t.page, box: null, labelBox: null, generic: false, derived: 'no VAT on the document', score: t.score };
+      pick.totalVat = { field: 'totalVat', label: 'Total VAT', value: '0.00', text: '0.00', page: t.page, box: null, labelBox: null, generic: false, derived: 'no VAT on the document', noVat: true, score: t.score };
     }
   }
   return pick;

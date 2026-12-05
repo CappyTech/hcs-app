@@ -220,7 +220,14 @@ function renderHint(field) {
     : g.derived ? ` (worked out from “${g.derived}”)`
     : g.customLabel ? ` (by your label “${g.customLabel}”)`
     : g.page > 1 ? ` (page ${g.page})` : '';
-  if (same) {
+  if (g.noVat) {
+    // Nothing printed to match: the VAT is nothing because goods are the total
+    hint.className = `${HINT_BASE} ${same ? 'text-green-700 dark:text-green-400' : typed ? 'text-amber-700 dark:text-amber-400' : 'text-blue-700 dark:text-blue-400'}`;
+    hint.append(el('span', {}, icon(same ? 'check2' : typed ? 'exclamation-triangle' : 'stars'), same
+      ? ' None on the document, so 0'
+      : ' None on the document, and goods are the total, so it’s ', same ? null : el('strong', { textContent: shown(field, g.value) })));
+    if (!same && !input.disabled) hint.append(useField(field, g.value));
+  } else if (same) {
     hint.className = `${HINT_BASE} text-green-700 dark:text-green-400`;
     hint.append(el('span', {}, icon('check2'), ` Matches ${g.arrangement ? 'your arrangement' : 'the document'}${note}`));
   } else {

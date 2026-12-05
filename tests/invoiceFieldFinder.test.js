@@ -453,6 +453,7 @@ describe('no VAT printed and goods are the total', () => {
     assert.equal(f.totalVat?.value, '0.00');
     assert.equal(f.totalVat.box, null);
     assert.ok(f.totalVat.derived);
+    assert.equal(f.totalVat.noVat, true);
   });
 
   it('a VAT figure printed anywhere is left to the usual checks', () => {
