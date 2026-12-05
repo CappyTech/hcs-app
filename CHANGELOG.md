@@ -18,6 +18,7 @@ Found by driving every generic create, edit and read page in a local Docker run.
 - Models with no configured title read as words: "Create Bank Rule" and "Bank Matches" rather than "Create BankRule" and "BankMatchs".
 
 ### Security
+- Mongoose updated to 8.24.12 for two advisories: a `sanitizeFilter` bypass through internal query operators, and `sanitizeProjection` letting a query include fields marked `select: false`.
 - Audit log and security event records can no longer be created, edited or deleted through the generic pages. They stay listable and readable; only the app writes them. KashFlow and Paperless API logs and workbook imports can no longer be created or edited there either.
 - The generic App Config pages are gone. They listed the encrypted form of secret settings and let any key, the session secret included, be overwritten or deleted without the checks at Admin → Configuration, which stays the place to change settings.
 
