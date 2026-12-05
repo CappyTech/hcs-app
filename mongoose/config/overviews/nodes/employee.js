@@ -53,6 +53,23 @@ export default {
       where: { status: 'active', 'rightToWork.expiryDate': { $notAfterDays: 90 } },
     },
     recentHires: { label: 'Hired in the last 30 days', where: { hireDate: { $withinPastDays: 30 } } },
+    noWrittenStatement: {
+      label: 'No written statement recorded',
+      hint: 'Everyone must have a written statement of terms from their first day',
+      severity: 'critical',
+      where: { status: 'active', 'writtenStatement.issuedDate': { $set: false } },
+    },
+    probationEndingSoon: {
+      label: 'Probation ending in 30 days',
+      hint: 'Includes probations already past their end date with no outcome',
+      severity: 'warning',
+      where: { status: 'active', 'probation.endDate': { $notAfterDays: 30 }, 'probation.outcome': { $nin: ['passed', 'failed'] } },
+    },
+    noDateOfBirth: {
+      label: 'No date of birth',
+      hint: 'Needed to check the minimum wage age band',
+      where: { status: 'active', dateOfBirth: { $set: false } },
+    },
     pensionEnrolled: { label: 'Active employees in the pension', where: { status: 'active', 'payroll.pensionEnrolled': true } },
     ir35Subcontractor: {
       label: 'IR35 workers paid as subcontractors',
@@ -62,11 +79,11 @@ export default {
   },
 
   // Depth 1: what the HR area shows for employees
-  summary: ['active', 'contractsExpired', 'contractsEndingSoon', 'rightToWorkDue'],
+  summary: ['active', 'noWrittenStatement', 'probationEndingSoon', 'contractsExpired', 'contractsEndingSoon', 'rightToWorkDue'],
 
   // Depth 2
   overview: {
-    figures: ['active', 'inactive', 'ir35', 'recentHires', 'contractsExpired', 'contractsEndingSoon', 'rightToWorkDue'],
+    figures: ['active', 'inactive', 'ir35', 'recentHires', 'noWrittenStatement', 'probationEndingSoon', 'noDateOfBirth', 'contractsExpired', 'contractsEndingSoon', 'rightToWorkDue'],
     breakdowns: [
       { label: 'By hours', by: 'type', where: { status: 'active' },
         labels: { 'full-time': 'Full-time', 'part-time': 'Part-time' } },

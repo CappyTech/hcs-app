@@ -163,17 +163,18 @@ export const jobRoles = {
   ],
   officeManager: [
     { title: 'Documents', text: 'Works the document queues: checks what has arrived and enters invoice details ready for an admin to send on.' },
-    { title: 'HR admin and fleet paperwork', text: 'Holidays, tasks, and vehicle records — MOT, insurance and tax dates — without seeing pay.' },
+    { title: 'HR admin and fleet paperwork', text: 'Holidays, tasks, reviews, starter and leaver checklists, and vehicle records — MOT, insurance and tax dates — without seeing pay, sickness, family leave or disciplinary records.' },
   ],
   payrollHr: [
     { title: 'Pay', text: 'Employee records, pay runs and the weekly flow that feeds them; an admin makes the HMRC submission.' },
-    { title: 'People', text: 'Holidays and their approval, starters and leavers, absence.' },
+    { title: 'People', text: 'Holidays and their approval, starter and leaver checklists, probation and reviews, sickness absence with fit notes and return-to-work, family leave, and disciplinary and grievance cases. Gets the daily HR reminders.' },
   ],
   healthSafetyAdvisor: [
     { title: 'Training & cards', text: 'Keeps everyone\'s site cards, plant tickets, first aid and courses up to date, and gets a reminder 30 days before one runs out.' },
     { title: 'Inductions on every site', text: 'Records and checks site inductions on any site, and sees which are unsigned or due again.' },
     { title: 'RAMS', text: 'Writes and approves the risk assessment and method statement for each site, keeps them under review, and sees who has been briefed.' },
     { title: 'The accident book', text: 'Reads every accident, near miss and dangerous occurrence report, investigates it, and decides and records RIDDOR reports to HSE.' },
+    { title: 'Health surveillance', text: 'Records HAVS, skin, hearing and lung function checks, and gets a reminder before the next is due.' },
     { title: 'Across every site', text: 'Reads attendance to see who has been on which site.' },
   ],
   fleetManager: [

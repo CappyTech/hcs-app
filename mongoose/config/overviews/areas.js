@@ -25,8 +25,8 @@ export default [
     path: '/overview/human',
     label: 'Human Resources',
     icon: 'bi-people',
-    description: 'People, holiday, attendance and tasks.',
-    children: ['employee', 'leave', 'attendance', 'weekly', 'task'],
+    description: 'People, holiday, attendance, absence, reviews and tasks.',
+    children: ['employee', 'leave', 'attendance', 'weekly', 'absenceRecord', 'familyLeave', 'employeeReview', 'employeeChecklist', 'hrCase', 'task'],
   },
   {
     id: 'fleet', group: 'work',
@@ -114,8 +114,8 @@ export default [
     path: '/overview/healthSafety',
     label: 'Health & Safety',
     icon: 'bi-cone-striped',
-    description: 'Training and cards, site inductions, RAMS and their briefings, and the accident book.',
-    children: ['trainingRecord', 'induction', 'rams', 'ramsBriefing', 'accidentReport'],
+    description: 'Training and cards, site inductions, RAMS and their briefings, the accident book and health surveillance.',
+    children: ['trainingRecord', 'induction', 'rams', 'ramsBriefing', 'accidentReport', 'healthSurveillance'],
     // Shown only to those who can open the route (rolePermissionsConfig)
     actions: [
       { label: 'Record an induction', href: '/inductions/record', route: '/inductions/record', icon: 'bi-person-check' },

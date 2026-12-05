@@ -4,7 +4,7 @@ import __mongooseDatabaseService from './mongooseDatabaseService.js';
 
 // Models whose single-record reads are logged (GDPR subject-access trail).
 // Override via env, comma-separated. List reads are deliberately NOT logged.
-const SENSITIVE_READ_MODELS = (process.env.AUDIT_SENSITIVE_MODELS || 'employee,payrollEntry,accidentReport')
+const SENSITIVE_READ_MODELS = (process.env.AUDIT_SENSITIVE_MODELS || 'employee,payrollEntry,accidentReport,absenceRecord,familyLeave,hrCase,healthSurveillance')
   .split(',').map((s) => s.trim()).filter(Boolean);
 
 // Fields never worth snapshotting verbatim.

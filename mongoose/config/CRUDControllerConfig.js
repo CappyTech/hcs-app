@@ -15,6 +15,21 @@ import __holidayRequestService from '../services/holidayRequestService.js';
 import staffologyRates from '../services/staffologyRateSyncService.js';
 import attendanceRates from '../services/attendanceRateService.js';
 
+/**
+ * Copy a probation review's outcome onto the employee (probation.outcome);
+ * an extension also moves probation.endDate to the next review. Other review
+ * types leave the employee alone.
+ */
+export async function syncProbationFromReview(doc) {
+  if (!doc || doc.type !== 'Probation') return;
+  const map = { Passed: 'passed', Extended: 'extended', Failed: 'failed' };
+  const outcome = map[doc.outcome];
+  if (!outcome) return;
+  const set = { 'probation.outcome': outcome };
+  if (outcome === 'extended' && doc.nextReviewDate) set['probation.endDate'] = doc.nextReviewDate;
+  await mdb.INTERNAL?.employee?.updateOne({ _id: doc.employeeId }, { $set: set });
+}
+
 // Vehicles have no name/title field, so reference dropdowns fell back to the
 // raw ObjectId. Label them by registration, then make and model.
 const vehicleLabel = (vehicle) => {
@@ -953,6 +968,74 @@ export default {
       employee: 'employeeId',
       subcontractor: 'subcontractorId',
     },
+  },
+  // ── HR records ──────────────────────────────────────────────────────
+  // No middleware: the RBAC matrix decides. absenceRecord, familyLeave and
+  // hrCase are HR approveModels (approve and up); reviews and checklists are
+  // ordinary HR models. Employees read their own absence, leave and reviews.
+  absenceRecord: {
+    readOnly: ['uuid', 'createdAt'],
+    validators: {
+      'startDate': value => !value || !isNaN(Date.parse(value)),
+      'endDate': value => !value || !isNaN(Date.parse(value)),
+      'fitNote.receivedDate': value => !value || !isNaN(Date.parse(value)),
+      'fitNote.validUntil': value => !value || !isNaN(Date.parse(value)),
+      'returnToWork.date': value => !value || !isNaN(Date.parse(value)),
+    },
+    referenceFilters: { employeeId: { status: 'active' } },
+    ownershipFields: { employee: 'employeeId' },
+  },
+  familyLeave: {
+    readOnly: ['uuid', 'createdAt'],
+    validators: {
+      'dueDate': value => !value || !isNaN(Date.parse(value)),
+      'noticeReceivedDate': value => !value || !isNaN(Date.parse(value)),
+      'startDate': value => !value || !isNaN(Date.parse(value)),
+      'endDate': value => !value || !isNaN(Date.parse(value)),
+      'expectedReturnDate': value => !value || !isNaN(Date.parse(value)),
+    },
+    referenceFilters: { employeeId: { status: 'active' } },
+    ownershipFields: { employee: 'employeeId' },
+  },
+  hrCase: {
+    readOnly: ['uuid', 'createdAt', 'closedDate'],
+    validators: {
+      'raisedDate': value => !value || !isNaN(Date.parse(value)),
+      'hearingDate': value => !value || !isNaN(Date.parse(value)),
+      'outcomeDate': value => !value || !isNaN(Date.parse(value)),
+      'warningExpiryDate': value => !value || !isNaN(Date.parse(value)),
+      'appealDate': value => !value || !isNaN(Date.parse(value)),
+    },
+    referenceFilters: { employeeId: { status: 'active' } },
+  },
+  employeeReview: {
+    readOnly: ['uuid', 'createdAt'],
+    validators: {
+      'reviewDate': value => !value || !isNaN(Date.parse(value)),
+      'nextReviewDate': value => !value || !isNaN(Date.parse(value)),
+    },
+    referenceFilters: { employeeId: { status: 'active' } },
+    ownershipFields: { employee: 'employeeId' },
+    // A probation review's outcome goes onto the employee record, and an
+    // extension moves the probation end date to the next review.
+    afterCreate: async (doc) => syncProbationFromReview(doc),
+    afterUpdate: async (doc) => syncProbationFromReview(doc),
+  },
+  employeeChecklist: {
+    readOnly: ['uuid', 'createdAt', 'completedDate'],
+    validators: {
+      dueDate: value => !value || !isNaN(Date.parse(value)),
+    },
+    referenceFilters: { employeeId: {} },
+  },
+  healthSurveillance: {
+    readOnly: ['uuid', 'createdAt'],
+    validators: {
+      'checkDate': value => !value || !isNaN(Date.parse(value)),
+      'nextDueDate': value => !value || !isNaN(Date.parse(value)),
+    },
+    referenceFilters: { employeeId: { status: 'active' } },
+    ownershipFields: { employee: 'employeeId' },
   },
   trainingRecord: {
     readOnly: ['uuid', 'createdAt'],

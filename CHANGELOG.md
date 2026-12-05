@@ -2,6 +2,26 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.172.0] - 2026-12-05
+
+### Added
+- **Sickness absence** (`absenceRecord`, `/absenceRecords`): one record per spell, with the dates, reason, whether it was self-certified or work-related, the fit note (received date, "not fit" or "may be fit", valid until, adjustments advised) and the return-to-work conversation. The overview shows who is off now, spells over 7 days with no fit note, and people back at work with no return-to-work recorded. The model also has helpers for calendar days, "needs a fit note" and the Bradford factor.
+- **Family leave** (`familyLeave`, `/familyLeaves`): maternity, paternity, adoption, shared parental, unpaid parental, neonatal care, carer's and bereavement leave. Records the due or placement date, when notice arrived, the dates, keeping-in-touch days and which statutory pay applies. Statutory maximum lengths and KIT-day limits are checked.
+- **Disciplinary and grievance cases** (`hrCase`, `/hrCases`): disciplinary, grievance and capability cases through the Acas stages (raised, investigation, hearing with companion, outcome, appeal, closed). A written warning needs its expiry date. The overview shows open cases, hearings in the next 14 days and live warnings.
+- **Reviews** (`employeeReview`, `/employeeReviews`): probation reviews, appraisals, one-to-ones and return-from-leave reviews, with objectives and the next review date. A probation review's outcome is copied onto the employee; an extension moves the probation end date to the next review.
+- **Starter and leaver checklists** (`employeeChecklist`, `/employeeChecklists`): a tick per step (written statement, right to work, payroll details, pension assessment, policies, induction, PPE and accounts for a starter; notice, final pay, holiday, P45, kit, vehicle, accounts and exit conversation for a leaver). A checklist marks itself complete when every step for its type is ticked.
+- **Health surveillance** (`healthSurveillance`, `/healthSurveillances`, Health & Safety): HAVS, skin, hearing, lung function and night worker checks, with the outcome, restrictions, provider and next due date.
+- **Employee record fields**: date of birth (for the minimum wage age band), home address, probation end date and outcome, the dates the written statement of terms was issued and signed, and leaving details (notice given, last working day, reason). The Employees overview adds "No written statement recorded", "Probation ending in 30 days" and "No date of birth".
+- **HR Records card** on the employee page: each HR record type the viewer can list, with this person's count and a link to their records.
+- **Daily HR reminders** (new `hr-records` job): tasks and one daily email for probation reviews due within 30 days, new starters (last 90 days) with no written statement, sickness over 7 days with no fit note, return-to-work conversations not recorded, and reviews due within 14 days. They go to admins and job roles with HR at approve, and close themselves once the record is updated. Titles name the person and what to do, never an absence reason.
+- The `training-expiry` job also reminds before health surveillance checks are due. These go only to admins and Health & Safety at approve, in a separate email, and never give the outcome. The person gets their own reminder.
+- Records of processing: new activities for employment records (absence, leave, reviews, cases) and health surveillance.
+
+### Security
+- New `approveModels` on a permission group: models that open only from approve up, never at view or edit or on a project scope. Sickness absence, family leave and HR cases are HR `approveModels` (Payroll / HR Officer, Director). Health surveillance is a Health & Safety one. An Office Manager (HR at edit) gets reviews and checklists but not health, pregnancy or conduct records.
+- Employees read their own absence, family leave, reviews and health surveillance. They don't see HR cases or checklists.
+- Health and confidential fields of the new records are stored as "[redacted]" in the audit trail, and single-record reads of absence, family leave, cases and health surveillance are logged.
+
 ## [6.171.1] - 2026-12-05
 
 ### Added

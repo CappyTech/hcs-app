@@ -104,6 +104,10 @@ const roleModelAccess = {
     trainingRecord:   'r:own,l:own',
     induction:        'r:own,l:own',
     ramsBriefing:     'r:own,l:own',
+    absenceRecord:    'r:own,l:own',
+    familyLeave:      'r:own,l:own',
+    employeeReview:   'r:own,l:own',
+    healthSurveillance:'r:own,l:own',
   },
 
   subcontractor: {
@@ -147,6 +151,10 @@ const ownershipFields = {
       trainingRecord:    'employeeId',
       induction:         'employeeId',
       ramsBriefing:      'employeeId',
+      absenceRecord:     'employeeId',
+      familyLeave:       'employeeId',
+      employeeReview:    'employeeId',
+      healthSurveillance:'employeeId',
     },
   },
   subcontractor: {
@@ -298,6 +306,12 @@ const routeAccess = {
   '/rams/brief':              ['admin'],
   '/accidents':               ['admin'],
   '/overview/accidentReport': ['admin'],
+  '/overview/healthSurveillance': ['admin'],
+  '/overview/absenceRecord':  ['admin'],
+  '/overview/familyLeave':    ['admin'],
+  '/overview/hrCase':         ['admin'],
+  '/overview/employeeReview': ['admin'],
+  '/overview/employeeChecklist': ['admin'],
 
   // Subcontractor administration
   '/subcontractor/assign':['admin'],
@@ -492,7 +506,10 @@ function compileJobRoles() {
       }
 
       for (const d of group.departments) departments.add(d);
-      for (const model of group.models) {
+      // approveModels hold health or conduct records: they open only from
+      // approve up, never at view/edit or on a project scope.
+      const approveUp = levelsUpTo(grant.level).includes('approve');
+      for (const model of [...group.models, ...(approveUp ? (group.approveModels || []) : [])]) {
         const ops = READ_ONLY_MODELS.has(model) ? LEVEL_OPS.view : LEVEL_OPS[grant.level];
         const m = modelOps[model] || (modelOps[model] = new Map());
         for (const op of ops) m.set(op, ''); // all records beats project

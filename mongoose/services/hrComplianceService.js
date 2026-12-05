@@ -2,6 +2,8 @@ import mdb from './mongooseDatabaseService.js';
 import taskService from './taskService.js';
 import logger from '../../services/loggerService.js';
 import notificationService from '../../services/notificationService.js';
+import accessGroups from '../config/accessGroupsConfig.js';
+import { needsFitNote } from '../models/mongoose/INTERNAL/absenceRecord.js';
 
 const DEFAULT_DAYS_AHEAD = 90; // give enough lead time to arrange contract/right-to-work renewals
 const KEY_PREFIX = 'employee:';
@@ -145,8 +147,194 @@ async function checkExpiriesAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD } = 
   return stats;
 }
 
+// ── HR records ───────────────────────────────────────────────────────────
+// A second scan under its own prefix, so it closes only its own reminders.
+// These go to admins and to job roles with HR at approve on every site (the
+// people who can open absence and case records). Titles carry the person's
+// name and what to do, never an absence reason.
+const HR_PREFIX = 'hr:';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PROBATION_DAYS_AHEAD = 30;
+const REVIEW_DAYS_AHEAD = 14;
+const NEW_STARTER_DAYS = 90; // written statement reminders: recent starters only
+
+/** Job roles holding the HR area at approve or above on every site. */
+export function hrApproveJobRoles() {
+  const min = accessGroups.LEVELS.indexOf('approve');
+  return Object.entries(accessGroups.jobRoles)
+    .filter(([slug]) => accessGroups.isJobRoleAvailable(slug))
+    .filter(([, def]) => (def.grants || []).some((g) => g.group === 'hr'
+      && (g.scope || 'all') === 'all'
+      && accessGroups.LEVELS.indexOf(g.level) >= min))
+    .map(([slug]) => slug);
+}
+
+/**
+ * What needs doing, as reminder items: { key, title, description, dueDate, priority, alert }.
+ * Pure, so it can be tested without a database.
+ */
+export function hrReminderItems({ employees = [], absences = [], reviews = [], now = new Date() }) {
+  const items = [];
+  const day = (d) => new Date(d).toISOString().slice(0, 10);
+  const names = new Map(employees.map((e) => [String(e._id), e.name]));
+  const active = (id) => names.has(String(id));
+
+  for (const e of employees) {
+    const p = e.probation || {};
+    if (p.endDate && !['passed', 'failed'].includes(p.outcome)
+      && new Date(p.endDate) <= new Date(now.getTime() + PROBATION_DAYS_AHEAD * DAY_MS)) {
+      const overdue = new Date(p.endDate) < now;
+      items.push({
+        key: `${HR_PREFIX}probation:${e._id}:${day(p.endDate)}`,
+        title: `[${overdue ? 'OVERDUE' : 'DUE'}] Probation review – ${e.name}`,
+        description: `${e.name}'s probation ends on ${day(p.endDate)}. Hold the review and record it (Reviews → Probation); the outcome updates the employee record and closes this task.`,
+        dueDate: p.endDate,
+        priority: overdue ? 'high' : 'normal',
+        alert: `${e.name} — probation ends ${day(p.endDate)}`,
+      });
+    }
+    const hired = e.hireDate ? new Date(e.hireDate) : null;
+    if (hired && !e.writtenStatement?.issuedDate && hired <= now
+      && hired >= new Date(now.getTime() - NEW_STARTER_DAYS * DAY_MS)) {
+      items.push({
+        key: `${HR_PREFIX}statement:${e._id}`,
+        title: `[MISSING] Written statement of terms – ${e.name}`,
+        description: `${e.name} started on ${day(hired)}. Employees must have a written statement of terms from their first day. Issue it, then record the issued date on the employee record; this task closes itself.`,
+        dueDate: hired,
+        priority: 'high',
+        alert: `${e.name} — no written statement recorded`,
+      });
+    }
+  }
+
+  for (const a of absences) {
+    if (!active(a.employeeId)) continue;
+    const name = names.get(String(a.employeeId));
+    if (!a.endDate && needsFitNote(a, now)) {
+      items.push({
+        key: `${HR_PREFIX}fitnote:${a._id}`,
+        title: `[ACTION] Fit note needed – ${name}`,
+        description: `${name} has been off sick since ${day(a.startDate)}, more than 7 days. Ask for a fit note and record it on the absence; this task closes itself.`,
+        dueDate: new Date(new Date(a.startDate).getTime() + 7 * DAY_MS),
+        priority: 'high',
+        alert: `${name} — fit note needed`,
+      });
+    }
+    if (a.endDate && new Date(a.endDate) <= now && !a.returnToWork?.date) {
+      items.push({
+        key: `${HR_PREFIX}rtw:${a._id}`,
+        title: `[ACTION] Return-to-work conversation – ${name}`,
+        description: `${name} came back on ${day(a.endDate)}. Hold a short return-to-work conversation and record it on the absence; this task closes itself.`,
+        dueDate: a.endDate,
+        priority: 'normal',
+        alert: `${name} — return-to-work conversation not recorded`,
+      });
+    }
+  }
+
+  for (const r of reviews) {
+    if (!active(r.employeeId) || !r.nextReviewDate) continue;
+    const due = new Date(r.nextReviewDate);
+    if (due > new Date(now.getTime() + REVIEW_DAYS_AHEAD * DAY_MS)) continue;
+    const name = names.get(String(r.employeeId));
+    const overdue = due < now;
+    items.push({
+      key: `${HR_PREFIX}review:${r._id}:${day(due)}`,
+      title: `[${overdue ? 'OVERDUE' : 'DUE'}] ${r.type} – ${name}`,
+      description: `${name}'s next ${r.type.toLowerCase()} is due on ${day(due)}. Hold it and record it as a new review; this task closes itself once the next review is recorded or the date moved.`,
+      dueDate: due,
+      priority: overdue ? 'high' : 'normal',
+      alert: `${name} — ${r.type.toLowerCase()} due ${day(due)}`,
+    });
+  }
+  return items;
+}
+
+async function checkHrRecords({ now = new Date() } = {}) {
+  const stats = { created: 0, skipped: 0, errors: 0, resolved: 0 };
+  const { employee: Employee, user: User, absenceRecord: Absence, employeeReview: Review } = mdb.INTERNAL || {};
+  if (!Employee || !User) return stats;
+
+  const roles = hrApproveJobRoles();
+  const or = [{ role: 'admin' }];
+  if (roles.length) or.push({ roles: { $in: roles } });
+  const people = await User.find({ $or: or }).select('_id email emailVerified').lean();
+  if (!people.length) return stats;
+
+  const employees = await Employee.find({ status: 'active' })
+    .select('_id name hireDate probation writtenStatement').lean();
+  const ids = employees.map((e) => e._id);
+  const absences = Absence
+    ? await Absence.find({ employeeId: { $in: ids }, $or: [{ endDate: null }, { 'returnToWork.date': null }] })
+      .select('_id employeeId startDate endDate fitNote.receivedDate returnToWork.date').lean()
+    : [];
+  // Each person's latest review of each type sets the next due date; a later
+  // review (even without a next date) supersedes an earlier one's.
+  const allReviews = Review
+    ? await Review.find({ employeeId: { $in: ids } }).select('_id employeeId type reviewDate nextReviewDate').sort({ reviewDate: -1 }).lean()
+    : [];
+  const latest = new Map();
+  for (const r of allReviews) {
+    const k = `${r.employeeId}:${r.type}`;
+    if (!latest.has(k)) latest.set(k, r);
+  }
+  const reviews = [...latest.values()].filter((r) => r.nextReviewDate);
+
+  const items = hrReminderItems({ employees, absences, reviews, now });
+  const currentKeys = new Set();
+  const alerts = [];
+  const userIds = people.map((u) => u._id);
+  for (const item of items) {
+    currentKeys.add(item.key);
+    try {
+      const r = await taskService.ensureSystemTask({
+        systemKey: item.key, title: item.title, description: item.description,
+        dueDate: item.dueDate, priority: item.priority, userIds,
+      });
+      stats.created += r.created;
+      stats.skipped += r.skipped;
+      if (r.created > 0 || r.updated > 0) alerts.push(item.alert);
+    } catch (err) {
+      logger.error(`[hrComplianceService] Failed to create HR task ${item.key}: ${err.message}`);
+      stats.errors++;
+    }
+  }
+  if (stats.errors === 0) {
+    try {
+      stats.resolved = (await taskService.resolveStaleSystemTasks(HR_PREFIX, currentKeys)) || 0;
+    } catch (err) {
+      logger.error(`[hrComplianceService] Failed to close resolved HR tasks: ${err.message}`);
+    }
+  }
+
+  if (alerts.length) {
+    const today = now.toISOString().slice(0, 10);
+    const lines = ['These need doing:', ...alerts];
+    for (const u of people) {
+      if (!u.email || !u.emailVerified) continue;
+      try {
+        await notificationService.enqueue({
+          to: u.email,
+          recipientUserId: u._id,
+          subject: `HR: ${alerts.length} item(s) need doing`,
+          html: notificationService.wrapTemplate({ heading: 'HR reminders', bodyLines: lines, ctaText: 'Open Human Resources', ctaUrl: `${notificationService.baseUrl()}/overview/human` }),
+          text: lines.join('\n'),
+          category: 'hr',
+          dedupeKey: `hr-records-${today}:${u.email}`,
+        });
+      } catch (err) {
+        logger.error(`[hrComplianceService] Failed to queue HR reminder email: ${err.message}`);
+      }
+    }
+  }
+  return stats;
+}
+
 export default {
   checkExpiriesAndCreateTasks,
+  checkHrRecords,
+  hrReminderItems,
+  hrApproveJobRoles,
 };
 
-export { checkExpiriesAndCreateTasks };
+export { checkExpiriesAndCreateTasks, checkHrRecords };

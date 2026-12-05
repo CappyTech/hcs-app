@@ -32,9 +32,9 @@ the controlled routes (`routeAccess`) it reaches at each level.
 | Finance | Ledgers, KashFlow reference data, accountant portal. Bank reconciliation and payments only at *manage* |
 | CIS | Subcontractor verification at *view*; CIS dashboard and returns (the deductions) from *approve* |
 | Payroll | Employee records (pay rates, NI number), pay runs, RTI, weekly flow |
-| HR | Holidays and approvals, tasks. **No employee record**: see "Pay data" below |
+| HR | Holidays and approvals, tasks, reviews, starter/leaver checklists. From *approve*: sickness absence, family leave, disciplinary and grievance cases. **No employee record**: see "Pay data" below |
 | Fleet | Vehicles, MOT/insurance/tax, servicing, fuel and mileage |
-| Health & Safety | Placeholder. RAMS, inductions, training and accident book come in phase 5 |
+| Health & Safety | Training and cards, inductions, RAMS and briefings. From *approve*: the accident book and health surveillance |
 | Documents | Document queues and data entry, letterhead and policies |
 | Website | Public website content |
 | System | Users, settings, integrations, logs and security. In full only for System Administrator (`admin`) |
@@ -49,6 +49,11 @@ the controlled routes (`routeAccess`) it reaches at each level.
 | edit | create, read, update, list | `edit` routes |
 | approve | same as edit | `approve` routes (sign-off actions) |
 | manage | create, read, update, **delete**, list | `manage` routes |
+
+A group's `approveModels` open only from *approve* up, never at *view* or
+*edit* and never on a project scope. They hold health, pregnancy and conduct
+records (sickness absence, family leave, HR cases, health surveillance), so an
+Office Manager with HR at *edit* doesn't see them.
 
 Models in the REST namespace (written only by the sync adapter) and the bank
 records (created only through `/bank`'s own flow) are **read-only at every

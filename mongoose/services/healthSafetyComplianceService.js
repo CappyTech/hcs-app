@@ -132,6 +132,19 @@ const SOURCES = [
     extraUserIds: () => [],
     advice: 'Report it to HSE, then record the reference and date in the accident book',
   },
+  {
+    // Health data: reminders go only to H&S at approve and up (and admins),
+    // never in the wider summary, and never say the outcome.
+    model: 'healthSurveillance',
+    prefix: 'surveillance:',
+    field: 'nextDueDate',
+    label: (rec) => `${rec.type} check`,
+    holderLine: (what, dateStr, expired) => `Your ${what} ${expired ? 'was due on' : 'is due on'} ${dateStr}. The office will arrange it with you.`,
+    holderSubject: (what, expired) => `Your ${what} ${expired ? 'is overdue' : 'is due soon'}`,
+    approveOnly: true,
+    extraUserIds: () => [],
+    advice: 'Arrange the check and record it, with the next due date',
+  },
 ];
 const RIDDOR_DAYS = 15;
 
@@ -163,7 +176,7 @@ async function notifyHolder(User, source, rec, { what, dateStr, isExpired }) {
   }
 }
 
-async function scanSource(source, { User, userIds, bookUserIds, now, horizon, stats, newAlerts, bookAlerts }) {
+async function scanSource(source, { User, userIds, bookUserIds, now, horizon, stats, newAlerts, bookAlerts, approveAlerts }) {
   const Model = mdb.INTERNAL?.[source.model];
   if (!Model) return;
   const errorsBefore = stats.errors;
@@ -177,7 +190,7 @@ async function scanSource(source, { User, userIds, bookUserIds, now, horizon, st
   // A leaver's lapsing cards or inductions need no action; leaving them out
   // also closes any reminder already raised for them.
   if (!source.bookOnly) records = records.filter((rec) => !isLeaver(rec, names));
-  const baseIds = source.bookOnly ? bookUserIds : userIds;
+  const baseIds = (source.bookOnly || source.approveOnly) ? bookUserIds : userIds;
 
   for (const rec of records) {
     const date = dateOf(rec);
@@ -208,7 +221,7 @@ async function scanSource(source, { User, userIds, bookUserIds, now, horizon, st
       stats.created += r.created;
       stats.skipped += r.skipped;
       if (r.created > 0 || r.updated > 0) {
-        (source.bookOnly ? bookAlerts : newAlerts).push(`${who} — ${what} ${suffix}`);
+        (source.bookOnly ? bookAlerts : source.approveOnly ? approveAlerts : newAlerts).push(`${who} — ${what} ${suffix}`);
         await notifyHolder(User, source, rec, { what, dateStr, isExpired });
       }
     } catch (err) {
@@ -244,9 +257,10 @@ async function checkExpiriesAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD, now
   }
   const bookPeople = await healthSafetyUsers(User, 'approve');
   const bookAlerts = [];
+  const approveAlerts = [];
   const ctx = {
     User, userIds: people.map((u) => u._id), bookUserIds: bookPeople.map((u) => u._id),
-    now, horizon: new Date(now.getTime() + daysAhead * DAY_MS), stats, newAlerts, bookAlerts,
+    now, horizon: new Date(now.getTime() + daysAhead * DAY_MS), stats, newAlerts, bookAlerts, approveAlerts,
   };
   for (const source of SOURCES) {
     try {
@@ -300,6 +314,27 @@ async function checkExpiriesAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD, now
         });
       } catch (err) {
         logger.error(`[healthSafetyComplianceService] Failed to queue RIDDOR email: ${err.message}`);
+      }
+    }
+  }
+
+  if (approveAlerts.length > 0) {
+    const today = now.toISOString().slice(0, 10);
+    const lines = [`These health surveillance checks are overdue or due within ${daysAhead} days:`, ...approveAlerts];
+    for (const u of bookPeople) {
+      if (!u.email || !u.emailVerified) continue;
+      try {
+        await notificationService.enqueue({
+          to: u.email,
+          recipientUserId: u._id,
+          subject: `Health surveillance: ${approveAlerts.length} check(s) due`,
+          html: notificationService.wrapTemplate({ heading: 'Health surveillance', bodyLines: lines, ctaText: 'Open health surveillance', ctaUrl: `${notificationService.baseUrl()}/overview/healthSurveillance` }),
+          text: lines.join('\n'),
+          category: 'health-safety',
+          dedupeKey: `surveillance-due-${today}:${u.email}`,
+        });
+      } catch (err) {
+        logger.error(`[healthSafetyComplianceService] Failed to queue surveillance email: ${err.message}`);
       }
     }
   }
