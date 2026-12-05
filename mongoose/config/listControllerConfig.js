@@ -2021,7 +2021,9 @@ export default {
       manage: 'Sickness absence: dates, fit notes and return-to-work conversations.',
     },
     linkField: 'startDate',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'details', 'fitNote', 'returnToWork'],
+    // System fields only: hideFields also hides a field on the form. The
+    // overview node's list.columns decides the list's columns.
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
     fieldOrder: ['employeeId', 'startDate', 'endDate', 'reason', 'selfCertified', 'workRelated'],
     sortField: 'startDate',
     sortOrder: -1,
@@ -2049,7 +2051,9 @@ export default {
       manage: 'Family and statutory leave: notice, dates, keeping-in-touch days and statutory pay.',
     },
     linkField: 'type',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes', 'noticeReceivedDate'],
+    // System fields only: hideFields also hides a field on the form. The
+    // overview node's list.columns decides the list's columns.
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
     fieldOrder: ['employeeId', 'type', 'dueDate', 'startDate', 'endDate', 'expectedReturnDate', 'statutoryPay', 'kitDaysUsed'],
     sortField: 'startDate',
     sortOrder: -1,
@@ -2084,7 +2088,9 @@ export default {
       manage: 'Disciplinary, grievance and capability cases, following the Acas Code of Practice.',
     },
     linkField: 'type',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'summary', 'investigationFindings', 'outcomeReasons', 'appealOutcome', 'hearingChair', 'companion', 'investigator'],
+    // System fields only: hideFields also hides a field on the form. The
+    // overview node's list.columns decides the list's columns.
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
     fieldOrder: ['employeeId', 'type', 'status', 'raisedDate', 'hearingDate', 'outcome', 'warningExpiryDate'],
     sortField: 'raisedDate',
     sortOrder: -1,
@@ -2122,7 +2128,9 @@ export default {
       manage: 'Probation reviews, appraisals and one-to-ones, and when the next is due.',
     },
     linkField: 'type',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'objectives', 'notes'],
+    // System fields only: hideFields also hides a field on the form. The
+    // overview node's list.columns decides the list's columns.
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
     fieldOrder: ['employeeId', 'type', 'reviewDate', 'reviewer', 'outcome', 'nextReviewDate'],
     sortField: 'reviewDate',
     sortOrder: -1,
@@ -2152,11 +2160,9 @@ export default {
       manage: 'Starter and leaver checklists: what is done and what is still open.',
     },
     linkField: 'type',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes',
-      'writtenStatementIssued', 'rightToWorkChecked', 'starterDetailsToPayroll', 'emergencyContact', 'pensionAssessed',
-      'policiesAcknowledged', 'inductionDone', 'ppeIssued', 'trainingRecorded', 'accountCreated',
-      'resignationRecorded', 'finalPayToPayroll', 'holidaySettled', 'p45Issued', 'kitReturned', 'vehicleReturned',
-      'accountDisabled', 'exitInterview'],
+    // System fields only: hideFields also hides a field on the form. The
+    // overview node's list.columns decides the list's columns.
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
     fieldOrder: ['employeeId', 'type', 'dueDate', 'completedDate'],
     sortField: 'dueDate',
     sortOrder: -1,
@@ -2205,7 +2211,9 @@ export default {
       manage: 'Health surveillance checks for people exposed to vibration, noise, dust or chemicals.',
     },
     linkField: 'type',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes', 'restrictions'],
+    // System fields only: hideFields also hides a field on the form. The
+    // overview node's list.columns decides the list's columns.
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
     fieldOrder: ['employeeId', 'type', 'checkDate', 'outcome', 'provider', 'nextDueDate'],
     sortField: 'nextDueDate',
     sortOrder: 1,
