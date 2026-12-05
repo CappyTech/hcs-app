@@ -24,9 +24,9 @@ describe('Attendance unique indexes', () => {
       { name: '_id_' },
       { name: 'unique_employee_day_location_project', sparse: true },
       { name: 'unique_subcontractor_day_location_project', partialFilterExpression: { subcontractorId: { $type: 'objectId' } } },
-      { name: 'unique_subcontractor_day_location_contract', sparse: true },
+      { name: 'unique_subcontractor_day_location_site', sparse: true },
     ]);
-    assert.deepEqual(stale, ['unique_employee_day_location_project', 'unique_subcontractor_day_location_contract']);
+    assert.deepEqual(stale, ['unique_employee_day_location_project', 'unique_subcontractor_day_location_site']);
   });
 
   describe('start-up migration', () => {

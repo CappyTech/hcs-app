@@ -5,7 +5,7 @@
 // figures show the same rows.
 const employeeCol = { field: 'employeeId', label: 'Employee', ref: { model: 'employee', field: 'name' } };
 const subCol = { field: 'subcontractorId', label: 'Subcontractor', ref: { model: 'supplier', field: 'Name' } };
-const siteCol = { field: 'contractId', label: 'Site', ref: { model: 'contract', field: 'title' } };
+const siteCol = { field: 'siteId', label: 'Site', ref: { model: 'site', field: 'title' } };
 
 export default [
   {
@@ -62,7 +62,7 @@ export default [
     list: {
       columns: [
         { field: 'date', label: 'Date' },
-        { field: 'contractId', label: 'Site' },
+        { field: 'siteId', label: 'Site' },
         { field: 'employeeId', label: 'Employee' },
         { field: 'subcontractorId', label: 'Subcontractor' },
         { field: 'personName', label: 'Operative' },
@@ -105,7 +105,7 @@ export default [
         { field: 'title', label: 'Title' },
         { field: 'reference', label: 'Ref' },
         { field: 'version', label: 'Version' },
-        { field: 'contractId', label: 'Site' },
+        { field: 'siteId', label: 'Site' },
         { field: 'status', label: 'Status' },
         { field: 'approvedDate', label: 'Approved' },
         { field: 'reviewDate', label: 'Review due' },
@@ -147,7 +147,7 @@ export default [
         { field: 'date', label: 'Date' },
         { field: 'ramsId', label: 'RAMS' },
         { field: 'ramsVersion', label: 'Version' },
-        { field: 'contractId', label: 'Site' },
+        { field: 'siteId', label: 'Site' },
         { field: 'employeeId', label: 'Employee' },
         { field: 'subcontractorId', label: 'Subcontractor' },
       ],

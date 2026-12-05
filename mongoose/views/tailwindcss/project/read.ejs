@@ -1,9 +1,9 @@
 <%
-  // Compact project detail view. relatedCustomer / relatedContracts are
+  // Compact project detail view. relatedCustomer / relatedSites are
   // provided by the project config's readLocals; projects are synced
   // read-only from KashFlow but the app stores their documents.
   const _customer  = (typeof relatedCustomer  !== 'undefined') ? relatedCustomer : null;
-  const _contracts = (typeof relatedContracts !== 'undefined' && Array.isArray(relatedContracts)) ? relatedContracts : [];
+  const _sites = (typeof relatedSites !== 'undefined' && Array.isArray(relatedSites)) ? relatedSites : [];
   const _money = (v) => { const n = Number(v); return Number.isFinite(n) ? formatCurrency(n) : null; };
   const _date  = (v) => v ? slimDateTime(v) : null;
 %>
@@ -73,13 +73,13 @@
     </div>
   </div>
 
-  <!-- Contracts -->
+  <!-- Sites -->
   <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
     <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
-      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400"><i class="bi bi-file-earmark-text mr-1.5 text-blue-500"></i>Contracts</h2>
-      <a href="/contracts" class="inline-block py-1 -my-1 text-xs text-green-700 dark:text-green-400 hover:underline">View all</a>
+      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400"><i class="bi bi-file-earmark-text mr-1.5 text-blue-500"></i>Sites</h2>
+      <a href="/sites" class="inline-block py-1 -my-1 text-xs text-green-700 dark:text-green-400 hover:underline">View all</a>
     </div>
-    <% if (_contracts.length > 0) { %>
+    <% if (_sites.length > 0) { %>
       <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
           <thead class="bg-gray-50 dark:bg-gray-800">
@@ -91,9 +91,9 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
-            <% _contracts.forEach(c => { %>
+            <% _sites.forEach(c => { %>
               <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                <td class="px-4 py-3"><a href="/contract/read/<%= c.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= c.title || '—' %></a></td>
+                <td class="px-4 py-3"><a href="/site/read/<%= c.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= c.title || '—' %></a></td>
                 <td class="px-4 py-3"><%- include('../partials/_status-badge', { status: c.status }) %></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= _date(c.startDate) || '—' %></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= _date(c.endDate) || '—' %></td>
@@ -103,7 +103,7 @@
         </table>
       </div>
     <% } else { %>
-      <p class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 italic">No contracts linked to this project.</p>
+      <p class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 italic">No sites linked to this project.</p>
     <% } %>
   </div>
 

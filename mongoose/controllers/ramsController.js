@@ -11,19 +11,19 @@ import { writeScopeFor, formOptions, parseYMD } from './inductionController.js';
  * (?rams=<uuid>), then tick the people assigned to that site who were
  * briefed. Site Managers and Supervisors see only their own sites (the same
  * scope and people window as /inductions/record); admins and Health & Safety
- * on every site see every open contract. Everything is checked again on save.
+ * on every site see every open site. Everything is checked again on save.
  */
 
 const view = path.join('tailwindcss', 'healthSafety', 'ramsBrief');
 const BACK = '/rams/brief';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** Approved RAMS on the contracts in `options`. */
+/** Approved RAMS on the sites in `options`. */
 async function approvedRams(options, db = mdb) {
-  if (!options.contracts.length) return [];
+  if (!options.sites.length) return [];
   return db.INTERNAL.rams
-    .find({ status: 'Approved', contractId: { $in: options.contracts.map((c) => c._id) } })
-    .select('uuid title reference version contractId reviewDate')
+    .find({ status: 'Approved', siteId: { $in: options.sites.map((c) => c._id) } })
+    .select('uuid title reference version siteId reviewDate')
     .sort({ title: 1 })
     .lean();
 }
@@ -34,7 +34,7 @@ async function approvedRams(options, db = mdb) {
  */
 export function parseBrief(body, rams, options, user) {
   if (!rams) return { error: 'Choose an approved RAMS on one of your sites.' };
-  const site = String(rams.contractId);
+  const site = String(rams.siteId);
   const date = parseYMD(body.date);
   if (!date) return { error: 'Enter the date of the briefing.' };
   const picked = [...new Set([].concat(body.people || []).map(String))];
@@ -43,10 +43,10 @@ export function parseBrief(body, rams, options, user) {
   for (const value of picked) {
     const [kind, id] = value.split(':');
     const p = options.people.find((x) => x.value === value);
-    if (!['e', 's'].includes(kind) || !mongoose.Types.ObjectId.isValid(id) || !p || !p.contractIds.includes(site)) {
+    if (!['e', 's'].includes(kind) || !mongoose.Types.ObjectId.isValid(id) || !p || !p.siteIds.includes(site)) {
       return { error: "Someone ticked isn't assigned to this site in the last four weeks or the coming week." };
     }
-    const doc = { ramsId: rams._id, contractId: rams.contractId, ramsVersion: rams.version || 1, date, briefedBy: user?._id || null };
+    const doc = { ramsId: rams._id, siteId: rams.siteId, ramsVersion: rams.version || 1, date, briefedBy: user?._id || null };
     if (kind === 'e') doc.employeeId = id; else doc.subcontractorId = id;
     if (typeof body.notes === 'string' && body.notes.trim()) doc.notes = body.notes.trim().slice(0, 1000);
     docs.push(doc);
@@ -66,7 +66,7 @@ async function load(req) {
 export const getBrief = async (req, res, next) => {
   try {
     const { scope, options, ramsList, rams } = await load(req);
-    const site = rams ? String(rams.contractId) : null;
+    const site = rams ? String(rams.siteId) : null;
     let briefed = [];
     if (rams) {
       briefed = await mdb.INTERNAL.ramsBriefing.find({ ramsId: rams._id })
@@ -82,10 +82,10 @@ export const getBrief = async (req, res, next) => {
     }
     res.render(view, {
       title: 'RAMS briefing',
-      contracts: options.contracts,
+      sites: options.sites,
       ramsList,
       rams,
-      people: site ? options.people.filter((p) => p.contractIds.includes(site)) : [],
+      people: site ? options.people.filter((p) => p.siteIds.includes(site)) : [],
       briefed,
       sitesOnly: scope !== null,
       today: new Date().toISOString().slice(0, 10),

@@ -441,23 +441,23 @@ customPanels.cisReturnMonths = async (req, now) => {
   };
 };
 
-// In-progress contracts with no Planned/In Progress assignment against them.
-customPanels.contractsWithoutAssignments = async (req) => {
-  if (!canListModel(req, 'contract') || !canListModel(req, 'assignment')) return null;
-  const Contract = modelFor('contract');
+// In-progress sites with no Planned/In Progress assignment against them.
+customPanels.sitesWithoutAssignments = async (req) => {
+  if (!canListModel(req, 'site') || !canListModel(req, 'assignment')) return null;
+  const Site = modelFor('site');
   const Assignment = modelFor('assignment');
-  if (!Contract || !Assignment) return null;
-  const staffed = await Assignment.distinct('contractId', { status: { $in: ['Planned', 'In Progress'] } });
+  if (!Site || !Assignment) return null;
+  const staffed = await Assignment.distinct('siteId', { status: { $in: ['Planned', 'In Progress'] } });
   const filter = { status: 'In Progress', _id: { $nin: staffed } };
   const [rows, total] = await Promise.all([
-    Contract.find(filter).sort({ endDate: 1 }).limit(10).select('uuid title endDate').lean(),
-    Contract.countDocuments(filter),
+    Site.find(filter).sort({ endDate: 1 }).limit(10).select('uuid title endDate').lean(),
+    Site.countDocuments(filter),
   ]);
   return {
     title: 'In progress with no current assignments',
     severity: 'warning',
-    columns: ['Contract', 'Ends'],
-    rows: rows.map((r) => ({ href: `/contract/read/${r.uuid}`, cells: [formatValue(r.title), formatValue(r.endDate, 'date')] })),
+    columns: ['Site', 'Ends'],
+    rows: rows.map((r) => ({ href: `/site/read/${r.uuid}`, cells: [formatValue(r.title), formatValue(r.endDate, 'date')] })),
     total,
     href: '/assignments',
     linkLabel: 'Open assignments',
@@ -635,7 +635,7 @@ const pinnablePanels = {
   unassignedEmployees: 'Active employees with no current assignment',
   subcontractorRecentPurchases: 'Subcontractor purchases in the last 30 days',
   cisReturnMonths: 'CIS monthly returns',
-  contractsWithoutAssignments: 'Contracts in progress with no current assignments',
+  sitesWithoutAssignments: 'Sites in progress with no current assignments',
   weeklyAttendanceSteps: "This week's attendance, step by step",
   weeklyAttendanceChecks: 'Weekly attendance: needs fixing',
   holidayBalances: 'Holiday balances',

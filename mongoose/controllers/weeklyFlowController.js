@@ -34,8 +34,8 @@ export const getWeekFlow = async (req, res, next) => {
 /** POST /weekly-flow/:year/:week/assignments */
 export const postAssignment = async (req, res, next) => {
   try {
-    const { contractUuid, title, employees, subcontractors, estimatedHours } = req.body;
-    await weeklyFlowService.createAssignment(...params(req), { contractUuid, title, employees, subcontractors, estimatedHours });
+    const { siteUuid, title, employees, subcontractors, estimatedHours } = req.body;
+    await weeklyFlowService.createAssignment(...params(req), { siteUuid, title, employees, subcontractors, estimatedHours });
     req.flash('success', 'Assignment added.');
     res.redirect(back(req, 'step-2'));
   } catch (err) {
@@ -53,7 +53,7 @@ export const postCopyPrevious = async (req, res, next) => {
     const copied = await weeklyFlowService.copyPreviousWeek(...params(req));
     req.flash(copied ? 'success' : 'error', copied
       ? `Copied ${plural(copied, 'assignment')} from last week.`
-      : 'Nothing to copy: last week had no assignments on contracts still running, or they are already here.');
+      : 'Nothing to copy: last week had no assignments on sites still running, or they are already here.');
     res.redirect(back(req, 'step-2'));
   } catch (err) {
     next(err);

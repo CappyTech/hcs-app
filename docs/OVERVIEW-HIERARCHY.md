@@ -31,11 +31,11 @@ Status: **pilot built.** Pilot order decided by Jack on 2026-10-09: **HR → Emp
 Files: routes `mongoose/routes/overviewRoutes.js`; controller `mongoose/controllers/overviewController.js` (thin: call service, render); services `mongoose/services/*OverviewService.js`; templates `mongoose/views/tailwindcss/overview/*.ejs` (~2,300 lines total). Role facts are mirrored in `mongoose/config/rolePermissionsConfig.js` (~line 230).
 
 Links out of each overview today (almost all go straight to list pages):
-- **human** → `/employees`, `/employeeHolidays`, `/assignments`, `/contracts`, `/attendances`, create forms, and `/overview/fleet` (the **only** overview→overview link in the app).
+- **human** → `/employees`, `/employeeHolidays`, `/assignments`, `/sites`, `/attendances`, create forms, and `/overview/fleet` (the **only** overview→overview link in the app).
 - **holiday** → `/holidayRequests`, `/employeeHolidays`, `/holidays`, `/holidayCustoms`.
 - **fleet** → `/vehicles`, `/vehicleServices`, `/vehicleMileageLogs`, `/vehicleFuelLogs`.
 - **finance** → `/invoices`, `/purchases`.
-- **projects** → `/contracts`, `/assignments`, `/projects`.
+- **projects** → `/sites`, `/assignments`, `/projects`.
 - **subcontractors** → `/suppliers`, `/users`, `/subcontractor/assign`.
 - **payroll** → `/payroll/runs`, `/payroll/submissions`, `/payroll/dashboard`, payroll settings.
 - **documents** → `/ocrDocuments`, `/paperless/queues`, `/paperless/ocr` (+ filters), shadow report, docs.heroncs.co.uk.
@@ -55,9 +55,9 @@ Links out of each overview today (almost all go straight to list pages):
 - Columns are derived from the **first document's keys** (`generateHeaders`), so legacy docs missing a field can drop a column (6.58.0 added a `rowFields` workaround).
 - Labels come from field names unless overridden in `labelOverrides`.
 - Per-model custom layouts are special-cased in `partials/listTable.ejs` (`if modelName === 'task'` …).
-- No link between overview figures and list filters: "3 contracts ending soon" opens the unfiltered list.
+- No link between overview figures and list filters: "3 sites ending soon" opens the unfiltered list.
 
-The 37 list models: assignment attendance contract customer employee holiday invoice location meta project quote purchase session subcontractor supplier task user employeeHoliday holidayRequest vehicle holidayDismissal holidayCustom OcrDocument OcrDocumentIngest nominal note vatrate journal vatReturn accountingPeriod country currency quoteCategory purchaseOrderCategory vehicleFuelLog vehicleMileageLog vehicleService.
+The 37 list models: assignment attendance site customer employee holiday invoice location meta project quote purchase session subcontractor supplier task user employeeHoliday holidayRequest vehicle holidayDismissal holidayCustom OcrDocument OcrDocumentIngest nominal note vatrate journal vatReturn accountingPeriod country currency quoteCategory purchaseOrderCategory vehicleFuelLog vehicleMileageLog vehicleService.
 
 Related config: `CRUDControllerConfig.js` (forms/read pages), `dashboardTilesConfig.js` + `dashboardTileMetaConfig.js` (department dashboards: icons/groups per model), `departmentsConfig` (department dashboards routed in `indexRoutes.js`).
 
@@ -136,7 +136,7 @@ A hierarchy file declares areas: `{ id: 'hr', label: 'Human Resources', icon: 'b
     - Holiday (exists, becomes model-group overview) → employeeHolidays, holidayRequests, holidays, holidayCustoms, holidayDismissals
     - Attendance ★ → `/attendances`
     - Tasks ★ → `/tasks`
-  - **Projects** → Contracts ★, Assignments ★, Projects ★
+  - **Projects** → Sites ★, Assignments ★, Projects ★
   - **Finance** → Invoices ★, Purchases ★, Customers ★, Quotes ★, Suppliers ★, Nominals ★, VAT ★ (vatReturn, journal)
   - **Fleet** → Vehicles ★, Services ★, Mileage ★, Fuel ★
   - **Subcontractors / CIS** → Suppliers (shared), CIS returns
@@ -161,8 +161,8 @@ Each step: own branch, version bump + CHANGELOG (new pages/routes = MINOR), `npm
 1. HR as the pilot — confirmed? (proposed; not yet answered). Reference analysis (2026-10-09), counting models that point *at* each model (audit-style `user` refs excluded):
    - **Employee — 11**, all ObjectId refs inside INTERNAL: assignment, attendance, employeeHoliday, holidayRequest, payrollEntry, policyDocument, user, vehicle, vehicleDeployment, vehicleFuelLog, vehicleMileageLog. Spans 7 areas (HR, Holiday, Payroll, Fleet, Projects, Policies, Admin).
    - **Supplier — 11**: 8 INTERNAL refs (assignment, attendance, employee, user, vehicle, vehicleDeployment, vehicleFuelLog, vehicleMileageLog) + 3 REST joins by `SupplierCode`/`SupplierId` (purchase, purchaseOrder, bankTransaction). The only hub spanning both namespaces; has two parent areas (Finance, Subcontractors).
-   - **Project — 9**: 4 INTERNAL (attendance, contract, vehicle, vehicleMileageLog) + 5 REST by `ProjectNumber` (invoice, purchase, purchaseOrder, quote, bankTransaction).
-   - Customer 5, contract 4, vehicle 4. (`user` has 11 refs but they're mostly "who did it" audit links.)
+   - **Project — 9**: 4 INTERNAL (attendance, site, vehicle, vehicleMileageLog) + 5 REST by `ProjectNumber` (invoice, purchase, purchaseOrder, quote, bankTransaction).
+   - Customer 5, site 4, vehicle 4. (`user` has 11 refs but they're mostly "who did it" audit links.)
    - **Recommendation:** pilot the **Employee** model overview inside HR. It touches the most areas through clean ObjectId refs, so it tests cross-area, pre-filtered links without the code-based REST joins. Do **Supplier second**, to prove REST joins and a model with two parents.
 2. Home before per-user layouts: top-level areas only (Holiday reached via HR)? (proposed; not yet answered)
 3. Holiday: one overview over all holiday models, or separate model overviews?
@@ -220,7 +220,7 @@ Each step: own branch, version bump + CHANGELOG (new pages/routes = MINOR), `npm
 
 ### Projects — built (6.61.0, branch `feat/overview-projects`)
 
-- Area `projects` (`/overview/projects`) replaces the bespoke page. Nodes `contract`, `assignment` and `project` (KashFlow REST) are in `nodes/projects.js`.
+- Area `projects` (`/overview/projects`) replaces the bespoke page. Nodes `site`, `assignment` and `project` (KashFlow REST) are in `nodes/projects.js`.
 - `where` accepts `$expr` for comparing two fields (income vs target), passed through unchanged.
 - **Partial panels:** a custom panel may return `{ partial, locals, always }`. `generated.ejs` then includes `overview/<partial>` with those locals; this is for features with forms or modals. `projectFinancials` holds the old financial table plus the Run Financial Check and Mark Complete modals; their POST routes stay at `/overview/projects/check` and `/overview/projects/:number/complete` and now redirect to `/overview/project`.
 
@@ -307,7 +307,7 @@ Each step: own branch, version bump + CHANGELOG (new pages/routes = MINOR), `npm
 - **Defined for every generic list on a node:**
   - HR: employee, attendance, task, holidayRequest
   - Fleet: vehicle, vehicleService, vehicleFuelLog, vehicleMileageLog
-  - Projects: contract, assignment, project
+  - Projects: site, assignment, project
   - Finance: invoice, purchase, customer, supplier, quote
   - subcontractor (alias) and user
 

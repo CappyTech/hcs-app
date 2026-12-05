@@ -73,9 +73,9 @@
       && !(typeof Buffer !== 'undefined' && Buffer.isBuffer(_firstRow.buffer));
   %>
   <% /* 1) Special case: Assignments array pretty table */ %>
-  <% if (Array.isArray(selectedValue) && selectedValue.length > 0 && (selectedValue[0]?.contractId || selectedValue[0]?.weekStart || selectedValue[0]?.title)) { %>
+  <% if (Array.isArray(selectedValue) && selectedValue.length > 0 && (selectedValue[0]?.siteId || selectedValue[0]?.weekStart || selectedValue[0]?.title)) { %>
     <% const assignmentsTableRaw = selectedValue.map(row => ({
-      Contract: (row.contractId && (row.contractId.Name || row.contractId.Reference || row.contractId.Number || row.contractId)) || null,
+      Site: (row.siteId && (row.siteId.Name || row.siteId.Reference || row.siteId.Number || row.siteId)) || null,
       Title: row.title ?? null,
       Description: row.description ?? null,
       'Week Start': row.weekStart ? slimDateTime(row.weekStart, ['displayFormat']) : null,

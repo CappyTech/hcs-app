@@ -105,7 +105,7 @@ describe('moduleService', () => {
 
     it('leaves core pages alone', () => {
       for (const m of modules.MODULES) off(m.id);
-      for (const p of ['/', '/employees', '/daily', '/weekly-flow', '/holidayRequests', '/admin/config', '/admin/config/modules', '/help', '/search', '/overview/human', '/contracts', '/projects', '/suppliers', '/user/account']) {
+      for (const p of ['/', '/employees', '/daily', '/weekly-flow', '/holidayRequests', '/admin/config', '/admin/config/modules', '/help', '/search', '/overview/human', '/sites', '/projects', '/suppliers', '/user/account']) {
         assert.equal(modules.isPathEnabled(p), true, p);
       }
     });

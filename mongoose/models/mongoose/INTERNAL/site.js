@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import crypto from 'crypto';
 
-const contractSchema = new mongoose.Schema({
+const siteSchema = new mongoose.Schema({
   uuid: { type: String, unique: true, required: true, default: () => crypto.randomUUID() },
   quoteId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -49,8 +49,8 @@ const contractSchema = new mongoose.Schema({
     ref: 'location'
   },
 
-  // The Site Managers and Supervisors who run this contract. A project-scoped
-  // job role sees a contract's records only while it names them here and
+  // The Site Managers and Supervisors who run this site. A project-scoped
+  // job role sees a site's records only while it names them here and
   // isn't Completed (projectScopeService).
   siteManagers: [{
     type: mongoose.Schema.Types.ObjectId,
@@ -62,6 +62,6 @@ const contractSchema = new mongoose.Schema({
 });
 
 export default {
-  modelName: 'contract',
-  schema: contractSchema
+  modelName: 'site',
+  schema: siteSchema
 };

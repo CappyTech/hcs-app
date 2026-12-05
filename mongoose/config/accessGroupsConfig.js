@@ -36,7 +36,7 @@ export const LEVEL_OPS = {
 
 // Scopes a grant can carry.
 //   all     — every record
-//   project — only records on the user's sites: contracts that name them in
+//   project — only records on the user's sites: sites that name them in
 //             `siteManagers` and aren't Completed (projectScopeService).
 export const SCOPES = ['all', 'project'];
 
@@ -44,20 +44,20 @@ export const SCOPES = ['all', 'project'];
 // projectScopeService.resolve() builds. A model not listed here can't be
 // granted at project scope: the grant gives nothing for it.
 export const PROJECT_SCOPE_FIELDS = {
-  contract:          { field: '_id', set: 'contractIds' },
+  site:          { field: '_id', set: 'siteIds' },
   project:           { field: '_id', set: 'projectIds' },
-  assignment:        { field: 'contractId', set: 'contractIds' },
-  attendance:        [{ field: 'contractId', set: 'contractIds' }, { field: 'projectId', set: 'projectIds' }],
-  vehicleDeployment: { field: 'contractId', set: 'contractIds' },
+  assignment:        { field: 'siteId', set: 'siteIds' },
+  attendance:        [{ field: 'siteId', set: 'siteIds' }, { field: 'projectId', set: 'projectIds' }],
+  vehicleDeployment: { field: 'siteId', set: 'siteIds' },
   location:          { field: '_id', set: 'locationIds' },
   quote:             { field: '_id', set: 'quoteIds' },
   purchase:          { field: 'ProjectNumber', set: 'projectNumbers' },
   // Training is about a person, not a site: a site role sees the records
   // of whoever is assigned to their sites (projectScopeService.sitePeople).
   trainingRecord:    [{ field: 'employeeId', set: 'employeeIds' }, { field: 'subcontractorId', set: 'subcontractorIds' }],
-  induction:         { field: 'contractId', set: 'contractIds' },
-  rams:              { field: 'contractId', set: 'contractIds' },
-  ramsBriefing:      { field: 'contractId', set: 'contractIds' },
+  induction:         { field: 'siteId', set: 'siteIds' },
+  rams:              { field: 'siteId', set: 'siteIds' },
+  ramsBriefing:      { field: 'siteId', set: 'siteIds' },
 };
 
 // Model operations a project-scoped grant gives through the generic CRUD
@@ -70,13 +70,13 @@ export const PROJECT_SCOPE_MAX_LEVEL = 'view';
 
 // Routes a project-scoped grant reaches, at whatever level it holds. Only
 // routes that check scope per record: /daily filters its records and its
-// record form takes only the viewer's contracts; bulk approve moves only
+// record form takes only the viewer's sites; bulk approve moves only
 // what attendanceApprovalService lets the viewer move. The weekly views,
 // overviews and department dashboards show whole-set figures, so they're
 // left out. (/attendance/:uuid/approve, /reject, /inline and PATCH match no
 // routeAccess key, so their ensureGroup guard decides alone.)
 // /inductions/record and /rams/brief offer and accept only the viewer's
-// contracts.
+// sites.
 export const PROJECT_SCOPE_ROUTES = new Set(['/daily', '/attendance/person', '/attendance/bulk-approve', '/inductions/record', '/rams/brief']);
 
 // Models no group may write through the generic CRUD routes, whatever the
@@ -108,12 +108,12 @@ export const groups = {
   },
   commercial: {
     label: 'Commercial',
-    description: 'Projects, quotes, contracts and the purchases booked against them.',
+    description: 'Projects, quotes, sites and the purchases booked against them.',
     departments: ['management'],
-    models: ['project', 'quote', 'contract', 'customer', 'supplier', 'purchase', 'jobRegister'],
+    models: ['project', 'quote', 'site', 'customer', 'supplier', 'purchase', 'jobRegister'],
     routes: {
       view: [
-        '/overview/project', '/overview/projects', '/overview/quote', '/overview/contract',
+        '/overview/project', '/overview/projects', '/overview/quote', '/overview/site',
         '/overview/customer', '/overview/supplier', '/overview/purchase', '/job-register',
       ],
     },
@@ -303,7 +303,7 @@ const DEFAULT_JOB_ROLES = {
   },
   siteManager: {
     label: 'Site Manager',
-    description: 'Runs the sites they are assigned to day to day: the contracts that name them as a site manager.',
+    description: 'Runs the sites they are assigned to day to day: the sites that name them as a site manager.',
     values: 'flag',
     grants: [
       { group: 'siteOps', level: 'approve', scope: 'project' },
@@ -316,7 +316,7 @@ const DEFAULT_JOB_ROLES = {
   },
   supervisor: {
     label: 'Supervisor / Foreman',
-    description: 'Runs a gang on site: the contracts that name them as a site manager or supervisor.',
+    description: 'Runs a gang on site: the sites that name them as a site manager or supervisor.',
     values: 'flag',
     grants: [
       { group: 'siteOps', level: 'edit', scope: 'project' },

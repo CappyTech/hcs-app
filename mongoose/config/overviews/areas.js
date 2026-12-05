@@ -49,8 +49,8 @@ export default [
     path: '/overview/projects',
     label: 'Projects',
     icon: 'bi-clipboard-check',
-    description: 'Contracts, weekly assignments and KashFlow projects.',
-    children: ['contract', 'assignment', 'weekly', 'project'],
+    description: 'Sites, weekly assignments and KashFlow projects.',
+    children: ['site', 'assignment', 'weekly', 'project'],
     // Shown only to those who can open the route (rolePermissionsConfig)
     actions: [
       { label: 'Weekly sheet', href: '/weekly-sheet', route: '/weekly-sheet', icon: 'bi-table' },
@@ -62,7 +62,7 @@ export default [
     // A home tile only: the nav reaches this week through Projects and HR
     id: 'weeklyAttendance', group: 'people', nav: false, path: '/overview/weekly', bespoke: true, opens: 'weekly',
     label: 'Weekly attendance', icon: 'bi-calendar-check',
-    description: 'This payroll week: contracts, assignments, days worked and approval.',
+    description: 'This payroll week: sites, assignments, days worked and approval.',
   },
   {
     // The CIS overview. Its id and path are still 'subcontractors' (database

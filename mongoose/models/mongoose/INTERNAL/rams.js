@@ -4,7 +4,7 @@ import crypto from 'crypto';
 /**
  * RAMS — risk assessment and method statement (Health & Safety, phase 5c).
  *
- * One per piece of work on a site (a contract). Health & Safety writes and
+ * One per piece of work on a site (a site). Health & Safety writes and
  * approves them through the generic pages; only an Approved RAMS can be
  * briefed (ramsBriefing, recorded on /rams/brief). `reviewDate` is when it
  * must be looked at again; healthSafetyComplianceService reminds before it.
@@ -18,7 +18,7 @@ export const RAMS_PPE = [
 const ramsSchema = new mongoose.Schema({
   uuid: { type: String, unique: true, required: true, default: () => crypto.randomUUID() },
 
-  contractId: { type: mongoose.Schema.Types.ObjectId, ref: 'contract', required: true },
+  siteId: { type: mongoose.Schema.Types.ObjectId, ref: 'site', required: true },
   title: { type: String, required: true, trim: true, maxlength: 160 },
   reference: { type: String, trim: true, maxlength: 60 },
   version: { type: Number, default: 1, min: 1 },
@@ -51,7 +51,7 @@ ramsSchema.pre('validate', function (next) {
   next();
 });
 
-ramsSchema.index({ contractId: 1, status: 1 });
+ramsSchema.index({ siteId: 1, status: 1 });
 ramsSchema.index({ reviewDate: 1 });
 
 export default {

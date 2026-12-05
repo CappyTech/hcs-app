@@ -71,7 +71,7 @@ describe('list addresses', () => {
   });
 
   it('links an attendance record to its assignment at a route that exists', () => {
-    const link = crudConfig.attendance.fieldTransforms.contractAssignmentId.linkTo({ uuid: 'abc' });
+    const link = crudConfig.attendance.fieldTransforms.siteAssignmentId.linkTo({ uuid: 'abc' });
     assert.equal(link, '/assignment/read/abc');
   });
 });

@@ -98,11 +98,11 @@
                   ? (_stmtAnchor || `/purchase/read/${record.purchaseUuid}`)
                   : `/attendance/read/${record.uuid}`; %>
 
-                <% if (record.contractAssignmentId?.title && record.contractAssignmentId?.uuid) { %>
+                <% if (record.siteAssignmentId?.title && record.siteAssignmentId?.uuid) { %>
                   <a 
-                    href="/assignment/read/<%= record.contractAssignmentId.uuid %>" 
+                    href="/assignment/read/<%= record.siteAssignmentId.uuid %>" 
                     class="text-green-600 dark:text-green-400 text-xs font-semibold hover:underline block">
-                    <%= record.contractAssignmentId.title %>
+                    <%= record.siteAssignmentId.title %>
                   </a>
                 <% } %>
 

@@ -996,7 +996,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           }
           const cleaned = {};
           for (const [key, val] of Object.entries(preClean)) {
-            // Nested objects (e.g., contract, holidayPolicy) pass through directly
+            // Nested objects (e.g., site, holidayPolicy) pass through directly
             if (
               typeof val === "object" &&
               val !== null &&

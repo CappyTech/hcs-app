@@ -2,7 +2,7 @@
   Weekly attendance sheet: the WEEKLY ATTENDANCE spreadsheet as one page.
   One row per person, Monday to Sunday; each cell picks a job (won in the Job
   Register, not completed), a location (Office), Off or Sick. A day already on
-  a contract shows it as "Current" and keeps it. Saving writes planned attendance records.
+  a site shows it as "Current" and keeps it. Saving writes planned attendance records.
   Locals: week, sheet, closures, running, jobs, vehicles, group, groups,
           addChoices { employees, subcontractors } (people not on the sheet), dayLabels, crumbs
 %>
@@ -195,15 +195,15 @@
   <!-- Side panels, as on the spreadsheet -->
   <div class="grid lg:grid-cols-2 gap-4 mb-4">
     <div class="<%= card %> p-4">
-      <h2 class="<%= h2 %> mb-3">Contracts this week</h2>
+      <h2 class="<%= h2 %> mb-3">Sites this week</h2>
       <% if (!running.length) { %>
-        <p class="text-sm text-gray-500 dark:text-gray-400">No open contracts run this week. <a href="/contracts" class="text-green-700 dark:text-green-400 hover:underline">Contracts</a></p>
+        <p class="text-sm text-gray-500 dark:text-gray-400">No open sites run this week. <a href="/sites" class="text-green-700 dark:text-green-400 hover:underline">Sites</a></p>
       <% } else { %>
         <ul class="divide-y divide-gray-100 dark:divide-gray-700 text-sm">
           <% running.forEach((c) => { %>
             <li class="py-1.5 flex gap-3">
               <span class="font-mono text-xs text-gray-500 dark:text-gray-400 w-12"><%= c.project?.Number || '' %></span>
-              <a href="/contract/read/<%= c.uuid %>" class="flex-1 min-w-0 truncate text-green-700 dark:text-green-400 hover:underline"><%= c.title %></a>
+              <a href="/site/read/<%= c.uuid %>" class="flex-1 min-w-0 truncate text-green-700 dark:text-green-400 hover:underline"><%= c.title %></a>
               <span class="text-xs text-gray-500 dark:text-gray-400 truncate"><%= c.location %></span>
             </li>
           <% }) %>

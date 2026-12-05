@@ -51,7 +51,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * The "record a day" form on /daily, for whoever can record attendance:
  * admin, accountant, or Site Ops edit (a Supervisor or Site Manager gets
  * only their own sites). People offered are those assigned to the listed
- * contracts in the week holding `date`. null when the viewer can't record.
+ * sites in the week holding `date`. null when the viewer can't record.
  */
 async function recordFormFor(req, date) {
   const user = req.user;
@@ -62,14 +62,14 @@ async function recordFormFor(req, date) {
   const day = parseYMDLocal(date);
   if (!day) return null;
   const scope = await approval.writeScopeFor(req);
-  const contracts = await mdb.INTERNAL.contract
-    .find(scope === null ? { status: { $ne: "Completed" } } : { _id: { $in: scope.contractIds } })
+  const sites = await mdb.INTERNAL.site
+    .find(scope === null ? { status: { $ne: "Completed" } } : { _id: { $in: scope.siteIds } })
     .select("_id title").sort({ title: 1 }).lean();
   const people = new Map();
-  if (contracts.length) {
+  if (sites.length) {
     const assignments = await mdb.INTERNAL.assignment
       .find({
-        contractId: { $in: contracts.map((c) => c._id) },
+        siteId: { $in: sites.map((c) => c._id) },
         weekStart: { $gt: new Date(day.getTime() - 7 * DAY_MS), $lte: new Date(day.getTime() + DAY_MS - 1) },
       })
       .populate("assignedEmployees", "name")
@@ -77,15 +77,15 @@ async function recordFormFor(req, date) {
       .lean();
     for (const a of assignments) {
       for (const e of a.assignedEmployees || []) {
-        if (e?._id) people.set(`e:${e._id}`, { value: `e:${e._id}`, label: e.name || "Employee", contractId: String(a.contractId) });
+        if (e?._id) people.set(`e:${e._id}`, { value: `e:${e._id}`, label: e.name || "Employee", siteId: String(a.siteId) });
       }
       for (const s of a.assignedSubcontractors || []) {
-        if (s?._id) people.set(`s:${s._id}`, { value: `s:${s._id}`, label: s.Name || s.name || "Subcontractor", contractId: String(a.contractId) });
+        if (s?._id) people.set(`s:${s._id}`, { value: `s:${s._id}`, label: s.Name || s.name || "Subcontractor", siteId: String(a.siteId) });
       }
     }
   }
   return {
-    contracts,
+    sites,
     people: [...people.values()].sort((a, b) => a.label.localeCompare(b.label)),
     sitesOnly: scope !== null,
   };
@@ -117,9 +117,9 @@ export const getDailyAttendance = async (req, res, next) => {
 const RECORD_TYPES = ["work", "training", "sick", "holiday", "off", "leave"];
 
 /**
- * POST /daily/:date/record — record one person's day on a contract, from
+ * POST /daily/:date/record — record one person's day on a site, from
  * the form on /daily. A Supervisor or Site Manager may record only on
- * contracts that name them; the record starts pending.
+ * sites that name them; the record starts pending.
  */
 export const recordDay = async (req, res, next) => {
   const date = req.params.date;
@@ -128,20 +128,20 @@ export const recordDay = async (req, res, next) => {
   try {
     const day = parseYMDLocal(date);
     if (!day) return fail("Invalid date.");
-    const { person, contractId, type = "work", hoursWorked, notes } = req.body;
+    const { person, siteId, type = "work", hoursWorked, notes } = req.body;
     const [kind, personId] = String(person || "").split(":");
     if (!["e", "s"].includes(kind) || !mongoose.Types.ObjectId.isValid(personId)) return fail("Choose who worked.");
     if (!RECORD_TYPES.includes(type)) return fail("Invalid type.");
-    if (!mongoose.Types.ObjectId.isValid(contractId)) return fail("Choose a contract.");
+    if (!mongoose.Types.ObjectId.isValid(siteId)) return fail("Choose a site.");
 
     const scope = await approval.writeScopeFor(req);
-    if (!approval.contractInScope(scope, contractId)) return fail("That contract isn't one of your sites.");
-    const contract = await mdb.INTERNAL.contract.findById(contractId).select("_id projectId locationId status").lean();
-    if (!contract) return fail("Contract not found.");
+    if (!approval.siteInScope(scope, siteId)) return fail("That site isn't one of your sites.");
+    const site = await mdb.INTERNAL.site.findById(siteId).select("_id projectId locationId status").lean();
+    if (!site) return fail("Site not found.");
 
-    const data = { date: day, type, status: "pending", contractId: contract._id };
-    if (contract.projectId) data.projectId = contract.projectId;
-    if (contract.locationId) data.locationId = contract.locationId;
+    const data = { date: day, type, status: "pending", siteId: site._id };
+    if (site.projectId) data.projectId = site.projectId;
+    if (site.locationId) data.locationId = site.locationId;
     if (kind === "e") data.employeeId = personId; else data.subcontractorId = personId;
     // A subcontractor's day records where and when only, never hours
     if (kind === "e" && hoursWorked !== undefined && hoursWorked !== "") {
@@ -161,7 +161,7 @@ export const recordDay = async (req, res, next) => {
     const who = kind === "e" ? { employeeId: personId } : { subcontractorId: personId };
     const planned = await approval.plannedFor(who, day);
     if (planned) {
-      for (const k of ["contractId", "locationId", "projectId", "jobRegisterId", "contractAssignmentId", "hoursWorked", "dayRate"]) planned.set(k, undefined);
+      for (const k of ["siteId", "locationId", "projectId", "jobRegisterId", "siteAssignmentId", "hoursWorked", "dayRate"]) planned.set(k, undefined);
       planned.set(data);
       await planned.save();
       logger.info(`[attendanceController] Recorded over planned attendance ${planned.uuid} on ${date} by ${req.user?._id}`);
@@ -201,7 +201,7 @@ export const getWeeklyAttendance = async (req, res, next) => {
       totalSubcontractorDays,
       daysOfWeek,
       activeProjects,
-      activeContracts,
+      activeSites,
       projectStatusFilter,
       taxWeekNumber,
       taxYear,
@@ -215,7 +215,7 @@ export const getWeeklyAttendance = async (req, res, next) => {
       allEmployees,
       allSubcontractors,
       allSuppliersForAssignment,
-      contractsForWeek,
+      sitesForWeek,
       vehicles,
       vehicleDeploymentsByVehicleDate,
     } = await attendanceService.getAttendanceForWeek(yearParam, weekParam);
@@ -399,7 +399,7 @@ export const getWeeklyAttendance = async (req, res, next) => {
       totalSubcontractorDays: isManagementView ? null : filteredSubDays,
       daysOfWeek,
       activeProjects,
-      activeContracts,
+      activeSites,
       projectStatusFilter,
       employeeEntries,
       subcontractorEntries,
@@ -420,7 +420,7 @@ export const getWeeklyAttendance = async (req, res, next) => {
       locations,
       allEmployees: allEmployees.map(e => ({ _id: e._id, uuid: e.uuid, name: e.name })),
       allSubcontractors: allSubcontractors.map(s => ({ _id: s._id, uuid: s.uuid, Name: s.Name })),
-      contractsForWeek,
+      sitesForWeek,
       vehicles,
       vehicleDeploymentsByVehicleDate,
     });
@@ -790,7 +790,7 @@ export const submitAttendance = async (req, res, next) => {
       const movedSite = (data.projectId && String(data.projectId) !== String(planned.projectId || ""))
         || (data.locationId && String(data.locationId) !== String(planned.locationId || ""));
       if (movedSite || !["work", "training"].includes(data.type)) {
-        for (const k of ["contractId", "locationId", "projectId", "jobRegisterId", "contractAssignmentId"]) planned.set(k, undefined);
+        for (const k of ["siteId", "locationId", "projectId", "jobRegisterId", "siteAssignmentId"]) planned.set(k, undefined);
       }
       if (data.hoursWorked != null || data.dayRate != null) {
         planned.set("hoursWorked", undefined);
@@ -991,7 +991,7 @@ export const updateAttendance = async (req, res, next) => {
       });
     }
 
-    const { type, locationId, contractId } = req.body;
+    const { type, locationId, siteId } = req.body;
     // A subcontractor's record never holds hours or a day rate (they're paid
     // on CIS invoices): ignore any sent, and clear any left from before.
     const isSubcontractor = !!record.subcontractorId;
@@ -1002,11 +1002,11 @@ export const updateAttendance = async (req, res, next) => {
     // can't move one off them.
     const scope = await approval.writeScopeFor(req);
     if (scope !== null) {
-      const onSite = approval.contractInScope(scope, record.contractId)
-        || (!record.contractId && record.projectId && scope.projectIds.some((p) => String(p) === String(record.projectId)));
+      const onSite = approval.siteInScope(scope, record.siteId)
+        || (!record.siteId && record.projectId && scope.projectIds.some((p) => String(p) === String(record.projectId)));
       if (!onSite) return res.status(403).json({ success: false, error: "This record isn't on one of your sites." });
-      if (contractId !== undefined && !approval.contractInScope(scope, contractId)) {
-        return res.status(403).json({ success: false, error: "That contract isn't one of your sites." });
+      if (siteId !== undefined && !approval.siteInScope(scope, siteId)) {
+        return res.status(403).json({ success: false, error: "That site isn't one of your sites." });
       }
     }
     if (dayRate != null && !rbac.canSeeValues(req.user)) {
@@ -1039,7 +1039,7 @@ export const updateAttendance = async (req, res, next) => {
       update.$unset = Object.fromEntries(SUBCONTRACTOR_PAY_FIELDS.map((f) => [f, 1]));
     }
     if (locationId !== undefined) update.locationId = locationId || null;
-    if (contractId !== undefined) update.contractId = contractId || null;
+    if (siteId !== undefined) update.siteId = siteId || null;
 
     const updated = await mdb.INTERNAL.attendance.findOneAndUpdate(
       { uuid: req.params.uuid, status: record.status },
@@ -1063,7 +1063,7 @@ export const updateAttendance = async (req, res, next) => {
         hoursWorked: updated.hoursWorked != null ? Number(updated.hoursWorked) : null,
         dayRate: updated.dayRate != null ? Number(updated.dayRate) : null,
         locationId: updated.locationId ? String(updated.locationId) : null,
-        contractId: updated.contractId ? String(updated.contractId) : null,
+        siteId: updated.siteId ? String(updated.siteId) : null,
         status: updated.status,
       },
     });
@@ -1088,7 +1088,7 @@ export const inlineCreateAttendance = async (req, res, next) => {
       hoursWorked,
       dayRate,
       locationId,
-      contractId,
+      siteId,
     } = req.body;
 
     // Validate: exactly one entity
@@ -1116,10 +1116,10 @@ export const inlineCreateAttendance = async (req, res, next) => {
       });
     }
 
-    // A Supervisor or Site Manager records only on contracts that name them
+    // A Supervisor or Site Manager records only on sites that name them
     const scope = await approval.writeScopeFor(req);
-    if (scope !== null && !approval.contractInScope(scope, contractId)) {
-      return res.status(403).json({ success: false, error: "Choose one of your sites' contracts." });
+    if (scope !== null && !approval.siteInScope(scope, siteId)) {
+      return res.status(403).json({ success: false, error: "Choose one of your sites." });
     }
     if (dayRate != null && employeeId && !rbac.canSeeValues(req.user)) {
       return res.status(403).json({ success: false, error: "You can't set a day rate." });
@@ -1153,7 +1153,7 @@ export const inlineCreateAttendance = async (req, res, next) => {
     if (hoursWorked != null) data.hoursWorked = Number(hoursWorked);
     if (dayRate != null) data.dayRate = Number(dayRate);
     if (locationId) data.locationId = locationId;
-    if (contractId) data.contractId = contractId;
+    if (siteId) data.siteId = siteId;
     // Subcontractors: where and when only (paid on CIS invoices, not payroll)
     stripSubcontractorPay(data);
 
@@ -1180,7 +1180,7 @@ export const inlineCreateAttendance = async (req, res, next) => {
         hoursWorked: record.hoursWorked != null ? Number(record.hoursWorked) : null,
         dayRate: record.dayRate != null ? Number(record.dayRate) : null,
         locationId: record.locationId ? String(record.locationId) : null,
-        contractId: record.contractId ? String(record.contractId) : null,
+        siteId: record.siteId ? String(record.siteId) : null,
         status: record.status,
         date,
       },
@@ -1202,13 +1202,13 @@ export const inlineCreateAttendance = async (req, res, next) => {
 
 /**
  * POST /assignment/inline
- * Create a new assignment for this week's contract. Returns JSON.
+ * Create a new assignment for this week's site. Returns JSON.
  */
 export const inlineCreateAssignment = async (req, res, next) => {
   try {
-    const { contractId, weekStart, title, description, assignedEmployees, assignedSubcontractors, estimatedHours, status } = req.body;
+    const { siteId, weekStart, title, description, assignedEmployees, assignedSubcontractors, estimatedHours, status } = req.body;
 
-    if (!contractId) return res.status(400).json({ success: false, error: 'contractId is required.' });
+    if (!siteId) return res.status(400).json({ success: false, error: 'siteId is required.' });
     const parsedWeekStart = parseYMDLocal(weekStart);
     if (!parsedWeekStart) {
       return res.status(400).json({ success: false, error: 'Invalid weekStart date.' });
@@ -1218,7 +1218,7 @@ export const inlineCreateAssignment = async (req, res, next) => {
     }
 
     const data = {
-      contractId,
+      siteId,
       weekStart: parsedWeekStart,
       title: String(title).trim(),
     };
@@ -1231,7 +1231,7 @@ export const inlineCreateAssignment = async (req, res, next) => {
     const record = new mdb.INTERNAL.assignment(data);
     await record.save();
 
-    logger.info(`[attendanceController] Inline created assignment ${record.uuid} for contract ${contractId}`);
+    logger.info(`[attendanceController] Inline created assignment ${record.uuid} for site ${siteId}`);
     return res.status(201).json({ success: true });
   } catch (err) {
     logger.error(`[attendanceController] Inline create assignment error: ${err.message}`);
@@ -1286,7 +1286,7 @@ const VALID_USAGE_TYPES = ['site', 'delivery', 'maintenance', 'office', 'other']
  */
 export const inlineCreateVehicleDeployment = async (req, res, next) => {
   try {
-    const { vehicleId, date, driverEmployeeId, driverSubcontractorId, locationId, contractId, startMileage, endMileage, usageType, notes } = req.body;
+    const { vehicleId, date, driverEmployeeId, driverSubcontractorId, locationId, siteId, startMileage, endMileage, usageType, notes } = req.body;
 
     if (!vehicleId) return res.status(400).json({ success: false, error: 'vehicleId is required.' });
     const parsedDeployDate = parseYMDLocal(date);
@@ -1308,7 +1308,7 @@ export const inlineCreateVehicleDeployment = async (req, res, next) => {
     if (driverEmployeeId) data.driverEmployeeId = driverEmployeeId;
     if (driverSubcontractorId) data.driverSubcontractorId = driverSubcontractorId;
     if (locationId) data.locationId = locationId;
-    if (contractId) data.contractId = contractId;
+    if (siteId) data.siteId = siteId;
     if (startMileage != null) data.startMileage = Number(startMileage);
     if (endMileage != null) data.endMileage = Number(endMileage);
     if (notes) data.notes = String(notes).trim();
@@ -1322,7 +1322,7 @@ export const inlineCreateVehicleDeployment = async (req, res, next) => {
       .populate('driverEmployeeId', '_id uuid name')
       .populate({ path: 'driverSubcontractorId', select: '_id uuid Name', model: mdb.REST?.supplier })
       .populate('locationId', '_id uuid name')
-      .populate('contractId', '_id uuid title location')
+      .populate('siteId', '_id uuid title location')
       .lean();
 
     logger.info(`[attendanceController] Inline created vehicle deployment ${record.uuid} for vehicle ${vehicleId} on ${date}`);
@@ -1342,7 +1342,7 @@ export const updateVehicleDeployment = async (req, res, next) => {
     const record = await mdb.INTERNAL.vehicleDeployment.findOne({ uuid: req.params.uuid }).lean();
     if (!record) return res.status(404).json({ success: false, error: 'Vehicle deployment not found.' });
 
-    const { driverEmployeeId, driverSubcontractorId, locationId, contractId, startMileage, endMileage, usageType, notes } = req.body;
+    const { driverEmployeeId, driverSubcontractorId, locationId, siteId, startMileage, endMileage, usageType, notes } = req.body;
 
     if (driverEmployeeId && driverSubcontractorId) {
       return res.status(400).json({ success: false, error: 'Provide at most one of driverEmployeeId or driverSubcontractorId.' });
@@ -1355,7 +1355,7 @@ export const updateVehicleDeployment = async (req, res, next) => {
     if (driverEmployeeId !== undefined) update.driverEmployeeId = driverEmployeeId || null;
     if (driverSubcontractorId !== undefined) update.driverSubcontractorId = driverSubcontractorId || null;
     if (locationId !== undefined) update.locationId = locationId || null;
-    if (contractId !== undefined) update.contractId = contractId || null;
+    if (siteId !== undefined) update.siteId = siteId || null;
     if (startMileage != null) update.startMileage = Number(startMileage);
     if (endMileage != null) update.endMileage = Number(endMileage);
     if (usageType !== undefined) update.usageType = usageType;
@@ -1367,7 +1367,7 @@ export const updateVehicleDeployment = async (req, res, next) => {
       .populate('driverEmployeeId', '_id uuid name')
       .populate({ path: 'driverSubcontractorId', select: '_id uuid Name', model: mdb.REST?.supplier })
       .populate('locationId', '_id uuid name')
-      .populate('contractId', '_id uuid title location')
+      .populate('siteId', '_id uuid title location')
       .lean();
 
     if (!updated) return res.status(404).json({ success: false, error: 'Vehicle deployment not found.' });

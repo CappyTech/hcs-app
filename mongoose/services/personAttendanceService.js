@@ -89,7 +89,7 @@ function siteOf(rec) {
     const label = jobLabel(rec.jobRegisterId);
     if (label.main) return label.main;
   }
-  return rec.contractId?.title || rec.locationId?.name || '';
+  return rec.siteId?.title || rec.locationId?.name || '';
 }
 
 function emptyTotals() {
@@ -137,8 +137,8 @@ export async function personHistory(req, kind, uuid, range) {
   if (filter === null) return { denied: true };
 
   const records = await mdb.INTERNAL.attendance.find(filter)
-    .select('uuid date type status hoursWorked notes rejectionReason contractId jobRegisterId locationId')
-    .populate('contractId', 'title')
+    .select('uuid date type status hoursWorked notes rejectionReason siteId jobRegisterId locationId')
+    .populate('siteId', 'title')
     .populate('locationId', 'name')
     .populate('jobRegisterId', '_id uuid projectNumber site client contact description')
     .sort({ date: 1 })

@@ -23,8 +23,8 @@ const oid = () => new mongoose.Types.ObjectId();
 const C_MANAGED = oid();
 const C_OTHER = oid();
 const P_MANAGED = oid();
-const sets = { contractIds: [C_MANAGED], projectIds: [P_MANAGED], projectNumbers: [], quoteIds: [], locationIds: [] };
-const noSites = { contractIds: [], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [] };
+const sets = { siteIds: [C_MANAGED], projectIds: [P_MANAGED], projectNumbers: [], quoteIds: [], locationIds: [] };
+const noSites = { siteIds: [], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [] };
 
 const EMP = oid();
 const SUB = oid();
@@ -41,14 +41,14 @@ const YESTERDAY = new Date(2026, 10, 15);
 
 const reqFor = (user, scope = sets) => ({ user, _projectScope: Promise.resolve(scope) });
 
-function contractModel(managed = [{ _id: C_MANAGED, projectId: P_MANAGED }]) {
+function siteModel(managed = [{ _id: C_MANAGED, projectId: P_MANAGED }]) {
   return { find: () => { const chain = { select: () => chain, lean: async () => managed }; return chain; } };
 }
-const ctxOf = (user, records, scope) => approval.contextFor(reqFor(user, scope), records, { INTERNAL: { contract: contractModel() } });
+const ctxOf = (user, records, scope) => approval.contextFor(reqFor(user, scope), records, { INTERNAL: { site: siteModel() } });
 
 const rec = (over = {}) => ({
   _id: oid(), uuid: `u-${Math.random()}`, status: 'planned', type: 'work',
-  contractId: C_MANAGED, employeeId: EMP, date: YESTERDAY, ...over,
+  siteId: C_MANAGED, employeeId: EMP, date: YESTERDAY, ...over,
 });
 
 describe('isDue / isOwner', () => {
@@ -84,7 +84,7 @@ describe('approving a planned day (marking it attended)', () => {
   });
 
   it('Contracts Manager approves a planned day directly where no site manager is named', async () => {
-    const r = rec({ contractId: C_OTHER });
+    const r = rec({ siteId: C_OTHER });
     assert.deepEqual(approval.decideApprove(await ctxOf(CM, [r], noSites), r, NOW), { ok: true, next: 'approved' });
   });
 });
@@ -102,7 +102,7 @@ describe('not attended', () => {
     const future = rec({ date: TOMORROW });
     const off = rec({ type: 'off' });
     const done = rec({ status: 'site-approved' });
-    const elsewhere = rec({ contractId: oid() });
+    const elsewhere = rec({ siteId: oid() });
     const ctx = await ctxOf(SM, [future, off, done, elsewhere]);
     for (const r of [future, off, done, elsewhere]) assert.equal(approval.decideNotAttended(ctx, r, NOW).ok, false);
   });
@@ -112,7 +112,7 @@ describe('not attended', () => {
     assert.deepEqual(u.$set.type, 'off');
     assert.deepEqual(u.$set.status, 'pending');
     assert.match(u.$set.notes, /^Planned\nNot attended/);
-    for (const k of ['contractId', 'locationId', 'projectId', 'hoursWorked', 'dayRate', 'siteApprovedBy']) assert.equal(u.$unset[k], 1, k);
+    for (const k of ['siteId', 'locationId', 'projectId', 'hoursWorked', 'dayRate', 'siteApprovedBy']) assert.equal(u.$unset[k], 1, k);
   });
 });
 
@@ -148,7 +148,7 @@ describe('actionsFor with planned days', () => {
   it('the person sees Confirm on their due planned day, and nothing to approve', async () => {
     const mine = rec();
     const future = rec({ date: TOMORROW });
-    const ctx = await approval.contextFor(reqFor(WORKER), [mine, future], { INTERNAL: { contract: contractModel() } });
+    const ctx = await approval.contextFor(reqFor(WORKER), [mine, future], { INTERNAL: { site: siteModel() } });
     const actions = approval.actionsFor(ctx, [mine, future], NOW);
     assert.equal(actions[mine.uuid].confirm, true);
     assert.equal(actions[mine.uuid].approve, false);
@@ -182,7 +182,7 @@ describe('approveRange includes planned days that have come', () => {
         return { modifiedCount: n };
       },
     };
-    const db = { INTERNAL: { attendance: Att, contract: contractModel() } };
+    const db = { INTERNAL: { attendance: Att, site: siteModel() } };
     const { counts } = await approval.approveRange(reqFor(SM), new Date(0), new Date(Date.now() + 7 * 864e5), db);
     assert.deepEqual(counts, { 'site-approved': 1, approved: 0, waiting: 0 });
     assert.equal(due.status, 'site-approved');
@@ -207,18 +207,18 @@ describe('recordDay over a planned day', () => {
     Attendance.find = () => ({ limit: async () => [plannedDoc] });
     mdb.INTERNAL = {
       attendance: Attendance,
-      contract: { findById: (id) => ({ select: () => ({ lean: async () => ({ _id: id, projectId: P_MANAGED, status: 'In Progress' }) }) }) },
+      site: { findById: (id) => ({ select: () => ({ lean: async () => ({ _id: id, projectId: P_MANAGED, status: 'In Progress' }) }) }) },
     };
     const flashes = [];
     let redirected = null;
-    const req = { ...reqFor(ADMIN), params: { date: '2026-11-04' }, body: { person: `e:${EMP}`, contractId: String(C_MANAGED), type: 'work', hoursWorked: '8' }, flash: (t, m) => flashes.push([t, m]) };
+    const req = { ...reqFor(ADMIN), params: { date: '2026-11-04' }, body: { person: `e:${EMP}`, siteId: String(C_MANAGED), type: 'work', hoursWorked: '8' }, flash: (t, m) => flashes.push([t, m]) };
     await ctrl.recordDay(req, { redirect: (to) => { redirected = to; } }, (e) => { throw e; });
     assert.equal(redirected, '/daily/2026-11-04');
     assert.match(flashes[0][1], /over the plan/);
     assert.equal(created, 0);
     assert.equal(plannedDoc.saved, true);
     assert.equal(plannedDoc.fields.status, 'pending');
-    assert.equal(String(plannedDoc.fields.contractId), String(C_MANAGED));
+    assert.equal(String(plannedDoc.fields.siteId), String(C_MANAGED));
     assert.equal(plannedDoc.fields.locationId, undefined, 'the old planned site is cleared');
     assert.equal(plannedDoc.fields.hoursWorked, 8);
   });

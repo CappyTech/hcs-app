@@ -345,7 +345,7 @@ describe('Converted quotes on the pages', () => {
       invoicesByProject: byProject([lineOnly]), invoicesTouching: byProjectOrLine([lineOnly]),
     });
     const html = await ejs.renderFile(view, {
-      title: 'Job Register', csrfToken: 'c', crumbs: [], contracts: [], stageLabels: STAGE_LABELS, stages: STAGES, form: {},
+      title: 'Job Register', csrfToken: 'c', crumbs: [], sites: [], stageLabels: STAGE_LABELS, stages: STAGES, form: {},
       next: {}, unregistered: { year: 2026, quoteCount: 0, projectCount: 0, quotes: [], projects: [] }, ...reg,
     });
     assert.match(html, /title="Converted to invoice 1776 in KashFlow"><i class="bi bi-check-circle-fill" aria-hidden="true"><\/i>Quote 51770 → Invoice 1776/);

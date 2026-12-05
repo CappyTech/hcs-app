@@ -2,6 +2,22 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.171.0] - 2026-12-05
+
+### Changed
+- **Contracts are now Sites.** The site record (title, address, dates, Site Managers, and what attendance, inductions, RAMS, briefings, accidents, tasks and vehicle deployments hang off) was called a contract. It is now a site everywhere: the model (`site`), its collection (`sites`), the `siteId` and `siteAssignmentId` fields, the pages (`/sites`, `/site/read/…`, `/overview/site`), menus, overviews, search, help, flash messages, and the permission and module settings.
+- A site's own address field is labelled "Address" (it was "Site or area").
+- On a job, the link to its site is labelled "Site record", since "Site" is the job's address.
+- An employee's employment contract (terms, hours, contract dates and expiry alerts), the Contracts Manager job role, subcontractors and the CIS help on construction contracts keep their names.
+
+### Added
+- A start-up migration moves stored data across once:
+  - renames the `contracts` collection to `sites` (it leaves both alone if `sites` already holds records);
+  - drops the indexes keyed on the old fields before moving them, renames `contractId` and `contractAssignmentId` on every record, and rebuilds the indexes;
+  - renames users' custom permissions, home page pins and overview overrides that named the old model or pages.
+  The audit log is left as it was.
+- Old addresses (`/contract/…`, `/contracts…`, `/overview/contract`) redirect to the new ones, so links in emails, tasks and bookmarks keep working.
+
 ## [6.170.0] - 2026-12-05
 
 ### Added

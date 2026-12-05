@@ -55,9 +55,9 @@ function validateCreateInput({ title, userId, recurrence, dueDate }) {
 // notify=false for tasks whose owner hears about them another way (system
 // reminders send their own summary email; recurring occurrences continue a
 // series the owner already has). assignedBy suppresses self-assignment emails.
-async function createTask({ title, description, userId, contractId = null, dueDate = null, recurrence = 'none', priority = 'normal', source = 'manual', systemKey = null, notify = true, assignedBy = null }) {
+async function createTask({ title, description, userId, siteId = null, dueDate = null, recurrence = 'none', priority = 'normal', source = 'manual', systemKey = null, notify = true, assignedBy = null }) {
   validateCreateInput({ title, userId, recurrence, dueDate });
-  const task = new mdb.INTERNAL.task({ title, description, userId, contractId, dueDate, recurrence, priority, source, systemKey });
+  const task = new mdb.INTERNAL.task({ title, description, userId, siteId, dueDate, recurrence, priority, source, systemKey });
   await task.save();
   const obj = task.toObject();
   if (notify) await notifyTaskAssigned(obj, { assignedBy });
@@ -110,7 +110,7 @@ async function spawnNextOccurrence(task) {
       title: task.title,
       description: task.description,
       userId: task.userId,
-      contractId: task.contractId,
+      siteId: task.siteId,
       dueDate: nextDate,
       recurrence: task.recurrence,
       priority: task.priority,
@@ -147,7 +147,7 @@ async function processRecurringTasks({ limit = 200 } = {}) {
     completedAt: { $ne: null },
     nextSpawnedAt: null,
   })
-    .select('title description userId contractId recurrence dueDate priority source')
+    .select('title description userId siteId recurrence dueDate priority source')
     .limit(limit)
     .lean();
 

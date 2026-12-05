@@ -97,11 +97,11 @@
     </div>
   <% } %>
 
-  <!-- Contracts — weekly assignments per contract (planning layer, no day columns) -->
-  <h3 class="mt-8 mb-3 text-center text-2xl font-bold">Contracts</h3>
+  <!-- Sites — weekly assignments per site (planning layer, no day columns) -->
+  <h3 class="mt-8 mb-3 text-center text-2xl font-bold">Sites</h3>
   <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 mb-5">
-    <%- include('../partials/contractsTable-excel', {
-      contractsForWeek: typeof contractsForWeek !== 'undefined' ? contractsForWeek : [],
+    <%- include('../partials/sitesTable-excel', {
+      sitesForWeek: typeof sitesForWeek !== 'undefined' ? sitesForWeek : [],
       weekStart: startDate,
       isManagementView,
       allEmployees: typeof allEmployees !== 'undefined' ? allEmployees : [],
@@ -193,7 +193,7 @@
       allEmployees: typeof allEmployees !== 'undefined' ? allEmployees : [],
       allSubcontractors: typeof allSubcontractors !== 'undefined' ? allSubcontractors : [],
       locations: typeof locations !== 'undefined' ? locations : [],
-      activeContracts: typeof activeContracts !== 'undefined' ? activeContracts : []
+      activeSites: typeof activeSites !== 'undefined' ? activeSites : []
     }) %>
   </div>
 
@@ -367,7 +367,7 @@
 
   <%# CSP-safe data blobs — type="application/json" is never executed by browsers. %>
   <script type="application/json" id="attendance-locations-json"><%- JSON.stringify(locations || []) %></script>
-  <script type="application/json" id="attendance-contracts-json"><%- JSON.stringify((activeContracts || []).map(function(c){ return { _id: c._id, title: c.title, location: c.location }; })) %></script>
+  <script type="application/json" id="attendance-sites-json"><%- JSON.stringify((activeSites || []).map(function(c){ return { _id: c._id, title: c.title, location: c.location }; })) %></script>
 
   <% if (canDept('management') || canDept('admin')) { %>
   <style nonce="<%= locals.cspNonce %>">#att-modal::backdrop { background: rgba(0,0,0,0.5); }</style>
@@ -400,11 +400,11 @@
           <%- (locations || []).map(function(l) { return '<option value="' + l._id + '">' + (l.name || '') + '</option>'; }).join('') %>
         </select>
       </div>
-      <div id="att-contract-row">
-        <label for="att-contract" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Contract</label>
-        <select id="att-contract" class="w-full text-sm px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:ring-1 focus:ring-green-500 focus:outline-none">
+      <div id="att-site-row">
+        <label for="att-site" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Site</label>
+        <select id="att-site" class="w-full text-sm px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:ring-1 focus:ring-green-500 focus:outline-none">
           <option value="">— None —</option>
-          <%- (activeContracts || []).map(function(c) { return '<option value="' + c._id + '">' + (c.title || '') + '</option>'; }).join('') %>
+          <%- (activeSites || []).map(function(c) { return '<option value="' + c._id + '">' + (c.title || '') + '</option>'; }).join('') %>
         </select>
       </div>
       <p id="att-err" class="text-xs text-red-600 dark:text-red-400" style="display:none"></p>
@@ -425,9 +425,9 @@
     var hoursLbl = document.getElementById('att-hours-label');
     var hoursRow = document.getElementById('att-hours-row');
     var locRow   = document.getElementById('att-location-row');
-    var contRow  = document.getElementById('att-contract-row');
+    var contRow  = document.getElementById('att-site-row');
     var locSel   = document.getElementById('att-location');
-    var contSel  = document.getElementById('att-contract');
+    var contSel  = document.getElementById('att-site');
     var errEl    = document.getElementById('att-err');
     var saveBtn  = document.getElementById('att-save');
     var _state   = {};
@@ -464,7 +464,7 @@
       typeSel.value = d.type || 'work';
       hoursIn.value = _state.isSubcontractor ? '' : (d.hours || '');
       locSel.value  = d.locationId  || '';
-      contSel.value = d.contractId  || '';
+      contSel.value = d.siteId  || '';
       toggleWorkFields();
 
       modal.showModal();
@@ -481,7 +481,7 @@
       if (typeSel.value === 'work' || typeSel.value === 'training') {
         if (hoursIn.value !== '' && !_state.isSubcontractor) payload.hoursWorked = Number(hoursIn.value);
         if (locSel.value)  payload.locationId = locSel.value;
-        if (contSel.value) payload.contractId = contSel.value;
+        if (contSel.value) payload.siteId = contSel.value;
       }
 
       var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';

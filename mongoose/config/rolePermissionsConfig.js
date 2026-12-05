@@ -260,7 +260,7 @@ const routeAccess = {
   '/admin/data-check':        ['admin'],
   '/overview/assignment':     ['admin'],
   '/overview/attendance':     ['admin'],
-  '/overview/contract':       ['admin'],
+  '/overview/site':       ['admin'],
   '/overview/customer':       ['admin', 'accountant'],
   '/overview/documents':      ['admin'],
   '/overview/employee':       ['admin'],

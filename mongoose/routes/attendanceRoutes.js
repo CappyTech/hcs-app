@@ -25,7 +25,7 @@ router.get(
   ctrl.getDailyAttendance,
 );
 // Record a day from /daily. A Supervisor or Site Manager may pick only
-// contracts that name them (checked in ctrl.recordDay).
+// sites that name them (checked in ctrl.recordDay).
 const SITE_EDIT = [{ group: "siteOps", level: "edit", project: true }];
 router.post(
   "/daily/:date/record",
@@ -60,7 +60,7 @@ router.get(
   },
 );
 
-// Weekly attendance flow: contracts → assignments → attendance → approve.
+// Weekly attendance flow: sites → assignments → attendance → approve.
 // Payroll view reads it (it feeds the pay run); Site Ops edit works it. The
 // approve step on the page needs Site Ops approve (weeklyFlowController).
 router.get(

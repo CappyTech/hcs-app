@@ -27,7 +27,7 @@ const bob = { _id: oid(), name: 'Bob Sample', hourlyRate: D(0) };
 const subA = { _id: oid(), Code: 'SUBA01', Name: 'Sub A Ltd' };
 const subB = { _id: oid(), Code: 'SUBB01', Name: 'Sub B Ltd' };
 const JOB = oid();
-const CONTRACT = oid();
+const SITE = oid();
 const PROJECT = oid();
 
 const rec = (over) => ({ type: 'work', status: 'approved', date: d('2026-10-01'), jobRegisterId: JOB, ...over });
@@ -58,38 +58,38 @@ describe('jobLabourService', () => {
     it('builds an aggregate that groups by job link, person and approval', () => {
       const pipe = groupsPipeline({ x: 1 });
       assert.deepEqual(pipe[0], { $match: { x: 1 } });
-      assert.deepEqual(Object.keys(pipe[1].$group._id), ['job', 'contract', 'project', 'employee', 'subcontractor', 'approved']);
+      assert.deepEqual(Object.keys(pipe[1].$group._id), ['job', 'site', 'project', 'employee', 'subcontractor', 'approved']);
       for (const k of ['days', 'hours', 'dayRateTotal', 'hourlyHours', 'uncostedDays']) assert.ok(pipe[1].$group[k], k);
     });
   });
 
   describe('which days belong to a job', () => {
-    it('matches by job, and older days with no job by contract or project; work and training only, not rejected', () => {
-      const m = attendanceMatch({ jobIds: [JOB], contractIds: [CONTRACT], projectIds: [PROJECT] });
+    it('matches by job, and older days with no job by site or project; work and training only, not rejected', () => {
+      const m = attendanceMatch({ jobIds: [JOB], siteIds: [SITE], projectIds: [PROJECT] });
       assert.deepEqual(m.type, { $in: ['work', 'training'] });
       assert.deepEqual(m.status, { $ne: 'rejected' });
       assert.deepEqual(m.$or, [
         { jobRegisterId: { $in: [JOB] } },
-        { jobRegisterId: { $in: [null] }, contractId: { $in: [CONTRACT] } },
+        { jobRegisterId: { $in: [null] }, siteId: { $in: [SITE] } },
         { jobRegisterId: { $in: [null] }, projectId: { $in: [PROJECT] } },
       ]);
       assert.equal(attendanceMatch({ jobIds: [JOB] }).$or.length, 1);
     });
 
-    it('puts a group on its job, else its contract (when only one job has it), else its project', () => {
+    it('puts a group on its job, else its site (when only one job has it), else its project', () => {
       const other = oid();
       const shared = oid();
       const jobs = [
-        { _id: JOB, projectNumber: 41300, contractId: CONTRACT },
-        { _id: other, projectNumber: 41301, contractId: shared },
-        { _id: oid(), projectNumber: 41302, contractId: shared },
+        { _id: JOB, projectNumber: 41300, siteId: SITE },
+        { _id: other, projectNumber: 41301, siteId: shared },
+        { _id: oid(), projectNumber: 41302, siteId: shared },
       ];
       const index = jobIndex(jobs, new Map([[41300, PROJECT]]));
       assert.equal(jobForGroup({ job: JOB }, index), String(JOB));
-      assert.equal(jobForGroup({ job: oid(), contract: CONTRACT }, index), null, 'a job not on the page');
-      assert.equal(jobForGroup({ job: null, contract: CONTRACT }, index), String(JOB));
-      assert.equal(jobForGroup({ job: null, contract: shared }, index), null, 'shared contract');
-      assert.equal(jobForGroup({ job: null, contract: oid(), project: PROJECT }, index), String(JOB));
+      assert.equal(jobForGroup({ job: oid(), site: SITE }, index), null, 'a job not on the page');
+      assert.equal(jobForGroup({ job: null, site: SITE }, index), String(JOB));
+      assert.equal(jobForGroup({ job: null, site: shared }, index), null, 'shared site');
+      assert.equal(jobForGroup({ job: null, site: oid(), project: PROJECT }, index), String(JOB));
       assert.equal(jobForGroup({ job: null }, index), null);
     });
   });
@@ -107,7 +107,7 @@ describe('jobLabourService', () => {
       rec({ employeeId: ann._id, dayRate: D(180), status: 'site-approved' }),
       rec({ employeeId: bob._id, hoursWorked: D(5) }),
       rec({ subcontractorId: subA._id }),
-      rec({ subcontractorId: subA._id, jobRegisterId: null, contractId: CONTRACT }),
+      rec({ subcontractorId: subA._id, jobRegisterId: null, siteId: SITE }),
       rec({ subcontractorId: subA._id, status: 'pending' }),
       rec({ subcontractorId: subB._id, hoursWorked: D(3) }), // legacy hours
     ];
@@ -213,10 +213,10 @@ describe('jobLabourService', () => {
     });
 
     it('employee labour per job leaves subcontractors out', () => {
-      const index = jobIndex([{ _id: JOB, projectNumber: 41300, contractId: CONTRACT }], new Map());
+      const index = jobIndex([{ _id: JOB, projectNumber: 41300, siteId: SITE }], new Map());
       const groups = groupRecords([
         rec({ employeeId: ann._id, hoursWorked: D(8) }),
-        rec({ employeeId: ann._id, jobRegisterId: null, contractId: CONTRACT, dayRate: D(150) }),
+        rec({ employeeId: ann._id, jobRegisterId: null, siteId: SITE, dayRate: D(150) }),
         rec({ employeeId: ann._id, hoursWorked: D(2), status: 'pending' }),
         rec({ subcontractorId: subA._id }),
       ]);
@@ -253,7 +253,7 @@ describe('jobLabourService', () => {
         employee: { find: mock.fn(() => q([ann])) },
         jobRegister: { countDocuments: mock.fn(async () => 2) },
       };
-      const job = { _id: JOB, projectNumber: 41300, contractId: { _id: CONTRACT, title: 'X' } };
+      const job = { _id: JOB, projectNumber: 41300, siteId: { _id: SITE, title: 'X' } };
       const costs = await loadJobCosts(job, { invoiced: 1000, agreed: 1000 }, PROJECT);
       assert.equal(costs.purchases.net, 400);
       assert.equal(costs.labour.employees.cost, 200);
@@ -262,20 +262,20 @@ describe('jobLabourService', () => {
       assert.deepEqual(costs.margin, { basis: 'invoiced', income: 1000, materials: 0, labour: 600, costs: 600, margin: 400, percent: 40 });
       assert.deepEqual(costs.kashflow, { actualPurchases: 410, actualSales: 1000 });
       const match = aggregate.mock.calls[0].arguments[0][0].$match;
-      assert.equal(match.$or.length, 2, 'contract shared with another job is left out');
+      assert.equal(match.$or.length, 2, 'site shared with another job is left out');
       assert.deepEqual(match.$or[1], { jobRegisterId: { $in: [null] }, projectId: { $in: [PROJECT] } });
     });
 
     it('loadRegisterCosts runs one purchase aggregate and one attendance aggregate for the page', async () => {
-      const j1 = { _id: JOB, uuid: 'j1', projectNumber: 41300, contractId: CONTRACT };
+      const j1 = { _id: JOB, uuid: 'j1', projectNumber: 41300, siteId: SITE };
       const enquiry = { _id: oid(), uuid: 'q' };
       const purchaseAgg = mock.fn(async () => [{ _id: 41300, net: 250, materials: 250, labour: 0, purchases: 1, lines: 1 }]);
-      const attendanceAgg = mock.fn(async () => groupRecords([rec({ employeeId: ann._id, jobRegisterId: null, contractId: CONTRACT, hoursWorked: D(10) })]));
+      const attendanceAgg = mock.fn(async () => groupRecords([rec({ employeeId: ann._id, jobRegisterId: null, siteId: SITE, hoursWorked: D(10) })]));
       mdb.REST = { purchase: { aggregate: purchaseAgg }, project: { find: mock.fn(() => q([{ _id: PROJECT, Number: 41300 }])) } };
       mdb.INTERNAL = {
         attendance: { aggregate: attendanceAgg },
         employee: { find: mock.fn(() => q([ann])) },
-        jobRegister: { find: mock.fn(() => q([{ _id: JOB, contractId: CONTRACT }])) },
+        jobRegister: { find: mock.fn(() => q([{ _id: JOB, siteId: SITE }])) },
       };
       const rows = [
         { entry: j1, stage: 'won', taxYear: 2026, values: { invoiced: 0, agreed: 1000 } },
@@ -290,7 +290,7 @@ describe('jobLabourService', () => {
       });
       assert.equal(c.byUuid.q, null);
       const match = attendanceAgg.mock.calls[0].arguments[0][0].$match;
-      assert.ok(match.$or[1].contractId.$in[0] instanceof mongoose.Types.ObjectId, 'ObjectIds, as aggregate does not cast');
+      assert.ok(match.$or[1].siteId.$in[0] instanceof mongoose.Types.ObjectId, 'ObjectIds, as aggregate does not cast');
     });
 
     it('loadRegisterCosts needs no database when no job has a project number', async () => {
@@ -419,7 +419,7 @@ describe('Job Register cost columns', () => {
     new Map([[String(JOB), { cost: 180, pendingCost: 60, pendingDays: 1 }]]),
   );
   const base = {
-    title: 'Job Register', csrfToken: 'c', crumbs: [], contracts: [], stageLabels: STAGE_LABELS, stages: STAGES, form: {},
+    title: 'Job Register', csrfToken: 'c', crumbs: [], sites: [], stageLabels: STAGE_LABELS, stages: STAGES, form: {},
     next: {}, unregistered: { year: 2026, quoteCount: 0, projectCount: 0, quotes: [], projects: [] },
   };
 

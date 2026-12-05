@@ -98,8 +98,8 @@ describe('Writers never give a subcontractor hours or a day rate', () => {
     const week = (await import('../mongoose/services/attendanceService.js')).default.resolvePayrollWeek(2026, 30);
     let inserted = [];
     mdb.INTERNAL = {
-      assignment: { findOne: () => lean({ _id: oid(), contractId: CON, weekStart: new Date(`${week.days[0]}T12:00:00Z`), assignedEmployees: [EMP], assignedSubcontractors: [SUB] }) },
-      contract: { findById: () => lean({ _id: CON, locationId: LOC }) },
+      assignment: { findOne: () => lean({ _id: oid(), siteId: CON, weekStart: new Date(`${week.days[0]}T12:00:00Z`), assignedEmployees: [EMP], assignedSubcontractors: [SUB] }) },
+      site: { findById: () => lean({ _id: CON, locationId: LOC }) },
       holidayRequest: { find: () => lean([]) },
       attendance: {
         find: () => lean([]),

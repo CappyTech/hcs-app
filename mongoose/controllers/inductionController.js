@@ -12,9 +12,9 @@ import { INDUCTION_TOPICS } from '../models/mongoose/INTERNAL/induction.js';
  * Site Managers and Supervisors hold Health & Safety at edit on their own
  * sites only. The generic CRUD pages can't check a record's site, so a
  * project-scoped grant gives read/list there; this page is where they write.
- * It offers only their contracts, and only people assigned to those
- * contracts around now, and checks both again on save. Admins and anyone
- * with Health & Safety on every site see every open contract.
+ * It offers only their sites, and only people assigned to those
+ * sites around now, and checks both again on save. Admins and anyone
+ * with Health & Safety on every site see every open site.
  */
 
 const view = path.join('tailwindcss', 'healthSafety', 'recordInduction');
@@ -31,23 +31,23 @@ export function parseYMD(s) {
 /** null = every site; otherwise the viewer's project scope sets. */
 export async function writeScopeFor(req, db = mdb) {
   const user = req.user;
-  if (!user) return { contractIds: [] };
+  if (!user) return { siteIds: [] };
   if (user.role === 'admin' || rbac.hasGroup(user, 'healthSafety', 'edit')) return null;
   return projectScope.forRequest(req, db);
 }
 
-const inScope = (scope, id) => scope === null || scope.contractIds.some((c) => String(c) === String(id));
+const inScope = (scope, id) => scope === null || scope.siteIds.some((c) => String(c) === String(id));
 
-/** Contracts the viewer may record on, and the people assigned to them around now. */
+/** Sites the viewer may record on, and the people assigned to them around now. */
 export async function formOptions(scope, now = new Date(), db = mdb) {
-  const contracts = await db.INTERNAL.contract
-    .find(scope === null ? { status: { $ne: 'Completed' } } : { _id: { $in: scope.contractIds } })
+  const sites = await db.INTERNAL.site
+    .find(scope === null ? { status: { $ne: 'Completed' } } : { _id: { $in: scope.siteIds } })
     .select('_id title').sort({ title: 1 }).lean();
   const people = new Map();
-  if (contracts.length) {
+  if (sites.length) {
     const assignments = await db.INTERNAL.assignment
       .find({
-        contractId: { $in: contracts.map((c) => c._id) },
+        siteId: { $in: sites.map((c) => c._id) },
         weekStart: { $gte: new Date(now.getTime() - PEOPLE_WINDOW_BACK), $lte: new Date(now.getTime() + PEOPLE_WINDOW_AHEAD) },
       })
       .populate('assignedEmployees', 'name')
@@ -56,29 +56,29 @@ export async function formOptions(scope, now = new Date(), db = mdb) {
       .lean();
     for (const a of assignments) {
       const add = (value, label) => {
-        const p = people.get(value) || { value, label, contractIds: [] };
-        if (!p.contractIds.includes(String(a.contractId))) p.contractIds.push(String(a.contractId));
+        const p = people.get(value) || { value, label, siteIds: [] };
+        if (!p.siteIds.includes(String(a.siteId))) p.siteIds.push(String(a.siteId));
         people.set(value, p);
       };
       for (const e of a.assignedEmployees || []) if (e?._id) add(`e:${e._id}`, e.name || 'Employee');
       for (const s of a.assignedSubcontractors || []) if (s?._id) add(`s:${s._id}`, s.Name || s.name || 'Subcontractor');
     }
   }
-  return { contracts, people: [...people.values()].sort((a, b) => a.label.localeCompare(b.label)) };
+  return { sites, people: [...people.values()].sort((a, b) => a.label.localeCompare(b.label)) };
 }
 
 /**
  * Turn the form into an induction, or return { error }. `options` are the
- * viewer's formOptions: the contract and the person must both be in them.
+ * viewer's formOptions: the site and the person must both be in them.
  */
 export function parseForm(body, options, user) {
-  const { person, contractId } = body;
+  const { person, siteId } = body;
   const [kind, personId] = String(person || '').split(':');
   if (!['e', 's'].includes(kind) || !mongoose.Types.ObjectId.isValid(personId)) return { error: 'Choose who was inducted.' };
-  if (!mongoose.Types.ObjectId.isValid(contractId)) return { error: 'Choose the site.' };
-  if (!options.contracts.some((c) => String(c._id) === String(contractId))) return { error: "That contract isn't one of your sites." };
+  if (!mongoose.Types.ObjectId.isValid(siteId)) return { error: 'Choose the site.' };
+  if (!options.sites.some((c) => String(c._id) === String(siteId))) return { error: "That site isn't one of your sites." };
   const p = options.people.find((x) => x.value === `${kind}:${personId}`);
-  if (!p || !p.contractIds.includes(String(contractId))) return { error: "That person isn't assigned to this site in the last four weeks or the coming week." };
+  if (!p || !p.siteIds.includes(String(siteId))) return { error: "That person isn't assigned to this site in the last four weeks or the coming week." };
 
   const date = parseYMD(body.date);
   if (!date) return { error: 'Enter the date of the induction.' };
@@ -93,7 +93,7 @@ export function parseForm(body, options, user) {
   if (!topics.length) return { error: 'Tick at least one topic covered.' };
 
   const doc = {
-    contractId, date, expiryDate, topics,
+    siteId, date, expiryDate, topics,
     acknowledged: body.acknowledged === 'on' || body.acknowledged === 'true',
     inductedBy: user?._id || null,
   };
@@ -108,9 +108,9 @@ export function parseForm(body, options, user) {
 }
 
 async function recent(scope, db = mdb) {
-  const q = scope === null ? {} : { contractId: { $in: scope.contractIds } };
+  const q = scope === null ? {} : { siteId: { $in: scope.siteIds } };
   const rows = await db.INTERNAL.induction.find(q).sort({ date: -1 }).limit(20)
-    .populate('contractId', 'title')
+    .populate('siteId', 'title')
     .populate('employeeId', 'name')
     .lean();
   const subIds = rows.filter((r) => r.subcontractorId).map((r) => r.subcontractorId);
@@ -121,7 +121,7 @@ async function recent(scope, db = mdb) {
   return rows.map((r) => ({
     uuid: r.uuid,
     date: r.date,
-    site: r.contractId?.title || '',
+    site: r.siteId?.title || '',
     who: r.employeeId?.name
       || [r.personName, subs.get(String(r.subcontractorId))].filter(Boolean).join(' — ')
       || 'Unknown',
@@ -150,8 +150,8 @@ export const getRecord = async (req, res, next) => {
 export const postRecord = async (req, res, next) => {
   try {
     const scope = await writeScopeFor(req);
-    if (!inScope(scope, req.body.contractId)) {
-      req.flash('error', "That contract isn't one of your sites.");
+    if (!inScope(scope, req.body.siteId)) {
+      req.flash('error', "That site isn't one of your sites.");
       return res.redirect(BACK);
     }
     const options = await formOptions(scope);
@@ -161,7 +161,7 @@ export const postRecord = async (req, res, next) => {
       return res.redirect(BACK);
     }
     await new mdb.INTERNAL.induction(doc).save();
-    logger.info(`[inductionController] Induction recorded on contract ${doc.contractId} by ${req.user?._id}`);
+    logger.info(`[inductionController] Induction recorded on site ${doc.siteId} by ${req.user?._id}`);
     req.flash('success', 'Induction recorded.');
     return res.redirect(BACK);
   } catch (err) {

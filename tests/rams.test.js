@@ -26,19 +26,19 @@ const as = (jobRole, role = 'employee') => ({ _id: oid(), role, roles: jobRole ?
 
 describe('RAMS models', () => {
   it('a RAMS needs a site and a title; approving fills the approved date', async () => {
-    await assert.rejects(() => new Rams({ title: 'Work' }).validate(), /contractId/);
-    await assert.rejects(() => new Rams({ contractId: oid() }).validate(), /title/);
-    await assert.rejects(() => new Rams({ contractId: oid(), title: 'Work', documentUrl: 'javascript:alert(1)' }).validate(), /http/);
-    const r = new Rams({ contractId: oid(), title: 'Work', status: 'Approved' });
+    await assert.rejects(() => new Rams({ title: 'Work' }).validate(), /siteId/);
+    await assert.rejects(() => new Rams({ siteId: oid() }).validate(), /title/);
+    await assert.rejects(() => new Rams({ siteId: oid(), title: 'Work', documentUrl: 'javascript:alert(1)' }).validate(), /http/);
+    const r = new Rams({ siteId: oid(), title: 'Work', status: 'Approved' });
     await r.validate();
     assert.ok(r.approvedDate instanceof Date);
     assert.equal(r.version, 1);
   });
 
   it('a briefing is for one person on one RAMS', async () => {
-    await assert.rejects(() => new Briefing({ ramsId: oid(), contractId: oid(), date: days(0) }).validate(), /Choose the employee/);
-    await assert.rejects(() => new Briefing({ ramsId: oid(), contractId: oid(), date: days(0), employeeId: oid(), subcontractorId: oid() }).validate(), /not both/);
-    await new Briefing({ ramsId: oid(), contractId: oid(), date: days(0), employeeId: oid() }).validate();
+    await assert.rejects(() => new Briefing({ ramsId: oid(), siteId: oid(), date: days(0) }).validate(), /Choose the employee/);
+    await assert.rejects(() => new Briefing({ ramsId: oid(), siteId: oid(), date: days(0), employeeId: oid(), subcontractorId: oid() }).validate(), /not both/);
+    await new Briefing({ ramsId: oid(), siteId: oid(), date: days(0), employeeId: oid() }).validate();
   });
 });
 
@@ -46,7 +46,7 @@ describe('RAMS access', () => {
   it('both models are site-scoped and in the Health & Safety group', () => {
     for (const m of ['rams', 'ramsBriefing']) {
       assert.ok(accessGroups.groups.healthSafety.models.includes(m), m);
-      assert.deepEqual(accessGroups.PROJECT_SCOPE_FIELDS[m], { field: 'contractId', set: 'contractIds' });
+      assert.deepEqual(accessGroups.PROJECT_SCOPE_FIELDS[m], { field: 'siteId', set: 'siteIds' });
     }
     assert.ok(accessGroups.PROJECT_SCOPE_ROUTES.has('/rams/brief'));
   });
@@ -110,13 +110,13 @@ describe('generated list pages', () => {
 
 describe('briefing form', () => {
   const site = oid(); const other = oid(); const emp = oid(); const sub = oid();
-  const rams = { _id: oid(), uuid: 'u', title: 'Hedge cutting', version: 2, contractId: site };
+  const rams = { _id: oid(), uuid: 'u', title: 'Hedge cutting', version: 2, siteId: site };
   const options = {
-    contracts: [{ _id: site, title: 'Site A' }],
+    sites: [{ _id: site, title: 'Site A' }],
     people: [
-      { value: `e:${emp}`, label: 'Employee', contractIds: [String(site)] },
-      { value: `s:${sub}`, label: 'Sub', contractIds: [String(site)] },
-      { value: `e:${oid()}`, label: 'Elsewhere', contractIds: [String(other)] },
+      { value: `e:${emp}`, label: 'Employee', siteIds: [String(site)] },
+      { value: `s:${sub}`, label: 'Sub', siteIds: [String(site)] },
+      { value: `e:${oid()}`, label: 'Elsewhere', siteIds: [String(other)] },
     ],
   };
   const user = { _id: oid() };
@@ -126,7 +126,7 @@ describe('briefing form', () => {
     assert.equal(error, undefined);
     assert.equal(docs.length, 2);
     assert.equal(docs[0].ramsVersion, 2);
-    assert.equal(docs[0].contractId, site);
+    assert.equal(docs[0].siteId, site);
     assert.equal(String(docs[1].subcontractorId), String(sub));
     assert.equal(docs[0].briefedBy, user._id);
   });
@@ -139,7 +139,7 @@ describe('briefing form', () => {
   });
 
   it('the page offers RAMS, then the people on that site', async () => {
-    const base = { title: 't', csrfToken: 'c', contracts: options.contracts, sitesOnly: true, today: '2026-11-08', briefed: [] };
+    const base = { title: 't', csrfToken: 'c', sites: options.sites, sitesOnly: true, today: '2026-11-08', briefed: [] };
     const none = await ejs.renderFile(view, { ...base, ramsList: [], rams: null, people: [] }, { async: true });
     assert.match(none, /id="no-rams"/);
     const pick = await ejs.renderFile(view, { ...base, ramsList: [rams], rams: null, people: [] }, { async: true });
@@ -155,7 +155,7 @@ describe('briefing form', () => {
 
 describe('RAMS review reminders', () => {
   let saved; let ensureCalls; let emails; let ramsQuery;
-  const contractId = oid(); const sm = oid();
+  const siteId = oid(); const sm = oid();
 
   beforeEach(() => {
     saved = { INTERNAL: mdb.INTERNAL, REST: mdb.REST, ensure: taskService.ensureSystemTask, resolve: taskService.resolveStaleSystemTasks, enqueue: notificationService.enqueue };
@@ -165,8 +165,8 @@ describe('RAMS review reminders', () => {
     notificationService.enqueue = mock.fn(async (n) => { emails.push(n); return {}; });
     const chain = (v) => ({ select: () => ({ lean: async () => v }), lean: async () => v });
     mdb.INTERNAL = {
-      rams: { find: (q) => { ramsQuery = q; return chain([{ _id: oid(), uuid: 'r1', title: 'Hedge cutting', version: 2, contractId, reviewDate: days(-2) }]); } },
-      contract: { find: () => chain([{ _id: contractId, title: 'Site A', siteManagers: [sm] }]) },
+      rams: { find: (q) => { ramsQuery = q; return chain([{ _id: oid(), uuid: 'r1', title: 'Hedge cutting', version: 2, siteId, reviewDate: days(-2) }]); } },
+      site: { find: () => chain([{ _id: siteId, title: 'Site A', siteManagers: [sm] }]) },
       user: { find: () => chain([{ _id: 'admin1', email: 'a@example.test', emailVerified: true }]), findOne: () => { throw new Error('no holder lookup for RAMS'); } },
     };
     mdb.REST = {};

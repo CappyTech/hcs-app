@@ -4,10 +4,10 @@ import crypto from 'crypto';
 /**
  * Site inductions (Health & Safety, phase 5b).
  *
- * One record per person inducted onto a site (a contract). The person is an
+ * One record per person inducted onto a site (a site). The person is an
  * employee or a CIS subcontractor; `personName` names an operative a
  * subcontractor firm sends. Site Managers and Supervisors record inductions
- * on their own sites through /inductions/record, which checks the contract;
+ * on their own sites through /inductions/record, which checks the site;
  * the Health & Safety area records them anywhere through the generic pages.
  *
  * `expiryDate` is when a re-induction is due (optional);
@@ -23,7 +23,7 @@ const inductionSchema = new mongoose.Schema({
   uuid: { type: String, unique: true, required: true, default: () => crypto.randomUUID() },
 
   // ── Where ───────────────────────────────────────────────────────────
-  contractId: { type: mongoose.Schema.Types.ObjectId, ref: 'contract', required: true },
+  siteId: { type: mongoose.Schema.Types.ObjectId, ref: 'site', required: true },
 
   // ── Who ─────────────────────────────────────────────────────────────
   employeeId: { type: mongoose.Schema.Types.ObjectId, ref: 'employee', default: null },
@@ -57,7 +57,7 @@ inductionSchema.pre('validate', function (next) {
   next();
 });
 
-inductionSchema.index({ contractId: 1, date: -1 });
+inductionSchema.index({ siteId: 1, date: -1 });
 inductionSchema.index({ employeeId: 1 });
 inductionSchema.index({ subcontractorId: 1 });
 inductionSchema.index({ expiryDate: 1 });

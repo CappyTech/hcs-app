@@ -45,7 +45,7 @@ const tileIcons = {
   vehicleService: 'bi-wrench',
   // Management
   assignment: 'bi-person-workspace',
-  contract: 'bi-file-earmark-text',
+  site: 'bi-file-earmark-text',
   location: 'bi-geo-alt',
   note: 'bi-journal-text',
   // Documents

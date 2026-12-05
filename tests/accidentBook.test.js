@@ -26,7 +26,7 @@ describe('accident book model', () => {
     await assert.rejects(() => new Accident({ ...base, location: '' }).validate(), /Say where it happened/);
     await assert.rejects(() => new Accident({ ...base, location: 'Yard', occurredAt: new Date(Date.now() + 864e5) }).validate(), /future/);
     await assert.rejects(() => new Accident({ ...base, location: 'Yard', category: 'Other' }).validate(), /category/);
-    const closed = new Accident({ ...base, contractId: oid(), status: 'Closed' });
+    const closed = new Accident({ ...base, siteId: oid(), status: 'Closed' });
     await closed.validate();
     assert.ok(closed.closedAt instanceof Date);
     closed.status = 'Open';
@@ -92,14 +92,14 @@ describe('accident book access', () => {
 
 describe('accident report form', () => {
   const site = oid();
-  const good = { occurredAt: '2026-11-02T09:30', category: 'Injury', description: 'Cut hand on saw', who: 'me', contractId: String(site), injuryDetails: 'Cut', treatment: 'First aid on site' };
+  const good = { occurredAt: '2026-11-02T09:30', category: 'Injury', description: 'Cut hand on saw', who: 'me', siteId: String(site), injuryDetails: 'Cut', treatment: 'First aid on site' };
 
   it('records the reporter as the person hurt, through their linked record', () => {
     const emp = oid();
     const { doc, error } = ctrl.parseReport(good, as(null, 'employee', { employeeId: emp }), [site]);
     assert.equal(error, undefined);
     assert.equal(doc.employeeId, emp);
-    assert.equal(String(doc.contractId), String(site));
+    assert.equal(String(doc.siteId), String(site));
     assert.equal(doc.treatment, 'First aid on site');
     const sub = oid();
     assert.equal(ctrl.parseReport(good, as(null, 'subcontractor', { subcontractorId: sub }), [site]).doc.subcontractorId, sub);
@@ -112,12 +112,12 @@ describe('accident report form', () => {
     assert.match(err({ occurredAt: '2999-01-01T09:30' }), /future/);
     assert.match(err({ category: 'Oops' }), /what kind/);
     assert.match(err({ description: '  ' }), /Describe/);
-    assert.match(err({ contractId: String(oid()) }), /site from the list/);
-    assert.match(err({ contractId: '', location: '' }), /Say where/);
+    assert.match(err({ siteId: String(oid()) }), /site from the list/);
+    assert.match(err({ siteId: '', location: '' }), /Say where/);
     assert.match(err({ who: 'other', personName: '' }), /name of the person/);
     assert.match(err({ who: 'nobody' }), /injury needs the person/);
     assert.match(err({ who: undefined }), /who was hurt/);
-    assert.equal(err({ who: 'nobody', category: 'Near miss', contractId: '', location: 'Yard' }), undefined);
+    assert.equal(err({ who: 'nobody', category: 'Near miss', siteId: '', location: 'Yard' }), undefined);
   });
 
   it('the investigation form keeps RIDDOR consistent', () => {
@@ -133,7 +133,7 @@ describe('accident report form', () => {
 
   it('the pages render', async () => {
     const locals = { title: 't', csrfToken: 'c' };
-    const report = await ejs.renderFile(view('accidentReport'), { ...locals, contracts: [{ _id: site, title: 'Site A' }], categories: ['Injury'], treatments: ['Not known'], now: '2026-11-08T10:00' }, { async: true });
+    const report = await ejs.renderFile(view('accidentReport'), { ...locals, sites: [{ _id: site, title: 'Site A' }], categories: ['Injury'], treatments: ['Not known'], now: '2026-11-08T10:00' }, { async: true });
     assert.match(report, /action="\/accident-report"/);
     assert.match(report, /call 999/);
     const mine = await ejs.renderFile(view('accidentMine'), { ...locals, rows: [{ occurredAt: new Date(), category: 'Near miss', location: 'Yard', status: 'Open', description: 'SECRET' }] }, { async: true });

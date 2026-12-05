@@ -1,10 +1,10 @@
 <%#
   A job's own fields, shared by the add and edit forms: job, site, client,
-  contact, value, description, client ref, contract, notes, flags. The add
+  contact, value, description, client ref, site, notes, flags. The add
   form also takes the job's first quote (withQuote: quote no., date, status;
   its value and description are the form's). Quotes and invoices are added
   and changed on the job page.
-  Locals: entry, next, clients, contracts, customers [{ code, name }], input, label, nextAction,
+  Locals: entry, next, clients, sites, customers [{ code, name }], input, label, nextAction,
           withQuote (the add form), showValue (default true: a job with quotes is worth its quotes)
 
   The Next buttons post the form as typed to nextAction, which shows it again
@@ -15,7 +15,7 @@
 <%
   const ymd = (d) => d ? new Date(d).toISOString().slice(0, 10) : '';
   const v = (k) => entry[k] ?? '';
-  const currentContract = entry.contractId?.uuid || '';
+  const currentSite = entry.siteId?.uuid || '';
   const withQuote = locals.withQuote === true;
   const showValue = locals.showValue !== false;
   const nextBtn = 'shrink-0 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-xs font-medium transition disabled:opacity-50';
@@ -88,11 +88,11 @@
   <input id="jr-clientRef" name="clientRef" maxlength="100" value="<%= v('clientRef') %>" class="<%= input %> w-full font-mono">
 </div>
 <div>
-  <label for="jr-contract" class="<%= label %>">Contract on site</label>
-  <select id="jr-contract" name="contractUuid" class="<%= input %> w-full">
+  <label for="jr-site-record" class="<%= label %>">Site record</label>
+  <select id="jr-site-record" name="siteUuid" class="<%= input %> w-full">
     <option value="">— None yet —</option>
-    <% contracts.forEach((c) => { %>
-      <option value="<%= c.uuid %>" <%= c.uuid === currentContract ? 'selected' : '' %>><%= c.title %><%= c.status === 'Completed' ? ' (completed)' : '' %></option>
+    <% sites.forEach((c) => { %>
+      <option value="<%= c.uuid %>" <%= c.uuid === currentSite ? 'selected' : '' %>><%= c.title %><%= c.status === 'Completed' ? ' (completed)' : '' %></option>
     <% }) %>
   </select>
 </div>

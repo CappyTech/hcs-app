@@ -80,7 +80,7 @@ employeeSchema.add({
 });
 
 // Overhead: none of this person's work is costed to a job (office, yard,
-// management). Their days need no contract or assignment.
+// management). Their days need no site or assignment.
 employeeSchema.add({
   overhead: { type: Boolean, default: false }
 });

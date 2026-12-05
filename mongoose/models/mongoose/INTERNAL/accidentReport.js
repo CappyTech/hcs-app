@@ -26,7 +26,7 @@ const accidentReportSchema = new mongoose.Schema({
 
   // ── When and where ──────────────────────────────────────────────────
   occurredAt: { type: Date, required: true },
-  contractId: { type: mongoose.Schema.Types.ObjectId, ref: 'contract', default: null },
+  siteId: { type: mongoose.Schema.Types.ObjectId, ref: 'site', default: null },
   location: { type: String, trim: true, maxlength: 200 },
   category: { type: String, enum: ACCIDENT_CATEGORIES, required: true },
 
@@ -64,7 +64,7 @@ accidentReportSchema.pre('validate', function (next) {
   if (this.employeeId && this.subcontractorId) {
     return next(new Error('Choose the employee or the subcontractor who was hurt, not both.'));
   }
-  if (!this.contractId && !this.location) {
+  if (!this.siteId && !this.location) {
     return next(new Error('Say where it happened: choose the site or describe the place.'));
   }
   if (this.occurredAt && this.occurredAt > new Date(Date.now() + 5 * 60 * 1000)) {
@@ -78,7 +78,7 @@ accidentReportSchema.pre('validate', function (next) {
 accidentReportSchema.index({ occurredAt: -1 });
 accidentReportSchema.index({ reportedBy: 1, occurredAt: -1 });
 accidentReportSchema.index({ status: 1 });
-accidentReportSchema.index({ contractId: 1 });
+accidentReportSchema.index({ siteId: 1 });
 
 export default {
   modelName: 'accidentReport',

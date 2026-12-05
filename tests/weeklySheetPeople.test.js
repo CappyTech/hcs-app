@@ -65,7 +65,7 @@ describe('Weekly sheet people', () => {
     const week = resolveWeek('2026-11-16', '2026-11-16');
     const sheet = buildSheet({
       week, employees: [{ _id: '1'.repeat(24), uuid: 'u', name: 'Alex Example', department: 'Office' }], subcontractors: [],
-      attendance: [], contracts: [], locations: [],
+      attendance: [], sites: [], locations: [],
     });
     const html = await ejs.renderFile(path.join(root, 'mongoose/views/tailwindcss/attendance/weekly-sheet.ejs'), {
       title: 't', csrfToken: 'c', crumbs: [], week, sheet, closures: new Map(), running: [], jobs: [], vehicles: [],
@@ -96,7 +96,7 @@ describe('Loading the sheet with people added and removed', () => {
     mdb.INTERNAL = {
       employee: { find: (f) => q(f.status ? [people[id1], people[id2]] : f._id.$in.map((x) => people[x])) },
       attendance: { find: () => q([]), distinct: async () => [] },
-      contract: model([]), location: model([]), holidayRequest: model([]), holiday: model([]), holidayCustom: model([]),
+      site: model([]), location: model([]), holidayRequest: model([]), holiday: model([]), holidayCustom: model([]),
       payrollRun: model([]), vehicle: model([]), jobRegister: model([]), employeeHoliday: model([]),
       weeklySheetPeople: { findOne: () => { const o = { sort: () => o, select: () => o, lean: async () => ({ monday: '2026-11-09', added: [`e:${id3}`, `s:${sub}`], removed: [`e:${id2}`] }) }; return o; } },
     };
@@ -145,7 +145,7 @@ describe('Copy from yesterday (per person)', () => {
 
   it('draws a copy button on Tuesday to Sunday only, and shows a copied value as unsaved', async () => {
     const week = resolveWeek('2026-11-16', '2026-11-16');
-    const sheet = buildSheet({ week, employees: [{ _id: '1'.repeat(24), uuid: 'u', name: 'Alex Example', department: 'Office' }], subcontractors: [], attendance: [], contracts: [], locations: [{ _id: 'f'.repeat(24), name: 'Office' }] });
+    const sheet = buildSheet({ week, employees: [{ _id: '1'.repeat(24), uuid: 'u', name: 'Alex Example', department: 'Office' }], subcontractors: [], attendance: [], sites: [], locations: [{ _id: 'f'.repeat(24), name: 'Office' }] });
     sheet.allRows[0].cells[1].draft = OFFICE;
     const html = await ejs.renderFile(path.join(root, 'mongoose/views/tailwindcss/attendance/weekly-sheet.ejs'), {
       title: 't', csrfToken: 'c', crumbs: [], week, sheet, closures: new Map(), running: [], jobs: [], vehicles: [],

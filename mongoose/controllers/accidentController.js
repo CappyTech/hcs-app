@@ -53,7 +53,7 @@ export function parseLocalDateTime(s) {
 }
 
 /** The report form → a new entry, or { error }. */
-export function parseReport(body, user, contractIds = []) {
+export function parseReport(body, user, siteIds = []) {
   const occurredAt = parseLocalDateTime(body.occurredAt);
   if (!occurredAt) return { error: 'Enter when it happened.' };
   if (occurredAt > new Date(Date.now() + 5 * 60 * 1000)) return { error: 'When it happened is in the future.' };
@@ -72,13 +72,13 @@ export function parseReport(body, user, contractIds = []) {
     immediateAction: str(body.immediateAction, 2000),
     reportedBy: user._id,
   };
-  if (body.contractId) {
-    if (!mongoose.Types.ObjectId.isValid(body.contractId) || !contractIds.some((c) => String(c) === String(body.contractId))) {
+  if (body.siteId) {
+    if (!mongoose.Types.ObjectId.isValid(body.siteId) || !siteIds.some((c) => String(c) === String(body.siteId))) {
       return { error: 'Choose a site from the list.' };
     }
-    doc.contractId = body.contractId;
+    doc.siteId = body.siteId;
   }
-  if (!doc.contractId && !doc.location) return { error: 'Say where it happened: choose the site or describe the place.' };
+  if (!doc.siteId && !doc.location) return { error: 'Say where it happened: choose the site or describe the place.' };
 
   // Who was hurt: the reporter, someone else (named), or nobody.
   if (body.who === 'me') {
@@ -120,8 +120,8 @@ export function parseInvestigation(body, user) {
   };
 }
 
-async function openContracts() {
-  return mdb.INTERNAL.contract.find({ status: { $ne: 'Completed' } }).select('_id title').sort({ title: 1 }).lean();
+async function openSites() {
+  return mdb.INTERNAL.site.find({ status: { $ne: 'Completed' } }).select('_id title').sort({ title: 1 }).lean();
 }
 
 async function notifyNewReport(doc) {
@@ -153,7 +153,7 @@ export const getReport = async (req, res, next) => {
   try {
     res.render(dir('accidentReport'), {
       title: 'Report an accident',
-      contracts: await openContracts(),
+      sites: await openSites(),
       categories: ACCIDENT_CATEGORIES,
       treatments: ACCIDENT_TREATMENT,
       now: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16),
@@ -165,8 +165,8 @@ export const getReport = async (req, res, next) => {
 
 export const postReport = async (req, res, next) => {
   try {
-    const contracts = req.body?.contractId ? await openContracts() : [];
-    const { doc, error } = parseReport(req.body || {}, req.user, contracts.map((c) => c._id));
+    const sites = req.body?.siteId ? await openSites() : [];
+    const { doc, error } = parseReport(req.body || {}, req.user, sites.map((c) => c._id));
     if (error) {
       req.flash('error', error);
       return res.redirect('/accident-report');
@@ -188,8 +188,8 @@ export const postReport = async (req, res, next) => {
 export const getMine = async (req, res, next) => {
   try {
     const rows = await mdb.INTERNAL.accidentReport.find({ reportedBy: req.user._id })
-      .select('occurredAt category location contractId status')
-      .populate('contractId', 'title')
+      .select('occurredAt category location siteId status')
+      .populate('siteId', 'title')
       .sort({ occurredAt: -1 }).limit(100).lean();
     res.render(dir('accidentMine'), { title: 'My accident reports', rows });
   } catch (err) {
@@ -206,8 +206,8 @@ export const getBook = async (req, res, next) => {
     if (ACCIDENT_CATEGORIES.includes(req.query.category)) q.category = req.query.category;
     if (req.query.riddor === 'due') { q.riddorReportable = true; q.riddorReportedDate = null; }
     const rows = await mdb.INTERNAL.accidentReport.find(q)
-      .select('uuid occurredAt category location contractId personName employeeId subcontractorId status riddorReportable riddorReportedDate')
-      .populate('contractId', 'title')
+      .select('uuid occurredAt category location siteId personName employeeId subcontractorId status riddorReportable riddorReportedDate')
+      .populate('siteId', 'title')
       .populate('employeeId', 'name')
       .sort({ occurredAt: -1 }).limit(500).lean();
     res.render(dir('accidentBook'), {
@@ -230,7 +230,7 @@ export const getEntry = async (req, res, next) => {
     const doc = await findEntry(req.params.uuid);
     if (!doc) return next({ statusCode: 404, name: 'NotFoundError', message: 'Accident book entry not found.' });
     await doc.populate([
-      { path: 'contractId', select: 'title uuid' },
+      { path: 'siteId', select: 'title uuid' },
       { path: 'employeeId', select: 'name uuid' },
       { path: 'reportedBy', select: 'username' },
       { path: 'reviewedBy', select: 'username' },

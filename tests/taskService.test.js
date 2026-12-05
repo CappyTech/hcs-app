@@ -377,7 +377,7 @@ describe('taskService', () => {
     it('closes open reminders under the prefix that the scan no longer produced', async () => {
       await ensureSystemTask({ systemKey: 'vehicle:v1:mot:2026-11-01', title: 'old date', userIds: ['u1'] });
       await ensureSystemTask({ systemKey: 'vehicle:v1:mot:2027-11-01', title: 'new date', userIds: ['u1'] });
-      await ensureSystemTask({ systemKey: 'employee:e1:contract.endDate:2026-12-01', title: 'hr', userIds: ['u1'] });
+      await ensureSystemTask({ systemKey: 'employee:e1:site.endDate:2026-12-01', title: 'hr', userIds: ['u1'] });
 
       const closed = await resolveStaleSystemTasks('vehicle:', new Set(['vehicle:v1:mot:2027-11-01']));
       assert.equal(closed, 1);

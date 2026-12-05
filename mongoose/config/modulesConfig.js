@@ -7,7 +7,7 @@
  * unless switched off, so an existing install changes nothing.
  *
  * What is not listed is core and always on: people and HR, attendance,
- * holiday, tasks, contracts and projects, policies, users and admin.
+ * holiday, tasks, sites and projects, policies, users and admin.
  *
  * A module that is off is off for everyone, admins included:
  *   - its pages answer 404 (moduleService.gate, ahead of authentication, so
@@ -42,7 +42,7 @@ export default [
     id: 'finance',
     label: 'Finance',
     licensed: true,
-    description: 'Invoices, purchases, customers, quotes, the chart of accounts and the accountant portal, read from the accounting system (KashFlow) by hcs-sync. Suppliers and projects stay, because attendance and contracts use them.',
+    description: 'Invoices, purchases, customers, quotes, the chart of accounts and the accountant portal, read from the accounting system (KashFlow) by hcs-sync. Suppliers and projects stay, because attendance and sites use them.',
     paths: ['/finance', '/overview/finance', '/accountant', '/kashflow', '/receipts', '/countries', '/currencies', '/quotecategories', '/purchaseordercategories'],
     models: [
       'invoice', 'purchase', 'customer', 'quote', 'nominal', 'vatRate', 'vatReturn', 'journal', 'product',

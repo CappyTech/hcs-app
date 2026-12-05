@@ -11,7 +11,7 @@
   const who = (e.employeeId && e.employeeId.name) || [e.personName, subName].filter(Boolean).join(' — ') || 'Nobody';
   const rows = [
     ['When', _fmt(e.occurredAt)], ['What', e.category],
-    ['Site', e.contractId && e.contractId.title], ['Where exactly', e.location],
+    ['Site', e.siteId && e.siteId.title], ['Where exactly', e.location],
     ['Person hurt', who], ['What happened', e.description],
     ['Injury', e.injuryDetails], ['Part of the body', e.bodyPart],
     ['First aid', e.firstAid], ['Treatment', e.treatment],

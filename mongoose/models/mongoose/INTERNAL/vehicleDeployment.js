@@ -32,9 +32,9 @@ const vehicleDeploymentSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'location'
   },
-  contractId: {
+  siteId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'contract'
+    ref: 'site'
   },
 
   startMileage: {

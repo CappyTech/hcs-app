@@ -1,5 +1,5 @@
 /**
- * The Health & Safety panel on a contract's page: inductions, RAMS and
+ * The Health & Safety panel on a site's page: inductions, RAMS and
  * briefings for that site, shown only to people who can read those records
  * across a site or more. Accident reports are deliberately not included: that
  * book is health data and has its own, narrower access.
@@ -12,29 +12,29 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const DUE_WINDOW = 30 * DAY_MS;
 
 /**
- * The filter for this model on this contract, or null when the viewer may not
+ * The filter for this model on this site, or null when the viewer may not
  * see it. Own-only access (an employee's own induction) doesn't open the panel.
  */
-async function siteFilter(req, model, contractId) {
+async function siteFilter(req, model, siteId) {
   const user = req.user;
   const access = rbac.canAccess(rbac.rolesOf(user), model, 'l', user.customPermissions || {});
   if (user.role !== 'admin' && (!access.allowed || (access.ownOnly && !access.projectScoped))) return null;
   const scope = await scopeQuery(req, model, 'l');
   if (!scope) return null;
-  return Object.keys(scope).length ? { $and: [{ contractId }, scope] } : { contractId };
+  return Object.keys(scope).length ? { $and: [{ siteId }, scope] } : { siteId };
 }
 
 /**
  * @param {Object} req        needs req.user
- * @param {Object} contract   the contract (uses _id)
+ * @param {Object} site   the site (uses _id)
  * @returns {Promise<null|{inductions:?Object, rams:?Object, briefings:?Object}>}
  */
-export async function siteSafety(req, contract, db = mdb, now = new Date()) {
-  if (!req?.user || !contract?._id) return null;
+export async function siteSafety(req, site, db = mdb, now = new Date()) {
+  if (!req?.user || !site?._id) return null;
   const soon = new Date(now.getTime() + DUE_WINDOW);
   const { induction: Induction, rams: Rams, ramsBriefing: Briefing } = db.INTERNAL || {};
   const [inductionWhere, ramsWhere, briefingWhere] = await Promise.all(
-    ['induction', 'rams', 'ramsBriefing'].map((m) => siteFilter(req, m, contract._id)),
+    ['induction', 'rams', 'ramsBriefing'].map((m) => siteFilter(req, m, site._id)),
   );
 
   const inductions = inductionWhere && Induction ? {

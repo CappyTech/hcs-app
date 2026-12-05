@@ -13,7 +13,7 @@ const taskSchema = new mongoose.Schema({
   // and lets people tell a reminder apart from a hand-assigned task.
   source: { type: String, enum: ['manual', 'system'], default: 'manual', index: true },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'user', required: true, index: true },
-  contractId: { type: mongoose.Schema.Types.ObjectId, ref: 'contract', default: null },
+  siteId: { type: mongoose.Schema.Types.ObjectId, ref: 'site', default: null },
   completed: { type: Boolean, default: false, index: true },
   completedAt: { type: Date, default: null },
   // Who ticked it off. null with autoResolved=true means the system closed it

@@ -62,7 +62,7 @@ export function keyOf(s) {
 
 /**
  * What one day cell says.
- *   { kind: 'place', key, text }  somewhere to match to a contract or location
+ *   { kind: 'place', key, text }  somewhere to match to a site or location
  *   { kind: 'off' | 'sick' }
  *   { kind: 'leave' }             holiday / bank holiday / paid leave (not imported)
  *   { kind: 'note' }              hours or money written in a day (not imported)
@@ -256,7 +256,7 @@ export function readPersonChoice(v) {
 /**
  * A submitted place choice → { jobRegisterId } / { locationId } / null.
  * Older saved choices may say 'new' (make a location) or 'con:<id>' (a
- * contract); neither is offered any more, so both read as null (skip).
+ * site); neither is offered any more, so both read as null (skip).
  */
 export function readPlaceChoice(v) {
   const m = String(v || '').match(/^(job|loc):([0-9a-f]{24})$/);
@@ -268,7 +268,7 @@ export function readPlaceChoice(v) {
  * The records to write. Pure.
  *   cells          parsed cells
  *   personFor[i]   readPersonChoice result for person i (null = skip)
- *   placeFor[i]    { jobRegisterId, contractId?, projectId? } | { locationId } | null for place i
+ *   placeFor[i]    { jobRegisterId, siteId?, projectId? } | { locationId } | null for place i
  *   taken          Set of "<e|s>:<id>|yyyy-mm-dd" that already have attendance
  *   lockedDays     Set of yyyy-mm-dd in locked payroll periods
  *   today          yyyy-mm-dd
@@ -372,7 +372,7 @@ export async function loadMapping(uuid) {
     choices,
     // Index = the field number (person_<i>); a name with no importable days isn't asked about
     people: people.map((p, index) => ({ ...p, index, suggestion: pick(saved.person, index, suggestPerson(p.label, choices)) })).filter((p) => p.count > 0),
-    // A saved site choice from before (a contract, or "new location") or one
+    // A saved site choice from before (a site, or "new location") or one
     // no longer on offer (a job since completed) gives way to the suggestion
     places: places.map((p, index) => {
       const fresh = suggestPlace(p.label, choices);
@@ -437,19 +437,19 @@ export async function runImport(uuid, body = {}, { today, actorId = null } = {})
   });
 
   // Each site: a saved location or an open job (never a new location). A job
-  // also brings its contract and its synced KashFlow project, when it has them.
+  // also brings its site and its synced KashFlow project, when it has them.
   const placeChoices = places.map((_, i) => readPlaceChoice(body[`place_${i}`]));
   const chosenJobs = [...new Set(placeChoices.map((c) => c?.jobRegisterId).filter(Boolean))].map((jid) => jobs.get(jid)).filter(Boolean);
   const projectByNumber = chosenJobs.length ? await jobRegisterService.projectIdsByNumber(chosenJobs) : new Map();
-  const contractIds = [...new Set(chosenJobs.map((j) => j.contractId && String(j.contractId)).filter(Boolean))];
-  const contracts = contractIds.length
-    ? new Map((await mdb.INTERNAL.contract.find({ _id: { $in: contractIds } }).select('_id projectId').lean()).map((c) => [String(c._id), c]))
+  const siteIds = [...new Set(chosenJobs.map((j) => j.siteId && String(j.siteId)).filter(Boolean))];
+  const sites = siteIds.length
+    ? new Map((await mdb.INTERNAL.site.find({ _id: { $in: siteIds } }).select('_id projectId').lean()).map((c) => [String(c._id), c]))
     : new Map();
   const placeFor = placeChoices.map((choice) => {
     if (!choice) return null;
     if (choice.jobRegisterId) {
       const job = jobs.get(choice.jobRegisterId);
-      return job ? jobTarget(job, { projectId: projectByNumber.get(Number(job.projectNumber)) || null, contract: contracts.get(String(job.contractId)) || null }) : null;
+      return job ? jobTarget(job, { projectId: projectByNumber.get(Number(job.projectNumber)) || null, site: sites.get(String(job.siteId)) || null }) : null;
     }
     return locations.has(choice.locationId) ? { locationId: choice.locationId } : null;
   });

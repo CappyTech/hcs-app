@@ -5,7 +5,7 @@
 <%
   const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
   const _label = 'block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1';
-  const _site = Object.fromEntries(contracts.map((c) => [String(c._id), c.title]));
+  const _site = Object.fromEntries(sites.map((c) => [String(c._id), c.title]));
   const _fmt = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
   const _name = (r) => (r.title + (r.reference ? ` (${r.reference})` : '') + ` v${r.version || 1}`);
 %>
@@ -14,7 +14,7 @@
     <div>
       <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-clipboard2-check text-orange-600" aria-hidden="true"></i> RAMS briefing</h1>
       <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        <%= sitesOnly ? 'Approved RAMS on your sites.' : 'Approved RAMS on every open contract.' %>
+        <%= sitesOnly ? 'Approved RAMS on your sites.' : 'Approved RAMS on every open site.' %>
         Record who was briefed and signed to say they understood it.
       </p>
     </div>
@@ -23,7 +23,7 @@
 
   <% if (!ramsList.length) { %>
     <p id="no-rams" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">
-      <%= sitesOnly ? 'There is no approved RAMS on your sites yet. Health & Safety writes and approves them.' : 'There is no approved RAMS on an open contract yet.' %>
+      <%= sitesOnly ? 'There is no approved RAMS on your sites yet. Health & Safety writes and approves them.' : 'There is no approved RAMS on an open site yet.' %>
     </p>
   <% } else { %>
     <form method="GET" action="/rams/brief" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 flex flex-col sm:flex-row gap-3 sm:items-end">
@@ -32,7 +32,7 @@
         <select name="rams" required class="<%= _input %>">
           <option value="">Choose a RAMS…</option>
           <% ramsList.forEach((r) => { %>
-            <option value="<%= r.uuid %>" <%= rams && rams.uuid === r.uuid ? 'selected' : '' %>><%= _site[String(r.contractId)] || 'Site' %> — <%= _name(r) %></option>
+            <option value="<%= r.uuid %>" <%= rams && rams.uuid === r.uuid ? 'selected' : '' %>><%= _site[String(r.siteId)] || 'Site' %> — <%= _name(r) %></option>
           <% }) %>
         </select>
       </label>
@@ -43,7 +43,7 @@
       <form method="POST" action="/rams/brief" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-5">
         <%- include('../partials/csrfHidden') %>
         <input type="hidden" name="rams" value="<%= rams.uuid %>">
-        <p class="text-sm text-gray-700 dark:text-gray-300"><strong><%= _name(rams) %></strong> on <%= _site[String(rams.contractId)] || 'this site' %></p>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong><%= _name(rams) %></strong> on <%= _site[String(rams.siteId)] || 'this site' %></p>
         <% if (!people.length) { %>
           <p id="no-people" class="text-sm text-gray-500 dark:text-gray-400">Nobody is assigned to this site in the last four weeks or the coming week.</p>
         <% } else { %>

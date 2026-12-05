@@ -20,7 +20,7 @@ import kf, { quoteUpdatePayload, autoQuoteSkip, createdNotice } from '../mongoos
 import lifecycle, { stageHooks } from '../mongoose/services/jobRegisterLifecycleService.js';
 import jobRegister, { matchJob, stageOf, jobValues, STAGE_LABELS, QUOTE_STATUSES, QUOTE_STATUS_LABELS } from '../mongoose/services/jobRegisterService.js';
 import oneDrive from '../services/oneDriveFolderService.js';
-import jobContract from '../mongoose/services/jobContractService.js';
+import jobSite from '../mongoose/services/jobSiteService.js';
 import ctrl from '../mongoose/controllers/jobRegisterController.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -134,11 +134,11 @@ before(() => {
     INTERNAL: mdb.INTERNAL, REST: mdb.REST, withKfAuth: kfSession.withKfAuth,
     get: kfSession.kfAxios.get, post: kfSession.kfAxios.post, put: kfSession.kfAxios.put,
     pull: hcsSyncService.pullEntity, auto: process.env[AUTO],
-    ensureContract: jobContract.ensureContract, completeContract: jobContract.completeContract,
+    ensureSite: jobSite.ensureSite, completeSite: jobSite.completeSite,
   };
-  // The contract steps have their own tests (jobContract.test.js); here they say nothing
-  jobContract.ensureContract = async () => [];
-  jobContract.completeContract = async () => [];
+  // The site steps have their own tests (jobSite.test.js); here they say nothing
+  jobSite.ensureSite = async () => [];
+  jobSite.completeSite = async () => [];
 });
 after(() => {
   mdb.INTERNAL = saved.INTERNAL;
@@ -146,7 +146,7 @@ after(() => {
   kfSession.withKfAuth = saved.withKfAuth;
   Object.assign(kfSession.kfAxios, { get: saved.get, post: saved.post, put: saved.put });
   hcsSyncService.pullEntity = saved.pull;
-  Object.assign(jobContract, { ensureContract: saved.ensureContract, completeContract: saved.completeContract });
+  Object.assign(jobSite, { ensureSite: saved.ensureSite, completeSite: saved.completeSite });
   if (saved.auto === undefined) delete process.env[AUTO]; else process.env[AUTO] = saved.auto;
 });
 

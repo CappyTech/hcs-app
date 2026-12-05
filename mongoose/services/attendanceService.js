@@ -44,7 +44,7 @@ const getAttendanceForDay = async (date) => {
       .populate('locationId')
       .populate({ path: 'projectId', model: mdb.REST.project })
       .populate('jobRegisterId', '_id uuid projectNumber site client contact description')
-      .populate('contractAssignmentId')
+      .populate('siteAssignmentId')
       .sort({ date: 1 });
   } catch (error) {
     logger.error(`[attendanceService] Error fetching attendance records: ${error.message}`, { stack: error.stack });
@@ -66,9 +66,9 @@ const fetchAttendanceForWeek = async (payrollWeekStart, endDate) => {
       .populate('employeeId')
       .populate({ path: 'subcontractorId', model: mdb.REST.supplier })
       .populate('locationId')
-      .populate('contractId')
+      .populate('siteId')
       .populate('jobRegisterId', '_id uuid projectNumber site client contact description')
-      .populate('contractAssignmentId')
+      .populate('siteAssignmentId')
       .sort({ date: 1 });
 
     // Active employees (INTERNAL)
@@ -345,9 +345,9 @@ const groupAttendanceByPerson = (
       hoursWorked: null,
       dayRate: null,
       weeklyPay: 0,
-      contractId: record.contractId ? String(record.contractId) : null,
+      siteId: record.siteId ? String(record.siteId) : null,
       projectId: record.projectId ? String(record.projectId) : null,
-      contractAssignmentId: record.contractAssignmentId || null
+      siteAssignmentId: record.siteAssignmentId || null
     };
 
     if (worked && !dayAlreadyWorked) {
@@ -396,9 +396,9 @@ const groupAttendanceByPerson = (
       status: record.status || 'approved',
       hoursWorked,
       weeklyPay: calculatedPay,
-      contractId: record.contractId ? String(record.contractId) : null,
+      siteId: record.siteId ? String(record.siteId) : null,
       projectId: record.projectId ? String(record.projectId) : null,
-      contractAssignmentId: record.contractAssignmentId || null
+      siteAssignmentId: record.siteAssignmentId || null
     };
 
     groupedAttendance[name].totalHoursWorked += hoursWorked;
@@ -554,25 +554,25 @@ const getAttendanceForWeek = async (yearParam, weekParam) => {
     dailyHeadcount
   } = groupAttendanceByPerson(attendanceRecords, payrollWeekStart, endDate, allEmployees, allSubcontractors, paidPurchases);
 
-  // INTERNAL contracts — surfaced instead of REST projects for inline cell editor
-  let activeContracts = [];
+  // INTERNAL sites — surfaced instead of REST projects for inline cell editor
+  let activeSites = [];
   try {
-    activeContracts = await mdb.INTERNAL.contract
+    activeSites = await mdb.INTERNAL.site
       .find({ status: { $in: ['Planned', 'In Progress'] } })
       .select('_id uuid title location status startDate endDate')
       .sort({ title: 1 })
       .lean();
   } catch (e) {
-    logger.warn(`[attendanceService] Active contracts lookup skipped: ${e.message}`);
-    activeContracts = [];
+    logger.warn(`[attendanceService] Active sites lookup skipped: ${e.message}`);
+    activeSites = [];
   }
 
-  // Assignments for this week — grouped under their contract
+  // Assignments for this week — grouped under their site
   const weekAssignments = await fetchAssignmentsForWeek(payrollWeekStart);
-  const contractsForWeek = activeContracts.map(c => ({
-    contract: c,
+  const sitesForWeek = activeSites.map(c => ({
+    site: c,
     assignments: weekAssignments.filter(a =>
-      a.contractId && String(a.contractId._id || a.contractId) === String(c._id)
+      a.siteId && String(a.siteId._id || a.siteId) === String(c._id)
     )
   }));
 
@@ -631,8 +631,8 @@ const getAttendanceForWeek = async (yearParam, weekParam) => {
     totalSubcontractorPay,
     totalSubcontractorDays,
     daysOfWeek,
-    activeProjects: activeContracts, // kept for backward compat with other views that read activeProjects
-    activeContracts,
+    activeProjects: activeSites, // kept for backward compat with other views that read activeProjects
+    activeSites,
     projectStatusFilter: ['Planned', 'In Progress'],
     taxWeekNumber: requestedWeekNumber,
     taxYear: year,
@@ -646,7 +646,7 @@ const getAttendanceForWeek = async (yearParam, weekParam) => {
     allEmployees,
     allSubcontractors,
     allSuppliersForAssignment,
-    contractsForWeek,
+    sitesForWeek,
     vehicles,
     vehicleDeploymentsByVehicleDate
   };
@@ -767,10 +767,10 @@ const fetchAssignmentsForWeek = async (payrollWeekStart) => {
     const dayEnd = londonEndOfDay(payrollWeekStart);
     return await mdb.INTERNAL.assignment
       .find({ weekStart: { $gte: dayStart, $lte: dayEnd } })
-      .populate('contractId', '_id uuid title location status')
+      .populate('siteId', '_id uuid title location status')
       .populate('assignedEmployees', '_id uuid name department')
       .populate({ path: 'assignedSubcontractors', select: '_id uuid Name', model: mdb.REST.supplier })
-      .sort({ 'contractId.title': 1, title: 1 })
+      .sort({ 'siteId.title': 1, title: 1 })
       .lean();
   } catch (e) {
     logger.warn(`[attendanceService] Assignments lookup skipped: ${e.message}`);
@@ -789,7 +789,7 @@ const fetchVehicleDeploymentsForWeek = async (start, end) => {
       .populate('driverEmployeeId', '_id uuid name')
       .populate({ path: 'driverSubcontractorId', select: '_id uuid Name', model: mdb.REST.supplier })
       .populate('locationId', '_id uuid name')
-      .populate('contractId', '_id uuid title location')
+      .populate('siteId', '_id uuid title location')
       .sort({ date: 1 })
       .lean();
   } catch (e) {

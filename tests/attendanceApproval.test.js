@@ -22,11 +22,11 @@ import dateService from '../services/dateService.js';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const oid = () => new mongoose.Types.ObjectId();
 
-const C_MANAGED = oid();     // a contract naming a site manager
-const C_OTHER = oid();       // a contract naming nobody
+const C_MANAGED = oid();     // a site naming a site manager
+const C_OTHER = oid();       // a site naming nobody
 const P_MANAGED = oid();
-const sets = { contractIds: [C_MANAGED], projectIds: [P_MANAGED], projectNumbers: [], quoteIds: [], locationIds: [] };
-const noSites = { contractIds: [], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [] };
+const sets = { siteIds: [C_MANAGED], projectIds: [P_MANAGED], projectNumbers: [], quoteIds: [], locationIds: [] };
+const noSites = { siteIds: [], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [] };
 
 const SM = { _id: oid(), role: 'none', roles: ['siteManager'] };
 const SUP = { _id: oid(), role: 'none', roles: ['supervisor'] };
@@ -35,8 +35,8 @@ const ADMIN = { _id: oid(), role: 'admin' };
 
 const reqFor = (user, scope = sets) => ({ user, _projectScope: Promise.resolve(scope) });
 
-// contract.find(...).select().lean() → the managed contracts among those asked for
-function contractModel(managed = [{ _id: C_MANAGED, projectId: P_MANAGED }]) {
+// site.find(...).select().lean() → the managed sites among those asked for
+function siteModel(managed = [{ _id: C_MANAGED, projectId: P_MANAGED }]) {
   return {
     find(filter) {
       assert.deepEqual(filter['siteManagers.0'], { $exists: true });
@@ -46,10 +46,10 @@ function contractModel(managed = [{ _id: C_MANAGED, projectId: P_MANAGED }]) {
   };
 }
 
-const rec = (over = {}) => ({ _id: oid(), uuid: `u-${Math.random()}`, status: 'pending', contractId: C_MANAGED, ...over });
+const rec = (over = {}) => ({ _id: oid(), uuid: `u-${Math.random()}`, status: 'pending', siteId: C_MANAGED, ...over });
 
 describe('decideApprove', () => {
-  const ctxOf = async (user, records, scope) => approval.contextFor(reqFor(user, scope), records, { INTERNAL: { contract: contractModel() } });
+  const ctxOf = async (user, records, scope) => approval.contextFor(reqFor(user, scope), records, { INTERNAL: { site: siteModel() } });
 
   it('Site Manager moves a pending record on their site to site-approved', async () => {
     const r = rec();
@@ -58,7 +58,7 @@ describe('decideApprove', () => {
   });
 
   it('Site Manager cannot touch another site, nor give the final approval', async () => {
-    const elsewhere = rec({ contractId: oid() });
+    const elsewhere = rec({ siteId: oid() });
     assert.equal(approval.decideApprove(await ctxOf(SM, [elsewhere]), elsewhere).ok, false);
     const siteDone = rec({ status: 'site-approved', siteApprovedBy: oid() });
     const d = approval.decideApprove(await ctxOf(SM, [siteDone]), siteDone);
@@ -79,21 +79,21 @@ describe('decideApprove', () => {
   });
 
   it('Contracts Manager approves directly where no site manager is named, or there is no site', async () => {
-    const other = rec({ contractId: C_OTHER });
-    const sick = rec({ contractId: undefined, type: 'sick' });
+    const other = rec({ siteId: C_OTHER });
+    const sick = rec({ siteId: undefined, type: 'sick' });
     const ctx = await ctxOf(CM, [other, sick], noSites);
     assert.deepEqual(approval.decideApprove(ctx, other), { ok: true, next: 'approved' });
     assert.deepEqual(approval.decideApprove(ctx, sick), { ok: true, next: 'approved' });
   });
 
   it('a project-only record is judged by its project', async () => {
-    const r = rec({ contractId: undefined, projectId: P_MANAGED });
+    const r = rec({ siteId: undefined, projectId: P_MANAGED });
     const ctx = await ctxOf(CM, [r], noSites);
     assert.equal(approval.decideApprove(ctx, r).ok, false);
   });
 
   it('the site approver cannot also give the final approval', async () => {
-    // A Contracts Manager who is also named as site manager on the contract
+    // A Contracts Manager who is also named as site manager on the site
     const both = { ...CM, roles: ['contractsManager', 'siteManager'] };
     const r = rec();
     const ctx = await ctxOf(both, [r]);
@@ -131,8 +131,8 @@ describe('decideReject and actionsFor', () => {
   it('Site Manager can reject on their sites, including a week they site-approved', async () => {
     const pending = rec();
     const siteDone = rec({ status: 'site-approved' });
-    const elsewhere = rec({ contractId: oid() });
-    const ctx = await approval.contextFor(reqFor(SM), [pending, siteDone, elsewhere], { INTERNAL: { contract: contractModel() } });
+    const elsewhere = rec({ siteId: oid() });
+    const ctx = await approval.contextFor(reqFor(SM), [pending, siteDone, elsewhere], { INTERNAL: { site: siteModel() } });
     assert.equal(approval.decideReject(ctx, pending).ok, true);
     assert.equal(approval.decideReject(ctx, siteDone).ok, true);
     assert.equal(approval.decideReject(ctx, elsewhere).ok, false);
@@ -188,7 +188,7 @@ describe('approveOne / approveRange', () => {
   it('approveOne re-checks the status in the update (no double approval)', async () => {
     const r = rec();
     const Att = attendanceModel([r]);
-    const db = { INTERNAL: { attendance: Att, contract: contractModel() } };
+    const db = { INTERNAL: { attendance: Att, site: siteModel() } };
     const first = await approval.approveOne(reqFor(SM), r.uuid, db);
     assert.equal(first.ok, true);
     assert.equal(first.next, 'site-approved');
@@ -201,17 +201,17 @@ describe('approveOne / approveRange', () => {
   });
 
   it('approveOne: 404 for an unknown record', async () => {
-    const db = { INTERNAL: { attendance: attendanceModel([]), contract: contractModel() } };
+    const db = { INTERNAL: { attendance: attendanceModel([]), site: siteModel() } };
     const res = await approval.approveOne(reqFor(SM), 'missing', db);
     assert.equal(res.status, 404);
   });
 
   it('approveRange moves each record as far as the viewer may, and counts the rest', async () => {
     const pendingManaged = rec();
-    const pendingOther = rec({ contractId: C_OTHER });
+    const pendingOther = rec({ siteId: C_OTHER });
     const siteDone = rec({ status: 'site-approved', siteApprovedBy: SM._id });
     const rows = [pendingManaged, pendingOther, siteDone];
-    const db = { INTERNAL: { attendance: attendanceModel(rows), contract: contractModel() } };
+    const db = { INTERNAL: { attendance: attendanceModel(rows), site: siteModel() } };
     const { counts, approved } = await approval.approveRange(reqFor(CM, noSites), new Date(0), new Date(), db);
     assert.deepEqual(counts, { 'site-approved': 0, approved: 2, waiting: 1 });
     assert.deepEqual(approved.map((r) => r.uuid).sort(), [pendingOther.uuid, siteDone.uuid].sort());
@@ -220,9 +220,9 @@ describe('approveOne / approveRange', () => {
 
   it('approveRange for a Site Manager only site-approves their own sites', async () => {
     const mine = rec();
-    const notMine = rec({ contractId: C_OTHER });
+    const notMine = rec({ siteId: C_OTHER });
     const rows = [mine, notMine];
-    const db = { INTERNAL: { attendance: attendanceModel(rows), contract: contractModel() } };
+    const db = { INTERNAL: { attendance: attendanceModel(rows), site: siteModel() } };
     const { counts, approved } = await approval.approveRange(reqFor(SM), new Date(0), new Date(), db);
     assert.deepEqual(counts, { 'site-approved': 1, approved: 0, waiting: 0 });
     assert.equal(approved.length, 0, 'no holiday accrual before the final step');
@@ -253,12 +253,12 @@ describe('approveSelected', () => {
   }
 
   it('moves only the ticked records, and counts the rest as skipped', async () => {
-    const ticked = rec({ contractId: C_OTHER });
-    const notTicked = rec({ contractId: C_OTHER });
+    const ticked = rec({ siteId: C_OTHER });
+    const notTicked = rec({ siteId: C_OTHER });
     const alreadyApproved = rec({ status: 'approved' });
     const waitsForSite = rec();
     const rows = [ticked, notTicked, alreadyApproved, waitsForSite];
-    const db = { INTERNAL: { attendance: attendanceModel(rows), contract: contractModel() } };
+    const db = { INTERNAL: { attendance: attendanceModel(rows), site: siteModel() } };
     const uuids = [ticked.uuid, alreadyApproved.uuid, waitsForSite.uuid, 'gone'];
     const { counts, approved } = await approval.approveSelected(reqFor(CM, noSites), uuids, db);
     assert.equal(counts.approved, 1);
@@ -272,7 +272,7 @@ describe('approveSelected', () => {
   it('a Site Manager site-approves the ticked records on their sites', async () => {
     const mine = rec();
     const rows = [mine];
-    const db = { INTERNAL: { attendance: attendanceModel(rows), contract: contractModel() } };
+    const db = { INTERNAL: { attendance: attendanceModel(rows), site: siteModel() } };
     const { counts, approved } = await approval.approveSelected(reqFor(SM), [mine.uuid], db);
     assert.equal(counts['site-approved'], 1);
     assert.equal(counts.skipped, 0);
@@ -281,7 +281,7 @@ describe('approveSelected', () => {
   });
 
   it('approveAll moves every waiting record the viewer may, on any date', async () => {
-    const old = rec({ contractId: C_OTHER, date: new Date('2020-01-06') });
+    const old = rec({ siteId: C_OTHER, date: new Date('2020-01-06') });
     const recent = rec({ status: 'site-approved', siteApprovedBy: SM._id });
     const waitsForSite = rec();
     const rows = [old, recent, waitsForSite];
@@ -292,7 +292,7 @@ describe('approveSelected', () => {
           : rows.filter((r) => filter._id.$in.some((id) => String(id) === String(r._id)) && r.status === filter.status);
         const p = Promise.resolve(res); p.lean = async () => res; return p;
       },
-    }, contract: contractModel() } };
+    }, site: siteModel() } };
     const { counts, approved } = await approval.approveAll(reqFor(CM, noSites), db);
     assert.deepEqual(counts, { 'site-approved': 0, approved: 2, waiting: 1 });
     assert.deepEqual(approved.map((r) => r.uuid).sort(), [old.uuid, recent.uuid].sort());
@@ -300,7 +300,7 @@ describe('approveSelected', () => {
   });
 
   it('nothing ticked does nothing', async () => {
-    const db = { INTERNAL: { attendance: attendanceModel([]), contract: contractModel() } };
+    const db = { INTERNAL: { attendance: attendanceModel([]), site: siteModel() } };
     const { counts } = await approval.approveSelected(reqFor(ADMIN), [], db);
     assert.equal(counts.skipped, 0);
   });
@@ -313,12 +313,12 @@ describe('write scope', () => {
     assert.equal(await approval.writeScopeFor(reqFor(CM)), null);
   });
 
-  it('a Supervisor writes only on contracts that name them', async () => {
+  it('a Supervisor writes only on sites that name them', async () => {
     const scope = await approval.writeScopeFor(reqFor(SUP));
-    assert.equal(approval.contractInScope(scope, C_MANAGED), true);
-    assert.equal(approval.contractInScope(scope, String(C_MANAGED)), true);
-    assert.equal(approval.contractInScope(scope, C_OTHER), false);
-    assert.equal(approval.contractInScope(scope, null), false);
+    assert.equal(approval.siteInScope(scope, C_MANAGED), true);
+    assert.equal(approval.siteInScope(scope, String(C_MANAGED)), true);
+    assert.equal(approval.siteInScope(scope, C_OTHER), false);
+    assert.equal(approval.siteInScope(scope, null), false);
   });
 });
 
@@ -335,7 +335,7 @@ describe('recordDay (POST /daily/:date/record)', () => {
     Attendance.find = () => ({ limit: async () => planned });
     mdb.INTERNAL = {
       attendance: Attendance,
-      contract: { findById: (id) => ({ select: () => ({ lean: async () => ({ _id: id, projectId: P_MANAGED, status: 'In Progress' }) }) }) },
+      site: { findById: (id) => ({ select: () => ({ lean: async () => ({ _id: id, projectId: P_MANAGED, status: 'In Progress' }) }) }) },
     };
   };
   afterEach(() => { mdb.INTERNAL = savedINTERNAL; });
@@ -349,10 +349,10 @@ describe('recordDay (POST /daily/:date/record)', () => {
     return { flashes, redirected };
   };
 
-  it('a Supervisor records a pending day on their site, project taken from the contract', async () => {
+  it('a Supervisor records a pending day on their site, project taken from the site', async () => {
     setup();
     const emp = oid();
-    const { flashes, redirected } = await call(SUP, { person: `e:${emp}`, contractId: String(C_MANAGED), type: 'work', hoursWorked: '8' });
+    const { flashes, redirected } = await call(SUP, { person: `e:${emp}`, siteId: String(C_MANAGED), type: 'work', hoursWorked: '8' });
     assert.equal(redirected, '/daily/2026-11-04');
     assert.equal(flashes[0][0], 'success');
     assert.equal(saved.length, 1);
@@ -366,23 +366,23 @@ describe('recordDay (POST /daily/:date/record)', () => {
   it('records a subcontractor\'s day without the hours sent', async () => {
     setup();
     const sub = oid();
-    const { flashes } = await call(SUP, { person: `s:${sub}`, contractId: String(C_MANAGED), type: 'work', hoursWorked: '8' });
+    const { flashes } = await call(SUP, { person: `s:${sub}`, siteId: String(C_MANAGED), type: 'work', hoursWorked: '8' });
     assert.equal(flashes[0][0], 'success');
     assert.equal(String(saved[0].subcontractorId), String(sub));
     assert.equal('hoursWorked' in saved[0], false);
     assert.equal('dayRate' in saved[0], false);
   });
 
-  it('refuses a contract off their sites, and bad input', async () => {
+  it('refuses a site off their sites, and bad input', async () => {
     setup();
     const emp = oid();
-    let r = await call(SUP, { person: `e:${emp}`, contractId: String(C_OTHER) });
+    let r = await call(SUP, { person: `e:${emp}`, siteId: String(C_OTHER) });
     assert.match(r.flashes[0][1], /isn't one of your sites/);
-    r = await call(SUP, { person: 'x:1', contractId: String(C_MANAGED) });
+    r = await call(SUP, { person: 'x:1', siteId: String(C_MANAGED) });
     assert.match(r.flashes[0][1], /who worked/);
-    r = await call(SUP, { person: `e:${emp}`, contractId: String(C_MANAGED), hoursWorked: '30' });
+    r = await call(SUP, { person: `e:${emp}`, siteId: String(C_MANAGED), hoursWorked: '30' });
     assert.match(r.flashes[0][1], /between 0 and 24/);
-    r = await call(SUP, { person: `e:${emp}`, contractId: String(C_MANAGED) }, '2026-02-30');
+    r = await call(SUP, { person: `e:${emp}`, siteId: String(C_MANAGED) }, '2026-02-30');
     assert.match(r.flashes[0][1], /Invalid date/);
     assert.equal(saved.length, 0);
   });
@@ -424,7 +424,7 @@ describe('daily view', () => {
         a1: { approve: true, approveLabel: 'Approve for the site', reject: true, notAttended: false, confirm: false, waiting: null },
         b1: { approve: false, approveLabel: 'Approve', reject: true, waiting: 'Waiting for a contracts manager to approve.' },
       },
-      recordForm: { sitesOnly: true, contracts: [{ _id: 'c1', title: 'Job' }], people: [{ value: 'e:1', label: 'Person' }] },
+      recordForm: { sitesOnly: true, sites: [{ _id: 'c1', title: 'Job' }], people: [{ value: 'e:1', label: 'Person' }] },
     });
     assert.match(html, /action="\/attendance\/a1\/approve"/);
     assert.match(html, /title="Approve for the site"/);
@@ -446,8 +446,8 @@ describe('daily view', () => {
   });
 
   it('explains an empty form', async () => {
-    const html = await render({ recordForm: { sitesOnly: true, contracts: [], people: [] } });
-    assert.match(html, /No running contract names you/);
+    const html = await render({ recordForm: { sitesOnly: true, sites: [], people: [] } });
+    assert.match(html, /No running site names you/);
   });
 });
 

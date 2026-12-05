@@ -36,9 +36,9 @@
       </label>
       <label class="block">
         <span class="<%= _label %>">Site</span>
-        <select name="contractId" class="<%= _input %>">
+        <select name="siteId" class="<%= _input %>">
           <option value="">Not on a site / not listed</option>
-          <% contracts.forEach((c) => { %><option value="<%= c._id %>"><%= c.title %></option><% }) %>
+          <% sites.forEach((c) => { %><option value="<%= c._id %>"><%= c.title %></option><% }) %>
         </select>
       </label>
       <label class="block">
