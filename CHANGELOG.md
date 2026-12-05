@@ -2,6 +2,17 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.168.0] - 2026-12-05
+
+### Added
+- Winning a job makes its contract, the site record its people, inductions, RAMS and briefings hang off. It waits for the job's project number (winning a job without one makes the contract when the number is added). The contract is named "<project number> <site>", is Planned, starts on the job date, and is on the job's KashFlow project and won quote. The save says it was made and asks for its Site Manager.
+- An open contract already on the job's KashFlow project (one made by hand) is linked instead of a second being made. A job that already has a contract only gets that contract's missing KashFlow links filled in, never overwritten.
+- Completing a job marks its contract Completed, unless another open job still uses it.
+- The job page links to its contract.
+
+### Changed
+- The weekly sheet's "Jobs for allocation" lists won jobs nobody is booked on yet, whether or not they have a contract, since every won job now gets one.
+
 ## [6.166.9] - 2026-12-05
 
 Found by breaking a local Docker run on purpose (stopping and freezing the database, restarting the app, ending a session mid-form, sending bad posts, hitting the rate limit) and watching what a signed-in employee saw.

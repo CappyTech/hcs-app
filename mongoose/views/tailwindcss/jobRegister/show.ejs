@@ -96,7 +96,7 @@
         <div><dt class="<%= label %>">Contact</dt><dd><%= job.contact || '—' %></dd></div>
         <div><dt class="<%= label %>">Description</dt><dd><%= job.description || '—' %></dd></div>
         <div><dt class="<%= label %>">Client order / PO ref</dt><dd class="font-mono"><%= job.clientRef || '—' %></dd></div>
-        <div><dt class="<%= label %>">Contract on site</dt><dd><%= job.contractId?.title || 'None yet' %></dd></div>
+        <div><dt class="<%= label %>">Contract on site</dt><dd><% if (job.contractId?.uuid) { %><a href="/contract/read/<%= job.contractId.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= job.contractId.title %></a><% } else { %>None yet<% } %></dd></div>
         <% if (job.oneDriveFolderUrl || job.oneDriveFolderId || locals.oneDriveOn) { %>
         <div>
           <dt class="<%= label %>">OneDrive folder</dt>
