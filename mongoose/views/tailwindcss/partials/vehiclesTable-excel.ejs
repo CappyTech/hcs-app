@@ -9,7 +9,7 @@
    *   allEmployees                    "” [{_id, uuid, name}]
    *   allSubcontractors               "” [{_id, uuid, Name}]
    *   locations                       "” [{_id, uuid, name}]
-   *   activeContracts                 "” [{_id, uuid, title}]
+   *   activeSites                 "” [{_id, uuid, title}]
    *   (dates are formatted with the global fmtDate helper)
    */
   const _vByD   = typeof vehicleDeploymentsByVehicleDate !== 'undefined' ? vehicleDeploymentsByVehicleDate : {};
@@ -20,7 +20,7 @@
   const _emps   = typeof allEmployees     !== 'undefined' ? allEmployees     : [];
   const _subs   = typeof allSubcontractors !== 'undefined' ? allSubcontractors : [];
   const _locs   = typeof locations        !== 'undefined' ? locations        : [];
-  const _conts  = typeof activeContracts  !== 'undefined' ? activeContracts  : [];
+  const _conts  = typeof activeSites  !== 'undefined' ? activeSites  : [];
   const _canEdit = canDept('management') || canDept('admin');
 
   const _complianceCls = (date) => {
@@ -97,7 +97,7 @@
                 data-driver-ref="<%= _driverRef %>"
                 data-usage-type="<%= _dep ? _dep.usageType : 'site' %>"
                 data-location-id="<%= (_dep && _dep.locationId) ? String(_dep.locationId._id || _dep.locationId) : '' %>"
-                data-contract-id="<%= (_dep && _dep.contractId) ? String(_dep.contractId._id || _dep.contractId) : '' %>"
+                data-site-id="<%= (_dep && _dep.siteId) ? String(_dep.siteId._id || _dep.siteId) : '' %>"
                 data-start-mileage="<%= (_dep && _dep.startMileage != null) ? _dep.startMileage : '' %>"
                 data-end-mileage="<%= (_dep && _dep.endMileage != null) ? _dep.endMileage : '' %>">
                 <% if (_dep) { %>
@@ -192,8 +192,8 @@
     </div>
 
     <div class="flex items-center gap-3">
-      <label for="vdep-contract" class="text-xs text-gray-500 dark:text-gray-400 w-20 shrink-0">Contract</label>
-      <select id="vdep-contract" class="flex-1 text-sm px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:ring-1 focus:ring-green-500 focus:outline-none">
+      <label for="vdep-site" class="text-xs text-gray-500 dark:text-gray-400 w-20 shrink-0">Site</label>
+      <select id="vdep-site" class="flex-1 text-sm px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:ring-1 focus:ring-green-500 focus:outline-none">
         <option value="">"” None "”</option>
         <% _conts.forEach(function(c) { %>
           <option value="<%= c._id %>"><%= c.title %></option>
@@ -243,7 +243,7 @@
       document.getElementById('vdep-driver-ref').value = d.driverRef    || '';
       document.getElementById('vdep-usage').value      = d.usageType    || 'site';
       document.getElementById('vdep-location').value   = d.locationId   || '';
-      document.getElementById('vdep-contract').value   = d.contractId   || '';
+      document.getElementById('vdep-site').value   = d.siteId   || '';
       document.getElementById('vdep-start-mi').value   = d.startMileage || '';
       document.getElementById('vdep-end-mi').value     = d.endMileage   || '';
       document.getElementById('vdep-modal-title').textContent =
@@ -268,7 +268,7 @@
       date:       document.getElementById('vdep-date').value,
       usageType:  document.getElementById('vdep-usage').value || 'site',
       locationId: document.getElementById('vdep-location').value || null,
-      contractId: document.getElementById('vdep-contract').value || null,
+      siteId: document.getElementById('vdep-site').value || null,
     };
     if (drRef.startsWith('emp-')) payload.driverEmployeeId       = drRef.slice(4);
     else if (drRef.startsWith('sub-')) payload.driverSubcontractorId = drRef.slice(4);

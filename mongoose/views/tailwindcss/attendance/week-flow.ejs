@@ -77,34 +77,34 @@
     <% }) %>
   </ol>
 
-  <!-- Step 1: Contracts -->
+  <!-- Step 1: Sites -->
   <section id="step-1" class="mb-10 scroll-mt-24">
     <div class="flex items-center justify-between gap-3 mb-3">
       <div>
-        <h2 class="<%= h2 %>">1. Contracts running this week</h2>
+        <h2 class="<%= h2 %>">1. Sites running this week</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">Planned or in progress, with dates covering this week. Each should be linked to its KashFlow project so time is costed to the job.</p>
       </div>
-      <a href="/contract/create" class="<%= secondaryBtn %> flex-none"><i class="bi bi-plus-lg"></i> New contract</a>
+      <a href="/site/create" class="<%= secondaryBtn %> flex-none"><i class="bi bi-plus-lg"></i> New site</a>
     </div>
-    <% if (!flow.contracts.length) { %>
+    <% if (!flow.sites.length) { %>
       <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">
-        No contracts are running this week. Create one, or set an existing contract to Planned or In Progress.
+        No sites are running this week. Create one, or set an existing site to Planned or In Progress.
       </div>
     <% } else { %>
       <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
           <thead class="bg-gray-50 dark:bg-gray-800">
             <tr>
-              <% ['Contract', 'Site', 'KashFlow project', 'Dates', 'Status', ''].forEach((h) => { %>
+              <% ['Site', 'Location', 'KashFlow project', 'Dates', 'Status', ''].forEach((h) => { %>
                 <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><%= h %></th>
               <% }) %>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
-            <% flow.contracts.forEach(({ contract: c, project, warnings }) => { %>
+            <% flow.sites.forEach(({ site: c, project, warnings }) => { %>
               <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition align-top">
                 <td class="px-4 py-3">
-                  <a href="/contract/read/<%= c.uuid %>" class="font-medium text-green-700 dark:text-green-400 hover:underline"><%= c.title %></a>
+                  <a href="/site/read/<%= c.uuid %>" class="font-medium text-green-700 dark:text-green-400 hover:underline"><%= c.title %></a>
                   <% warnings.forEach((w) => { %>
                     <div class="text-xs text-amber-700 dark:text-amber-400 mt-1"><i class="bi bi-exclamation-triangle-fill"></i> <%= w %></div>
                   <% }) %>
@@ -119,7 +119,7 @@
                 </td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300 whitespace-nowrap"><%= fmt(c.startDate) || '—' %> – <%= fmt(c.endDate) || 'open' %></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= c.status %></td>
-                <td class="px-4 py-3 text-right"><a href="/contract/update/<%= c.uuid %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Edit</a></td>
+                <td class="px-4 py-3 text-right"><a href="/site/update/<%= c.uuid %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Edit</a></td>
               </tr>
             <% }) %>
           </tbody>
@@ -132,8 +132,8 @@
   <section id="step-2" class="mb-10 scroll-mt-24">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
       <div>
-        <h2 class="<%= h2 %>">2. Who is on which contract</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400">One or more assignments per contract, naming the employees and subcontractors working on it this week.</p>
+        <h2 class="<%= h2 %>">2. Who is on which site</h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400">One or more assignments per site, naming the employees and subcontractors working on it this week.</p>
       </div>
       <form method="POST" action="<%= base %>/copy-previous" class="flex-none">
         <%- include('../partials/csrfHidden') %>
@@ -142,7 +142,7 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <% flow.contracts.forEach(({ contract: c, assignments }) => { %>
+      <% flow.sites.forEach(({ site: c, assignments }) => { %>
         <div class="<%= card %> p-4">
           <div class="flex items-center justify-between gap-2 mb-3">
             <h3 class="font-semibold text-gray-900 dark:text-gray-100"><%= c.title %></h3>
@@ -174,7 +174,7 @@
             <summary class="cursor-pointer text-sm text-green-700 dark:text-green-400 hover:underline list-none"><i class="bi bi-plus-lg"></i> Add assignment</summary>
             <form method="POST" action="<%= base %>/assignments" class="mt-3 space-y-3">
               <%- include('../partials/csrfHidden') %>
-              <input type="hidden" name="contractUuid" value="<%= c.uuid %>">
+              <input type="hidden" name="siteUuid" value="<%= c.uuid %>">
               <div class="flex gap-2">
                 <input name="title" placeholder="<%= c.title %>" class="<%= input %> flex-1 min-w-0" aria-label="Assignment title">
                 <input name="estimatedHours" type="number" min="0" step="0.5" placeholder="Est. hours" class="<%= input %> w-28" aria-label="Estimated hours">
@@ -208,9 +208,9 @@
     <div class="mb-3">
       <h2 class="<%= h2 %>">3. Days worked</h2>
       <p class="text-sm text-gray-500 dark:text-gray-400">
-        Tick the days each person worked and record them. They're saved as pending work against the contract and its KashFlow project.
+        Tick the days each person worked and record them. They're saved as pending work against the site and its KashFlow project.
         Days already recorded are shown and never overwritten. Approved holiday requests block the day; bank and company holidays start unticked.
-        For sick, day rates or a different contract, use the
+        For sick, day rates or a different site, use the
         <a href="/weekly/<%= week.year %>/<%= week.week %>" class="text-green-700 dark:text-green-400 hover:underline">full grid</a>.
       </p>
     </div>
@@ -222,12 +222,12 @@
       </div>
     <% } %>
     <div class="space-y-4">
-      <% staffed.forEach(({ assignment: a, contract: c, grid }) => { %>
+      <% staffed.forEach(({ assignment: a, site: c, grid }) => { %>
         <form method="POST" action="<%= base %>/record" class="<%= card %> overflow-hidden">
           <%- include('../partials/csrfHidden') %>
           <input type="hidden" name="assignmentUuid" value="<%= a.uuid %>">
           <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-gray-100 dark:border-gray-700">
-            <div class="text-sm"><span class="font-semibold text-gray-900 dark:text-gray-100"><%= c ? c.title : 'Removed contract' %></span> <span class="text-gray-400">/</span> <span class="text-gray-700 dark:text-gray-300"><%= a.title %></span></div>
+            <div class="text-sm"><span class="font-semibold text-gray-900 dark:text-gray-100"><%= c ? c.title : 'Removed site' %></span> <span class="text-gray-400">/</span> <span class="text-gray-700 dark:text-gray-300"><%= a.title %></span></div>
             <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">Record ticked days</button>
           </div>
           <div class="overflow-x-auto">
@@ -297,7 +297,7 @@
       <div class="lg:col-span-2 space-y-3">
         <% if (!flow.openChecks.length) { %>
           <div class="border rounded-2xl p-4 text-sm border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-300">
-            <i class="bi bi-check-circle-fill"></i> Every contract is linked and staffed, and everyone assigned has attendance.
+            <i class="bi bi-check-circle-fill"></i> Every site is linked and staffed, and everyone assigned has attendance.
           </div>
         <% } %>
         <% [...flow.openChecks, ...(flow.notes || [])].forEach((check) => { %>

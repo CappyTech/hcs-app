@@ -2,9 +2,9 @@
  * Project scope: which records a project-scoped job role (Site Manager,
  * Supervisor) may see.
  *
- * A user runs a site when a contract names them in `siteManagers` and the
- * contract isn't Completed. From those contracts come the sets every scoped
- * model filters on (accessGroupsConfig.PROJECT_SCOPE_FIELDS): the contracts
+ * A user runs a site when a site names them in `siteManagers` and the
+ * site isn't Completed. From those sites come the sets every scoped
+ * model filters on (accessGroupsConfig.PROJECT_SCOPE_FIELDS): the sites
  * themselves, their projects (by _id and by KashFlow Number), quotes and
  * locations, and the people assigned to them in the last four weeks or the
  * coming week (so a site manager can check the cards of who is on site).
@@ -16,7 +16,7 @@ import mdb from './mongooseDatabaseService.js';
 import accessGroups from '../config/accessGroupsConfig.js';
 
 const EMPTY = Object.freeze({
-  contractIds: [], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [],
+  siteIds: [], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [],
   employeeIds: [], subcontractorIds: [],
 });
 
@@ -28,13 +28,13 @@ export const PEOPLE_WINDOW_AHEAD = 7 * DAY_MS;
 
 const uniq = (values) => [...new Map(values.filter(Boolean).map((v) => [String(v), v])).values()];
 
-/** The people assigned to `contractIds` around `now`. */
-async function sitePeople(db, contractIds, now) {
+/** The people assigned to `siteIds` around `now`. */
+async function sitePeople(db, siteIds, now) {
   const Assignment = db.INTERNAL?.assignment;
-  if (!contractIds.length || !Assignment) return { employeeIds: [], subcontractorIds: [] };
+  if (!siteIds.length || !Assignment) return { employeeIds: [], subcontractorIds: [] };
   const rows = await Assignment
     .find({
-      contractId: { $in: contractIds },
+      siteId: { $in: siteIds },
       weekStart: { $gte: new Date(now.getTime() - PEOPLE_WINDOW_BACK), $lte: new Date(now.getTime() + PEOPLE_WINDOW_AHEAD) },
     })
     .select('assignedEmployees assignedSubcontractors')
@@ -53,28 +53,28 @@ async function sitePeople(db, contractIds, now) {
  * @param {Date} [now]
  */
 export async function resolve(user, db = mdb, now = new Date()) {
-  const Contract = db.INTERNAL?.contract;
-  if (!user?._id || !Contract) return EMPTY;
+  const Site = db.INTERNAL?.site;
+  if (!user?._id || !Site) return EMPTY;
   try {
-    const contracts = await Contract
+    const sites = await Site
       .find({ siteManagers: user._id, status: { $ne: 'Completed' } })
       .select('_id projectId quoteId locationId')
       .lean();
-    const ids = (key) => uniq(contracts.map((c) => c[key]));
+    const ids = (key) => uniq(sites.map((c) => c[key]));
     const projectIds = ids('projectId');
     let projectNumbers = [];
     if (projectIds.length && db.REST?.project) {
       const projects = await db.REST.project.find({ _id: { $in: projectIds } }).select('Number').lean();
       projectNumbers = projects.map((p) => p.Number).filter((n) => n != null);
     }
-    const contractIds = contracts.map((c) => c._id);
+    const siteIds = sites.map((c) => c._id);
     return {
-      contractIds,
+      siteIds,
       projectIds,
       projectNumbers,
       quoteIds: ids('quoteId'),
       locationIds: ids('locationId'),
-      ...(await sitePeople(db, contractIds, now)),
+      ...(await sitePeople(db, siteIds, now)),
     };
   } catch {
     return EMPTY;

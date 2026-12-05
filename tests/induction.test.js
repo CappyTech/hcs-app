@@ -21,12 +21,12 @@ const as = (jobRole) => ({ _id: oid(), role: 'employee', roles: [jobRole] });
 
 describe('induction model', () => {
   it('needs a site, a date and one person', async () => {
-    const contractId = oid();
-    await assert.rejects(() => new Induction({ contractId, date: days(0) }).validate(), /Choose the employee or subcontractor/);
-    await assert.rejects(() => new Induction({ contractId, date: days(0), employeeId: oid(), subcontractorId: oid() }).validate(), /not both/);
-    await assert.rejects(() => new Induction({ date: days(0), employeeId: oid() }).validate(), /contractId/);
-    await assert.rejects(() => new Induction({ contractId, date: days(0), employeeId: oid(), expiryDate: days(-1) }).validate(), /before the induction/);
-    await new Induction({ contractId, date: days(0), employeeId: oid(), topics: ['PPE'] }).validate();
+    const siteId = oid();
+    await assert.rejects(() => new Induction({ siteId, date: days(0) }).validate(), /Choose the employee or subcontractor/);
+    await assert.rejects(() => new Induction({ siteId, date: days(0), employeeId: oid(), subcontractorId: oid() }).validate(), /not both/);
+    await assert.rejects(() => new Induction({ date: days(0), employeeId: oid() }).validate(), /siteId/);
+    await assert.rejects(() => new Induction({ siteId, date: days(0), employeeId: oid(), expiryDate: days(-1) }).validate(), /before the induction/);
+    await new Induction({ siteId, date: days(0), employeeId: oid(), topics: ['PPE'] }).validate();
   });
 });
 
@@ -37,7 +37,7 @@ describe('induction access', () => {
       assert.ok(!rbac.hasGroup(as(r), 'healthSafety', 'edit'), r);
     }
     assert.ok(rbac.hasGroup(as('healthSafetyAdvisor'), 'healthSafety', 'edit'));
-    assert.deepEqual(accessGroups.PROJECT_SCOPE_FIELDS.induction, { field: 'contractId', set: 'contractIds' });
+    assert.deepEqual(accessGroups.PROJECT_SCOPE_FIELDS.induction, { field: 'siteId', set: 'siteIds' });
   });
 
   it('the record page opens for site roles and H&S; the overviews only for H&S', () => {
@@ -58,7 +58,7 @@ describe('induction access', () => {
   it('writes on every site for admin and H&S, on their sites for site roles', async () => {
     assert.equal(await ctrl.writeScopeFor({ user: { _id: oid(), role: 'admin' } }), null);
     assert.equal(await ctrl.writeScopeFor({ user: as('healthSafetyAdvisor') }), null);
-    const sets = { contractIds: [oid()] };
+    const sets = { siteIds: [oid()] };
     assert.equal(await ctrl.writeScopeFor({ user: as('siteManager'), _projectScope: Promise.resolve(sets) }), sets);
   });
 });
@@ -66,10 +66,10 @@ describe('induction access', () => {
 describe('induction form', () => {
   const siteA = oid(); const siteB = oid(); const emp = oid(); const sub = oid();
   const options = {
-    contracts: [{ _id: siteA, title: 'Site A' }],
-    people: [{ value: `e:${emp}`, label: 'Employee', contractIds: [String(siteA)] }, { value: `s:${sub}`, label: 'Sub', contractIds: [String(siteA)] }],
+    sites: [{ _id: siteA, title: 'Site A' }],
+    people: [{ value: `e:${emp}`, label: 'Employee', siteIds: [String(siteA)] }, { value: `s:${sub}`, label: 'Sub', siteIds: [String(siteA)] }],
   };
-  const body = (over = {}) => ({ person: `e:${emp}`, contractId: String(siteA), date: '2026-11-02', topics: ['PPE', 'Site hazards', 'Not a topic'], acknowledged: 'on', ...over });
+  const body = (over = {}) => ({ person: `e:${emp}`, siteId: String(siteA), date: '2026-11-02', topics: ['PPE', 'Site hazards', 'Not a topic'], acknowledged: 'on', ...over });
   const user = { _id: oid() };
 
   it('builds the induction from a good form', () => {
@@ -84,7 +84,7 @@ describe('induction form', () => {
 
   it('refuses another site, someone not on the site, and bad dates or topics', () => {
     const err = (over) => ctrl.parseForm(body(over), options, user).error;
-    assert.match(err({ contractId: String(siteB) }), /isn't one of your sites/);
+    assert.match(err({ siteId: String(siteB) }), /isn't one of your sites/);
     assert.match(err({ person: `e:${oid()}` }), /isn't assigned to this site/);
     assert.match(err({ person: 'x' }), /Choose who/);
     assert.match(err({ date: '2026-02-30' }), /date of the induction/);
@@ -107,7 +107,7 @@ describe('induction form', () => {
     assert.match(html, new RegExp(`value="e:${emp}"`));
     assert.match(html, /Employee — Site A/);
     assert.match(html, /name="topics" value="PPE"/);
-    const none = await ejs.renderFile(view, { ...locals, contracts: [], people: [] }, { async: true });
+    const none = await ejs.renderFile(view, { ...locals, sites: [], people: [] }, { async: true });
     assert.match(none, /id="no-sites"/);
     assert.doesNotMatch(none, /<form method="POST"/);
   });
@@ -115,7 +115,7 @@ describe('induction form', () => {
 
 describe('re-induction reminders', () => {
   let saved; let ensureCalls; let emails;
-  const contractId = oid(); const sm = oid(); const emp = oid();
+  const siteId = oid(); const sm = oid(); const emp = oid();
 
   beforeEach(() => {
     saved = { INTERNAL: mdb.INTERNAL, REST: mdb.REST, ensure: taskService.ensureSystemTask, resolve: taskService.resolveStaleSystemTasks, enqueue: notificationService.enqueue };
@@ -125,10 +125,10 @@ describe('re-induction reminders', () => {
     notificationService.enqueue = mock.fn(async (n) => { emails.push(n); return {}; });
     const chain = (v) => ({ select: () => ({ lean: async () => v }), lean: async () => v });
     mdb.INTERNAL = {
-      induction: { find: () => chain([{ _id: oid(), uuid: 'i1', contractId, employeeId: emp, expiryDate: days(5) }]) },
+      induction: { find: () => chain([{ _id: oid(), uuid: 'i1', siteId, employeeId: emp, expiryDate: days(5) }]) },
       trainingRecord: { find: () => chain([]) },
       employee: { find: () => chain([{ _id: emp, name: 'Employee One' }]) },
-      contract: { find: () => chain([{ _id: contractId, title: 'Site A', siteManagers: [sm] }]) },
+      site: { find: () => chain([{ _id: siteId, title: 'Site A', siteManagers: [sm] }]) },
       user: {
         find: () => chain([{ _id: 'admin1', email: 'a@example.test', emailVerified: true }]),
         findOne: () => ({ select: () => ({ lean: async () => ({ _id: 'emp1', email: 'e@example.test' }) }) }),
@@ -166,12 +166,12 @@ describe('formOptions', () => {
       const q = { populate: (arg) => { calls.push(arg); return q; }, select: () => q, sort: () => q, lean: async () => result };
       return q;
     };
-    const contractId = oid();
+    const siteId = oid();
     const subId = oid();
     const db = {
       INTERNAL: {
-        contract: { find: () => chain([{ _id: contractId, title: 'Site A' }]) },
-        assignment: { find: () => chain([{ contractId, assignedEmployees: [], assignedSubcontractors: [{ _id: subId, Name: 'Acme Ltd' }] }]) },
+        site: { find: () => chain([{ _id: siteId, title: 'Site A' }]) },
+        assignment: { find: () => chain([{ siteId, assignedEmployees: [], assignedSubcontractors: [{ _id: subId, Name: 'Acme Ltd' }] }]) },
       },
       REST: { supplier },
     };

@@ -188,7 +188,7 @@ describe('Weekly sheet save tells people', () => {
     mdb.INTERNAL = {
       employee: model(() => employees),
       attendance: FakeAttendance,
-      contract: model(() => [{ _id: CENTRE, uuid: 'c1', title: '41296 3 Centre Court', status: 'In Progress' }]),
+      site: model(() => [{ _id: CENTRE, uuid: 'c1', title: '41296 3 Centre Court', status: 'In Progress' }]),
       location: model(() => [{ _id: OFFICE, uuid: 'l1', name: 'Office' }]),
       holidayRequest: model(() => []), holiday: model(() => []), holidayCustom: model(() => []),
       payrollRun: model(() => []), vehicle: model(() => []), jobRegister: model(() => []), employeeHoliday: model(() => []),
@@ -199,7 +199,7 @@ describe('Weekly sheet save tells people', () => {
 
   it('one notice per person for the save, with what each day was and is now; not the person who saved', async () => {
     mockNotify();
-    store = [new FakeAttendance({ _id: 'r1', date: new Date(2026, 10, 23), type: 'work', status: 'planned', employeeId: E1, contractId: CENTRE, updatedAt: new Date(1000) })];
+    store = [new FakeAttendance({ _id: 'r1', date: new Date(2026, 10, 23), type: 'work', status: 'planned', employeeId: E1, siteId: CENTRE, updatedAt: new Date(1000) })];
     const a = `e:${E1}`; const b = `e:${E2}`;
     const result = await weeklySheet.saveSheet('2026-11-23', {
       cell: { [a]: { '2026-11-23': `loc:${OFFICE}`, '2026-11-24': 'off' }, [b]: { '2026-11-23': `loc:${OFFICE}` } },
@@ -287,8 +287,8 @@ describe('Attendance approval notices', () => {
       },
     };
   }
-  const dbWith = (rows) => ({ INTERNAL: { attendance: attendanceModel(rows), contract: { find: () => chain([]) }, user: userModel([U1, U2, US, BOSS]) } });
-  const reqFor = (user) => ({ user, _projectScope: Promise.resolve({ contractIds: [], projectIds: [] }) });
+  const dbWith = (rows) => ({ INTERNAL: { attendance: attendanceModel(rows), site: { find: () => chain([]) }, user: userModel([U1, U2, US, BOSS]) } });
+  const reqFor = (user) => ({ user, _projectScope: Promise.resolve({ siteIds: [], projectIds: [] }) });
   const row = (id, over) => ({ _id: id, uuid: `uu-${id}`, date: past(16), type: 'work', status: 'pending', ...over });
 
   it('approving a range: one notice per person for all their approved days', async () => {

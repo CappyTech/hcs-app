@@ -90,9 +90,9 @@ const jobRegisterSchema = new mongoose.Schema({
   importedAt: { type: Date },
   editedAt: { type: Date },
 
-  // The contract that runs the job on site. Made (or linked) automatically
-  // when the job is won and has its project number (jobContractService).
-  contractId: { type: mongoose.Schema.Types.ObjectId, ref: 'contract' },
+  // The site that runs the job on site. Made (or linked) automatically
+  // when the job is won and has its project number (jobSiteService).
+  siteId: { type: mongoose.Schema.Types.ObjectId, ref: 'site' },
 
   // Create in KashFlow (project): when it was created there from here, and
   // the claim held while a create is in flight (so a double press can't make

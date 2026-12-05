@@ -30,11 +30,11 @@ const SUB = '0000000000000000000000a1';
 const WINDSOR = '0000000000000000000000c1';
 const MAPLE = '0000000000000000000000c2';
 const OFFICE = '0000000000000000000000f1';
-const JASMINE = '0000000000000000000000b1'; // a job on the Windsor contract
-const OAK = '0000000000000000000000b2'; // a job with no contract, description or contact
+const JASMINE = '0000000000000000000000b1'; // a job on the Windsor site
+const OAK = '0000000000000000000000b2'; // a job with no site, description or contact
 const P_JASMINE = '0000000000000000000000d1'; // the synced KashFlow project 41299
 const JOBS = [
-  { _id: JASMINE, uuid: 'j1', projectNumber: 41299, site: '7 Jasmine Gardens, Liverpool', client: 'Plus Dane', contact: 'Ann', description: 'Gravel', contractId: WINDSOR },
+  { _id: JASMINE, uuid: 'j1', projectNumber: 41299, site: '7 Jasmine Gardens, Liverpool', client: 'Plus Dane', contact: 'Ann', description: 'Gravel', siteId: WINDSOR },
   { _id: OAK, uuid: 'j2', projectNumber: 41300, site: 'Oak Court', client: 'Example Homes', contact: '', description: '' },
 ];
 
@@ -49,12 +49,12 @@ function fixture(over = {}) {
     subcontractors: [{ _id: SUB, uuid: 's1', Name: 'Dean Colton' }],
     attendance: [
       { _id: 'r1', date: at('2026-04-27'), type: 'work', status: 'pending', employeeId: E_OFFICE, locationId: OFFICE },
-      { _id: 'r2', date: at('2026-04-27'), type: 'work', status: 'approved', employeeId: E_SITE, contractId: MAPLE },
-      { _id: 'r3', date: at('2026-04-28'), type: 'work', status: 'pending', employeeId: E_SITE, contractId: WINDSOR },
-      { _id: 'r4', date: at('2026-04-28'), type: 'work', status: 'pending', employeeId: E_SITE, contractId: MAPLE },
+      { _id: 'r2', date: at('2026-04-27'), type: 'work', status: 'approved', employeeId: E_SITE, siteId: MAPLE },
+      { _id: 'r3', date: at('2026-04-28'), type: 'work', status: 'pending', employeeId: E_SITE, siteId: WINDSOR },
+      { _id: 'r4', date: at('2026-04-28'), type: 'work', status: 'pending', employeeId: E_SITE, siteId: MAPLE },
       { _id: 'r5', date: at('2026-04-30'), type: 'off', status: 'pending', employeeId: E_HOL },
     ],
-    contracts: [
+    sites: [
       { _id: WINDSOR, uuid: 'c1', title: 'Windsor', status: 'In Progress', startDate: at('2026-01-01') },
       { _id: MAPLE, uuid: 'c2', title: 'Maple House', status: 'In Progress' },
     ],
@@ -84,9 +84,9 @@ describe('Weekly sheet weeks', () => {
 
 describe('Weekly sheet cells', () => {
   it('reads a record as the choice it was made with', () => {
-    assert.equal(cellValueOf({ type: 'work', contractId: WINDSOR }), `con:${WINDSOR}`);
-    // A job-linked day carries the job's contract too: the job is the choice
-    assert.equal(cellValueOf({ type: 'work', jobRegisterId: JASMINE, contractId: WINDSOR }), `job:${JASMINE}`);
+    assert.equal(cellValueOf({ type: 'work', siteId: WINDSOR }), `con:${WINDSOR}`);
+    // A job-linked day carries the job's site too: the job is the choice
+    assert.equal(cellValueOf({ type: 'work', jobRegisterId: JASMINE, siteId: WINDSOR }), `job:${JASMINE}`);
     assert.equal(cellValueOf({ type: 'work', locationId: OFFICE }), `loc:${OFFICE}`);
     assert.equal(cellValueOf({ type: 'sick' }), 'sick');
     assert.equal(cellValueOf({ type: 'holiday' }), null);
@@ -106,7 +106,7 @@ describe('Weekly sheet cells', () => {
     assert.equal(buildSheet(fixture({ group: 'bogus' })).group, '');
   });
 
-  it('offers jobs, locations, Off and Sick, and no contracts', () => {
+  it('offers jobs, locations, Off and Sick, and no sites', () => {
     const { choices } = buildSheet(fixture());
     assert.deepEqual(choices.map((c) => c.label), [
       '41300 Oak Court (Example Homes)',
@@ -131,7 +131,7 @@ describe('Weekly sheet cells', () => {
   it('shows a day on a job as that job, and one on a closed job as its own choice', () => {
     const attendance = [
       { _id: 'j1', date: at('2026-04-28'), type: 'work', status: 'planned', employeeId: E_OFFICE, jobRegisterId: OAK },
-      { _id: 'j2', date: at('2026-04-29'), type: 'work', status: 'planned', employeeId: E_OFFICE, jobRegisterId: '0000000000000000000000b9', contractId: MAPLE },
+      { _id: 'j2', date: at('2026-04-29'), type: 'work', status: 'planned', employeeId: E_OFFICE, jobRegisterId: '0000000000000000000000b9', siteId: MAPLE },
     ];
     const otherJobs = [{ _id: '0000000000000000000000b9', projectNumber: 41001, site: 'Done Job', client: 'Old Client', completed: true }];
     const cells = rowOf(buildSheet(fixture({ attendance, otherJobs })), 'J Oldfield').cells;
@@ -167,18 +167,18 @@ describe('Weekly sheet cells', () => {
     assert.equal(rowOf(buildSheet(fixture({ lockedDays: locked, isAdmin: true })), 'J Oldfield').cells[0].editable, true);
   });
 
-  it('keeps a record on a contract, even an open one, as its own choice', () => {
-    const attendance = [{ _id: 'r8', date: at('2026-04-29'), type: 'work', status: 'pending', subcontractorId: SUB, contractId: WINDSOR }];
+  it('keeps a record on a site, even an open one, as its own choice', () => {
+    const attendance = [{ _id: 'r8', date: at('2026-04-29'), type: 'work', status: 'pending', subcontractorId: SUB, siteId: WINDSOR }];
     const cell = rowOf(buildSheet(fixture({ attendance })), 'Dean Colton').cells[2];
     assert.ok(cell.editable);
     assert.equal(cell.value, `con:${WINDSOR}`);
     assert.deepEqual(cell.extra, { value: `con:${WINDSOR}`, label: 'Windsor', group: 'Current' });
   });
 
-  it('keeps a record on a closed contract as its own choice', () => {
-    const contracts = [...fixture().contracts, { _id: '0000000000000000000000c9', uuid: 'c9', title: 'Old job', status: 'Completed' }];
-    const attendance = [{ _id: 'r9', date: at('2026-04-29'), type: 'work', status: 'pending', subcontractorId: SUB, contractId: '0000000000000000000000c9' }];
-    const cell = rowOf(buildSheet(fixture({ contracts, attendance })), 'Dean Colton').cells[2];
+  it('keeps a record on a closed site as its own choice', () => {
+    const sites = [...fixture().sites, { _id: '0000000000000000000000c9', uuid: 'c9', title: 'Old job', status: 'Completed' }];
+    const attendance = [{ _id: 'r9', date: at('2026-04-29'), type: 'work', status: 'pending', subcontractorId: SUB, siteId: '0000000000000000000000c9' }];
+    const cell = rowOf(buildSheet(fixture({ sites, attendance })), 'Dean Colton').cells[2];
     assert.ok(cell.editable);
     assert.deepEqual(cell.extra, { value: 'con:0000000000000000000000c9', label: 'Old job', group: 'Current' });
   });
@@ -237,7 +237,7 @@ describe('Weekly sheet page', () => {
     assert.match(html, /Company day/);
     // Jobs for allocation: number, site, then the bracket part small (empty contact left out)
     assert.match(html, /41310<\/a>\s*<span[^>]*>Birch Close<\/span>\s*<small[^>]*>\(Gravel, Plus Dane\)<\/small>/);
-    // Cell choices: jobs (plain text in an option), then locations, no contracts
+    // Cell choices: jobs (plain text in an option), then locations, no sites
     assert.match(html, /<optgroup label="Jobs">/);
     assert.match(html, new RegExp(`<option value="job:${JASMINE}" >41299 7 Jasmine Gardens, Liverpool \\(Gravel, Plus Dane, Ann\\)</option>`));
     assert.doesNotMatch(html, /<optgroup label="Sites">/);
@@ -276,7 +276,7 @@ describe('Weekly sheet save', () => {
     mdb.INTERNAL = {
       employee: model(() => [office]),
       attendance: FakeAttendance,
-      contract: model(() => fixture().contracts),
+      site: model(() => fixture().sites),
       location: model(() => fixture().locations),
       holidayRequest: model(() => []),
       holiday: model(() => []),
@@ -303,9 +303,9 @@ describe('Weekly sheet save', () => {
     });
     assert.deepEqual(result, { saved: 3, skipped: 1 });
     assert.equal(existing.type, 'work');
-    // The job, with its contract and the synced project with its number
+    // The job, with its site and the synced project with its number
     assert.equal(existing.jobRegisterId, JASMINE);
-    assert.equal(existing.contractId, WINDSOR);
+    assert.equal(existing.siteId, WINDSOR);
     assert.equal(existing.projectId, P_JASMINE);
     assert.equal(existing.locationId, undefined);
     assert.equal(existing.hoursWorked, 8); // 40 hours over 5 days
@@ -318,7 +318,7 @@ describe('Weekly sheet save', () => {
 
   it('moves a subcontractor without giving their day hours or a day rate, and clears any left', async () => {
     saved = [];
-    const subDay = new FakeAttendance({ _id: 'r9', date: at('2026-04-27'), type: 'work', status: 'planned', subcontractorId: SUB, contractId: MAPLE, hoursWorked: 8, dayRate: 150 });
+    const subDay = new FakeAttendance({ _id: 'r9', date: at('2026-04-27'), type: 'work', status: 'planned', subcontractorId: SUB, siteId: MAPLE, hoursWorked: 8, dayRate: 150 });
     store = [subDay];
     const key = `s:${SUB}`;
     const result = await weeklySheet.saveSheet('2026-04-27', {
@@ -326,28 +326,28 @@ describe('Weekly sheet save', () => {
       was: { [key]: { '2026-04-27': `con:${MAPLE}` } },
     });
     assert.deepEqual(result, { saved: 1, skipped: 0 });
-    // A job with no contract and no synced project: just the job
+    // A job with no site and no synced project: just the job
     assert.equal(subDay.jobRegisterId, OAK);
-    assert.equal('contractId' in subDay, false);
+    assert.equal('siteId' in subDay, false);
     assert.equal('projectId' in subDay, false);
     assert.equal('hoursWorked' in subDay, false);
     assert.equal('dayRate' in subDay, false);
   });
 
-  it('leaves a day on a contract as it is when the rest of the week is saved', async () => {
+  it('leaves a day on a site as it is when the rest of the week is saved', async () => {
     saved = [];
-    const onContract = new FakeAttendance({ _id: 'r7', date: at('2026-04-27'), type: 'work', status: 'pending', employeeId: E_OFFICE, contractId: MAPLE, projectId: 'p7', hoursWorked: 8 });
-    store = [onContract];
+    const onSite = new FakeAttendance({ _id: 'r7', date: at('2026-04-27'), type: 'work', status: 'pending', employeeId: E_OFFICE, siteId: MAPLE, projectId: 'p7', hoursWorked: 8 });
+    store = [onSite];
     const key = `e:${E_OFFICE}`;
     const result = await weeklySheet.saveSheet('2026-04-27', {
       cell: { [key]: { '2026-04-27': `con:${MAPLE}`, '2026-04-28': `loc:${OFFICE}` } },
       was: { [key]: { '2026-04-27': `con:${MAPLE}`, '2026-04-28': '' } },
     });
     assert.deepEqual(result, { saved: 1, skipped: 0 });
-    assert.equal(saved.some((s) => s._id === 'r7'), false, 'the contract day was not saved again');
-    assert.equal(onContract.contractId, MAPLE);
-    assert.equal(onContract.projectId, 'p7');
-    assert.equal(onContract.jobRegisterId, undefined);
+    assert.equal(saved.some((s) => s._id === 'r7'), false, 'the site day was not saved again');
+    assert.equal(onSite.siteId, MAPLE);
+    assert.equal(onSite.projectId, 'p7');
+    assert.equal(onSite.jobRegisterId, undefined);
     assert.equal(store.find((r) => r._id !== 'r7').locationId, OFFICE);
   });
 
@@ -358,7 +358,7 @@ describe('Weekly sheet save', () => {
       cell: { [key]: { '2026-04-28': 'con:0000000000000000000000ff', '2026-04-29': `con:${WINDSOR}`, '2026-04-30': 'job:0000000000000000000000bf' } },
       was: { [key]: { '2026-04-28': '', '2026-04-29': '', '2026-04-30': '' } },
     });
-    // Contracts aren't offered any more, even open ones; nor is a job that isn't open
+    // Sites aren't offered any more, even open ones; nor is a job that isn't open
     assert.deepEqual(result, { saved: 0, skipped: 3 });
     assert.equal(store.length, 0);
   });
@@ -367,7 +367,7 @@ describe('Weekly sheet save', () => {
 describe('Won jobs not yet completed', () => {
   it('are those with a project number, not cancelled or completed', () => {
     assert.equal(isOpenJob({ projectNumber: 41000 }), true);
-    assert.equal(isOpenJob({ projectNumber: 41000, won: true, contractId: 'c' }), true);
+    assert.equal(isOpenJob({ projectNumber: 41000, won: true, siteId: 'c' }), true);
     assert.equal(isOpenJob({ quotes: [{ number: 51000, status: 'won' }], won: true }), false); // won, no project number yet
     assert.equal(isOpenJob({ projectNumber: 41000, cancelled: true }), false);
     assert.equal(isOpenJob({ projectNumber: 41000, completed: true }), false);
@@ -379,9 +379,9 @@ describe('Won jobs not yet completed', () => {
     });
   });
 
-  it('link an attendance day to the job, its contract and its project', () => {
-    assert.deepEqual(jobTarget(JOBS[0], { projectId: P_JASMINE }), { jobRegisterId: JASMINE, contractId: WINDSOR, projectId: P_JASMINE });
-    assert.deepEqual(jobTarget(JOBS[0], { contract: { projectId: 'pc' } }), { jobRegisterId: JASMINE, contractId: WINDSOR, projectId: 'pc' });
+  it('link an attendance day to the job, its site and its project', () => {
+    assert.deepEqual(jobTarget(JOBS[0], { projectId: P_JASMINE }), { jobRegisterId: JASMINE, siteId: WINDSOR, projectId: P_JASMINE });
+    assert.deepEqual(jobTarget(JOBS[0], { site: { projectId: 'pc' } }), { jobRegisterId: JASMINE, siteId: WINDSOR, projectId: 'pc' });
     assert.deepEqual(jobTarget(JOBS[1]), { jobRegisterId: OAK });
   });
 
@@ -397,8 +397,8 @@ describe('Won jobs not yet completed', () => {
     });
     after(() => { mdb.INTERNAL = savedINTERNAL; });
 
-    it('are open jobs with no attendance booked on them, contract or not', async () => {
-      // Jasmine is on a contract but nobody is booked on it: still for allocation
+    it('are open jobs with no attendance booked on them, site or not', async () => {
+      // Jasmine is on a site but nobody is booked on it: still for allocation
       assert.deepEqual((await jobRegisterService.jobsForAllocation()).map((j) => j.projectNumber), [41299]);
       assert.deepEqual(filters.job, jobRegisterService.OPEN_JOB_FILTER);
       assert.equal(filters.attendance.field, 'jobRegisterId');
@@ -428,9 +428,9 @@ describe('Other pages showing a day on a job', () => {
     assert.deepEqual(day.job, { uuid: 'j1', label: '41299 7 Jasmine Gardens, Liverpool' });
   });
 
-  it('the weekly flow does not flag a job day as work without a contract', () => {
+  it('the weekly flow does not flag a job day as work without a site', () => {
     const src = fs.readFileSync(path.join(root, 'mongoose/services/weeklyFlowService.js'), 'utf8');
-    assert.match(src, /!rec\.contractId && !rec\.jobRegisterId/);
+    assert.match(src, /!rec\.siteId && !rec\.jobRegisterId/);
   });
 
   it('marking a day not attended clears its job too', () => {
@@ -446,8 +446,8 @@ describe('Attendance on a job', () => {
     await new Attendance({ date: new Date(), type: 'work', employeeId: oid(), jobRegisterId: oid() }).validate();
   });
 
-  it('still needs somewhere: a location, project, contract or job', async () => {
-    await assert.rejects(new Attendance({ date: new Date(), type: 'work', employeeId: oid() }).validate(), /location, project, contract or job/);
+  it('still needs somewhere: a location, project, site or job', async () => {
+    await assert.rejects(new Attendance({ date: new Date(), type: 'work', employeeId: oid() }).validate(), /location, project, site or job/);
   });
 
   it('is indexed by job and date', () => {

@@ -911,7 +911,7 @@ export function parseJobForm(body = {}) {
     inKashflow: tick(body.inKashflow),
   };
   refuseNaN(fields, { projectNumber: 'The project number', jobDate: 'The job date', value: 'The value' });
-  fields.contractUuid = text(body.contractUuid) || null;
+  fields.siteUuid = text(body.siteUuid) || null;
   return fields;
 }
 
@@ -973,7 +973,7 @@ export function formEcho(body = {}) {
     const s = text(body[k]);
     entry[k] = /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(`${s}T12:00:00Z`).getTime()) ? s : '';
   }
-  entry.contractId = text(body.contractUuid) ? { uuid: text(body.contractUuid) } : null;
+  entry.siteId = text(body.siteUuid) ? { uuid: text(body.siteUuid) } : null;
   for (const k of ['cancelled', 'won', 'completed', 'inKashflow']) entry[k] = tick(body[k]);
   entry.quoteStatus = QUOTE_STATUSES.includes(text(body.quoteStatus)) ? text(body.quoteStatus) : '';
   return entry;
@@ -1001,12 +1001,12 @@ export function fillNext(body, next, now = new Date()) {
   return entry;
 }
 
-async function applyContract(fields) {
-  const { contractUuid, ...rest } = fields;
-  if (!contractUuid) return { ...rest, contractId: null };
-  const c = await mdb.INTERNAL.contract.findOne({ uuid: contractUuid }).select('_id').lean();
-  if (!c) throw bad('That contract no longer exists.');
-  return { ...rest, contractId: c._id };
+async function applySite(fields) {
+  const { siteUuid, ...rest } = fields;
+  if (!siteUuid) return { ...rest, siteId: null };
+  const c = await mdb.INTERNAL.site.findOne({ uuid: siteUuid }).select('_id').lean();
+  if (!c) throw bad('That site no longer exists.');
+  return { ...rest, siteId: c._id };
 }
 
 /** KashFlow customers a job's client can be, by name. */
@@ -1068,7 +1068,7 @@ const drop = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !==
 export async function createEntry(body = {}, notices = []) {
   const job = parseJobForm(body);
   const quote = addFormQuote(body, job);
-  const fields = drop(await applyCustomer(await applyContract(job), { quoteNumbers: quote?.number != null ? [quote.number] : [] }));
+  const fields = drop(await applyCustomer(await applySite(job), { quoteNumbers: quote?.number != null ? [quote.number] : [] }));
   // A job with a quote is worth its quote: the form's value went on it
   if (quote) delete fields.value;
   fields.quotes = quote ? [drop(quote)] : [];
@@ -1088,7 +1088,7 @@ export async function updateEntry(uuid, body, notices = []) {
   const doc = await mdb.INTERNAL.jobRegister.findOne({ uuid: String(uuid || '') });
   if (!doc) throw notFound('That register entry no longer exists.');
   const before = typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
-  const fields = await applyCustomer(await applyContract(parseJobForm(body)), {
+  const fields = await applyCustomer(await applySite(parseJobForm(body)), {
     quoteNumbers: quoteNumbersOf(doc), invoiceNumbers: invoiceNumbersOf(doc),
   });
   // A job with quotes is worth its quotes, not a value of its own
@@ -1113,7 +1113,7 @@ export async function updateEntry(uuid, body, notices = []) {
 }
 
 export async function findEntry(uuid) {
-  return mdb.INTERNAL.jobRegister.findOne({ uuid: String(uuid || '') }).populate('contractId', 'uuid title').lean();
+  return mdb.INTERNAL.jobRegister.findOne({ uuid: String(uuid || '') }).populate('siteId', 'uuid title').lean();
 }
 
 // ── Quotes and invoices on a job ────────────────────────────────────────
@@ -1292,11 +1292,11 @@ export async function addFromKashflow(uuid, body = {}) {
   return { kind, ...r };
 }
 
-/** Contracts a job can be linked to: open ones, plus the one it already has. */
-export async function contractChoices(currentId = null) {
+/** Sites a job can be linked to: open ones, plus the one it already has. */
+export async function siteChoices(currentId = null) {
   const or = [{ status: { $in: ['Planned', 'In Progress'] } }];
   if (currentId && mongoose.Types.ObjectId.isValid(String(currentId))) or.push({ _id: currentId });
-  return mdb.INTERNAL.contract.find({ $or: or }).select('uuid title status').sort({ title: 1 }).lean();
+  return mdb.INTERNAL.site.find({ $or: or }).select('uuid title status').sort({ title: 1 }).lean();
 }
 
 // ── Open jobs (the weekly sheet) ────────────────────────────────────────
@@ -1310,7 +1310,7 @@ export const OPEN_JOB_FILTER = {
   cancelled: { $ne: true },
   completed: { $ne: true },
 };
-const OPEN_JOB_FIELDS = '_id uuid projectNumber site client contact description contractId';
+const OPEN_JOB_FIELDS = '_id uuid projectNumber site client contact description siteId';
 
 /** Is this job won and not yet completed (OPEN_JOB_FILTER)? Pure. */
 export function isOpenJob(entry) {
@@ -1336,7 +1336,7 @@ export async function openJobs() {
 
 /**
  * The weekly sheet's "jobs for allocation": won jobs not yet completed that
- * no attendance is booked against yet. (A won job gets its contract
+ * no attendance is booked against yet. (A won job gets its site
  * automatically, so having one says nothing about whether it's staffed.)
  */
 export async function jobsForAllocation() {
@@ -1357,14 +1357,14 @@ export async function projectIdsByNumber(jobs = []) {
 }
 
 /**
- * What an attendance record on `job` links to: the job, its contract when it
+ * What an attendance record on `job` links to: the job, its site when it
  * has one, and its KashFlow project (the synced one with the job's number,
- * else the contract's). Pure.
+ * else the site's). Pure.
  */
-export function jobTarget(job, { projectId = null, contract = null } = {}) {
+export function jobTarget(job, { projectId = null, site = null } = {}) {
   const out = { jobRegisterId: job._id };
-  if (job.contractId) out.contractId = job.contractId._id || job.contractId;
-  const project = projectId || contract?.projectId || null;
+  if (job.siteId) out.siteId = job.siteId._id || job.siteId;
+  const project = projectId || site?.projectId || null;
   if (project) out.projectId = project;
   return out;
 }
@@ -1375,7 +1375,7 @@ export default {
   matchJob, buildRegister, findUnregistered, nextNumber,
   parseJobForm, parseQuoteLine, parseInvoiceLine, lineUpdate,
   parseNextAvailable, suggestNext, kashflowNextNumbers, formEcho, fillNext, ukToday,
-  loadRegister, loadJob, createEntry, updateEntry, findEntry, contractChoices, customerChoices, jobsForAllocation,
+  loadRegister, loadJob, createEntry, updateEntry, findEntry, siteChoices, customerChoices, jobsForAllocation,
   addQuote, updateQuote, removeQuote, addInvoice, updateInvoice, removeInvoice,
   jobIssue, projectsOf, netOnProject, clientIssue, projectNameIssue, kashflowExtras, byProject, numbersOrProjects, markElsewhere, addFromKashflow,
   isDeleted, sameCustomer, touchesProject, convertedCandidates, convertedInvoiceFor, matchConverted, byProjectOrLine,

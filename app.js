@@ -33,6 +33,7 @@ import http from 'http';
 import maintenance from './services/maintenanceService.js';
 import __devDbRoutes from './mongoose/routes/devDbRoutes.js';
 import __requestBlocklistService from './services/requestBlocklistService.js';
+import __legacyPathRedirect from './services/legacyPathRedirectService.js';
 import createSetupRouter from './mongoose/routes/setupRoutes.js';
 import bootstrapSecrets from './services/bootstrapSecretsService.js';
 import firstRunService from './services/firstRunService.js';
@@ -42,6 +43,7 @@ import __emailTypesSeedService from './mongoose/services/emailTypesSeedService.j
 import __workbookImportStore from './mongoose/services/workbookImportStore.js';
 import __jobRegisterImportService from './mongoose/services/jobRegisterImportService.js';
 import __jobRegisterMigration from './mongoose/services/jobRegisterMigration.js';
+import __siteRenameMigration from './mongoose/services/siteRenameMigration.js';
 import __attendanceIndexMigration from './mongoose/services/attendanceIndexMigration.js';
 import __attendanceFieldCleanup from './mongoose/services/attendanceFieldCleanup.js';
 import __userPhoneCleanup from './mongoose/services/userPhoneCleanup.js';
@@ -353,6 +355,8 @@ const main = async () => {
 
   // Early request blocklist for common scanner/probe paths
   app.use(__requestBlocklistService);
+  // Pages that moved (contracts became sites in 6.171.0)
+  app.use(__legacyPathRedirect);
 
   // ── Database wizard (only when nothing names a reachable MongoDB) ──────────
   // Everything else the app needs it writes for itself: ENCRYPTION_KEY is in
@@ -502,6 +506,15 @@ const main = async () => {
       await __workbookImportStore.migrateExpiry();
     } catch (migrationErr) {
       logger.error('[migration] Workbook upload expiry failed', { error: migrationErr.message });
+    }
+
+    // Contracts became sites (6.171.0): the collection, contractId fields and
+    // their indexes, and stored settings naming the old model. Before the
+    // attendance index fix below, which expects the new index names
+    try {
+      await __siteRenameMigration.migrateContractsToSites();
+    } catch (migrationErr) {
+      logger.error('[migration] Renaming contracts to sites failed', { error: migrationErr.message });
     }
 
     // Attendance duplicate-prevention indexes: sparse → partial, so two

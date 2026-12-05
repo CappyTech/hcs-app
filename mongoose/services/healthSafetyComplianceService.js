@@ -23,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Each (record, expiry date) is one reminder task given to everyone who looks
  * after Health & Safety: admins, and users holding a job role with the Health
  * & Safety area at edit or above on every site. A re-induction or a RAMS
- * review also goes to the contract's site managers. Completing any copy completes them all;
+ * review also goes to the site's Site Managers. Completing any copy completes them all;
  * EXPIRING turns into EXPIRED on the same task; once the date is updated (or
  * the record deleted) the task closes itself.
  *
@@ -68,12 +68,12 @@ export const isLeaver = (rec, names) => Boolean(rec.employeeId)
 const uniq = (records, key) => [...new Set(records.filter((r) => r[key]).map((r) => String(r[key])))];
 
 async function loadNames(records) {
-  const [employees, suppliers, contracts] = await Promise.all([
+  const [employees, suppliers, sites] = await Promise.all([
     namesById(mdb.INTERNAL?.employee, uniq(records, 'employeeId'), 'name status'),
     namesById(mdb.REST?.supplier, uniq(records, 'subcontractorId'), 'Name'),
-    namesById(mdb.INTERNAL?.contract, uniq(records, 'contractId'), 'title siteManagers'),
+    namesById(mdb.INTERNAL?.site, uniq(records, 'siteId'), 'title siteManagers'),
   ]);
-  return { employees, suppliers, contracts };
+  return { employees, suppliers, sites };
 }
 
 function holderName(rec, names) {
@@ -99,12 +99,12 @@ const SOURCES = [
     model: 'induction',
     prefix: 'induction:',
     label: (rec, names) => {
-      const site = names.contracts.get(String(rec.contractId))?.title;
+      const site = names.sites.get(String(rec.siteId))?.title;
       return site ? `Site induction (${site})` : 'Site induction';
     },
     holderLine: (what, dateStr, expired) => `Your ${what} ${expired ? 'was due again on' : 'is due again on'} ${dateStr}. You will be re-inducted before your next day on that site.`,
     holderSubject: (what, expired) => `Your ${what} ${expired ? 'is overdue' : 'is due again soon'}`,
-    extraUserIds: (rec, names) => names.contracts.get(String(rec.contractId))?.siteManagers || [],
+    extraUserIds: (rec, names) => names.sites.get(String(rec.siteId))?.siteManagers || [],
     advice: 'Re-induct them and record the new induction',
   },
   {
@@ -113,9 +113,9 @@ const SOURCES = [
     field: 'reviewDate',
     where: { status: 'Approved' },
     label: (rec) => `RAMS review: ${rec.title}${rec.version ? ` v${rec.version}` : ''}`,
-    who: (rec, names) => names.contracts.get(String(rec.contractId))?.title || 'Unknown site',
+    who: (rec, names) => names.sites.get(String(rec.siteId))?.title || 'Unknown site',
     holder: false,
-    extraUserIds: (rec, names) => names.contracts.get(String(rec.contractId))?.siteManagers || [],
+    extraUserIds: (rec, names) => names.sites.get(String(rec.siteId))?.siteManagers || [],
     advice: 'Review the RAMS, issue a new version if the work has changed, and update the review date',
   },
   {
@@ -173,7 +173,7 @@ async function scanSource(source, { User, userIds, bookUserIds, now, horizon, st
   const dateOf = source.dateOf || ((rec) => new Date(rec[field]));
   if (source.query) records = records.filter((rec) => dateOf(rec) <= horizon);
   // The accident book's people never get names; only book readers hear of it.
-  const names = source.bookOnly ? { employees: new Map(), suppliers: new Map(), contracts: new Map() } : await loadNames(records);
+  const names = source.bookOnly ? { employees: new Map(), suppliers: new Map(), sites: new Map() } : await loadNames(records);
   // A leaver's lapsing cards or inductions need no action; leaving them out
   // also closes any reminder already raised for them.
   if (!source.bookOnly) records = records.filter((rec) => !isLeaver(rec, names));

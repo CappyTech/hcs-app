@@ -1,6 +1,6 @@
 <%#
   Edit a job's own fields. Its quotes and invoices are changed on the job page.
-  Locals: entry, stage, stageLabels, next, contracts, customers, crumbs, title, form (as typed, after a Next button)
+  Locals: entry, stage, stageLabels, next, sites, customers, crumbs, title, form (as typed, after a Next button)
 %>
 <%
   const card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm';
@@ -27,7 +27,7 @@
     <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Give the job its project number when it's won. Its quotes and invoices are on the job page.</p>
     <form method="POST" action="/job-register/<%= entry.uuid %>" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <%- include('../partials/csrfHidden') %>
-      <%- include('_fields', { entry: locals.form || entry, next, clients: [], contracts, customers: locals.customers || [], input, label, nextAction: `/job-register/${entry.uuid}/next`, withQuote: false, showValue: !hasQuotes }) %>
+      <%- include('_fields', { entry: locals.form || entry, next, clients: [], sites, customers: locals.customers || [], input, label, nextAction: `/job-register/${entry.uuid}/next`, withQuote: false, showValue: !hasQuotes }) %>
       <div class="sm:col-span-2 lg:col-span-4">
         <button type="submit" class="<%= primaryBtn %>">Save</button>
       </div>

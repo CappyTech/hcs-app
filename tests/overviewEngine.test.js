@@ -258,7 +258,7 @@ describe('fleet', () => {
 describe('projects', () => {
   beforeEach(() => {
     patchModels();
-    mdb.INTERNAL.contract = mockModel('contract', { count: 2, rows: [{ uuid: 'c-1', title: 'Sample job', endDate: new Date('2026-09-30') }] });
+    mdb.INTERNAL.site = mockModel('site', { count: 2, rows: [{ uuid: 'c-1', title: 'Sample job', endDate: new Date('2026-09-30') }] });
     mdb.INTERNAL.assignment = { ...mockModel('assignment', { count: 1 }), distinct: async () => [] };
     mdb.REST = {
       ...mdb.REST,
@@ -271,9 +271,9 @@ describe('projects', () => {
     delete mdb.INTERNAL.project;
   });
 
-  it('builds the Projects area from contracts, assignments and KashFlow projects', async () => {
+  it('builds the Projects area from sites, assignments and KashFlow projects', async () => {
     const page = await engine.buildArea(admin, 'projects');
-    assert.deepStrictEqual(page.cards.map((c) => c.id), ['contract', 'assignment', 'weekly', 'project']);
+    assert.deepStrictEqual(page.cards.map((c) => c.id), ['site', 'assignment', 'weekly', 'project']);
   });
 
   it('passes $expr through untouched for income-against-target figures', () => {
@@ -293,10 +293,10 @@ describe('projects', () => {
     assert.deepStrictEqual(p.locals.restProjects.map((x) => x.Name), ['Below', 'Met']);
   });
 
-  it('lists in-progress contracts nobody is assigned to', async () => {
-    const page = await engine.buildNodeOverview(admin, 'contract');
+  it('lists in-progress sites nobody is assigned to', async () => {
+    const page = await engine.buildNodeOverview(admin, 'site');
     const panel = page.lists.find((l) => l.title === 'In progress with no current assignments');
-    assert.equal(panel.rows[0].href, '/contract/read/c-1');
+    assert.equal(panel.rows[0].href, '/site/read/c-1');
   });
 });
 

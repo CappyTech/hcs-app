@@ -79,7 +79,7 @@
     </select>
   </div>
 
-  <!-- Location / Contract -->
+  <!-- Location / Site -->
   <div class="flex items-center gap-1.5">
     <span class="text-[10px] text-gray-500 dark:text-gray-400 w-12 shrink-0" aria-hidden="true">Location</span>
     <select x-model="form.locationId" aria-label="Location"
@@ -91,11 +91,11 @@
     </select>
   </div>
   <div class="flex items-center gap-1.5">
-    <span class="text-[10px] text-gray-500 dark:text-gray-400 w-12 shrink-0" aria-hidden="true">Contract</span>
-    <select x-model="form.contractId" aria-label="Contract"
+    <span class="text-[10px] text-gray-500 dark:text-gray-400 w-12 shrink-0" aria-hidden="true">Site</span>
+    <select x-model="form.siteId" aria-label="Site"
       class="flex-1 text-xs px-1.5 py-0.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:ring-1 focus:ring-green-500 focus:outline-none">
       <option value="">— None —</option>
-      <template x-for="c in contracts" :key="c._id">
+      <template x-for="c in sites" :key="c._id">
         <option :value="String(c._id)" x-text="c.title"></option>
       </template>
     </select>

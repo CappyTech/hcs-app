@@ -26,7 +26,7 @@ export default [
     icon: 'bi-people',
     items: [
       { id: 'hr', departments: ['human-resources'], icon: 'bi-person-badge', title: 'Human Resources', text: 'Employee records, right-to-work and contract dates, and reminders before anything lapses.' },
-      { id: 'attendance', departments: ['attendance'], icon: 'bi-calendar-check', title: 'Attendance', text: 'Daily and weekly attendance, a guided weekly flow for contracts and assignments, and sign-off.' },
+      { id: 'attendance', departments: ['attendance'], icon: 'bi-calendar-check', title: 'Attendance', text: 'Daily and weekly attendance, a guided weekly flow for sites and assignments, and sign-off.' },
       { id: 'holiday', departments: ['human-resources'], icon: 'bi-sun', title: 'Holiday', text: 'Accrual, carry-over, requests and approvals, with bank and company holidays built in.' },
       { id: 'payroll', departments: ['payroll'], icon: 'bi-cash-coin', title: 'Payroll', text: 'Pay runs, year-to-date totals and Real Time Information submissions to HMRC.' },
     ],
@@ -45,7 +45,7 @@ export default [
     group: 'Work',
     icon: 'bi-briefcase',
     items: [
-      { id: 'projects', departments: ['management'], icon: 'bi-clipboard-check', title: 'Projects', text: 'Contracts, weekly assignments and project financial checks.' },
+      { id: 'projects', departments: ['management'], icon: 'bi-clipboard-check', title: 'Projects', text: 'Sites, weekly assignments and project financial checks.' },
       { id: 'tasks', departments: ['human-resources'], icon: 'bi-list-check', title: 'Tasks', text: 'Personal and shared tasks with due dates, recurring tasks and automatic reminders.' },
       { id: 'fleet', departments: ['maintenance'], icon: 'bi-truck', title: 'Fleet', text: 'Vehicles, MOT, insurance and tax dates, servicing, fuel and mileage logs.' },
       { id: 'safety', departments: ['health-safety'], icon: 'bi-cone-striped', title: 'Health & Safety', text: 'Training and site cards with expiry reminders, site inductions, RAMS and briefings, and a private accident book.' },

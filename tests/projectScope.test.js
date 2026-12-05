@@ -19,12 +19,12 @@ function stubModel(rows, seen) {
 }
 
 describe('projectScopeService.resolve', () => {
-  it('collects contracts naming the user (not Completed) and what hangs off them', async () => {
+  it('collects sites naming the user (not Completed) and what hangs off them', async () => {
     const user = { _id: oid() };
     const [c1, c2, p1, q1, l1] = [oid(), oid(), oid(), oid(), oid()];
     const seen = [];
     const db = {
-      INTERNAL: { contract: stubModel([
+      INTERNAL: { site: stubModel([
         { _id: c1, projectId: p1, quoteId: q1, locationId: l1 },
         { _id: c2, projectId: p1 },
       ], seen) },
@@ -32,7 +32,7 @@ describe('projectScopeService.resolve', () => {
     };
     const sets = await projectScope.resolve(user, db);
     assert.deepEqual(seen[0], { siteManagers: user._id, status: { $ne: 'Completed' } });
-    assert.deepEqual(sets.contractIds.map(String), [c1, c2].map(String));
+    assert.deepEqual(sets.siteIds.map(String), [c1, c2].map(String));
     assert.deepEqual(sets.projectIds.map(String), [String(p1)], 'deduplicated');
     assert.deepEqual(sets.projectNumbers, [42]);
     assert.deepEqual(sets.quoteIds.map(String), [String(q1)]);
@@ -41,20 +41,20 @@ describe('projectScopeService.resolve', () => {
 
   it('fails closed: no user, no model or a database error give empty sets', async () => {
     const empty = {
-      contractIds: [], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [],
+      siteIds: [], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [],
       employeeIds: [], subcontractorIds: [],
     };
     assert.deepEqual(await projectScope.resolve(null, {}), empty);
     assert.deepEqual(await projectScope.resolve({ _id: oid() }, {}), empty);
-    const broken = { INTERNAL: { contract: { find() { throw new Error('down'); } } } };
+    const broken = { INTERNAL: { site: { find() { throw new Error('down'); } } } };
     assert.deepEqual(await projectScope.resolve({ _id: oid() }, broken), empty);
   });
 
   it('builds a filter per model, null where a model has no site mapping', () => {
-    const sets = { contractIds: ['c'], projectIds: ['p'], projectNumbers: [7], quoteIds: [], locationIds: [] };
-    assert.deepEqual(projectScope.filterFor('assignment', sets), { contractId: { $in: ['c'] } });
+    const sets = { siteIds: ['c'], projectIds: ['p'], projectNumbers: [7], quoteIds: [], locationIds: [] };
+    assert.deepEqual(projectScope.filterFor('assignment', sets), { siteId: { $in: ['c'] } });
     assert.deepEqual(projectScope.filterFor('attendance', sets),
-      { $or: [{ contractId: { $in: ['c'] } }, { projectId: { $in: ['p'] } }] });
+      { $or: [{ siteId: { $in: ['c'] } }, { projectId: { $in: ['p'] } }] });
     assert.deepEqual(projectScope.filterFor('purchase', sets), { ProjectNumber: { $in: [7] } });
     assert.equal(projectScope.filterFor('customer', sets), null);
   });
@@ -63,14 +63,14 @@ describe('projectScopeService.resolve', () => {
 describe('scopeQuery with project scope', () => {
   const c1 = oid();
   const p1 = oid();
-  const sets = { contractIds: [c1], projectIds: [p1], projectNumbers: [42], quoteIds: [], locationIds: [] };
+  const sets = { siteIds: [c1], projectIds: [p1], projectNumbers: [42], quoteIds: [], locationIds: [] };
   const req = (user) => ({ user, _projectScope: Promise.resolve(sets) });
 
   it('a Site Manager reads only their sites', async () => {
     const sm = { _id: oid(), role: 'none', roles: ['siteManager'] };
-    assert.deepEqual(await scopeQuery(req(sm), 'assignment', 'l'), { contractId: { $in: [c1] } });
+    assert.deepEqual(await scopeQuery(req(sm), 'assignment', 'l'), { siteId: { $in: [c1] } });
     assert.deepEqual(await scopeQuery(req(sm), 'attendance', 'r'),
-      { $or: [{ contractId: { $in: [c1] } }, { projectId: { $in: [p1] } }] });
+      { $or: [{ siteId: { $in: [c1] } }, { projectId: { $in: [p1] } }] });
     // No write grant at project scope yet
     assert.equal(await scopeQuery(req(sm), 'attendance', 'u'), null);
     // Commercial needs the flag
@@ -84,7 +84,7 @@ describe('scopeQuery with project scope', () => {
     const f = await scopeQuery(req(user), 'attendance', 'r');
     assert.deepEqual(f, { $or: [
       { employeeId: empId },
-      { $or: [{ contractId: { $in: [c1] } }, { projectId: { $in: [p1] } }] },
+      { $or: [{ siteId: { $in: [c1] } }, { projectId: { $in: [p1] } }] },
     ] });
     // project: false keeps the old own-records behaviour (the weekly view)
     assert.deepEqual(await scopeQuery(req(user), 'attendance', 'r', { project: false }), { employeeId: empId });
@@ -101,12 +101,12 @@ describe('matchesFilter', () => {
   it('handles equality, $in, $or, $and and populated refs', () => {
     assert.equal(matchesFilter({ a: 1 }, { a: 1 }), true);
     assert.equal(matchesFilter({ a: 2 }, { a: 1 }), false);
-    assert.equal(matchesFilter({ contractId: c1 }, { contractId: { $in: [c1] } }), true);
-    assert.equal(matchesFilter({ contractId: { _id: c1, title: 'x' } }, { contractId: { $in: [String(c1)] } }), true);
-    assert.equal(matchesFilter({ contractId: oid() }, { contractId: { $in: [c1] } }), false);
-    assert.equal(matchesFilter({ projectId: c1 }, { $or: [{ contractId: { $in: [] } }, { projectId: { $in: [c1] } }] }), true);
+    assert.equal(matchesFilter({ siteId: c1 }, { siteId: { $in: [c1] } }), true);
+    assert.equal(matchesFilter({ siteId: { _id: c1, title: 'x' } }, { siteId: { $in: [String(c1)] } }), true);
+    assert.equal(matchesFilter({ siteId: oid() }, { siteId: { $in: [c1] } }), false);
+    assert.equal(matchesFilter({ projectId: c1 }, { $or: [{ siteId: { $in: [] } }, { projectId: { $in: [c1] } }] }), true);
     assert.equal(matchesFilter({ a: 1, b: 2 }, { $and: [{ a: 1 }, { b: 3 }] }), false);
-    assert.equal(matchesFilter({}, { contractId: { $in: [c1] } }), false, 'a missing field never matches');
+    assert.equal(matchesFilter({}, { siteId: { $in: [c1] } }), false, 'a missing field never matches');
     assert.equal(matchesFilter({ a: 1 }, null), false);
     assert.equal(matchesFilter({ a: 1 }, {}), true);
   });
@@ -120,7 +120,7 @@ describe('training records on a site role\'s sites', () => {
     const now = new Date('2026-11-09T12:00:00Z');
     const db = {
       INTERNAL: {
-        contract: stubModel([{ _id: c1 }]),
+        site: stubModel([{ _id: c1 }]),
         assignment: stubModel([
           { assignedEmployees: [e1, e2], assignedSubcontractors: [s1] },
           { assignedEmployees: [e1], assignedSubcontractors: [] },
@@ -130,7 +130,7 @@ describe('training records on a site role\'s sites', () => {
     const sets = await projectScope.resolve(user, db, now);
     const DAY = 24 * 60 * 60 * 1000;
     assert.deepEqual(seen[0], {
-      contractId: { $in: [c1] },
+      siteId: { $in: [c1] },
       weekStart: { $gte: new Date(now.getTime() - 28 * DAY), $lte: new Date(now.getTime() + 7 * DAY) },
     });
     assert.deepEqual(sets.employeeIds.map(String), [e1, e2].map(String), 'deduplicated');
@@ -139,7 +139,7 @@ describe('training records on a site role\'s sites', () => {
 
   it('no sites means no people, and no assignment lookup', async () => {
     const seen = [];
-    const db = { INTERNAL: { contract: stubModel([]), assignment: stubModel([{ assignedEmployees: [oid()] }], seen) } };
+    const db = { INTERNAL: { site: stubModel([]), assignment: stubModel([{ assignedEmployees: [oid()] }], seen) } };
     const sets = await projectScope.resolve({ _id: oid() }, db);
     assert.deepEqual(sets.employeeIds, []);
     assert.deepEqual(sets.subcontractorIds, []);
@@ -149,7 +149,7 @@ describe('training records on a site role\'s sites', () => {
   const e1 = oid();
   const s1 = oid();
   const sets = {
-    contractIds: [oid()], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [],
+    siteIds: [oid()], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [],
     employeeIds: [e1], subcontractorIds: [s1],
   };
   const req = (user) => ({ user, _projectScope: Promise.resolve(sets) });

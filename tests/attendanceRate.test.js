@@ -71,10 +71,10 @@ function model(rows) {
     },
   };
 }
-const contractModel = () => ({ find: () => { const c = { select: () => c, lean: async () => [] }; return c; } });
+const siteModel = () => ({ find: () => { const c = { select: () => c, lean: async () => [] }; return c; } });
 
 const ADMIN = { _id: oid(), role: 'admin' };
-const reqFor = (user) => ({ user, _projectScope: Promise.resolve({ contractIds: [], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [] }) });
+const reqFor = (user) => ({ user, _projectScope: Promise.resolve({ siteIds: [], projectIds: [], projectNumbers: [], quoteIds: [], locationIds: [] }) });
 
 // London: BST in June, so a London midnight is 23:00 UTC the day before.
 const at = (iso) => new Date(iso);
@@ -103,7 +103,7 @@ describe('saving the rate on approval', () => {
   it('approveOne (admin) saves the employee rate on the day', async () => {
     const emp = { _id: oid(), hourlyRate: D(14), payroll: { rateSource: 'staffology' } };
     const day = { _id: oid(), uuid: 'a1', employeeId: emp._id, status: 'pending', type: 'work', hoursWorked: D(8), date: at('2026-06-08T23:00:00Z') };
-    const db = { INTERNAL: { attendance: model([day]), employee: model([emp]), contract: contractModel() } };
+    const db = { INTERNAL: { attendance: model([day]), employee: model([emp]), site: siteModel() } };
     const res = await approval.approveOne(reqFor(ADMIN), 'a1', db);
     assert.equal(res.ok, true);
     assert.equal(day.status, 'approved');
@@ -120,7 +120,7 @@ describe('saving the rate on approval', () => {
       { _id: oid(), uuid: 'r2', employeeId: emp._id, status: 'pending', type: 'work', hoursWorked: D(8), date: at('2026-06-09T23:00:00Z'), savedRate: { ...paid } },
       { _id: oid(), uuid: 'r3', subcontractorId: sub, status: 'pending', type: 'work', date: at('2026-06-08T23:00:00Z') },
     ];
-    const db = { INTERNAL: { attendance: model(rows), employee: model([emp]), contract: contractModel() } };
+    const db = { INTERNAL: { attendance: model(rows), employee: model([emp]), site: siteModel() } };
     const { counts } = await approval.approveRange(reqFor(ADMIN), new Date(0), new Date(), db);
     assert.equal(counts.approved, 3);
     assert.equal(num(rows[0].savedRate.hourly), 20);
@@ -133,7 +133,7 @@ describe('saving the rate on approval', () => {
   it('a stamping failure never fails the approval', async () => {
     const day = { _id: oid(), uuid: 'f1', employeeId: oid(), status: 'pending', type: 'work', date: at('2026-06-08T23:00:00Z') };
     const broken = { find: () => { throw new Error('boom'); } };
-    const db = { INTERNAL: { attendance: model([day]), employee: broken, contract: contractModel() } };
+    const db = { INTERNAL: { attendance: model([day]), employee: broken, site: siteModel() } };
     const res = await approval.approveOne(reqFor(ADMIN), 'f1', db);
     assert.equal(res.ok, true);
     assert.equal(day.status, 'approved');

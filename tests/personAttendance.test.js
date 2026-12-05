@@ -79,7 +79,7 @@ describe('attendance by person: one person', () => {
 
   it("groups an employee's days by week, newest first, with hours and approval totals", async () => {
     records = [
-      day('2026-11-02', { hoursWorked: mongoose.Types.Decimal128.fromString('8'), contractId: { title: 'High Street' } }),
+      day('2026-11-02', { hoursWorked: mongoose.Types.Decimal128.fromString('8'), siteId: { title: 'High Street' } }),
       day('2026-11-03', { hoursWorked: '7.5', status: 'pending' }),
       day('2026-11-04', { type: 'sick', status: 'site-approved' }),
       day('2026-11-10', { hoursWorked: '8', status: 'planned', jobRegisterId: { projectNumber: 512, site: 'Mill Lane' } }),

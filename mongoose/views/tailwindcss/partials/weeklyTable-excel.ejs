@@ -102,7 +102,7 @@
                 data-type="work"
                 data-hours=""
                 data-location-id=""
-                data-contract-id=""
+                data-site-id=""
                 title="Add attendance">
                 <span class="text-gray-400 dark:text-gray-500 text-[10px] hover:text-gray-600 dark:hover:text-gray-300">+ Add</span>
               </button>
@@ -121,9 +121,9 @@
                 <%# Pending record "” click to edit via shared dialog %>
                 <% if (!isPurchase && record.status === 'pending') { %>
                   <div class="mb-1">
-                    <% if (record.contractAssignmentId && record.contractAssignmentId.title && record.contractAssignmentId.uuid) { %>
-                      <a href="/assignment/read/<%= record.contractAssignmentId.uuid %>" class="text-green-600 dark:text-green-400 text-xs font-semibold hover:underline block">
-                        <%= record.contractAssignmentId.title %>
+                    <% if (record.siteAssignmentId && record.siteAssignmentId.title && record.siteAssignmentId.uuid) { %>
+                      <a href="/assignment/read/<%= record.siteAssignmentId.uuid %>" class="text-green-600 dark:text-green-400 text-xs font-semibold hover:underline block">
+                        <%= record.siteAssignmentId.title %>
                       </a>
                     <% } %>
                     <button type="button" class="att-open block text-left w-full hover:opacity-75 transition-opacity print:hidden"
@@ -136,7 +136,7 @@
                       data-type="<%= record.type || 'work' %>"
                       data-hours="<%= record.hoursWorked != null ? record.hoursWorked : '' %>"
                       data-location-id="<%= record.location && record.location._id ? record.location._id : (record.locationId || '') %>"
-                      data-contract-id="<%= record.contractId || '' %>">
+                      data-site-id="<%= record.siteId || '' %>">
                       <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium <%= _badgeCls[record.type] || 'bg-gray-100 text-gray-700' %> mb-0.5">
                         <%= record.type || 'work' %>
                       </span>
@@ -167,11 +167,11 @@
                 <% } else { %>
                   <%# Static record (approved, rejected, or purchase) %>
 
-                  <% if (record.contractAssignmentId?.title && record.contractAssignmentId?.uuid) { %>
+                  <% if (record.siteAssignmentId?.title && record.siteAssignmentId?.uuid) { %>
                     <a
-                      href="/assignment/read/<%= record.contractAssignmentId.uuid %>"
+                      href="/assignment/read/<%= record.siteAssignmentId.uuid %>"
                       class="text-green-600 dark:text-green-400 text-xs font-semibold hover:underline block">
-                      <%= record.contractAssignmentId.title %>
+                      <%= record.siteAssignmentId.title %>
                     </a>
                   <% } %>
 

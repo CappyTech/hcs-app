@@ -1,22 +1,22 @@
-// Projects area: hcs-app contracts and their weekly assignments, and the
+// Projects area: hcs-app sites and their weekly assignments, and the
 // KashFlow projects they're billed against (REST, written by hcs-sync).
-const OPEN_CONTRACT = { status: { $ne: 'Completed' } };
+const OPEN_SITE = { status: { $ne: 'Completed' } };
 const ACTIVE_PROJECT = { Status: { $nin: ['Completed', 'Archived'] } };
 // Same test as kashflowProjectService.computeFinancials: income recorded but below target
 const BELOW_TARGET = { $expr: { $and: [{ $gt: ['$ActualSalesAmount', 0] }, { $lt: ['$ActualSalesAmount', '$TargetSalesAmount'] }] } };
 const MET_TARGET = { $expr: { $and: [{ $gt: ['$TargetSalesAmount', 0] }, { $gt: ['$ActualSalesAmount', 0] }, { $gte: ['$ActualSalesAmount', '$TargetSalesAmount'] }] } };
-const contractCol = { field: 'contractId', label: 'Contract', ref: { model: 'contract', field: 'title' } };
+const siteCol = { field: 'siteId', label: 'Site', ref: { model: 'site', field: 'title' } };
 
 export default [
   {
-    id: 'contract',
-    model: 'contract',
-    label: { one: 'Contract', many: 'Contracts' },
+    id: 'site',
+    model: 'site',
+    label: { one: 'Site', many: 'Sites' },
     icon: 'bi-file-earmark-text',
     description: 'Jobs on the go: what is running, starting, overdue or about to end.',
     parents: ['projects'],
-    overviewPath: '/overview/contract',
-    listPath: '/contracts',
+    overviewPath: '/overview/site',
+    listPath: '/sites',
     list: {
       columns: [
         { field: 'title', label: 'Name' },
@@ -25,21 +25,21 @@ export default [
         { field: 'endDate', label: 'End Date' },
         // Before the other plain fields: the rows layout shows only two of them.
         { field: 'siteManagers', label: 'Site managers' },
-        { field: 'location', label: 'Site or area' },
+        { field: 'location', label: 'Address' },
         { field: 'projectId', label: 'Project' },
         { field: 'locationId', label: 'Saved location' },
         { field: 'notes', label: 'Notes' },
       ],
     },
-    actions: [{ label: 'New contract', href: '/contract/create', op: 'c' }],
+    actions: [{ label: 'New site', href: '/site/create', op: 'c' }],
     figures: {
       inProgress: { label: 'In progress', where: { status: 'In Progress' } },
       planned: { label: 'Planned', where: { status: 'Planned' } },
-      overdue: { label: 'Past their end date', hint: 'Not completed, end date passed', severity: 'critical', where: { ...OPEN_CONTRACT, endDate: { $beforeNow: true } } },
-      endingSoon: { label: 'Ending in 30 days', severity: 'warning', where: { ...OPEN_CONTRACT, endDate: { $withinNextDays: 30 } } },
+      overdue: { label: 'Past their end date', hint: 'Not completed, end date passed', severity: 'critical', where: { ...OPEN_SITE, endDate: { $beforeNow: true } } },
+      endingSoon: { label: 'Ending in 30 days', severity: 'warning', where: { ...OPEN_SITE, endDate: { $withinNextDays: 30 } } },
       startingSoon: { label: 'Starting in 30 days', where: { status: 'Planned', startDate: { $withinNextDays: 30 } } },
       completedYear: { label: 'Completed in the last year', where: { status: 'Completed', endDate: { $withinPastDays: 365 } } },
-      noSiteManager: { label: 'Open with no site manager', hint: 'Site roles can\'t see a contract until someone is named on it', severity: 'warning', where: { ...OPEN_CONTRACT, 'siteManagers.0': { $exists: false } } },
+      noSiteManager: { label: 'Open with no site manager', hint: 'Site roles can\'t see a site until someone is named on it', severity: 'warning', where: { ...OPEN_SITE, 'siteManagers.0': { $exists: false } } },
     },
     summary: ['inProgress', 'overdue', 'endingSoon'],
     overview: {
@@ -47,13 +47,13 @@ export default [
       breakdowns: [{ label: 'By status', by: 'status' }],
       lists: [
         { figure: 'overdue', sort: { endDate: 1 }, limit: 10,
-          columns: [{ field: 'title', label: 'Contract' }, { field: 'endDate', label: 'Was due', format: 'date' }, { field: 'status', label: 'Status' }] },
+          columns: [{ field: 'title', label: 'Site' }, { field: 'endDate', label: 'Was due', format: 'date' }, { field: 'status', label: 'Status' }] },
         { figure: 'endingSoon', sort: { endDate: 1 }, limit: 10,
-          columns: [{ field: 'title', label: 'Contract' }, { field: 'endDate', label: 'Ends', format: 'date' }] },
+          columns: [{ field: 'title', label: 'Site' }, { field: 'endDate', label: 'Ends', format: 'date' }] },
         { figure: 'startingSoon', sort: { startDate: 1 }, limit: 10,
-          columns: [{ field: 'title', label: 'Contract' }, { field: 'startDate', label: 'Starts', format: 'date' }] },
+          columns: [{ field: 'title', label: 'Site' }, { field: 'startDate', label: 'Starts', format: 'date' }] },
       ],
-      panels: ['contractsWithoutAssignments'],
+      panels: ['sitesWithoutAssignments'],
       related: ['assignment.thisWeek', 'assignment.unstaffed'],
     },
   },
@@ -62,14 +62,14 @@ export default [
     model: 'assignment',
     label: { one: 'Assignment', many: 'Assignments' },
     icon: 'bi-calendar-week',
-    description: 'Who is on which contract, week by week.',
+    description: 'Who is on which site, week by week.',
     parents: ['projects'],
     overviewPath: '/overview/assignment',
     listPath: '/assignments',
     list: {
       columns: [
         { field: 'title', label: 'Title' },
-        { field: 'contractId', label: 'Contract' },
+        { field: 'siteId', label: 'Site' },
         { field: 'weekStart', label: 'Week Start' },
         { field: 'status', label: 'Status' },
         { field: 'estimatedHours', label: 'Estimated Hours' },
@@ -94,11 +94,11 @@ export default [
       breakdowns: [{ label: 'Not done, by status', by: 'status', where: { status: { $ne: 'Done' } } }],
       lists: [
         { figure: 'thisWeek', sort: { weekStart: 1 }, limit: 15,
-          columns: [{ field: 'title', label: 'Assignment' }, contractCol, { field: 'weekStart', label: 'Week of', format: 'date' }, { field: 'status', label: 'Status' }] },
+          columns: [{ field: 'title', label: 'Assignment' }, siteCol, { field: 'weekStart', label: 'Week of', format: 'date' }, { field: 'status', label: 'Status' }] },
         { figure: 'unstaffed', sort: { weekStart: 1 }, limit: 10,
-          columns: [{ field: 'title', label: 'Assignment' }, contractCol, { field: 'weekStart', label: 'Week of', format: 'date' }] },
+          columns: [{ field: 'title', label: 'Assignment' }, siteCol, { field: 'weekStart', label: 'Week of', format: 'date' }] },
       ],
-      related: ['contract.overdue'],
+      related: ['site.overdue'],
     },
   },
   {

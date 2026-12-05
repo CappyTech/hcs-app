@@ -10,7 +10,7 @@ describe('singularTitle', () => {
     Policies: 'Policy',
     Addresses: 'Address',
     Batches: 'Batch',
-    Contract: 'Contract',
+    Site: 'Site',
     CIS: 'CIS',
     Status: 'Status',
     Analysis: 'Analysis',

@@ -151,7 +151,7 @@ describe('describeRecords', () => {
   it('the attendance list config puts the person and site first', () => {
     assert.deepEqual(listConfig.attendance.bulkDeleteFields.slice(0, 2), [
       ['employeeId', 'subcontractorId'],
-      ['jobRegisterId', 'contractId', 'projectId', 'locationId'],
+      ['jobRegisterId', 'siteId', 'projectId', 'locationId'],
     ]);
   });
 });

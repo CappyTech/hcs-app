@@ -79,7 +79,7 @@ const DETAIL_MAX = 5;
  * `details` follows the list config's `bulkDeleteFields` when it has one: the
  * fields that tell records apart, in order. An entry that is an array means
  * "the first of these the record has" (attendance: the employee or the
- * subcontractor; the job, contract, project or location). Every entry with a
+ * subcontractor; the job, site, project or location). Every entry with a
  * value is shown. Without it, the list's other columns (fieldOrder, minus the
  * link field and hidden fields) are used, up to DETAIL_MAX.
  *

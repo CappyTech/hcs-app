@@ -6,7 +6,7 @@
 <%
   const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
   const _label = 'block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1';
-  const _siteTitle = Object.fromEntries(contracts.map((c) => [String(c._id), c.title]));
+  const _siteTitle = Object.fromEntries(sites.map((c) => [String(c._id), c.title]));
   const _fmt = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 %>
 <div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
@@ -14,16 +14,16 @@
     <div>
       <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-cone-striped text-orange-600" aria-hidden="true"></i> Record an induction</h1>
       <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        <%= sitesOnly ? 'Your sites: the contracts that name you as a site manager.' : 'Every open contract.' %>
+        <%= sitesOnly ? 'Your sites: the sites that name you as a site manager.' : 'Every open site.' %>
         People are listed when they're assigned to a site in the last four weeks or the coming week.
       </p>
     </div>
     <a href="/overview/healthSafety" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← Health &amp; Safety</a>
   </div>
 
-  <% if (!contracts.length) { %>
+  <% if (!sites.length) { %>
     <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">
-      <%= sitesOnly ? 'No open contract names you as a site manager, so there is nowhere to record an induction.' : 'There are no open contracts.' %>
+      <%= sitesOnly ? 'No open site names you as a site manager, so there is nowhere to record an induction.' : 'There are no open sites.' %>
     </p>
   <% } else { %>
   <form method="POST" action="/inductions/record" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-5">
@@ -31,9 +31,9 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <label class="block">
         <span class="<%= _label %>">Site</span>
-        <select name="contractId" required class="<%= _input %>">
+        <select name="siteId" required class="<%= _input %>">
           <option value="">Choose a site…</option>
-          <% contracts.forEach((c) => { %><option value="<%= c._id %>"><%= c.title %></option><% }) %>
+          <% sites.forEach((c) => { %><option value="<%= c._id %>"><%= c.title %></option><% }) %>
         </select>
       </label>
       <label class="block">
@@ -41,7 +41,7 @@
         <select name="person" required class="<%= _input %>">
           <option value="">Choose who was inducted…</option>
           <% people.forEach((p) => { %>
-            <option value="<%= p.value %>"><%= p.label %><%= p.value.startsWith('s:') ? ' (subcontractor)' : '' %> — <%= p.contractIds.map((id) => _siteTitle[id]).filter(Boolean).join(', ') %></option>
+            <option value="<%= p.value %>"><%= p.label %><%= p.value.startsWith('s:') ? ' (subcontractor)' : '' %> — <%= p.siteIds.map((id) => _siteTitle[id]).filter(Boolean).join(', ') %></option>
           <% }) %>
         </select>
       </label>

@@ -2,7 +2,7 @@ import rbac from './rolePermissionsConfig.js';
 import __path from 'path';
 import mdb from '../services/mongooseDatabaseService.js';
 import { cisSupplierQuery } from '../../services/cisService.js';
-import { siteSafety } from '../services/contractSiteSafetyService.js';
+import { siteSafety } from '../services/siteSafetyService.js';
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 
 /**
@@ -53,9 +53,9 @@ export default {
       { value: 'Done', label: 'Done' },
     ],
     labelOverrides: {
-      contractId: 'Contract'
+      siteId: 'Site'
     },
-    fieldOrder: ['title', 'contractId', 'weekStart', 'status', 'estimatedHours', 'assignedEmployees', 'assignedSubcontractors'],
+    fieldOrder: ['title', 'siteId', 'weekStart', 'status', 'estimatedHours', 'assignedEmployees', 'assignedSubcontractors'],
     referenceFilters: {
       // Scope the subcontractor dropdown to CIS subcontractors (cisService.cisSupplierQuery),
       // keeping ordinary trade suppliers out of the picker.
@@ -64,11 +64,11 @@ export default {
     fieldTransforms: {
       // These resolve MongoDB ObjectId references stored in the assignment document
       // into display names + hyperlinks. The list view shows names, not raw IDs.
-      contractId: {
-        fromModel: 'contract',
+      siteId: {
+        fromModel: 'site',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/contract/read/${matched.uuid}`
+        linkTo: (matched) => `/site/read/${matched.uuid}`
       },
       assignedEmployees: {
         fromModel: 'employee',
@@ -92,12 +92,12 @@ export default {
     readLocals: async (item) => {
       const pick = (ref) =>
         mdb.REST?.[ref] || mdb.INTERNAL?.[ref] || mdb.PAPERLESS?.[ref] || mdb[ref];
-      const Contract = pick('contract');
+      const Site = pick('site');
       const Employee = pick('employee');
       const Supplier = pick('supplier');
 
-      const contractDoc = item.contractId && Contract
-        ? await Contract.findById(item.contractId).select('title uuid').lean()
+      const siteDoc = item.siteId && Site
+        ? await Site.findById(item.siteId).select('title uuid').lean()
         : null;
 
       const empIds = Array.isArray(item.assignedEmployees) ? item.assignedEmployees : [];
@@ -111,7 +111,7 @@ export default {
         : [];
 
       return {
-        contract: contractDoc ? { name: contractDoc.title, uuid: contractDoc.uuid } : null,
+        site: siteDoc ? { name: siteDoc.title, uuid: siteDoc.uuid } : null,
         employees: empDocs.map((e) => ({ name: e.name, uuid: e.uuid })),
         subcontractors: subDocs.map((s) => ({ name: s.Name, uuid: s.uuid })),
       };
@@ -121,9 +121,9 @@ export default {
     title: 'Attendances',
     linkField: 'date',
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid',
-      // contractAssignmentId — internal join key linking the attendance record to a
+      // siteAssignmentId — internal join key linking the attendance record to a
       // specific assignment; the resolved projectId/locationId are shown instead
-      'contractAssignmentId'],
+      'siteAssignmentId'],
     fieldOrder: ['date', 'type', 'status', 'employeeId', 'subcontractorId', 'hoursWorked', 'dayRate', 'locationId', 'projectId', 'notes'],
     sortField: 'date',
     sortOrder: -1,
@@ -133,11 +133,11 @@ export default {
     // it was fixed alongside this.
     department: ['attendance', 'management'],
     // Delete selected confirmation (bulkDeleteService.describeRecords): who,
-    // where (the first of job, contract, project, location the day has),
+    // where (the first of job, site, project, location the day has),
     // then what. The date is the label.
     bulkDeleteFields: [
       ['employeeId', 'subcontractorId'],
-      ['jobRegisterId', 'contractId', 'projectId', 'locationId'],
+      ['jobRegisterId', 'siteId', 'projectId', 'locationId'],
       'type',
       'status',
       'hoursWorked',
@@ -148,7 +148,7 @@ export default {
         matchField: '_id',
         returnField: (j) => [j.projectNumber, j.site].filter((x) => x != null && String(x).trim()).join(' '),
       },
-      contractId: { fromModel: 'contract', matchField: '_id', returnField: 'title' },
+      siteId: { fromModel: 'site', matchField: '_id', returnField: 'title' },
     },
     tabsby: 'type',
     tabsValues: [
@@ -193,8 +193,8 @@ export default {
       }
     }
   },
-  contract: {
-    title: 'Contracts',
+  site: {
+    title: 'Sites',
     layout: 'rows',
     linkField: 'title',
     // Quick-filter by workflow stage — Planned/In Progress/Completed mirrors the enum
@@ -206,9 +206,9 @@ export default {
       { value: 'Completed', label: 'Completed' },
     ],
     labelOverrides: {
-      uuid: 'Contract ID',
+      uuid: 'Site ID',
       title: 'Name',
-      location: 'Site or area',
+      location: 'Address',
       status: 'Current Status',
       startDate: 'Start Date',
       endDate: 'End Date',
@@ -217,8 +217,8 @@ export default {
       siteManagers: 'Site managers',
     },
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid',
-      // quoteId — the originating KashFlow quote that generated this contract;
-      // accessible via the contract detail view, not needed in the list
+      // quoteId — the originating KashFlow quote that generated this site;
+      // accessible via the site detail view, not needed in the list
       'quoteId'],
     // Site managers first of the plain fields: the rows layout shows only two.
     fieldOrder: ['title', 'status', 'startDate', 'endDate', 'siteManagers', 'location', 'projectId', 'locationId', 'notes'],
@@ -242,13 +242,13 @@ export default {
         fromModel: 'user',
         matchField: '_id',
         returnField: 'username',
-        // Site roles can't see an open contract until someone is named on it.
+        // Site roles can't see an open site until someone is named on it.
         emptyLabel: (row) => (row.status === 'Completed' ? '' : 'Nobody named'),
       },
     },
     // Streamlined detail view (replaces the generic stacked form-read) with a compact
-    // header/meta grid plus a table of the assignments that belong to this contract.
-    readView: __path.join('tailwindcss', 'contract', 'read'),
+    // header/meta grid plus a table of the assignments that belong to this site.
+    readView: __path.join('tailwindcss', 'site', 'read'),
     readLocals: async (item, req) => {
       const pick = (ref) =>
         mdb.REST?.[ref] || mdb.INTERNAL?.[ref] || mdb.PAPERLESS?.[ref] || mdb[ref];
@@ -268,7 +268,7 @@ export default {
         : null;
 
       const assignmentDocs = item._id && Assignment
-        ? await Assignment.find({ contractId: item._id })
+        ? await Assignment.find({ siteId: item._id })
             .select('uuid title weekStart status assignedEmployees assignedSubcontractors')
             .sort({ weekStart: -1 })
             .lean()
@@ -368,9 +368,9 @@ export default {
       // contactName / contactNumber — legacy emergency-contact fields, superseded
       // by the linked user account; retained in the schema for existing data
       'contactName', 'contactNumber',
-      // contract / holidayPolicy — embedded sub-documents with their own detail views;
+      // site / holidayPolicy — embedded sub-documents with their own detail views;
       // showing them inline in the list would produce unreadable nested JSON
-      'contract', 'holidayPolicy'],
+      'site', 'holidayPolicy'],
     fieldOrder: ['name', 'email', 'phoneNumber', 'position', 'status', 'type', 'ir35', 'definedRate', 'dailyRate', 'weeklyRate', 'monthlyRate', 'yearlyRate', 'hourlyRate', 'hireDate', 'managerId', 'subcontractorSupplierId'],
     sortField: 'name',
     sortOrder: 1,
@@ -626,13 +626,13 @@ export default {
     },
     readView: __path.join('tailwindcss', 'project', 'read'),
     readLocals: async (item) => {
-      const [relatedCustomer, relatedContracts] = await Promise.all([
+      const [relatedCustomer, relatedSites] = await Promise.all([
         item.CustomerCode && mdb.REST?.customer
           ? mdb.REST.customer.findOne({ Code: item.CustomerCode }).select('uuid Name Code').lean()
           : null,
-        mdb.INTERNAL?.contract?.find({ projectId: item._id }).select('uuid title status startDate endDate').sort({ startDate: -1 }).lean() ?? [],
+        mdb.INTERNAL?.site?.find({ projectId: item._id }).select('uuid title status startDate endDate').sort({ startDate: -1 }).lean() ?? [],
       ]);
-      return { relatedCustomer, relatedContracts };
+      return { relatedCustomer, relatedSites };
     },
   },
   quote: {
@@ -953,7 +953,7 @@ export default {
     layout: 'rows',
     linkField: 'title',
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'description', 'completedBy', 'nextSpawnedAt', 'systemKey'],
-    fieldOrder: ['title', 'userId', 'dueDate', 'priority', 'source', 'recurrence', 'completed', 'completedAt', 'autoResolved', 'contractId'],
+    fieldOrder: ['title', 'userId', 'dueDate', 'priority', 'source', 'recurrence', 'completed', 'completedAt', 'autoResolved', 'siteId'],
     // Everything the task cards in listTable.ejs read, so they keep working
     // whichever columns the list shows (Overview settings can change those),
     // and for tasks completed before 6.58.0, which have no completedAt/autoResolved.
@@ -981,7 +981,7 @@ export default {
     ],
     labelOverrides: {
       userId: 'Assignee',
-      contractId: 'Contract',
+      siteId: 'Site',
       dueDate: 'Due Date',
       priority: 'Priority',
       source: 'Origin'
@@ -993,11 +993,11 @@ export default {
         returnField: 'username',
         linkTo: (matched) => `/user/read/${matched.uuid}`
       },
-      contractId: {
-        fromModel: 'contract',
+      siteId: {
+        fromModel: 'site',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/contract/read/${matched.uuid}`
+        linkTo: (matched) => `/site/read/${matched.uuid}`
       }
     }
   },
@@ -1845,7 +1845,7 @@ export default {
   rams: {
     title: 'RAMS',
     pathOverride: '/rams',
-    filters: [{ field: 'contractId', model: 'contract', label: 'site', type: 'ref' }],
+    filters: [{ field: 'siteId', model: 'site', label: 'site', type: 'ref' }],
     listPath: '/rams',
     description: {
       create: 'Write a risk assessment and method statement for work on a site.',
@@ -1853,21 +1853,21 @@ export default {
     },
     linkField: 'title',
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'scope', 'hazards', 'controls', 'ppe', 'notes', 'documentUrl', 'preparedBy'],
-    fieldOrder: ['title', 'reference', 'version', 'contractId', 'status', 'approvedBy', 'approvedDate', 'reviewDate'],
+    fieldOrder: ['title', 'reference', 'version', 'siteId', 'status', 'approvedBy', 'approvedDate', 'reviewDate'],
     sortField: 'reviewDate',
     sortOrder: 1,
     labelOverrides: {
-      contractId: 'Site',
+      siteId: 'Site',
       approvedBy: 'Approved by',
       approvedDate: 'Approved',
       reviewDate: 'Review due',
     },
     fieldTransforms: {
-      contractId: {
-        fromModel: 'contract',
+      siteId: {
+        fromModel: 'site',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/contract/read/${matched.uuid}`
+        linkTo: (matched) => `/site/read/${matched.uuid}`
       },
       approvedBy: {
         fromModel: 'user',
@@ -1886,20 +1886,20 @@ export default {
   ramsBriefing: {
     title: 'RAMS Briefings',
     listPath: '/ramsbriefings',
-    filters: [{ field: 'contractId', model: 'contract', label: 'site', type: 'ref' }],
+    filters: [{ field: 'siteId', model: 'site', label: 'site', type: 'ref' }],
     description: {
       create: 'Record that someone was briefed on a RAMS.',
       manage: 'Who has been briefed on which RAMS.',
     },
     linkField: 'date',
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes'],
-    fieldOrder: ['date', 'ramsId', 'ramsVersion', 'contractId', 'employeeId', 'subcontractorId', 'personName', 'briefedBy'],
+    fieldOrder: ['date', 'ramsId', 'ramsVersion', 'siteId', 'employeeId', 'subcontractorId', 'personName', 'briefedBy'],
     sortField: 'date',
     sortOrder: -1,
     labelOverrides: {
       ramsId: 'RAMS',
       ramsVersion: 'Version',
-      contractId: 'Site',
+      siteId: 'Site',
       employeeId: 'Employee',
       subcontractorId: 'Subcontractor',
       personName: 'Operative',
@@ -1912,11 +1912,11 @@ export default {
         returnField: 'title',
         linkTo: (matched) => `/rams/read/${matched.uuid}`
       },
-      contractId: {
-        fromModel: 'contract',
+      siteId: {
+        fromModel: 'site',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/contract/read/${matched.uuid}`
+        linkTo: (matched) => `/site/read/${matched.uuid}`
       },
       employeeId: {
         fromModel: 'employee',
@@ -1939,7 +1939,7 @@ export default {
   induction: {
     title: 'Site Inductions',
     listPath: '/inductions',
-    filters: [{ field: 'contractId', model: 'contract', label: 'site', type: 'ref' }],
+    filters: [{ field: 'siteId', model: 'site', label: 'site', type: 'ref' }],
     description: {
       create: 'Record that someone was inducted onto a site.',
       manage: 'Who has been inducted onto which site, and when a re-induction is due.',
@@ -1947,13 +1947,13 @@ export default {
     linkField: 'date',
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes', 'topics'],
     fieldOrder: [
-      'date', 'contractId', 'employeeId', 'subcontractorId', 'personName',
+      'date', 'siteId', 'employeeId', 'subcontractorId', 'personName',
       'acknowledged', 'expiryDate', 'inductedBy',
     ],
     sortField: 'date',
     sortOrder: -1,
     labelOverrides: {
-      contractId: 'Site',
+      siteId: 'Site',
       employeeId: 'Employee',
       subcontractorId: 'Subcontractor',
       personName: 'Operative',
@@ -1962,11 +1962,11 @@ export default {
       inductedBy: 'Inducted by',
     },
     fieldTransforms: {
-      contractId: {
-        fromModel: 'contract',
+      siteId: {
+        fromModel: 'site',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/contract/read/${matched.uuid}`
+        linkTo: (matched) => `/site/read/${matched.uuid}`
       },
       employeeId: {
         fromModel: 'employee',

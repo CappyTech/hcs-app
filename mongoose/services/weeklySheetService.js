@@ -2,12 +2,12 @@
 //
 // One row per person, Monday to Sunday, each cell saying where they were:
 // a job (a won, not completed Job Register row), a saved location (Office),
-// Off or Sick. Contracts aren't offered any more; a day already on one shows
+// Off or Sick. Sites aren't offered any more; a day already on one shows
 // as its own "Current" choice and is left as it is. Saving writes
 // planned attendance records: the person confirms each day once it comes, or
 // the Site Manager marks it attended, and it goes on through approval as
 // usual (attendanceApprovalService). Payroll reads only approved days. Beside the grid, as on the spreadsheet:
-// the contracts running, the jobs for allocation and the vehicle dates.
+// the sites running, the jobs for allocation and the vehicle dates.
 //
 // Rules, kept from the weekly flow (weeklyFlowService):
 //   - approved holiday requests are the record of leave; the sheet shows them
@@ -27,7 +27,7 @@ import jobRegisterService, { jobLabel, jobTarget } from './jobRegisterService.js
 import personNotices from './personNoticeService.js';
 import { SUBCONTRACTOR_PAY_FIELDS } from '../models/mongoose/INTERNAL/attendance.js';
 import {
-  contractRunsInWeek, defaultDailyHours, personKey, leaveDaysByEmployee, fetchApprovedLeave,
+  siteRunsInWeek, defaultDailyHours, personKey, leaveDaysByEmployee, fetchApprovedLeave,
   fetchClosures, parseYMDLocal, dayStart, dayEnd, ymd,
 } from './weeklyFlowService.js';
 
@@ -72,9 +72,9 @@ export function cellValueOf(rec) {
   const type = rec.type || 'work';
   if (type === 'off' || type === 'sick') return type;
   if (type === 'work') {
-    // A job-linked day also carries the job's contract: the job is the choice
+    // A job-linked day also carries the job's site: the job is the choice
     if (rec.jobRegisterId) return `job:${id(rec.jobRegisterId)}`;
-    if (rec.contractId) return `con:${id(rec.contractId)}`;
+    if (rec.siteId) return `con:${id(rec.siteId)}`;
     if (rec.locationId) return `loc:${id(rec.locationId)}`;
   }
   return null;
@@ -105,7 +105,7 @@ export function dueState(date, today) {
  * @param {object[]} p.employees       active employees (lean)
  * @param {object[]} p.subcontractors  suppliers to show as rows (lean)
  * @param {object[]} p.attendance      this week's attendance (lean, ids unpopulated)
- * @param {object[]} p.contracts       contracts (lean): open ones plus any the week's records use
+ * @param {object[]} p.sites       sites (lean): open ones plus any the week's records use
  * @param {object[]} p.locations       saved locations (lean)
  * @param {object[]} [p.jobs]          won, not completed Job Register rows (lean): the jobs offered
  * @param {object[]} [p.otherJobs]     other Job Register rows the week's records use (for their labels)
@@ -117,18 +117,18 @@ export function dueState(date, today) {
  * @param {string}   [p.group]         one of GROUPS' keys, or '' for everyone
  */
 export function buildSheet({
-  week, employees, subcontractors, attendance, contracts, locations, jobs = [], otherJobs = [],
+  week, employees, subcontractors, attendance, sites, locations, jobs = [], otherJobs = [],
   leave = [], closures = new Map(), lockedDays = new Set(), holidays = new Map(), isAdmin = false, group = '',
 }) {
   const { days } = week;
-  const contractById = new Map(contracts.map((c) => [id(c), c]));
+  const siteById = new Map(sites.map((c) => [id(c), c]));
   const locationById = new Map(locations.map((l) => [id(l), l]));
   const jobById = new Map([...otherJobs, ...jobs].map((j) => [id(j), j]));
   const leaveByEmployee = leaveDaysByEmployee(days, leave);
 
-  // Contracts running this week: a side panel only, no longer a choice
-  const running = contracts
-    .filter((c) => contractRunsInWeek(c, days[0], days[6]))
+  // Sites running this week: a side panel only, no longer a choice
+  const running = sites
+    .filter((c) => siteRunsInWeek(c, days[0], days[6]))
     .sort((a, b) => String(a.title).localeCompare(String(b.title)));
   // Choices: won jobs not yet completed, then saved locations, then Off/Sick
   const choices = [
@@ -144,7 +144,7 @@ export function buildSheet({
     const type = rec.type || 'work';
     if (type === 'work' || type === 'training') {
       const job = rec.jobRegisterId ? jobById.get(id(rec.jobRegisterId)) : null;
-      const place = (job && jobLabel(job).text) || contractById.get(id(rec.contractId))?.title || locationById.get(id(rec.locationId))?.name
+      const place = (job && jobLabel(job).text) || siteById.get(id(rec.siteId))?.title || locationById.get(id(rec.locationId))?.name
         || (rec.jobRegisterId ? 'Job' : '');
       return type === 'training' ? `Training${place ? ` (${place})` : ''}` : (place || 'Work');
     }
@@ -177,7 +177,7 @@ export function buildSheet({
       if (!value || !EDITABLE_STATUSES.includes(status)) {
         return { ...base, editable: false, label: labelOf(rec), tone: status === 'approved' || status === 'site-approved' ? 'approved' : 'other', status, value: '' };
       }
-      // A record on a contract that's no longer offered: show it as a choice so saving doesn't change it
+      // A record on a site that's no longer offered: show it as a choice so saving doesn't change it
       const extra = choiceValues.has(value) ? null : { value, label: labelOf(rec), group: 'Current' };
       return { ...base, editable: true, value, status, extra, label: labelOf(rec) };
     }
@@ -231,7 +231,7 @@ export function changedCells(body = {}, days = []) {
 
 // ── Database ────────────────────────────────────────────────────────────
 
-const CONTRACT_FIELDS = '_id uuid title location status startDate endDate projectId locationId';
+const SITE_FIELDS = '_id uuid title location status startDate endDate projectId locationId';
 
 async function fetchLockedDays(days) {
   const runs = await Promise.all(days.map((d) => attendanceService.getLockedRunForDate(parseYMDLocal(d))));
@@ -349,11 +349,11 @@ export async function loadSheet(param, { isAdmin = false, group = '' } = {}) {
   const week = resolveWeek(param);
   const { days } = week;
   const overrides = await fetchOverrides(week.monday);
-  const [activeEmployees, attendance, openContracts, locations, leave, closures, lockedDays, recentSubs, vehicles, jobs, openJobs] = await Promise.all([
+  const [activeEmployees, attendance, openSites, locations, leave, closures, lockedDays, recentSubs, vehicles, jobs, openJobs] = await Promise.all([
     mdb.INTERNAL.employee.find({ status: 'active' }).select('_id uuid name department contract').sort({ name: 1 }).lean(),
     mdb.INTERNAL.attendance.find({ date: { $gte: dayStart(days[0]), $lte: dayEnd(days[6]) } })
-      .select('_id uuid date type status employeeId subcontractorId contractId locationId projectId jobRegisterId hoursWorked').lean(),
-    mdb.INTERNAL.contract.find({ status: { $in: ['Planned', 'In Progress'] } }).select(CONTRACT_FIELDS).lean(),
+      .select('_id uuid date type status employeeId subcontractorId siteId locationId projectId jobRegisterId hoursWorked').lean(),
+    mdb.INTERNAL.site.find({ status: { $in: ['Planned', 'In Progress'] } }).select(SITE_FIELDS).lean(),
     mdb.INTERNAL.location.find({}).select('_id uuid name').lean(),
     fetchApprovedLeave(days),
     fetchClosures(days),
@@ -370,13 +370,13 @@ export async function loadSheet(param, { isAdmin = false, group = '' } = {}) {
   const openJobIds = new Set(openJobs.map(id));
   const usedJobIds = [...new Set(attendance.map((r) => id(r.jobRegisterId)).filter((jid) => jid && !openJobIds.has(jid)))];
   const otherJobs = usedJobIds.length
-    ? await mdb.INTERNAL.jobRegister.find({ _id: { $in: usedJobIds } }).select('_id uuid projectNumber site client contact description contractId').lean()
+    ? await mdb.INTERNAL.jobRegister.find({ _id: { $in: usedJobIds } }).select('_id uuid projectNumber site client contact description siteId').lean()
     : [];
 
-  // Contracts the week's records use but that are no longer open: fetch so names resolve
-  const contracts = [...openContracts];
-  const extra = [...new Set(attendance.map((r) => id(r.contractId)).filter(Boolean))].filter((cid) => !contracts.some((c) => id(c) === cid));
-  if (extra.length) contracts.push(...await mdb.INTERNAL.contract.find({ _id: { $in: extra } }).select(CONTRACT_FIELDS).lean());
+  // Sites the week's records use but that are no longer open: fetch so names resolve
+  const sites = [...openSites];
+  const extra = [...new Set(attendance.map((r) => id(r.siteId)).filter(Boolean))].filter((cid) => !sites.some((c) => id(c) === cid));
+  if (extra.length) sites.push(...await mdb.INTERNAL.site.find({ _id: { $in: extra } }).select(SITE_FIELDS).lean());
 
   // Who's on the sheet: the defaults with the week's changes, plus anyone with records this week
   const withRecords = attendance.map((r) => (r.employeeId ? personKey('employee', id(r.employeeId)) : personKey('subcontractor', id(r.subcontractorId))));
@@ -395,11 +395,11 @@ export async function loadSheet(param, { isAdmin = false, group = '' } = {}) {
   if (missingSubs.length) subcontractors.push(...await mdb.REST.supplier.find({ _id: { $in: missingSubs } }).select('_id uuid Name').lean());
 
   const holidays = await fetchCurrentHolidays(employees.map((e) => e._id));
-  const projectIds = [...new Set(contracts.map((c) => id(c.projectId)).filter(Boolean))];
+  const projectIds = [...new Set(sites.map((c) => id(c.projectId)).filter(Boolean))];
   const projects = projectIds.length ? await mdb.REST.project.find({ _id: { $in: projectIds } }).select('_id uuid Number Name').lean() : [];
   const projectsById = new Map(projects.map((p) => [id(p), p]));
 
-  const sheet = buildSheet({ week, employees, subcontractors, attendance, contracts, locations, jobs: openJobs, otherJobs, leave, closures, lockedDays, holidays, isAdmin, group });
+  const sheet = buildSheet({ week, employees, subcontractors, attendance, sites, locations, jobs: openJobs, otherJobs, leave, closures, lockedDays, holidays, isAdmin, group });
   return {
     week,
     sheet,
@@ -417,7 +417,7 @@ export async function loadSheet(param, { isAdmin = false, group = '' } = {}) {
     })),
     overrides,
     employeesById: new Map(employees.map((e) => [id(e), e])),
-    contractsById: new Map(contracts.map((c) => [id(c), c])),
+    sitesById: new Map(sites.map((c) => [id(c), c])),
     jobsById: new Map(openJobs.map((j) => [id(j), j])),
     attendance,
   };
@@ -445,19 +445,19 @@ export async function saveSheet(param, body, { isAdmin = false, actorId = null }
   }
 }
 
-async function applyChanges({ sheet, employeesById, contractsById, jobsById }, changes, applied) {
+async function applyChanges({ sheet, employeesById, sitesById, jobsById }, changes, applied) {
   const rowsByKey = new Map(sheet.sections.flatMap((s) => s.rows).map((r) => [r.key, r]));
   const allowed = new Set(sheet.choices.map((c) => c.value));
   const labels = new Map(sheet.choices.map((c) => [c.value, c.label]));
 
   // The chosen jobs' synced KashFlow projects (by project number), and any
-  // of their contracts not already loaded (for the contract's project)
+  // of their sites not already loaded (for the site's project)
   const chosenJobs = [...new Set(changes.map((c) => c.value).filter((v) => v.startsWith('job:')).map((v) => v.slice(4)))]
     .map((jid) => jobsById.get(jid)).filter(Boolean);
   const projectByNumber = chosenJobs.length ? await jobRegisterService.projectIdsByNumber(chosenJobs) : new Map();
-  const missingContracts = [...new Set(chosenJobs.map((j) => id(j.contractId)).filter((cid) => cid && !contractsById.has(cid)))];
-  if (missingContracts.length) {
-    for (const c of await mdb.INTERNAL.contract.find({ _id: { $in: missingContracts } }).select(CONTRACT_FIELDS).lean()) contractsById.set(id(c), c);
+  const missingSites = [...new Set(chosenJobs.map((j) => id(j.siteId)).filter((cid) => cid && !sitesById.has(cid)))];
+  if (missingSites.length) {
+    for (const c of await mdb.INTERNAL.site.find({ _id: { $in: missingSites } }).select(SITE_FIELDS).lean()) sitesById.set(id(c), c);
   }
   let saved = 0;
   let skipped = 0;
@@ -489,7 +489,7 @@ async function applyChanges({ sheet, employeesById, contractsById, jobsById }, c
       const doc = existing || new mdb.INTERNAL.attendance({ ...who, date: parseYMDLocal(change.day) });
       // A confirmed day stays confirmed; a new, planned or rejected one is (back in) the plan
       doc.status = existing?.status === 'pending' ? 'pending' : 'planned';
-      for (const k of ['contractId', 'locationId', 'projectId', 'jobRegisterId', 'contractAssignmentId']) doc.set(k, undefined);
+      for (const k of ['siteId', 'locationId', 'projectId', 'jobRegisterId', 'siteAssignmentId']) doc.set(k, undefined);
       if (value === 'off' || value === 'sick') {
         doc.type = value;
         doc.set('hoursWorked', undefined);
@@ -500,12 +500,12 @@ async function applyChanges({ sheet, employeesById, contractsById, jobsById }, c
         if (kind === 'job') {
           const job = jobsById.get(targetId);
           if (!job) { skipped++; continue; }
-          const target = jobTarget(job, { projectId: projectByNumber.get(Number(job.projectNumber)) || null, contract: contractsById.get(id(job.contractId)) || null });
+          const target = jobTarget(job, { projectId: projectByNumber.get(Number(job.projectNumber)) || null, site: sitesById.get(id(job.siteId)) || null });
           for (const [k, v] of Object.entries(target)) doc.set(k, v);
         } else if (kind === 'con') {
-          // Only reachable for a cell's own "Current" contract, which the sheet keeps as it is
-          const c = contractsById.get(targetId);
-          doc.contractId = targetId;
+          // Only reachable for a cell's own "Current" site, which the sheet keeps as it is
+          const c = sitesById.get(targetId);
+          doc.siteId = targetId;
           if (c?.projectId) doc.projectId = c.projectId;
           if (c?.locationId) doc.locationId = c.locationId;
         } else {

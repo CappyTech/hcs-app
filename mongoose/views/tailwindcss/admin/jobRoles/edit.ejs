@@ -91,7 +91,7 @@
       </div>
       <ul class="text-xs text-gray-500 dark:text-gray-400 mt-2 space-y-1 list-disc pl-5">
         <li>Each level includes the ones before it: sees, works on, approves, manages. Manages also allows deleting; KashFlow and bank records stay read-only.</li>
-        <li><strong>Own sites only</strong>: just the contracts that name the person as a site manager, read only.</li>
+        <li><strong>Own sites only</strong>: just the sites that name the person as a site manager, read only.</li>
         <li><strong>Money-bearing</strong>: the area is dropped for people who don't see money under the rule above.</li>
         <li>Manages on <%= _moneyGroups.map((k) => (areas.find((a) => a.key === k) || {}).label).filter(Boolean).join(', ') %> sends money and submissions out of the app. Anyone who isn't an admin or accountant needs a second person for those steps: they can't send what they entered, locked or confirmed themselves.</li>
         <li>System can be given at sees at most. Users, settings and security stay with admins.</li>

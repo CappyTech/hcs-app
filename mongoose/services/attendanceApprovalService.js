@@ -10,9 +10,9 @@
  *   to come can be approved. "Not attended" turns a planned or pending work
  *   day into Off, pending, for the Contracts Manager to sign off.
  * - The site step belongs to whoever runs the record's site: a Site Ops
- *   approve grant (project scope counts) on a contract that names them in
+ *   approve grant (project scope counts) on a site that names them in
  *   `siteManagers` (projectScopeService).
- * - The final step needs Site Ops approve over all records (Contracts
+ * - The final step needs Site Ops approve over all records (Sites
  *   Manager). It can't be taken by the person who took the site step.
  * - A record whose site names no site manager (or has no site: sick, holiday,
  *   off) skips the site step: the Contracts Manager approves it from pending.
@@ -64,30 +64,30 @@ const plain = (r) => (r && typeof r.toObject === 'function' ? r.toObject() : r);
 
 /**
  * Which of `records` sit on a site that names a site manager. A record is
- * judged by its contract when it has one, else by its project.
- * @returns {Promise<{contractIds:Set<string>, projectIds:Set<string>}>}
+ * judged by its site when it has one, else by its project.
+ * @returns {Promise<{siteIds:Set<string>, projectIds:Set<string>}>}
  */
 export async function managedSites(records, db = mdb) {
-  const contractIds = [...new Set(records.map((r) => refId(r.contractId)).filter(Boolean))];
+  const siteIds = [...new Set(records.map((r) => refId(r.siteId)).filter(Boolean))];
   const projectIds = [...new Set(records.map((r) => refId(r.projectId)).filter(Boolean))];
-  const out = { contractIds: new Set(), projectIds: new Set() };
-  if (!contractIds.length && !projectIds.length) return out;
+  const out = { siteIds: new Set(), projectIds: new Set() };
+  if (!siteIds.length && !projectIds.length) return out;
   const or = [];
-  if (contractIds.length) or.push({ _id: { $in: contractIds } });
+  if (siteIds.length) or.push({ _id: { $in: siteIds } });
   if (projectIds.length) or.push({ projectId: { $in: projectIds } });
-  const contracts = await db.INTERNAL.contract
+  const sites = await db.INTERNAL.site
     .find({ 'siteManagers.0': { $exists: true }, status: { $ne: 'Completed' }, $or: or })
     .select('_id projectId').lean();
-  for (const c of contracts) {
-    out.contractIds.add(String(c._id));
+  for (const c of sites) {
+    out.siteIds.add(String(c._id));
     if (c.projectId) out.projectIds.add(String(c.projectId));
   }
   return out;
 }
 
 export function needsSiteStep(record, managed) {
-  const c = refId(record.contractId);
-  if (c) return managed.contractIds.has(c);
+  const c = refId(record.siteId);
+  if (c) return managed.siteIds.has(c);
   const p = refId(record.projectId);
   return !!p && managed.projectIds.has(p);
 }
@@ -113,7 +113,7 @@ export async function contextFor(req, records, db = mdb) {
     // Viewers who can approve nothing (employees on /daily) skip the lookup
     managed: admin || all || siteFilter
       ? await managedSites(records, db)
-      : { contractIds: new Set(), projectIds: new Set() },
+      : { siteIds: new Set(), projectIds: new Set() },
   };
 }
 
@@ -258,7 +258,7 @@ export function notAttendedUpdate(record, userId, now = new Date()) {
   return {
     $set: { type: 'off', status: 'pending', notes },
     $unset: {
-      contractId: 1, locationId: 1, projectId: 1, jobRegisterId: 1, contractAssignmentId: 1,
+      siteId: 1, locationId: 1, projectId: 1, jobRegisterId: 1, siteAssignmentId: 1,
       hoursWorked: 1, dayRate: 1,
       siteApprovedBy: 1, siteApprovedAt: 1,
     },
@@ -383,24 +383,24 @@ async function approveRecords(req, records, db) {
 /**
  * Write scope for recording attendance. null = any record (admin,
  * accountant, Site Ops edit over all records); otherwise the viewer's site
- * sets, and a write must land on one of their contracts.
+ * sets, and a write must land on one of their sites.
  */
 export async function writeScopeFor(req, db = mdb) {
   const user = req.user;
-  if (!user) return { contractIds: [], projectIds: [] };
+  if (!user) return { siteIds: [], projectIds: [] };
   if (['admin', 'accountant'].includes(user.role) || rbac.hasGroup(user, 'siteOps', 'edit')) return null;
   return projectScope.forRequest(req, db);
 }
 
-export function contractInScope(scope, contractId) {
+export function siteInScope(scope, siteId) {
   if (scope === null) return true;
-  const c = refId(contractId);
-  return !!c && scope.contractIds.some((x) => String(x) === c);
+  const c = refId(siteId);
+  return !!c && scope.siteIds.some((x) => String(x) === c);
 }
 
 export default {
   AWAITING, APPROVABLE, isDue, isOwner, managedSites, needsSiteStep, contextFor, decideApprove, decideReject,
   decideNotAttended, decideConfirm, approveLabelFor, notAttendedUpdate, notAttendedOne, confirmOne, plannedFor,
   approvalUpdate, rejectionUpdate, actionsFor, approveOne, rejectOne, approveRange, approveSelected, approveAll,
-  writeScopeFor, contractInScope,
+  writeScopeFor, siteInScope,
 };

@@ -1,11 +1,11 @@
-// Weekly attendance: one payroll week across contracts, assignments and
+// Weekly attendance: one payroll week across sites, assignments and
 // attendance. A group (no model of its own): its figures are borrowed and its
 // week-by-week state comes from the weeklyAttendance panels (weeklyFlowService).
 export default {
   id: 'weekly',
   label: { one: 'Weekly attendance', many: 'Weekly attendance' },
   icon: 'bi-calendar-check',
-  description: 'This payroll week, step by step: contracts, assignments, attendance and approval.',
+  description: 'This payroll week, step by step: sites, assignments, attendance and approval.',
   parents: ['projects', 'human'],
   overviewPath: '/overview/weekly',
   actions: [
@@ -16,6 +16,6 @@ export default {
   overview: {
     figures: ['attendance.pending', 'assignment.thisWeek', 'assignment.unstaffed'],
     panels: ['weeklyAttendanceSteps', 'weeklyAttendanceChecks'],
-    related: ['contract.inProgress', 'attendance.lastWeek'],
+    related: ['site.inProgress', 'attendance.lastWeek'],
   },
 };

@@ -136,7 +136,7 @@ export default {
     fieldOrder: [
       'date', 'type', 'status',
       'employeeId', 'subcontractorId',
-      'projectId', 'locationId', 'contractAssignmentId',
+      'projectId', 'locationId', 'siteAssignmentId',
       'hoursWorked', 'dayRate',
       'notes',
       'uuid', 'createdAt', 'updatedAt'
@@ -147,7 +147,7 @@ export default {
       projectId: 'Project',
       locationId: 'Location',
       jobRegisterId: 'Job',
-      contractAssignmentId: 'Contract Assignment',
+      siteAssignmentId: 'Site Assignment',
       hoursWorked: 'Hours Worked',
       dayRate: 'Day Rate'
     },
@@ -212,8 +212,8 @@ export default {
         return location.name || location.Name || [location.address, location.city, location.postalCode].filter(Boolean).join(', ') || 'Unnamed Location';
       },
 
-      // Contract Assignments: Show title or reference
-      contractAssignmentId: (assignment) => {
+      // Site Assignments: Show title or reference
+      siteAssignmentId: (assignment) => {
         return assignment.title || assignment.Name || assignment.name || 'Assignment';
       }
     },
@@ -230,20 +230,20 @@ export default {
       locationId: {
         linkTo: (matched) => `/location/read/${matched.uuid}`
       },
-      contractAssignmentId: {
-        // The field's ref is 'assignment'; there is no contractAssignment model or route.
+      siteAssignmentId: {
+        // The field's ref is 'assignment'; there is no siteAssignment model or route.
         linkTo: (matched) => `/assignment/read/${matched.uuid}`
       }
     }
   },
-  contract: {
-    title: 'Contract',
+  site: {
+    title: 'Site',
     readOnly: ['uuid', 'createdAt'],
     // The list hides quoteId; the form needs it, and hideFields also locks a field.
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
     fieldOrder: ['title', 'status', 'startDate', 'endDate', 'location', 'locationId', 'projectId', 'quoteId', 'siteManagers', 'notes'],
     labelOverrides: {
-      location: 'Site or area',
+      location: 'Address',
       locationId: 'Saved location',
       projectId: 'Project',
       quoteId: 'Quote',
@@ -285,13 +285,13 @@ export default {
       delete: ['ensureRole:admin'],
     }
   },
-  contractAssignment: {
+  siteAssignment: {
     readOnly: ['uuid', 'createdAt'],
     validators: {
       startDate: value => !isNaN(Date.parse(value)),
       endDate: value => !isNaN(Date.parse(value)) || value === null,
       employeeId: value => typeof value === 'string' && value.length > 0,
-      contractId: value => typeof value === 'string' && value.length > 0,
+      siteId: value => typeof value === 'string' && value.length > 0,
     },
     middleware: {
       read: ['ensureRole:admin'],
@@ -493,11 +493,11 @@ export default {
     hideFields: ['_id', '__v', 'uuid', 'completed', 'source', 'completedAt', 'completedBy', 'autoResolved', 'nextSpawnedAt', 'systemKey'],
     // Lead with the task itself and its owner, then the scheduling/importance
     // fields, then optional detail. strictOrder keeps stray schema fields out.
-    fieldOrder: ['title', 'userId', 'dueDate', 'priority', 'recurrence', 'description', 'contractId'],
+    fieldOrder: ['title', 'userId', 'dueDate', 'priority', 'recurrence', 'description', 'siteId'],
     strictOrder: true,
     labelOverrides: {
       userId: 'Assignee',
-      contractId: 'Related contract',
+      siteId: 'Related site',
       dueDate: 'Due date',
       priority: 'Priority',
     },
@@ -942,7 +942,7 @@ export default {
     },
     // Create, update and delete: the RBAC matrix decides. Site Managers and
     // Supervisors (project scope) read their sites' inductions here and
-    // record them on /inductions/record, which checks the contract.
+    // record them on /inductions/record, which checks the site.
     // The generic list route defaults to admin + job-role grants, so a plain
     // employee or subcontractor account needs naming here to list its own
     // (the list and read handlers scope them to their own records).

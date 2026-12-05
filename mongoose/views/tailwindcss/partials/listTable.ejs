@@ -549,10 +549,10 @@
                   <% if (_links && _links.userId) { %><a href="<%= _links.userId %>" class="hover:text-green-600 dark:hover:text-green-400"><%= row.userId %></a><% } else { %><%= row.userId %><% } %>
                 </span>
               <% } %>
-              <% if (row.contractId != null && String(row.contractId).trim()) { %>
+              <% if (row.siteId != null && String(row.siteId).trim()) { %>
                 <span class="inline-flex items-center gap-1 text-gray-500 dark:text-gray-400">
                   <i class="bi bi-file-earmark-text"></i>
-                  <% if (_links && _links.contractId) { %><a href="<%= _links.contractId %>" class="hover:text-green-600 dark:hover:text-green-400"><%= row.contractId %></a><% } else { %><%= row.contractId %><% } %>
+                  <% if (_links && _links.siteId) { %><a href="<%= _links.siteId %>" class="hover:text-green-600 dark:hover:text-green-400"><%= row.siteId %></a><% } else { %><%= row.siteId %><% } %>
                 </span>
               <% } %>
             </div>

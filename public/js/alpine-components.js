@@ -342,7 +342,7 @@ document.addEventListener('alpine:init', function () {
    *   initHours     {number|null}
    *   initDayRate   {number|null}
    *   initLocationId {string|null}
-   *   initContractId  {string|null}
+   *   initSiteId  {string|null}
    *
    * REVERT: remove this component and the x-data attributes from weeklyTable-excel.ejs.
    */
@@ -357,7 +357,7 @@ document.addEventListener('alpine:init', function () {
       displayHours: props.initHours || null,
       displayDayRate: props.initDayRate || null,
       displayLocationId: props.initLocationId || null,
-      displayContractId: props.initContractId || null,
+      displaySiteId: props.initSiteId || null,
 
       // Form scratch state while editing
       form: {
@@ -365,12 +365,12 @@ document.addEventListener('alpine:init', function () {
         hours: props.initHours || '',
         dayRate: props.initDayRate || '',
         locationId: props.initLocationId || '',
-        contractId: props.initContractId || '',
+        siteId: props.initSiteId || '',
       },
 
       // Reference data loaded once from embedded JSON blobs
       locations: [],
-      contracts: [],
+      sites: [],
 
       // Persisted server state for cancel/rollback
       _saved: null,
@@ -382,8 +382,8 @@ document.addEventListener('alpine:init', function () {
           if (locEl) this.locations = JSON.parse(locEl.textContent) || [];
         } catch (e) { /* ignore */ }
         try {
-          var contractEl = document.getElementById('attendance-contracts-json');
-          if (contractEl) this.contracts = JSON.parse(contractEl.textContent) || [];
+          var siteEl = document.getElementById('attendance-sites-json');
+          if (siteEl) this.sites = JSON.parse(siteEl.textContent) || [];
         } catch (e) { /* ignore */ }
 
         // Snapshot initial form state for cancel
@@ -408,7 +408,7 @@ document.addEventListener('alpine:init', function () {
         this.form.hours = this.displayHours != null ? this.displayHours : '';
         this.form.dayRate = this.displayDayRate != null ? this.displayDayRate : '';
         this.form.locationId = this.displayLocationId || '';
-        this.form.contractId = this.displayContractId || '';
+        this.form.siteId = this.displaySiteId || '';
         this.error = null;
         this.editing = true;
         var self = this;
@@ -440,7 +440,7 @@ document.addEventListener('alpine:init', function () {
           String(this.form.hours) === String(this._saved.hours || '') &&
           String(this.form.dayRate) === String(this._saved.dayRate || '') &&
           String(this.form.locationId) === String(this._saved.locationId || '') &&
-          String(this.form.contractId) === String(this._saved.contractId || '')
+          String(this.form.siteId) === String(this._saved.siteId || '')
         );
       },
 
@@ -466,7 +466,7 @@ document.addEventListener('alpine:init', function () {
           // Subcontractors record where and when only: no hours or day rate
           if (!props.isSubcontractor && self.form.hours !== '') body.hoursWorked = Number(self.form.hours);
           if (self.form.locationId) body.locationId = self.form.locationId;
-          if (self.form.contractId) body.contractId = self.form.contractId;
+          if (self.form.siteId) body.siteId = self.form.siteId;
 
           fetch('/attendance/inline', {
             method: 'POST',
@@ -501,7 +501,7 @@ document.addEventListener('alpine:init', function () {
             updateBody.hoursWorked = self.form.hours !== '' ? Number(self.form.hours) : null;
           }
           updateBody.locationId = self.form.locationId || null;
-          updateBody.contractId = self.form.contractId || null;
+          updateBody.siteId = self.form.siteId || null;
 
           fetch('/attendance/' + props.uuid, {
             method: 'PATCH',
@@ -531,12 +531,12 @@ document.addEventListener('alpine:init', function () {
         this.displayHours = rec.hoursWorked;
         this.displayDayRate = rec.dayRate;
         this.displayLocationId = rec.locationId;
-        this.displayContractId = rec.contractId;
+        this.displaySiteId = rec.siteId;
         this.form.type = rec.type;
         this.form.hours = rec.hoursWorked != null ? rec.hoursWorked : '';
         this.form.dayRate = rec.dayRate != null ? rec.dayRate : '';
         this.form.locationId = rec.locationId || '';
-        this.form.contractId = rec.contractId || '';
+        this.form.siteId = rec.siteId || '';
       },
     };
   });

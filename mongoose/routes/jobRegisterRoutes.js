@@ -24,9 +24,9 @@ router.post('/job-register/link-clients/kashflow', authService.ensureGroup('comm
 // Link every job without one to its OneDrive folder. Admin only (a bulk
 // write). Before /:uuid.
 router.post('/job-register/onedrive-folders', authService.ensureRole('admin'), ctrl.postLinkFolders);
-// Give every open job without one its contract, as winning it would. Admin
+// Give every open job without one its site, as winning it would. Admin
 // only (a bulk write). Before /:uuid.
-router.post('/job-register/contracts', authService.ensureRole('admin'), ctrl.postMakeContracts);
+router.post('/job-register/sites', authService.ensureRole('admin'), ctrl.postMakeSites);
 // Import the Job Reg workbook: upload, check, import. Admin only (a bulk
 // write). Before /:uuid, which would otherwise take "import" as an entry.
 router.get('/job-register/import', authService.ensureRole('admin'), importCtrl.getJobRegisterUpload);

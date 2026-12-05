@@ -1,7 +1,7 @@
 // Weekly attendance flow: one payroll week (Saturday to Friday), done in order.
 //
-//   1. Contracts   — the jobs running this week, each linked to its KashFlow project
-//   2. Assignments — who (employees, subcontractors) is on which contract this week
+//   1. Sites   — the jobs running this week, each linked to its KashFlow project
+//   2. Assignments — who (employees, subcontractors) is on which site this week
 //   3. Attendance  — the days each assigned person actually worked
 //   4. Review      — what is missing or doesn't line up, then approve
 //
@@ -42,11 +42,11 @@ function isWeekday(dayKey) {
   return dow >= 1 && dow <= 5;
 }
 
-/** Does an open contract run at any point in [weekStart, weekEnd] (yyyy-MM-dd)? */
-function contractRunsInWeek(contract, weekStart, weekEnd) {
-  if (!contract || !OPEN_STATUSES.includes(contract.status)) return false;
-  if (contract.startDate && ymd(contract.startDate) > weekEnd) return false;
-  if (contract.endDate && ymd(contract.endDate) < weekStart) return false;
+/** Does an open site run at any point in [weekStart, weekEnd] (yyyy-MM-dd)? */
+function siteRunsInWeek(site, weekStart, weekEnd) {
+  if (!site || !OPEN_STATUSES.includes(site.status)) return false;
+  if (site.startDate && ymd(site.startDate) > weekEnd) return false;
+  if (site.endDate && ymd(site.endDate) < weekStart) return false;
   return true;
 }
 
@@ -90,16 +90,16 @@ function leaveDaysByEmployee(days, requests = []) {
  *
  * @param {object} p
  * @param {string[]} p.days            7 yyyy-MM-dd keys, Saturday first
- * @param {object[]} p.contracts       open contracts (lean)
+ * @param {object[]} p.sites       open sites (lean)
  * @param {Map}      p.projectsById    REST project _id → { uuid, Number, Name }
  * @param {object[]} p.assignments     this week's assignments (lean, ids not populated)
  * @param {object[]} p.attendance      this week's attendance (lean, ids not populated)
- * @param {Map}      p.employeesById   employee _id → { _id, uuid, name, contract }
+ * @param {Map}      p.employeesById   employee _id → { _id, uuid, name, site }
  * @param {Map}      p.suppliersById   supplier _id → { _id, uuid, Name }
  * @param {object[]} [p.leave]         approved holiday requests overlapping the week
  * @param {Map}      [p.closures]      day → title, for bank and company holidays
  */
-function buildWeekFlow({ days, contracts, projectsById, assignments, attendance, employeesById, suppliersById, leave = [], closures = new Map() }) {
+function buildWeekFlow({ days, sites, projectsById, assignments, attendance, employeesById, suppliersById, leave = [], closures = new Map() }) {
   const weekStart = days[0];
   const weekEnd = days[days.length - 1];
 
@@ -128,7 +128,7 @@ function buildWeekFlow({ days, contracts, projectsById, assignments, attendance,
   };
 
   const counts = { planned: 0, pending: 0, 'site-approved': 0, approved: 0, rejected: 0, total: 0 };
-  const recordsWithoutContract = [];
+  const recordsWithoutSite = [];
   const overheadDays = [];
   for (const rec of attendance) {
     const kind = rec.employeeId ? 'employee' : 'subcontractor';
@@ -139,40 +139,40 @@ function buildWeekFlow({ days, contracts, projectsById, assignments, attendance,
     (p.recordsByDay[day] ||= []).push(rec);
     counts.total++;
     counts[rec.status || 'pending'] = (counts[rec.status || 'pending'] || 0) + 1;
-    // A day on a Job Register job is for a job, though it may have no contract yet
-    if (isWorkType(rec) && !rec.contractId && !rec.jobRegisterId) (p.overhead ? overheadDays : recordsWithoutContract).push({ person: p, day, rec });
+    // A day on a Job Register job is for a job, though it may have no site yet
+    if (isWorkType(rec) && !rec.siteId && !rec.jobRegisterId) (p.overhead ? overheadDays : recordsWithoutSite).push({ person: p, day, rec });
   }
 
-  // ── Step 1: contracts running this week ──
-  const running = contracts
-    .filter((c) => contractRunsInWeek(c, weekStart, weekEnd))
+  // ── Step 1: sites running this week ──
+  const running = sites
+    .filter((c) => siteRunsInWeek(c, weekStart, weekEnd))
     .sort((a, b) => String(a.title).localeCompare(String(b.title)));
   const runningIds = new Set(running.map((c) => id(c)));
 
-  const contractRows = running.map((c) => {
+  const siteRows = running.map((c) => {
     const project = c.projectId ? projectsById.get(id(c.projectId)) || null : null;
     const warnings = [];
     if (!c.projectId) warnings.push('No KashFlow project linked');
     else if (!project) warnings.push('Linked KashFlow project no longer exists');
     if (c.status === 'Planned' && c.startDate && ymd(c.startDate) <= weekEnd) warnings.push('Still marked Planned but has started');
     if (c.endDate && ymd(c.endDate) < weekEnd) warnings.push('Ends during this week');
-    return { contract: c, project, warnings, assignments: [] };
+    return { site: c, project, warnings, assignments: [] };
   });
-  const contractRowById = new Map(contractRows.map((r) => [id(r.contract), r]));
-  const contractById = new Map(contracts.map((c) => [id(c), c]));
+  const siteRowById = new Map(siteRows.map((r) => [id(r.site), r]));
+  const siteById = new Map(sites.map((c) => [id(c), c]));
 
   // ── Step 2 + 3: assignments, with a day grid of their people ──
   const assignmentRows = [];
   for (const a of assignments) {
-    const contract = contractById.get(id(a.contractId)) || null;
+    const site = siteById.get(id(a.siteId)) || null;
     const members = [
       ...(a.assignedEmployees || []).map((e) => person('employee', id(e))),
       ...(a.assignedSubcontractors || []).map((s) => person('subcontractor', id(s))),
     ];
     for (const m of members) if (!m.assignmentUuids.includes(a.uuid)) m.assignmentUuids.push(a.uuid);
-    const row = { assignment: a, contract, members };
+    const row = { assignment: a, site, members };
     assignmentRows.push(row);
-    contractRowById.get(id(a.contractId))?.assignments.push(row);
+    siteRowById.get(id(a.siteId))?.assignments.push(row);
   }
 
   // A cell can be filled when it has no record yet (the flow never overwrites)
@@ -200,16 +200,16 @@ function buildWeekFlow({ days, contracts, projectsById, assignments, attendance,
     {
       key: 'noProject',
       severity: 'warning',
-      label: 'Contracts without a KashFlow project',
+      label: 'Sites without a KashFlow project',
       hint: 'Their costs and income can\'t be matched to a job in KashFlow.',
-      items: contractRows.filter((r) => !r.project).map((r) => ({ label: r.contract.title, href: `/contract/update/${r.contract.uuid}` })),
+      items: siteRows.filter((r) => !r.project).map((r) => ({ label: r.site.title, href: `/site/update/${r.site.uuid}` })),
     },
     {
       key: 'noAssignment',
       severity: 'warning',
-      label: 'Contracts running with nobody assigned this week',
-      hint: 'Assign people, or mark the contract Completed if the job has finished.',
-      items: contractRows.filter((r) => !r.assignments.some((a) => a.members.length)).map((r) => ({ label: r.contract.title, href: `/contract/update/${r.contract.uuid}` })),
+      label: 'Sites running with nobody assigned this week',
+      hint: 'Assign people, or mark the site Completed if the job has finished.',
+      items: siteRows.filter((r) => !r.assignments.some((a) => a.members.length)).map((r) => ({ label: r.site.title, href: `/site/update/${r.site.uuid}` })),
     },
     {
       key: 'assignedNoAttendance',
@@ -237,11 +237,11 @@ function buildWeekFlow({ days, contracts, projectsById, assignments, attendance,
       items: workOnLeave.map(({ person: p, day }) => ({ label: `${p.name}, ${day}` })),
     },
     {
-      key: 'noContract',
+      key: 'noSite',
       severity: 'warning',
-      label: 'Work recorded without a job or contract',
+      label: 'Work recorded without a job or site',
       hint: "Pick the job on the weekly sheet so the day is costed to it. If none of this person's work is for a job, tick Overhead on their record.",
-      items: recordsWithoutContract.map(({ person: p, day }) => ({ label: `${p.name}, ${day}`, href: p.kind === 'employee' && p.uuid ? `/employee/update/${p.uuid}` : undefined })),
+      items: recordsWithoutSite.map(({ person: p, day }) => ({ label: `${p.name}, ${day}`, href: p.kind === 'employee' && p.uuid ? `/employee/update/${p.uuid}` : undefined })),
     },
     {
       // Shown for information only, so it never holds up the week
@@ -252,20 +252,20 @@ function buildWeekFlow({ days, contracts, projectsById, assignments, attendance,
       items: overheadDays.map(({ person: p, day }) => ({ label: `${p.name}, ${day}` })),
     },
     {
-      key: 'closedContract',
+      key: 'closedSite',
       severity: 'warning',
-      label: 'Assignments on contracts not running this week',
-      hint: 'The contract is completed, or its dates are outside this week.',
-      items: assignmentRows.filter((r) => !runningIds.has(id(r.assignment.contractId))).map((r) => ({ label: `${r.assignment.title} (${r.contract?.title || 'removed contract'})`, href: `/assignment/update/${r.assignment.uuid}` })),
+      label: 'Assignments on sites not running this week',
+      hint: 'The site is completed, or its dates are outside this week.',
+      items: assignmentRows.filter((r) => !runningIds.has(id(r.assignment.siteId))).map((r) => ({ label: `${r.assignment.title} (${r.site?.title || 'removed site'})`, href: `/assignment/update/${r.assignment.uuid}` })),
     },
   ];
 
   const openChecks = checks.filter((c) => c.items.length && c.severity !== 'info');
   const notes = checks.filter((c) => c.items.length && c.severity === 'info');
   const steps = [
-    { n: 1, key: 'contracts', label: 'Contracts', done: contractRows.length > 0 && !checks[0].items.length,
-      summary: `${contractRows.length} running` },
-    { n: 2, key: 'assignments', label: 'Assignments', done: contractRows.length > 0 && !checks[1].items.length,
+    { n: 1, key: 'sites', label: 'Sites', done: siteRows.length > 0 && !checks[0].items.length,
+      summary: `${siteRows.length} running` },
+    { n: 2, key: 'assignments', label: 'Assignments', done: siteRows.length > 0 && !checks[1].items.length,
       summary: `${assignmentRows.length} this week, ${assigned.length} people` },
     { n: 3, key: 'attendance', label: 'Attendance', done: assigned.length > 0 && !checks[2].items.length,
       summary: `${counts.total} records` },
@@ -278,7 +278,7 @@ function buildWeekFlow({ days, contracts, projectsById, assignments, attendance,
   ];
 
   return {
-    contracts: contractRows,
+    sites: siteRows,
     assignments: assignmentRows,
     unassignedPeople: [...people.values()].filter((p) => !p.overhead && !p.assignmentUuids.length && Object.values(p.recordsByDay).flat().some(isWorkType)),
     closures,
@@ -324,22 +324,22 @@ async function loadWeek(yearParam, weekParam) {
   const week = attendanceService.resolvePayrollWeek(yearParam, weekParam);
   const { days } = week;
 
-  const [contracts, assignments, attendance, employees, lockedRun] = await Promise.all([
-    mdb.INTERNAL.contract.find({ status: { $in: OPEN_STATUSES } })
+  const [sites, assignments, attendance, employees, lockedRun] = await Promise.all([
+    mdb.INTERNAL.site.find({ status: { $in: OPEN_STATUSES } })
       .select('_id uuid title location status startDate endDate projectId locationId').lean(),
     fetchWeekAssignments(week.days),
     mdb.INTERNAL.attendance.find({ date: { $gte: dayStart(days[0]), $lte: dayEnd(days[6]) } })
-      .select('_id uuid date type status employeeId subcontractorId contractId projectId jobRegisterId hoursWorked dayRate contractAssignmentId').lean(),
+      .select('_id uuid date type status employeeId subcontractorId siteId projectId jobRegisterId hoursWorked dayRate siteAssignmentId').lean(),
     mdb.INTERNAL.employee.find({ status: 'active' }).select('_id uuid name contract overhead').sort({ name: 1 }).lean(),
     attendanceService.getLockedRunForDate(week.payrollWeekStart),
   ]);
   const [leave, closures] = await Promise.all([fetchApprovedLeave(days), fetchClosures(days)]);
 
-  // Contracts referenced by assignments may be completed: fetch those too so names resolve
-  const extraContractIds = [...new Set(assignments.map((a) => id(a.contractId)))]
-    .filter((cid) => cid && !contracts.some((c) => id(c) === cid));
-  if (extraContractIds.length) {
-    contracts.push(...await mdb.INTERNAL.contract.find({ _id: { $in: extraContractIds } })
+  // Sites referenced by assignments may be completed: fetch those too so names resolve
+  const extraSiteIds = [...new Set(assignments.map((a) => id(a.siteId)))]
+    .filter((cid) => cid && !sites.some((c) => id(c) === cid));
+  if (extraSiteIds.length) {
+    sites.push(...await mdb.INTERNAL.site.find({ _id: { $in: extraSiteIds } })
       .select('_id uuid title location status startDate endDate projectId locationId').lean());
   }
 
@@ -354,7 +354,7 @@ async function loadWeek(yearParam, weekParam) {
     }
   }
 
-  const projectIds = [...new Set(contracts.map((c) => id(c.projectId)).filter(Boolean))];
+  const projectIds = [...new Set(sites.map((c) => id(c.projectId)).filter(Boolean))];
   const supplierIds = [...new Set([
     ...attendance.map((r) => id(r.subcontractorId)),
     ...assignments.flatMap((a) => (a.assignedSubcontractors || []).map(id)),
@@ -367,7 +367,7 @@ async function loadWeek(yearParam, weekParam) {
 
   const flow = buildWeekFlow({
     days,
-    contracts,
+    sites,
     projectsById: new Map(projects.map((p) => [id(p), p])),
     assignments,
     attendance,
@@ -389,15 +389,15 @@ function listSubcontractors() {
 
 const toIds = (v) => [].concat(v || []).map(String).filter((s) => mongoose.Types.ObjectId.isValid(s));
 
-/** Create one assignment for a contract in this week. Returns the new assignment. */
-async function createAssignment(yearParam, weekParam, { contractUuid, title, employees, subcontractors, estimatedHours }) {
+/** Create one assignment for a site in this week. Returns the new assignment. */
+async function createAssignment(yearParam, weekParam, { siteUuid, title, employees, subcontractors, estimatedHours }) {
   const week = attendanceService.resolvePayrollWeek(yearParam, weekParam);
-  const contract = await mdb.INTERNAL.contract.findOne({ uuid: String(contractUuid || '') }).select('_id title').lean();
-  if (!contract) throw Object.assign(new Error('Contract not found.'), { status: 400 });
+  const site = await mdb.INTERNAL.site.findOne({ uuid: String(siteUuid || '') }).select('_id title').lean();
+  if (!site) throw Object.assign(new Error('Site not found.'), { status: 400 });
   const doc = {
-    contractId: contract._id,
+    siteId: site._id,
     weekStart: parseYMDLocal(week.days[0]),
-    title: String(title || '').trim() || contract.title,
+    title: String(title || '').trim() || site.title,
     assignedEmployees: toIds(employees),
     assignedSubcontractors: toIds(subcontractors),
     status: 'Planned',
@@ -408,7 +408,7 @@ async function createAssignment(yearParam, weekParam, { contractUuid, title, emp
 }
 
 /**
- * Copy the previous week's assignments into this week, for contracts still
+ * Copy the previous week's assignments into this week, for sites still
  * running and without an assignment of the same title already. Returns the
  * number copied.
  */
@@ -421,17 +421,17 @@ async function copyPreviousWeek(yearParam, weekParam) {
   ]);
   if (!previous.length) return 0;
 
-  const contracts = await mdb.INTERNAL.contract
-    .find({ _id: { $in: [...new Set(previous.map((a) => id(a.contractId)))] } })
+  const sites = await mdb.INTERNAL.site
+    .find({ _id: { $in: [...new Set(previous.map((a) => id(a.siteId)))] } })
     .select('_id status startDate endDate').lean();
-  const running = new Set(contracts.filter((c) => contractRunsInWeek(c, week.days[0], week.days[6])).map(id));
-  const have = new Set(current.map((a) => `${id(a.contractId)}|${a.title}`));
+  const running = new Set(sites.filter((c) => siteRunsInWeek(c, week.days[0], week.days[6])).map(id));
+  const have = new Set(current.map((a) => `${id(a.siteId)}|${a.title}`));
 
   const weekStart = parseYMDLocal(week.days[0]);
   const copies = previous
-    .filter((a) => running.has(id(a.contractId)) && !have.has(`${id(a.contractId)}|${a.title}`))
+    .filter((a) => running.has(id(a.siteId)) && !have.has(`${id(a.siteId)}|${a.title}`))
     .map((a) => ({
-      contractId: a.contractId,
+      siteId: a.siteId,
       weekStart,
       title: a.title,
       description: a.description,
@@ -446,7 +446,7 @@ async function copyPreviousWeek(yearParam, weekParam) {
 
 /**
  * Record ticked days for an assignment's people as pending work attendance,
- * costed to the assignment's contract and its KashFlow project.
+ * costed to the assignment's site and its KashFlow project.
  *
  * @param {object} input
  * @param {string} input.assignmentUuid
@@ -460,7 +460,7 @@ async function recordAttendance(yearParam, weekParam, { assignmentUuid, days = {
   const assignment = await mdb.INTERNAL.assignment.findOne({ uuid: String(assignmentUuid || '') }).lean();
   if (!assignment) throw Object.assign(new Error('Assignment not found.'), { status: 400 });
   if (ymd(assignment.weekStart) !== week.days[0]) throw Object.assign(new Error('That assignment is for a different week.'), { status: 400 });
-  const contract = await mdb.INTERNAL.contract.findById(assignment.contractId).select('_id projectId locationId').lean();
+  const site = await mdb.INTERNAL.site.findById(assignment.siteId).select('_id projectId locationId').lean();
 
   const members = new Map([
     ...(assignment.assignedEmployees || []).map((e) => [personKey('employee', id(e)), { employeeId: e }]),
@@ -496,11 +496,11 @@ async function recordAttendance(yearParam, weekParam, { assignmentUuid, days = {
         date,
         type: 'work',
         status: 'pending',
-        contractId: assignment.contractId,
-        contractAssignmentId: assignment._id,
+        siteId: assignment.siteId,
+        siteAssignmentId: assignment._id,
       };
-      if (contract?.projectId) doc.projectId = contract.projectId;
-      if (contract?.locationId) doc.locationId = contract.locationId;
+      if (site?.projectId) doc.projectId = site.projectId;
+      if (site?.locationId) doc.locationId = site.locationId;
       if (who.employeeId && h > 0 && h <= 24) doc.hoursWorked = h;
       // Subcontractors: where and when only (paid on CIS invoices)
       docs.push(stripSubcontractorPay(doc));
@@ -523,7 +523,7 @@ async function recordAttendance(yearParam, weekParam, { assignmentUuid, days = {
 
 export default {
   isWeekday,
-  contractRunsInWeek,
+  siteRunsInWeek,
   defaultDailyHours,
   personKey,
   buildWeekFlow,
@@ -533,7 +533,7 @@ export default {
   recordAttendance,
 };
 
-export { isWeekday, contractRunsInWeek, defaultDailyHours, personKey, buildWeekFlow, loadWeek, createAssignment, copyPreviousWeek, recordAttendance };
+export { isWeekday, siteRunsInWeek, defaultDailyHours, personKey, buildWeekFlow, loadWeek, createAssignment, copyPreviousWeek, recordAttendance };
 
 // Shared with the simple weekly sheet (weeklySheetService), which reads the
 // same leave, closures and subcontractors and stores dates the same way.

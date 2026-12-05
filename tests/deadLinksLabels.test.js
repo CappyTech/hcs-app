@@ -46,7 +46,7 @@ describe('list addresses', () => {
     assert.equal(listPaths.listPathFor('currency'), '/currencies');
     assert.equal(listPaths.listPathFor('quoteCategory'), '/quotecategories');
     assert.equal(listPaths.listPathFor('rams'), '/rams');
-    assert.equal(listPaths.listPathFor('contract'), '/contracts');
+    assert.equal(listPaths.listPathFor('site'), '/sites');
   });
 
   it('handles nested renames and overrides without a slash', () => {
@@ -145,7 +145,7 @@ describe('accessible pages', () => {
 describe('labels', () => {
   it('names a link after the record and a stored id as ID', async () => {
     const l = await created(crud.createAttendance);
-    assert.equal(l.schema.contractId.label, 'Contract');
+    assert.equal(l.schema.siteId.label, 'Site');
     const e = await created(crud.createEmployee);
     const payroll = Object.entries(e.schema).find(([k]) => k.endsWith('payrollId'))[1];
     assert.match(payroll.label, /Payroll ID$/);

@@ -19,7 +19,7 @@ export default {
       { field: 'completed', label: 'Completed' },
       { field: 'completedAt', label: 'Completed At' },
       { field: 'autoResolved', label: 'Auto Resolved' },
-      { field: 'contractId', label: 'Contract' },
+      { field: 'siteId', label: 'Site' },
     ],
   },
   actions: [{ label: 'New task', href: '/task/create', op: 'c' }],

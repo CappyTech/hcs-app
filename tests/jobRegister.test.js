@@ -366,7 +366,7 @@ describe('Job Register forms', () => {
 describe('Job Register Next buttons', () => {
   it('keeps what was typed and fills in the asked-for number', () => {
     const body = { fill: 'project', quoteNumber: '1001', site: ' 1 Test St ', client: 'Client A', value: '12.5',
-      quoteDate: '2026-11-11', jobDate: 'junk', contractUuid: 'k1', cancelled: 'on' };
+      quoteDate: '2026-11-11', jobDate: 'junk', siteUuid: 'k1', cancelled: 'on' };
     const e = fillNext(body, { quote: 2000, project: 3000 });
     assert.equal(e.projectNumber, '3000');
     assert.equal(e.quoteNumber, '1001');
@@ -374,7 +374,7 @@ describe('Job Register Next buttons', () => {
     assert.equal(e.value, '12.5');
     assert.equal(e.quoteDate, '2026-11-11');
     assert.equal(e.jobDate, '');
-    assert.deepEqual(e.contractId, { uuid: 'k1' });
+    assert.deepEqual(e.siteId, { uuid: 'k1' });
     assert.equal(e.cancelled, true);
     assert.equal(fillNext({}, { quote: 2000 }).quoteNumber, '2000');
     assert.equal(fillNext({ fill: 'quote', quoteNumber: '5' }, { quote: null }).quoteNumber, '5');
@@ -532,7 +532,7 @@ describe('Lifecycle hooks', () => {
 
     beforeEach(() => {
       doc = makeDoc({ uuid: 'w', site: 'S', client: 'C', customerCode: 'EX1', quotes: [{ _id: 'q1', number: 51000, status: 'quoted', value: 900 }], invoices: [] });
-      mdb.INTERNAL = { jobRegister: { findOne: async () => doc }, contract: {} };
+      mdb.INTERNAL = { jobRegister: { findOne: async () => doc }, site: {} };
       mdb.REST = { customer: { findOne: () => ({ select: () => ({ lean: async () => ({ Code: 'EX1', Name: 'Example Homes Ltd' }) }) }) } };
       hooks = { onQuoteAdded: mock.fn(async () => {}), onJobWon: mock.fn(async () => {}), onJobCompleted: mock.fn(async () => {}) };
       Object.assign(lifecycle, hooks);
@@ -609,7 +609,7 @@ describe('Job Register access', () => {
 describe('Job Register page', () => {
   const view = path.join(root, 'mongoose/views/tailwindcss/jobRegister/index.ejs');
   const base = {
-    title: 'Job Register', csrfToken: 'c', crumbs: [], contracts: [{ uuid: 'k1', title: 'Windsor', status: 'In Progress' }],
+    title: 'Job Register', csrfToken: 'c', crumbs: [], sites: [{ uuid: 'k1', title: 'Windsor', status: 'In Progress' }],
     stageLabels: STAGE_LABELS, stages: jr.STAGES, form: {},
     next: { quote: 51767, project: 41301 },
     unregistered: { year: 2026, quoteCount: 1, projectCount: 0, quotes: [{ uuid: 'q9', Number: 51900, Date: d('2026-11-01'), CustomerName: 'Example Council', NetAmount: 100 }], projects: [] },
@@ -718,13 +718,13 @@ describe('The job page', () => {
 
   it('the edit page edits the job only', async () => {
     const html = await ejs.renderFile(path.join(root, 'mongoose/views/tailwindcss/jobRegister/edit.ejs'), {
-      csrfToken: 'c', crumbs: [], title: 'Edit quote 51437', entry: entries[1], stage: 'quoted', stageLabels: STAGE_LABELS, next: {}, contracts: [], customers: [],
+      csrfToken: 'c', crumbs: [], title: 'Edit quote 51437', entry: entries[1], stage: 'quoted', stageLabels: STAGE_LABELS, next: {}, sites: [], customers: [],
     });
     assert.match(html, /action="\/job-register\/b"/);
     assert.match(html, /formaction="\/job-register\/b\/next"/);
     assert.doesNotMatch(html, /name="quoteNumber"|name="invoiceNumber"|name="value"/);
     const jobOnly = await ejs.renderFile(path.join(root, 'mongoose/views/tailwindcss/jobRegister/edit.ejs'), {
-      csrfToken: 'c', crumbs: [], title: 'Edit job 41299', entry: entries[3], stage: 'won', stageLabels: STAGE_LABELS, next: {}, contracts: [], customers: [],
+      csrfToken: 'c', crumbs: [], title: 'Edit job 41299', entry: entries[3], stage: 'won', stageLabels: STAGE_LABELS, next: {}, sites: [], customers: [],
     });
     assert.match(jobOnly, /Agreed value/);
   });
@@ -1013,7 +1013,7 @@ describe('KashFlow extras on the pages', () => {
     const reg = buildRegister({ entries, quotesByNumber: quotes, projectsByNumber: projects, invoicesByNumber: invoices,
       quotesByProject: new Map([[41300, onJob.quotes]]), filters: { stage: 'differs' } });
     const html = await ejs.renderFile(path.join(root, 'mongoose/views/tailwindcss/jobRegister/index.ejs'), {
-      title: 'Job Register', csrfToken: 'c', crumbs: [], contracts: [], stageLabels: STAGE_LABELS, stages: jr.STAGES, form: {}, next: {},
+      title: 'Job Register', csrfToken: 'c', crumbs: [], sites: [], stageLabels: STAGE_LABELS, stages: jr.STAGES, form: {}, next: {},
       unregistered: { year: 2026, quoteCount: 0, projectCount: 0, quotes: [], projects: [] }, ...reg,
     });
     assert.match(html, /Quote 51802 is on this job in KashFlow, not here/);

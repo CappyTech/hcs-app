@@ -3,9 +3,9 @@ import crypto from 'crypto';
 
 const assignmentSchema = new mongoose.Schema({
   uuid: { type: String, unique: true, required: true, default: () => crypto.randomUUID() },
-  contractId: {
+  siteId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'contract',
+    ref: 'site',
     required: true
   },
 

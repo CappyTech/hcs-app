@@ -2,8 +2,8 @@
 //
 // Labour comes from attendance. A day belongs to a job by its jobRegisterId;
 // older records written before jobs had one count when they have no
-// jobRegisterId and either their contractId is the job's contract (only when
-// no other job shares that contract, so a day is never counted twice) or their
+// jobRegisterId and either their siteId is the job's site (only when
+// no other job shares that site, so a day is never counted twice) or their
 // projectId is the synced KashFlow project with the job's number.
 //
 // Only work and training days count. Rejected days are left out.
@@ -46,13 +46,13 @@ const codeKey = (v) => String(v ?? '').trim().toUpperCase();
 /**
  * The attendance $match for a set of jobs: work/training days, not rejected,
  * on one of the jobs (jobRegisterId), or older days with no jobRegisterId on
- * one of the contracts or projects.
+ * one of the sites or projects.
  *
- * @param {{ jobIds: Array, contractIds?: Array, projectIds?: Array }} p
+ * @param {{ jobIds: Array, siteIds?: Array, projectIds?: Array }} p
  */
-export function attendanceMatch({ jobIds = [], contractIds = [], projectIds = [] }) {
+export function attendanceMatch({ jobIds = [], siteIds = [], projectIds = [] }) {
   const or = [{ jobRegisterId: { $in: jobIds } }];
-  if (contractIds.length) or.push({ jobRegisterId: { $in: [null] }, contractId: { $in: contractIds } });
+  if (siteIds.length) or.push({ jobRegisterId: { $in: [null] }, siteId: { $in: siteIds } });
   if (projectIds.length) or.push({ jobRegisterId: { $in: [null] }, projectId: { $in: projectIds } });
   return { type: { $in: LABOUR_TYPES }, status: { $ne: 'rejected' }, $or: or };
 }
@@ -73,7 +73,7 @@ export function groupsPipeline(match) {
     { $match: match },
     { $group: {
       _id: {
-        job: '$jobRegisterId', contract: '$contractId', project: '$projectId',
+        job: '$jobRegisterId', site: '$siteId', project: '$projectId',
         employee: '$employeeId', subcontractor: '$subcontractorId',
         approved: { $eq: ['$status', 'approved'] },
       },
@@ -98,10 +98,10 @@ export function groupRecords(records = []) {
   const out = new Map();
   for (const r of records) {
     const _id = {
-      job: r.jobRegisterId ?? null, contract: r.contractId ?? null, project: r.projectId ?? null,
+      job: r.jobRegisterId ?? null, site: r.siteId ?? null, project: r.projectId ?? null,
       employee: r.employeeId ?? null, subcontractor: r.subcontractorId ?? null, approved: r.status === 'approved',
     };
-    const key = [_id.job, _id.contract, _id.project, _id.employee, _id.subcontractor, _id.approved].map(String).join('|');
+    const key = [_id.job, _id.site, _id.project, _id.employee, _id.subcontractor, _id.approved].map(String).join('|');
     const g = out.get(key) || { _id, days: 0, hours: 0, dayRateTotal: 0, savedRateCost: 0, hourlyHours: 0, estimatedRateDays: 0, uncostedDays: 0, first: null, last: null };
     const dayRate = toNum(r.dayRate);
     const hours = toNum(r.hoursWorked);
@@ -137,41 +137,41 @@ export { grossPayFromRecords };
 
 /**
  * The job a group belongs to: its jobRegisterId; else (an older record) the
- * job whose contract it is, when only one job has that contract; else the job
+ * job whose site it is, when only one job has that site; else the job
  * whose KashFlow project it is. Null when none.
  *
  * @param {object} id - the group's _id
- * @param {{ jobIds: Set<string>, jobByContract: Map<string,string>, jobByProject: Map<string,string> }} index
+ * @param {{ jobIds: Set<string>, jobBySite: Map<string,string>, jobByProject: Map<string,string> }} index
  */
-export function jobForGroup(id, { jobIds, jobByContract = new Map(), jobByProject = new Map() }) {
+export function jobForGroup(id, { jobIds, jobBySite = new Map(), jobByProject = new Map() }) {
   const job = idStr(id?.job);
   if (job) return jobIds.has(job) ? job : null;
-  const contract = idStr(id?.contract);
-  if (contract && jobByContract.has(contract)) return jobByContract.get(contract);
+  const site = idStr(id?.site);
+  if (site && jobBySite.has(site)) return jobBySite.get(site);
   const project = idStr(id?.project);
   if (project && jobByProject.has(project)) return jobByProject.get(project);
   return null;
 }
 
 /**
- * The lookup jobForGroup() uses, from jobs ({ _id, contractId }) and the
- * synced project _id for each job's number. A contract shared by two or more
+ * The lookup jobForGroup() uses, from jobs ({ _id, siteId }) and the
+ * synced project _id for each job's number. A site shared by two or more
  * jobs is left out, so its older days count for none of them.
  */
 export function jobIndex(jobs = [], projectIdByNumber = new Map()) {
   const jobIds = new Set(jobs.map((j) => idStr(j._id)));
-  const contractJobs = new Map();
+  const siteJobs = new Map();
   for (const j of jobs) {
-    const c = idStr(j.contractId);
-    if (c) contractJobs.set(c, [...(contractJobs.get(c) || []), idStr(j._id)]);
+    const c = idStr(j.siteId);
+    if (c) siteJobs.set(c, [...(siteJobs.get(c) || []), idStr(j._id)]);
   }
-  const jobByContract = new Map([...contractJobs].filter(([, list]) => list.length === 1).map(([c, list]) => [c, list[0]]));
+  const jobBySite = new Map([...siteJobs].filter(([, list]) => list.length === 1).map(([c, list]) => [c, list[0]]));
   const jobByProject = new Map();
   for (const j of jobs) {
     const p = j.projectNumber != null ? projectIdByNumber.get(Number(j.projectNumber)) : null;
     if (p) jobByProject.set(idStr(p), idStr(j._id));
   }
-  return { jobIds, jobByContract, jobByProject };
+  return { jobIds, jobBySite, jobByProject };
 }
 
 const emptyEmployeeTotals = () => ({ days: 0, hours: 0, cost: 0, uncostedDays: 0, estimatedRateDays: 0, pendingDays: 0, pendingHours: 0, pendingCost: 0 });
@@ -368,21 +368,21 @@ async function peopleFor(groups) {
  * One job's costs for its page: purchases (lines on the job), labour, costs
  * (materials + labour), the margin and KashFlow's own project figures.
  *
- * @param {object} job - lean job with _id, projectNumber, contractId (populated or not)
+ * @param {object} job - lean job with _id, projectNumber, siteId (populated or not)
  * @param {object} values - jobValues(job)
  * @param {*} [projectId] - the synced REST project's _id for the job's number
  */
 export async function loadJobCosts(job, values, projectId = null) {
-  const contractId = job.contractId?._id ?? job.contractId ?? null;
-  const [purchases, figures, contractJobs] = await Promise.all([
+  const siteId = job.siteId?._id ?? job.siteId ?? null;
+  const [purchases, figures, siteJobs] = await Promise.all([
     job.projectNumber != null ? jobCost.purchasesForProject(job.projectNumber) : { purchases: [], net: 0, materials: 0, labour: 0 },
     job.projectNumber != null ? jobCost.kashflowProjectFigures([job.projectNumber]) : new Map(),
-    contractId ? mdb.INTERNAL.jobRegister.countDocuments({ contractId }) : 0,
+    siteId ? mdb.INTERNAL.jobRegister.countDocuments({ siteId }) : 0,
   ]);
   const match = attendanceMatch({
     jobIds: [job._id],
-    // A contract on more than one job: its older days can't be told apart
-    contractIds: contractId && contractJobs <= 1 ? [contractId] : [],
+    // A site on more than one job: its older days can't be told apart
+    siteIds: siteId && siteJobs <= 1 ? [siteId] : [],
     projectIds: projectId ? [projectId] : [],
   });
   const groups = await mdb.INTERNAL.attendance.aggregate(groupsPipeline(match));
@@ -412,22 +412,22 @@ export async function loadRegisterCosts(rows = []) {
   const jobs = rows.map((r) => r.entry).filter((e) => e.projectNumber != null);
   if (!jobs.length) return registerCosts(rows);
   const numbers = jobs.map((e) => Number(e.projectNumber));
-  const [purchasesByNumber, projects, allContracted] = await Promise.all([
+  const [purchasesByNumber, projects, allSiteed] = await Promise.all([
     jobCost.purchaseCostsByProject(numbers),
     mdb.REST?.project ? mdb.REST.project.find({ Number: { $in: numbers } }).select('_id Number').lean() : [],
-    // Every job with one of these contracts (not just those on the page), so a shared contract is spotted
+    // Every job with one of these sites (not just those on the page), so a shared site is spotted
     (() => {
-      const ids = [...new Set(jobs.map((e) => idStr(e.contractId)).filter(Boolean))];
-      return ids.length ? mdb.INTERNAL.jobRegister.find({ contractId: { $in: ids } }).select('_id contractId').lean() : [];
+      const ids = [...new Set(jobs.map((e) => idStr(e.siteId)).filter(Boolean))];
+      return ids.length ? mdb.INTERNAL.jobRegister.find({ siteId: { $in: ids } }).select('_id siteId').lean() : [];
     })(),
   ]);
   const projectIdByNumber = new Map(projects.map((p) => [Number(p.Number), p._id]));
   const index = jobIndex(jobs, projectIdByNumber);
-  const shared = jobIndex(allContracted).jobByContract;
-  for (const c of [...index.jobByContract.keys()]) if (!shared.has(c)) index.jobByContract.delete(c);
+  const shared = jobIndex(allSiteed).jobBySite;
+  for (const c of [...index.jobBySite.keys()]) if (!shared.has(c)) index.jobBySite.delete(c);
   const groups = await mdb.INTERNAL.attendance.aggregate(groupsPipeline(attendanceMatch({
     jobIds: jobs.map((e) => e._id),
-    contractIds: [...index.jobByContract.keys()].map((c) => new mongoose.Types.ObjectId(c)),
+    siteIds: [...index.jobBySite.keys()].map((c) => new mongoose.Types.ObjectId(c)),
     projectIds: [...projectIdByNumber.values()],
   })));
   const empIds = [...new Set(groups.map((g) => idStr(g._id?.employee)).filter(Boolean))];

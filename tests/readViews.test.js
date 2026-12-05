@@ -158,10 +158,10 @@ describe('per-model read views render', () => {
         documents: [{ name: 'plan.pdf', url: '/x/plan.pdf' }]
       },
       relatedCustomer: { uuid: 'c1', Name: 'Acme Ltd', Code: 'ACM01' },
-      relatedContracts: [{ uuid: 'k1', title: 'Phase 1', status: 'In Progress', startDate: '2025-03-01' }]
+      relatedSites: [{ uuid: 'k1', title: 'Phase 1', status: 'In Progress', startDate: '2025-03-01' }]
     });
     assert.ok(html.includes('New Build'));
-    assert.ok(html.includes('/contract/read/k1'));
+    assert.ok(html.includes('/site/read/k1'));
     assert.ok(html.includes('plan.pdf'));
     assert.ok(html.includes('Full landscaping works'));
   });
@@ -171,7 +171,7 @@ describe('per-model read views render', () => {
       title: 'Project Details', basePath: 'project', config: {},
       item: { uuid: 'u5', Number: 5, Status: 'Completed' }
     });
-    assert.ok(html.includes('No contracts linked'));
+    assert.ok(html.includes('No sites linked'));
   });
 
   it('employee: full data', async () => {
@@ -184,7 +184,7 @@ describe('per-model read views render', () => {
         createdAt: '2023-01-01', documents: []
       },
       relatedManager: { uuid: 'm1', name: 'Boss Person' },
-      relatedLinkedSupplier: { uuid: 's9', Name: 'Jane Contracting' },
+      relatedLinkedSupplier: { uuid: 's9', Name: 'Jane Siteing' },
       relatedVehicles: [{ uuid: 'v1', registrationNumber: 'AB12 CDE', make: 'Ford', model: 'Transit', year: 2021, availabilityStatus: 'In Use' }],
       relatedHolidayRequests: [{ uuid: 'h1', startDate: '2025-07-01', endDate: '2025-07-05', daysRequested: 5, leaveType: 'annual', status: 'approved' }],
       relatedHolidayEntitlements: [{ uuid: 'he1', periodStart: '2025-01-01', periodEnd: '2025-12-31', entitlementDays: 28, takenDays: 5, accruedDays: 14, carryOverDays: 2 }]

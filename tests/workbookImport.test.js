@@ -433,7 +433,7 @@ const weekTab = (name, monday, people, { extraRows = [] } = {}) => {
     name,
     rows: [
       [null, null, null, ...days],
-      ['WEEKEND', 'Holidays', 'HOLIDAY', 'MON', 'TUES', 'WED', 'THURS', 'FRI', 'SAT', 'SUN', 'CONTRACTS'],
+      ['WEEKEND', 'Holidays', 'HOLIDAY', 'MON', 'TUES', 'WED', 'THURS', 'FRI', 'SAT', 'SUN', 'SITES'],
       ['OFFICE', null, 'Date'],
       ...people.map(([who, ...cells]) => [who, null, null, ...cells]),
       ...extraRows,
@@ -538,7 +538,7 @@ describe('Weekly sheet suggestions', () => {
     assert.equal(readPersonChoice('e:nope'), null);
     assert.deepEqual(readPlaceChoice(`job:${id}`), { jobRegisterId: id });
     assert.deepEqual(readPlaceChoice(`loc:${id}`), { locationId: id });
-    // From older uploads: a contract or a new location is no longer a choice
+    // From older uploads: a site or a new location is no longer a choice
     assert.equal(readPlaceChoice(`con:${id}`), null);
     assert.equal(readPlaceChoice('new'), null);
     assert.equal(readPlaceChoice(''), null);
@@ -557,7 +557,7 @@ describe('Weekly sheet planning', () => {
     { p: 0, day: '2026-01-12', kind: 'place', place: 0, text: 'Site One' },
   ];
   const personFor = [{ employeeId: 'e1' }, null, { employeeId: 'e1' }];
-  const placeFor = [{ contractId: 'c1' }, null];
+  const placeFor = [{ siteId: 'c1' }, null];
 
   it('plans one record per person per day and says why the rest are left', () => {
     const { records, skipped } = planAttendance({
@@ -565,7 +565,7 @@ describe('Weekly sheet planning', () => {
       taken: new Set(['e:e1|2026-01-08']), lockedDays: new Set(['2026-01-09']),
     });
     assert.deepEqual(records.map((r) => [r.day, r.type]), [['2026-01-05', 'work'], ['2026-01-06', 'off']]);
-    assert.deepEqual(records[0].target, { contractId: 'c1' });
+    assert.deepEqual(records[0].target, { siteId: 'c1' });
     assert.deepEqual(skipped, { person: 1, place: 1, existing: 1, locked: 1, future: 1, duplicate: 1 });
   });
 });
@@ -595,7 +595,7 @@ describe('Running the imports', () => {
     mdb.INTERNAL = {
       workbookImport,
       employee: { find: () => query([{ _id: E1, name: 'Alex Smith', status: 'active', contract: { hoursPerWeek: 40, workingDaysPerWeek: 5 } }]) },
-      contract: { find: () => query([{ _id: C1, title: 'Site One', status: 'In Progress', projectId: P1 }]) },
+      site: { find: () => query([{ _id: C1, title: 'Site One', status: 'In Progress', projectId: P1 }]) },
       location: {
         find: () => query(locations),
         create: async (doc) => { const l = { _id: 'b'.repeat(23) + locations.length, ...doc }; locations.push(l); created.push(l); return l; },
@@ -606,7 +606,7 @@ describe('Running the imports', () => {
       },
       payrollRun: { findOne: () => query(null) },
       jobRegister: {
-        find: () => query([{ _id: J1, projectNumber: 41010, site: '1 Test St', client: 'Example Homes', contractId: C1 }]),
+        find: () => query([{ _id: J1, projectNumber: 41010, site: '1 Test St', client: 'Example Homes', siteId: C1 }]),
         create: async (doc) => { created.push(doc); return doc; },
         updateOne: async (filter, update, options) => { created.push({ updated: update, filter, options }); return { matchedCount: 1, modifiedCount: 1 }; },
       },
@@ -660,9 +660,9 @@ describe('Running the imports', () => {
     assert.ok(mon.approvedAt instanceof Date);
     assert.equal(accrued.length, 3, 'holiday accrual runs for each day written');
     assert.equal(mon.type, 'work');
-    // The job, its contract, and the contract's project (no synced project has 41010)
+    // The job, its site, and the site's project (no synced project has 41010)
     assert.equal(String(mon.jobRegisterId), J1);
-    assert.equal(String(mon.contractId), C1);
+    assert.equal(String(mon.siteId), C1);
     assert.equal(String(mon.projectId), P1);
     assert.equal(mon.hoursWorked.toString(), '8');
     assert.match(mon.notes, /Imported from the weekly sheet: "1 TEST ST"/);
@@ -671,7 +671,7 @@ describe('Running the imports', () => {
     await assert.rejects(sheetImport.runImport('u1', body), /already been imported/);
   });
 
-  it('shows an older upload saved with a contract or "new location" with today\'s suggestions instead', async () => {
+  it('shows an older upload saved with a site or "new location" with today\'s suggestions instead', async () => {
     locations = [{ _id: 'a'.repeat(24), name: 'Office' }];
     await sheetImport.stageUpload({
       sheets: [weekTab('11 JAN 26', '2026-01-05', [['ALEX', '1 Test St', 'Office', 'New Place']])],
@@ -977,7 +977,7 @@ describe('Job Register client is a KashFlow customer', () => {
 
   it('draws the form with a customer select, keeping an old typed client visible', async () => {
     const html = await ejs.renderFile(path.join(root, 'mongoose/views/tailwindcss/jobRegister/_fields.ejs'), {
-      entry: { client: 'Old Typed Name' }, next: {}, clients: [], contracts: [], customers: [{ code: 'EX1', name: 'Example Homes Ltd' }],
+      entry: { client: 'Old Typed Name' }, next: {}, clients: [], sites: [], customers: [{ code: 'EX1', name: 'Example Homes Ltd' }],
       input: '', label: '', nextAction: '/x',
     });
     assert.match(html, /<select id="jr-customer" name="customerCode"/);
@@ -1060,7 +1060,7 @@ describe('Register by tax year', () => {
     const data = jr.buildRegister({ entries, quotesByNumber: new Map(), projectsByNumber: new Map(), invoicesByNumber: new Map() });
     const html = await ejs.renderFile(path.join(root, 'mongoose/views/tailwindcss/jobRegister/index.ejs'), {
       title: 't', csrfToken: 'c', crumbs: [], ...data, unregistered: { year: 2026, quoteCount: 0, projectCount: 0, quotes: [], projects: [] },
-      next: {}, stageLabels: jr.STAGE_LABELS, stages: jr.STAGES, contracts: [], customers: [], form: {}, unlinkedCount: 1, isAdmin: true,
+      next: {}, stageLabels: jr.STAGE_LABELS, stages: jr.STAGES, sites: [], customers: [], form: {}, unlinkedCount: 1, isAdmin: true,
     });
     const y26 = html.indexOf('Tax year 2026/27');
     const y25 = html.indexOf('Tax year 2025/26');

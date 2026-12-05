@@ -4,7 +4,7 @@ import jobRegister from '../services/jobRegisterService.js';
 import jobImport from '../services/jobRegisterImportService.js';
 import kfCreate from '../services/jobRegisterKashflowService.js';
 import lifecycle from '../services/jobRegisterLifecycleService.js';
-import jobContract from '../services/jobContractService.js';
+import jobSite from '../services/jobSiteService.js';
 import oneDrive from '../../services/oneDriveFolderService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import overviewEngine from '../services/overviewEngine.js';
@@ -45,7 +45,7 @@ async function renderRegister(req, res, filters, fill = null) {
     ...data,
     stageLabels: jobRegister.STAGE_LABELS,
     stages: jobRegister.STAGES,
-    contracts: await jobRegister.contractChoices(),
+    sites: await jobRegister.siteChoices(),
     customers: await jobRegister.customerChoices(),
     crumbs: overviewEngine.breadcrumbs(req, 'projects'),
     oneDriveOn: oneDrive.isConfigured(),
@@ -149,7 +149,7 @@ async function renderEdit(req, res, next, fill = null) {
     stage: jobRegister.stageOf(entry),
     stageLabels: jobRegister.STAGE_LABELS,
     next: data?.next || {},
-    contracts: await jobRegister.contractChoices(entry.contractId?._id),
+    sites: await jobRegister.siteChoices(entry.siteId?._id),
     customers: await jobRegister.customerChoices(),
     crumbs: [...registerCrumbs(req), { label: title, href: jobUrl(entry.uuid) }],
     form: fill ? { ...entry, ...jobRegister.fillNext(fill, data?.next) } : null,
@@ -406,24 +406,24 @@ export const postLinkFolders = async (req, res) => {
 };
 
 /**
- * POST /job-register/contracts: every open job with no contract gets one, as
- * winning it would (jobContractService.makeMissingContracts). Admin only.
+ * POST /job-register/sites: every open job with no site gets one, as
+ * winning it would (jobSiteService.makeMissingSites). Admin only.
  */
-export const postMakeContracts = async (req, res) => {
+export const postMakeSites = async (req, res) => {
   try {
-    const r = await jobContract.makeMissingContracts();
+    const r = await jobSite.makeMissingSites();
     const s = (n) => (n === 1 ? '' : 's');
-    if (!r.checked) req.flash('success', 'Every open job already has its contract.');
+    if (!r.checked) req.flash('success', 'Every open job already has its site.');
     else {
       const parts = [];
-      if (r.made) parts.push(`made ${r.made} contract${s(r.made)}`);
-      if (r.linked) parts.push(`linked ${r.linked} job${s(r.linked)} to ${r.linked === 1 ? 'a contract' : 'contracts'} already on ${r.linked === 1 ? 'its' : 'their'} KashFlow project`);
+      if (r.made) parts.push(`made ${r.made} site${s(r.made)}`);
+      if (r.linked) parts.push(`linked ${r.linked} job${s(r.linked)} to ${r.linked === 1 ? 'a site' : 'sites'} already on ${r.linked === 1 ? 'its' : 'their'} KashFlow project`);
       const did = parts.length ? `${parts.join(' and ')}.` : 'nothing to do.';
-      req.flash(r.failed ? 'error' : 'success', `Open jobs without a contract: ${r.checked}. ${did.charAt(0).toUpperCase()}${did.slice(1)}${r.made ? ` Add ${r.made === 1 ? 'its' : "each one's"} Site Manager on the contract.` : ''}${r.failed ? ` ${r.failed} couldn't be made; see the log.` : ''}`);
+      req.flash(r.failed ? 'error' : 'success', `Open jobs without a site: ${r.checked}. ${did.charAt(0).toUpperCase()}${did.slice(1)}${r.made ? ` Add ${r.made === 1 ? 'its' : "each one's"} Site Manager on the site.` : ''}${r.failed ? ` ${r.failed} couldn't be made; see the log.` : ''}`);
     }
   } catch (err) {
-    logger.warn(`[jobRegisterController] Make missing contracts failed: ${err.message}`);
-    req.flash('error', `The missing contracts couldn't be made: ${err.message}`);
+    logger.warn(`[jobRegisterController] Make missing sites failed: ${err.message}`);
+    req.flash('error', `The missing sites couldn't be made: ${err.message}`);
   }
   res.redirect('/job-register');
 };
@@ -433,7 +433,7 @@ function flashCreated(req, label, r) {
 }
 
 export default {
-  getKashflowQuote, postKashflowQuote, postKashflowProject, postSyncFolder, postLinkFolders, postMakeContracts, getLinkClients, postLinkClients, postLinkFromKashflow,
+  getKashflowQuote, postKashflowQuote, postKashflowProject, postSyncFolder, postLinkFolders, postMakeSites, getLinkClients, postLinkClients, postLinkFromKashflow,
   getRegister, postFillNext, postFillNextEdit, postCreate, getShow, getEdit, postUpdate,
   postAddQuote, postUpdateQuote, postRemoveQuote, postAddInvoice, postUpdateInvoice, postRemoveInvoice, postAddFromKashflow, readFilters,
 };

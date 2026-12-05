@@ -28,7 +28,7 @@ the controlled routes (`routeAccess`) it reaches at each level.
 | Group | Covers |
 |---|---|
 | Site Ops | Attendance, assignments, locations, vehicle deployment; daily/weekly views; attendance approval at *approve* |
-| Commercial | Projects, quotes, contracts, and the customers, suppliers and purchases behind them (read-only) |
+| Commercial | Projects, quotes, sites, and the customers, suppliers and purchases behind them (read-only) |
 | Finance | Ledgers, KashFlow reference data, accountant portal. Bank reconciliation and payments only at *manage* |
 | CIS | Subcontractor verification at *view*; CIS dashboard and returns (the deductions) from *approve* |
 | Payroll | Employee records (pay rates, NI number), pay runs, RTI, weekly flow |
@@ -59,18 +59,18 @@ level** (`READ_ONLY_MODELS`).
 | Scope | Meaning | State |
 |---|---|---|
 | all | every record | enforced |
-| project | only records on the user's sites: contracts that name them in **Site managers / supervisors** (`contract.siteManagers`) and aren't Completed | **read and list** through the generic routes (3a); recording and approving attendance through routes that check each record (3b) |
+| project | only records on the user's sites: sites that name them in **Site managers / supervisors** (`site.siteManagers`) and aren't Completed | **read and list** through the generic routes (3a); recording and approving attendance through routes that check each record (3b) |
 
 **How project scope works** (3a, 6.95.0):
 
-- `projectScopeService.resolve(user)` finds the contracts that name the user
+- `projectScopeService.resolve(user)` finds the sites that name the user
   and aren't Completed, and from them the sets each model filters on:
-  contract ids, project ids and KashFlow project Numbers, quote ids,
+  site ids, project ids and KashFlow project Numbers, quote ids,
   location ids. It's cached per request and fails closed (empty sets) on a
   database error.
 - `accessGroupsConfig.PROJECT_SCOPE_FIELDS` says how each model is limited:
-  contract, project, location and quote by `_id`; assignment and vehicle
-  deployment by `contractId`; attendance by `contractId` or `projectId`;
+  site, project, location and quote by `_id`; assignment and vehicle
+  deployment by `siteId`; attendance by `siteId` or `projectId`;
   purchase by `ProjectNumber`. A model not listed (customer, supplier,
   vehicle) can't be granted at project scope.
 - In the generic CRUD routes a project-scoped grant compiles to
@@ -267,10 +267,10 @@ Each phase is its own PR, merged before the next one starts (hcs-app is rebase-m
    No other pay-hiding checks compare roles directly: pay visibility goes
    through `rbac.canSeeValues(user)`.
 3. **Project scope.**
-   - **3a** *(6.95.0, built)*: a contract names its site managers and
+   - **3a** *(6.95.0, built)*: a site names its site managers and
      supervisors (decided over deriving it from weekly assignments: explicit,
      and a manager needn't be on a labour assignment). Project-scoped grants
-     give read and list on those contracts' records; Site Manager and
+     give read and list on those sites' records; Site Manager and
      Supervisor are assignable. See "How project scope works" above.
    - **3b** *(6.96.0, built)*: two-stage week approval, below, with
      scope-checked routes for recording and approving attendance on the
@@ -290,20 +290,20 @@ Each phase is its own PR, merged before the next one starts (hcs-app is rebase-m
    still approve in one step, for cover.
 
    **As built (3b, 6.96.0):**
-   - The site step applies where the record's contract (or, without one, its
-     project) belongs to a running contract that names a site manager. Other
+   - The site step applies where the record's site (or, without one, its
+     project) belongs to a running site that names a site manager. Other
      records, including sick, holiday and off days, go straight to the
      Contracts Manager.
    - The site step is taken by a Site Ops approve grant on the viewer's sites
      (a Site Manager, or a Contracts Manager who is also named on the
-     contract). The final step needs Site Ops approve over all records.
+     site). The final step needs Site Ops approve over all records.
    - The person who took the site step can't take the final step. This is
      separation of duties inside one chain; the wider self-approval question
      (decision 3) is still open.
    - Reject works from pending or site approved, for anyone who could
      approve the current step, and for the Site Manager on their own sites.
    - Recording: a **Record a day** form on `/daily` (and the inline editor)
-     lets a Supervisor or Site Manager record on their contracts only, for
+     lets a Supervisor or Site Manager record on their sites only, for
      people assigned to them that week. The generic attendance form always
      creates `pending` for non-admins.
    - Holiday accrual and payroll use only `approved`. The weekly views and
@@ -367,18 +367,18 @@ Each phase is its own PR, merged before the next one starts (hcs-app is rebase-m
    at edit or above at all-sites scope. Training records aren't site records,
    so the Site Manager's project-scoped H&S view gives nothing here yet.
 
-   **5b as built (6.101.0):** INTERNAL `induction` — contract (the site), the
+   **5b as built (6.101.0):** INTERNAL `induction` — site (the site), the
    person (employee or CIS subcontractor, optional operative name), date,
    inducted by, topics covered (fixed list), signed, re-induction due, notes.
-   - `induction` is in `PROJECT_SCOPE_FIELDS` by `contractId`, so a
+   - `induction` is in `PROJECT_SCOPE_FIELDS` by `siteId`, so a
      project-scoped H&S grant lists and reads its sites' inductions.
    - Site Manager's H&S grant goes from view to **edit**, project-scoped; the
      Supervisor gets the same grant (it had none).
    - Project-scoped writes go through `/inductions/record`
      (`inductionController`, in `PROJECT_SCOPE_ROUTES`): it offers only the
-     viewer's open contracts and the people assigned to them from four weeks
+     viewer's open sites and the people assigned to them from four weeks
      back to a week ahead, and checks both again on save. Admins and H&S on
-     every site see every open contract there, and use the generic pages too.
+     every site see every open site there, and use the generic pages too.
      The daily attendance page links to it, because a project-scoped grant
      doesn't open the H&S overviews.
    - Employees and subcontractors read their own (`r:own,l:own`).
@@ -386,16 +386,16 @@ Each phase is its own PR, merged before the next one starts (hcs-app is rebase-m
      not signed) under the Health & Safety area, with a Record an induction
      action.
    - `healthSafetyComplianceService` now scans a list of sources (training,
-     inductions); a re-induction task also goes to the contract's
+     inductions); a re-induction task also goes to the site's
      `siteManagers`. Each source closes its stale tasks only after its own
      clean scan.
 
-   **5c as built (6.102.0):** INTERNAL `rams` — site (contract), title,
+   **5c as built (6.102.0):** INTERNAL `rams` — site (site), title,
    reference, version, status (Draft / Approved / Superseded), scope of work,
    hazards, controls, PPE, optional document link, prepared / approved by,
    approved date (filled on approval), review date. INTERNAL `ramsBriefing` —
    RAMS, its version and site (copied for scope), the person, date, briefed by.
-   - Both are project-scoped by `contractId`: site roles list and read their
+   - Both are project-scoped by `siteId`: site roles list and read their
      sites' RAMS and briefings. Health & Safety writes and approves RAMS
      through the generic pages (no separate approval workflow).
    - Site roles record briefings on `/rams/brief` (`ramsController`, in

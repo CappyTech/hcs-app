@@ -3,7 +3,7 @@ import crypto from 'crypto';
 
 /**
  * RAMS briefing (Health & Safety, phase 5c): one person was briefed on an
- * approved RAMS and signed to say they understood it. `contractId` copies the
+ * approved RAMS and signed to say they understood it. `siteId` copies the
  * RAMS's site so a project-scoped grant can filter on it. Recorded on
  * /rams/brief (Site Managers and Supervisors on their own sites).
  */
@@ -11,7 +11,7 @@ const ramsBriefingSchema = new mongoose.Schema({
   uuid: { type: String, unique: true, required: true, default: () => crypto.randomUUID() },
 
   ramsId: { type: mongoose.Schema.Types.ObjectId, ref: 'rams', required: true },
-  contractId: { type: mongoose.Schema.Types.ObjectId, ref: 'contract', required: true },
+  siteId: { type: mongoose.Schema.Types.ObjectId, ref: 'site', required: true },
   ramsVersion: { type: Number, default: 1 },
 
   employeeId: { type: mongoose.Schema.Types.ObjectId, ref: 'employee', default: null },
@@ -36,7 +36,7 @@ ramsBriefingSchema.pre('validate', function (next) {
 });
 
 ramsBriefingSchema.index({ ramsId: 1, date: -1 });
-ramsBriefingSchema.index({ contractId: 1 });
+ramsBriefingSchema.index({ siteId: 1 });
 ramsBriefingSchema.index({ employeeId: 1 });
 ramsBriefingSchema.index({ subcontractorId: 1 });
 
