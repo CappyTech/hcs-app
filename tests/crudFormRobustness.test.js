@@ -144,3 +144,16 @@ describe('onlyPages', () => {
     assert.equal(kept.includes('/my-pay'), isStaffologyMode());
   });
 });
+
+describe('validateForForm: infrastructure errors', () => {
+  it('lets a database failure in a hook through unchanged', async () => {
+    const schema = new mongoose.Schema({ a: String });
+    schema.pre('validate', function (next) {
+      const err = new Error('connection refused');
+      err.name = 'MongoNetworkError';
+      next(err);
+    });
+    const Model = modelFor(schema);
+    await assert.rejects(validateForForm(new Model({ a: '1' })), { name: 'MongoNetworkError' });
+  });
+});

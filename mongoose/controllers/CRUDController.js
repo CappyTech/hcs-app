@@ -412,6 +412,9 @@ export async function validateForForm(doc) {
     await doc.validate();
   } catch (err) {
     if (err?.name === 'ValidationError' || err?.name === 'CastError') throw err;
+    // A database or network failure inside a hook isn't a rule: let the error
+    // handler answer it (503 for transient infrastructure errors).
+    if (/Mongo|Network|Timeout/i.test(String(err?.name || ''))) throw err;
     const formErr = new Error(err?.message || 'This record could not be saved.');
     formErr.name = 'ValidationError';
     formErr.errors = { _form: { message: formErr.message } };
