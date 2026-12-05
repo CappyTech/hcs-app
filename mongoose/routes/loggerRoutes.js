@@ -12,5 +12,7 @@ router.get("/logs/kashflow", authService.ensureRole(), ctrl.getKashflowApiLogs);
 router.get("/logs/kashflow/data", authService.ensureRole(), ctrl.getKashflowApiLogsData);
 router.get("/logs/paperless", authService.ensureRole(), ctrl.getPaperlessApiLogs);
 router.get("/logs/paperless/data", authService.ensureRole(), ctrl.getPaperlessApiLogsData);
+router.get("/logs/staffology", authService.ensureRole(), ctrl.getStaffologyApiLogs);
+router.get("/logs/staffology/data", authService.ensureRole(), ctrl.getStaffologyApiLogsData);
 
 export default router;

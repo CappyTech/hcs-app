@@ -9,6 +9,8 @@
       <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
         <% if (source === 'kashflow') { %>
           <i class="bi bi-cloud-arrow-up"></i> KashFlow API Logs
+        <% } else if (source === 'staffology') { %>
+          <i class="bi bi-cash-coin"></i> Staffology API Logs
         <% } else { %>
           <i class="bi bi-file-earmark-text"></i> Paperless API Logs
         <% } %>
@@ -46,7 +48,7 @@
       { key: 'request', label: 'Requests',  icon: 'bi-arrow-up-circle',   color: 'blue' },
       { key: 'response', label: 'Responses', icon: 'bi-arrow-down-circle', color: 'green' },
       { key: 'error',   label: 'Errors',    icon: 'bi-exclamation-circle', color: 'red' },
-    ]; %>
+    ].filter(s => !(locals.showOrigin && s.key === 'request')); %>
     <% statDefs.forEach(s => { %>
       <button class="stat-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition
         <% if (s.color === 'blue')  { %>border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 hover:bg-blue-100<% } %>
@@ -70,6 +72,7 @@
       <thead class="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 uppercase tracking-wide text-xs">
         <tr>
           <th class="px-3 py-2 text-left whitespace-nowrap">Time</th>
+          <% if (locals.showOrigin) { %><th class="px-3 py-2 text-left">From</th><% } %>
           <th class="px-3 py-2 text-left">Direction</th>
           <th class="px-3 py-2 text-left">Method</th>
           <th class="px-3 py-2 text-left">URL</th>
@@ -95,6 +98,7 @@
                 ? 'text-green-600 dark:text-green-400'
                 : 'text-gray-500';
             const detailsJson = JSON.stringify(
+              e.details !== undefined ? (e.details || null) :
               e.direction === 'request'  ? (e.requestBody  || null) :
               e.direction === 'response' ? (e.responseBody || null) :
               e.errorMessage || null
@@ -102,12 +106,13 @@
           %>
           <tr class="log-row hover:bg-gray-50 dark:hover:bg-gray-800/50 transition cursor-pointer <%= rowBg %>"
               data-direction="<%= e.direction %>"
-              data-text="<%= ((e.method || '') + ' ' + (e.url || '') + ' ' + (e.errorMessage || '')).toLowerCase() %>"
+              data-text="<%= ((e.origin || '') + ' ' + (e.method || '') + ' ' + (e.url || '') + ' ' + (e.errorMessage || '')).toLowerCase() %>"
               data-details='<%- detailsJson ? detailsJson.replace(/'/g, "&#39;") : "null" %>'
               data-idx="<%= i %>">
             <td class="px-3 py-2 whitespace-nowrap text-gray-500 dark:text-gray-400 font-mono">
               <%= e.createdAt ? new Date(e.createdAt).toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', second:'2-digit' }) : '—' %>
             </td>
+            <% if (locals.showOrigin) { %><td class="px-3 py-2 whitespace-nowrap text-gray-600 dark:text-gray-300"><%= e.origin || '—' %></td><% } %>
             <td class="px-3 py-2 font-semibold <%= dirColor %>"><%= e.direction %></td>
             <td class="px-3 py-2 font-mono font-bold text-gray-700 dark:text-gray-300"><%= e.method || '—' %></td>
             <td class="px-3 py-2 font-mono text-gray-600 dark:text-gray-400 max-w-xs truncate" title="<%= e.url || '' %>"><%= e.url || '—' %></td>
@@ -116,6 +121,7 @@
             <td class="px-3 py-2 text-gray-500 dark:text-gray-400">
               <% if (e.direction === 'error' && e.errorMessage) { %>
                 <span class="text-red-500 truncate block max-w-xs" title="<%= e.errorMessage %>"><%= e.errorMessage.slice(0, 80) %></span>
+                <% if (detailsJson && detailsJson !== 'null' && e.details !== undefined) { %><button class="text-blue-500 hover:underline btn-details" data-idx="<%= i %>">View</button><% } %>
               <% } else if (detailsJson && detailsJson !== 'null') { %>
                 <button class="text-blue-500 hover:underline btn-details" data-idx="<%= i %>">View</button>
               <% } else { %>—<% } %>
@@ -207,7 +213,7 @@
     const raw = row.dataset.details;
     let parsed;
     try { parsed = JSON.parse(raw); } catch { parsed = raw; }
-    modalTitle.textContent = `${row.querySelector('td:nth-child(3)')?.textContent || ''} ${row.querySelector('td:nth-child(4)')?.getAttribute('title') || ''}`.trim();
+    modalTitle.textContent = `${row.querySelector('td.font-mono.font-bold')?.textContent || ''} ${row.querySelector('td[title]')?.getAttribute('title') || ''}`.trim();
     modalBody.textContent = typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2);
     modal.classList.remove('hidden');
   }

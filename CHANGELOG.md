@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.173.0] - 2026-12-05
+
+### Added
+- **Staffology API log** at `/logs/staffology` (admin), linked from App Logs beside KashFlow and Paperless. It merges hcs-app's own Staffology calls (connection Test, employer lookup, payslips), stored in a new capped `staffologyApiLog` INTERNAL collection, with hcs-sync's sync calls read from `staffologyapilogs` in the Staffology database (hcs-sync 0.21.0+). Each row shows where it came from, the path, status, duration and error; hcs-sync rows also show the run ID, trigger, attempt and whether it was retried. Response bodies are payroll data, so only their shape is kept, and the API key is never logged. JSON at `/logs/staffology/data`.
+
 ## [6.172.1] - 2026-12-05
 
 Found by attacking the licence check (6.170.0) on a local deployment with licensing switched on.

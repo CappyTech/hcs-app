@@ -14,6 +14,7 @@
  */
 import axios from 'axios';
 import configService from './configService.js';
+import { loggedGet } from './staffologyApiLogService.js';
 
 const BASE = 'https://api.staffology.co.uk';
 const auth = () => {
@@ -29,7 +30,7 @@ export async function resolveEmployerId(http = axios) {
   const configured = String(configService.get('STAFFOLOGY_EMPLOYER_ID', '') || '').trim();
   if (configured) return configured;
   if (cachedEmployer) return cachedEmployer;
-  const res = await http.get(`${BASE}/employers`, { auth: auth(), headers: { Accept: 'application/json' }, timeout: 15000 });
+  const res = await loggedGet(http, `${BASE}/employers`, { auth: auth(), headers: { Accept: 'application/json' }, timeout: 15000 });
   const list = Array.isArray(res.data) ? res.data : [];
   if (list.length !== 1) throw new Error('Set the Staffology employer ID in Settings → Connections → Staffology.');
   cachedEmployer = list[0].id;
@@ -73,7 +74,7 @@ export async function payslipFor(entry, http = axios) {
   const url = `${BASE}/employers/${enc(employerId)}/reports/Year${enc(entry.TaxYear)}/${enc(entry.PayPeriod)}/${enc(entry.Period)}/${enc(entry.ExternalId)}/payslip`;
   let res;
   try {
-    res = await http.get(url, {
+    res = await loggedGet(http, url, {
       auth: auth(),
       headers: { Accept: 'application/octet-stream' },
       params: entry.Ordinal > 1 ? { ordinal: entry.Ordinal } : {},
