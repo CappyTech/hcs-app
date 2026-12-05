@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title><%= typeof title !== 'undefined' && title ? title : 'Service Unavailable' %></title>
-  <meta http-equiv="refresh" content="<%= typeof refreshSeconds !== 'undefined' && refreshSeconds ? refreshSeconds : 10 %>">
+  <meta http-equiv="refresh" content="<%= typeof refreshSeconds !== 'undefined' && refreshSeconds ? refreshSeconds : 10 %>;url=<%= locals.retryUrl || '/' %>">
   <link rel="stylesheet" href="/resources/css/tailwind.css">
   <link rel="stylesheet" href="<%= locals.brand ? brand.palette : '/brand/palette.css' %>">
   <script nonce="<%= locals.cspNonce %>">if(localStorage.getItem('theme')==='light')document.documentElement.classList.remove('dark');</script>
@@ -37,6 +37,12 @@
         <%= typeof message !== 'undefined' && message ? message : 'We are experiencing a temporary issue. This usually resolves within a few seconds.' %>
       </p>
 
+      <% if (locals.notSaved) { %>
+      <p class="mt-3 text-base font-medium text-amber-700 dark:text-amber-400">
+        What you just sent wasn't saved. Once the page is back, please do it again.
+      </p>
+      <% } %>
+
       <!-- Auto-retry indicator -->
       <div class="mt-4">
         <span class="inline-flex items-center gap-2 text-sm font-medium text-green-700 dark:text-green-400">
@@ -59,7 +65,7 @@
     <% } %>
 
     <div class="mt-4">
-      <a href="/" class="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 shadow-sm transition">Retry now</a>
+      <a href="<%= locals.retryUrl || '/' %>" class="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 shadow-sm transition">Retry now</a>
     </div>
   </div>
 </div>

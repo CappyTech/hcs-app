@@ -187,19 +187,26 @@ mdb.connect = async () => {
       if (configService.get('DEBUG')) logger.info('[mongooseDatabaseService] Connecting to MongoDB via ' + (rawUri ? 'MONGO_URI' : 'MONGO_HOST/PORT/USER/PASS'));
     }
 
-    const restConn = mongoose.createConnection(restUri);
-    const internalConn = mongoose.createConnection(internalUri);
-    const paperlessConn = mongoose.createConnection(paperlessUri);
-    const webConn = mongoose.createConnection(webUri);
-    const staffologyConn = mongoose.createConnection(staffologyUri);
+    const connOptions = connectionOptions();
+    const restConn = mongoose.createConnection(restUri, connOptions);
+    const internalConn = mongoose.createConnection(internalUri, connOptions);
+    const paperlessConn = mongoose.createConnection(paperlessUri, connOptions);
+    const webConn = mongoose.createConnection(webUri, connOptions);
+    const staffologyConn = mongoose.createConnection(staffologyUri, connOptions);
 
+    const allConns = [restConn, internalConn, paperlessConn, webConn, staffologyConn];
     await Promise.all([
       new Promise((res, rej) => { restConn.once('open', res); restConn.on('error', rej); }),
       new Promise((res, rej) => { internalConn.once('open', res); internalConn.on('error', rej); }),
       new Promise((res, rej) => { paperlessConn.once('open', res); paperlessConn.on('error', rej); }),
       new Promise((res, rej) => { webConn.once('open', res); webConn.on('error', rej); }),
       new Promise((res, rej) => { staffologyConn.once('open', res); staffologyConn.on('error', rej); })
-    ]);
+    ]).catch(async (err) => {
+      // Close the ones that did open, so a retry starts clean rather than
+      // leaving connections reconnecting in the background.
+      await Promise.allSettled(allConns.map((c) => c.close()));
+      throw err;
+    });
 
     if (process.env.DEBUG) {
       logger.info('[mongooseDatabaseService] REST connection open');
@@ -223,6 +230,28 @@ mdb.connect = async () => {
     throw err;
   }
 };
+
+/**
+ * Driver timeouts. With the driver's defaults a person waited 30 seconds
+ * (stopped database) to over a minute (frozen database) on a loading page
+ * before the "temporarily unavailable" page appeared. These notice a lost
+ * database within a few seconds, so the page appears quickly and the
+ * availability check takes over. Each can be overridden by env var.
+ */
+export function connectionOptions(get = (k, d) => configService.get(k, d)) {
+  const ms = (key, fallback) => {
+    const n = Number(get(key, fallback));
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+  return {
+    serverSelectionTimeoutMS: ms('MONGO_SERVER_SELECTION_TIMEOUT_MS', 5000),
+    heartbeatFrequencyMS: ms('MONGO_HEARTBEAT_FREQUENCY_MS', 5000),
+    connectTimeoutMS: ms('MONGO_CONNECT_TIMEOUT_MS', 5000),
+    // A query on a connection that stops answering fails rather than hanging
+    // the request. Long enough for the heaviest report aggregations.
+    socketTimeoutMS: ms('MONGO_SOCKET_TIMEOUT_MS', 60000),
+  };
+}
 
 const cleanup = async () => {
   logger.info('[mongooseDatabaseService] Cleaning up database and SSH tunnel...');

@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import logger from './loggerService.js';
 import { allCsrfCookieNames } from './cookieNameService.js';
+import { flashNextPage } from './flashService.js';
 const { sanitize } = logger;
 
 // Lightweight CSRF middleware (strict mode by default).
@@ -127,6 +128,62 @@ export const validate = function validateCsrf(req, res, next) {
   }
 };
 
+// The page a refused form came from (same site only), or home.
+function backPath(req) {
+  const ref = req.headers?.referer;
+  if (!ref) return "/";
+  try {
+    const u = new URL(ref);
+    if (u.host !== req.headers.host || !u.pathname.startsWith("/")) return "/";
+    return u.pathname + u.search;
+  } catch (_) {
+    return "/";
+  }
+}
+
+/**
+ * A refused token almost always means the page had been open too long: the
+ * session ended (12-hour lifetime, signed out in another tab) or was replaced.
+ * The person used to get a blank page reading "Forbidden (CSRF)" with no way
+ * back. A browser is sent back with a message instead (to sign in again when
+ * the session is gone); a script gets JSON. Nothing is saved either way.
+ * This runs before the flash middleware, so the message goes through
+ * flashService's flashNextPage.
+ */
+function rejectCsrf(req, res) {
+  try {
+    return explainCsrfRefusal(req, res);
+  } catch (err) {
+    // Never fall through to next(): the request stays refused.
+    logger.error("CSRF refusal page failed: " + err.message);
+    return res.status(403).send("Forbidden (CSRF)");
+  }
+}
+
+function explainCsrfRefusal(req, res) {
+  const message = "This page had been open too long, so what you sent wasn't saved.";
+  const accept = req.headers.accept || "";
+  const wantsJson = req.xhr || (accept.includes("application/json") && !accept.includes("text/html"));
+  res.status(403);
+  if (wantsJson || (req.path || "").startsWith("/api/")) {
+    return res.json({ ok: false, error: "csrf", message: `${message} Reload the page and try again.` });
+  }
+  const signedIn = !!(req.session && req.session.passport && req.session.passport.user) || !!(req.session && req.session.user);
+  const back = backPath(req);
+  const flash = (text) => {
+    try {
+      flashNextPage(res, "error", text);
+    } catch (_) { /* headers already sent */ }
+  };
+  if (!signedIn) {
+    flash(`${message} You were signed out. Sign in and try again.`);
+    const next = back.startsWith("/user/login") ? "" : `?next=${encodeURIComponent(back)}`;
+    return res.redirect(303, `/user/login${next}`);
+  }
+  flash(`${message} Please try again.`);
+  return res.redirect(303, back);
+}
+
 function validateToken(req, res, next) {
     // Token may arrive in the body or a header. The query string is NOT
     // accepted: tokens in URLs leak via logs and Referer headers.
@@ -145,7 +202,7 @@ function validateToken(req, res, next) {
       logger.warn(
         `CSRF blocked: ${sanitize(req.method)} ${sanitize(req.originalUrl)} supplied=${ob(supplied)} expected=${ob(expected || "none")} hasSession=${!!(req.sessionID)}`,
       );
-      return res.status(403).send("Forbidden (CSRF)");
+      return rejectCsrf(req, res);
     } else {
       logger.warn(
         `CSRF missing/mismatch (allowed transitional) for ${sanitize(req.method)} ${sanitize(req.originalUrl)} supplied=${ob(supplied)} expected=${ob(expected || "none")}`,

@@ -86,8 +86,10 @@ describe('Access denied pages', () => {
     errorHandlerService({ statusCode: 403, name: 'ForbiddenError', message: 'You do not have permission to access this page.' }, req, res, () => { nexted = true; });
     assert.equal(nexted, false);
     assert.equal(sent.status, 403);
-    assert.equal(sent.type, 'text/plain');
-    assert.match(sent.body, /^403 - ForbiddenError: You do not have permission/);
+    // A standalone page (it needs none of the layout's values), not bare text
+    assert.equal(sent.type, 'html');
+    assert.match(sent.body, /<h1[^>]*>403 - ForbiddenError<\/h1>/);
+    assert.match(sent.body, /You do not have permission/);
   });
 
   it('no controller renders the old mongoose/ views', () => {

@@ -18,6 +18,7 @@ import tileMeta from '../config/dashboardTileMetaConfig.js';
 import dashboardCountService from '../services/dashboardCountService.js';
 import personAttendance from '../services/personAttendanceService.js';
 import { scopeQuery } from '../../services/dataScopingService.js';
+import { canUseAction } from '../routes/CRUDRoutes.js';
 import { endOfToday, endOfWeek, endOfMonth } from 'date-fns';
 
 const denyGuard = (config, op) =>
@@ -225,10 +226,22 @@ export const renderIndex = async (req, res, next) => {
       ? await taskService.getTaskCountsForUser(req.user._id)
       : { total: 0, overdue: 0 };
 
+    // Task pages are guarded on their own (admin by default). Without this the
+    // home card offered everyone View all, New Task and a link on each task,
+    // all ending in "Access Denied" for anyone else.
+    const taskLinks = req.user
+      ? {
+          list: canUseAction(req.user, "task", "read", "/tasks"),
+          create: canUseAction(req.user, "task", "create", "/task/create"),
+          read: canUseAction(req.user, "task", "read", "/task/read/x"),
+        }
+      : { list: false, create: false, read: false };
+
     res.render(path.join("tailwindcss", "index"), {
       title: "Home",
       tasks,
       taskCounts,
+      taskLinks,
       frequentPages,
       home: req.user ? await homeLayoutService.build(req) : null,
       isAuthenticated: !!req.user,

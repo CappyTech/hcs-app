@@ -4,6 +4,20 @@ import logger from './loggerService.js';
 import RateLimitMongoStore from './rateLimitMongoStore.js';
 const { sanitize } = logger;
 
+// A browser gets the app's error page (it used to get a bare line of text with
+// no way back); a script gets JSON. Both keep the Retry-After header.
+export function sendLimited(req, res, next, options) {
+  const accept = req.headers?.accept || "";
+  if (req.xhr || (accept.includes("application/json") && !accept.includes("text/html"))) {
+    return res.status(options.statusCode).json({ ok: false, error: "rate_limited", message: options.message });
+  }
+  return next({
+    statusCode: options.statusCode,
+    name: "Too many requests",
+    message: "There have been a lot of requests from your network in a short time. Wait a few minutes, then try again.",
+  });
+}
+
 // Mongo-backed buckets: counters survive container restarts and are shared
 // across replicas (the default MemoryStore is per-process). Fails open while
 // MongoDB is unavailable.
@@ -18,7 +32,7 @@ const rateLimiterService = rateLimit({
   handler: (req, res, next, options) => {
     const ip = getClientIp(req);
     logger.warn(`[rateLimiter] Rate limit exceeded ip=${sanitize(ip)} path=${sanitize(req.path)}`);
-    res.status(options.statusCode).send(options.message);
+    sendLimited(req, res, next, options);
   },
 });
 

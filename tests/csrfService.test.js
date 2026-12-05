@@ -35,6 +35,8 @@ function makeRes() {
     clearCookie: mock.fn((name) => { res._cleared.push(name); }),
     status: mock.fn((code) => { res._status = code; return res; }),
     send: mock.fn((body) => { res._body = body; }),
+    json: mock.fn((body) => { res._body = body; }),
+    redirect: mock.fn((code, url) => { res._redirect = { code, url }; }),
   };
   return res;
 }

@@ -65,11 +65,31 @@ function dbState() {
 }
 
 /**
+ * Where the page should retry. A GET retries itself. Anything else (a form
+ * post) can't be repeated by a refresh: the refresh asked for the post's URL
+ * as a page and, once the app was back, showed "Page Not Found". It goes back
+ * to the page the form was on (same site only), or home.
+ */
+export function retryTarget(req) {
+  if (req.method === "GET" || req.method === "HEAD") return { url: req.originalUrl || "/", notSaved: false };
+  let url = "/";
+  const ref = req.get?.("referer") || req.headers?.referer;
+  if (ref) {
+    try {
+      const u = new URL(ref);
+      if (u.host === req.get?.("host") && u.pathname.startsWith("/")) url = u.pathname + u.search;
+    } catch (_) { /* not a URL */ }
+  }
+  return { url, notSaved: true };
+}
+
+/**
  * Render the 503 service-unavailable response in place.
  * Usable as a route handler or called directly from error handlers.
  */
 function renderUnavailable(req, res, reasonKey = "unavailable") {
   const reason = REASONS[reasonKey] || REASONS.unavailable;
+  const target = retryTarget(req);
   res.status(503);
   res.set("Retry-After", String(reason.retryAfter));
   res.set("Cache-Control", "no-store");
@@ -81,6 +101,7 @@ function renderUnavailable(req, res, reasonKey = "unavailable") {
       reason: reasonKey,
       message: reason.message,
       retryAfter: reason.retryAfter,
+      saved: !target.notSaved,
     });
   }
 
@@ -92,6 +113,8 @@ function renderUnavailable(req, res, reasonKey = "unavailable") {
       heading: reason.heading,
       message: reason.message,
       refreshSeconds: reason.retryAfter,
+      retryUrl: target.url,
+      notSaved: target.notSaved,
     },
     (err, html) => {
       if (err) {
@@ -157,6 +180,7 @@ function maintenanceService(req, res, next) {
 // CJS attached these as properties of the middleware; keep that shape for
 // consumers that access them via the default export (e.g. app.js).
 maintenanceService.renderUnavailable = renderUnavailable;
+maintenanceService.retryTarget = retryTarget;
 maintenanceService.currentReason = currentReason;
 maintenanceService.isMaintenanceOn = isMaintenanceOn;
 

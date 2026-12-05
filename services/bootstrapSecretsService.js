@@ -193,6 +193,23 @@ export function hasMongoConfig(env = process.env) {
   return Boolean(env.MONGO_URI || env.MONGO_HOST);
 }
 
+// ── Has this deployment used a database before? ─────────────────────────────
+
+export const DATABASE_SEEN_FILE = 'database-seen';
+
+/**
+ * Note that this deployment has connected to a database. Written after every
+ * successful start, so a later start that can't reach the database knows it
+ * is a restart, not a fresh install.
+ */
+export function markDatabaseSeen({ dir = bootstrapDir() } = {}) {
+  writePrivate(path.join(dir, DATABASE_SEEN_FILE), `${new Date().toISOString()}\n`);
+}
+
+export function hasSeenDatabase({ dir = bootstrapDir() } = {}) {
+  return fs.existsSync(path.join(dir, DATABASE_SEEN_FILE));
+}
+
 /**
  * Try the hosts a bundled stack would provide when nothing names a database.
  * A plain TCP connect, two seconds each; the first that answers becomes
@@ -234,6 +251,9 @@ export default {
   applyBootstrapFile,
   hasMongoConfig,
   probeDefaultMongoHosts,
+  markDatabaseSeen,
+  hasSeenDatabase,
+  DATABASE_SEEN_FILE,
   ENCRYPTION_KEY_FILE,
   BOOTSTRAP_FILE,
   BOOTSTRAP_MONGO_KEYS,
