@@ -305,7 +305,7 @@ function registerAll() {
   });
 
   scheduler.register('ocr-orphans', {
-    description: 'Clear KashFlow links on OCR documents whose purchase has been deleted (docs sent in the last 48 h are held). Manual only — run from this page or the Documents overview.',
+    description: 'Fix KashFlow links on OCR documents whose purchase has been deleted: move each to the surviving purchase where the same invoice is clearly in KashFlow, otherwise clear it (docs sent in the last 48 h are held). Manual only — run from this page or the Documents overview.',
     intervalMs: null, // manual-only: admin decides when stale links are cleared
     run: () => __ocrOrphanService.detectAndClearOrphans(),
   });

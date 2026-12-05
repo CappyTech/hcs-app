@@ -349,13 +349,13 @@ const kfUrl = (d) => d.kashflowPurchaseNumber
     <summary class="flex flex-wrap items-center justify-between gap-4 p-4 cursor-pointer list-none">
       <div class="min-w-0 flex-1 basis-56">
         <span class="text-lg font-bold text-orange-700 dark:text-orange-400">&#9888; Stale KashFlow Links (<%= orphanedDocs %>)</span>
-        <span class="block text-xs text-orange-600 dark:text-orange-300 mt-0.5">KashFlow purchase no longer exists. Use Clear Now to remove the stale links. Documents sent within the last 48 hours are held (marked below) to allow hcs-sync time to pick up the new purchase.</span>
+        <span class="block text-xs text-orange-600 dark:text-orange-300 mt-0.5">The linked KashFlow purchase was deleted, usually because the same invoice was already in KashFlow. Fix Now moves each link to that surviving purchase where there's exactly one clear match (same supplier and total, and the same reference or date)<% if (staleRelinkable > 0) { %>: <%= staleRelinkable %> can move<% } %>. The rest are cleared and show under Unlinked for you to match by hand. Documents sent within the last 48 hours are held (marked below) to allow hcs-sync time to pick up the new purchase.</span>
       </div>
       <div class="flex items-center gap-3 shrink-0">
         <% if (typeof canGroup === 'function' && canGroup('documents', 'manage')) { %>
         <form method="POST" action="/paperless/clear-orphans" data-submit-once>
           <% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-          <button type="submit" data-submit-once-text="Running…" class="inline-flex items-center gap-1 bg-orange-600 hover:bg-orange-700 text-white rounded-lg px-3 py-1.5 text-sm font-medium transition shadow-sm">Clear Now</button>
+          <button type="submit" data-submit-once-text="Running…" class="inline-flex items-center gap-1 bg-orange-600 hover:bg-orange-700 text-white rounded-lg px-3 py-1.5 text-sm font-medium transition shadow-sm">Fix Now</button>
         </form>
         <% } %>
         <span class="text-orange-400 text-sm shrink-0 group-open:hidden">▼</span><span class="text-orange-400 text-sm shrink-0 hidden group-open:inline">▲</span>
@@ -364,7 +364,7 @@ const kfUrl = (d) => d.kashflowPurchaseNumber
     <div class="overflow-x-auto px-4 pb-4">
       <table class="min-w-full text-sm">
         <thead><tr class="text-left text-xs text-orange-600 dark:text-orange-400 border-b border-orange-200 dark:border-orange-800">
-          <th class="pb-1 pr-3 font-medium">ID</th><th class="pb-1 pr-3 font-medium">Title</th><th class="pb-1 pr-3 font-medium">Type</th><th class="pb-1 pr-3 font-medium">KF Purchase #</th><th class="pb-1 pr-3 font-medium">Last Sent</th><th class="pb-1 font-medium">Links</th>
+          <th class="pb-1 pr-3 font-medium">ID</th><th class="pb-1 pr-3 font-medium">Title</th><th class="pb-1 pr-3 font-medium">Type</th><th class="pb-1 pr-3 font-medium">KF Purchase #</th><th class="pb-1 pr-3 font-medium">Fix Now will</th><th class="pb-1 pr-3 font-medium">Last Sent</th><th class="pb-1 font-medium">Links</th>
         </tr></thead>
         <tbody class="divide-y divide-orange-100 dark:divide-orange-900">
           <% for (const d of staleLinkedList) { %>
@@ -373,9 +373,14 @@ const kfUrl = (d) => d.kashflowPurchaseNumber
             <td class="py-1.5 pr-3 max-w-xs truncate"><a href="/paperless/ocr/<%= d.paperlessId %>" class="text-orange-700 dark:text-orange-300 hover:underline font-medium"><%= d.title || '—' %></a></td>
             <td class="py-1.5 pr-3 text-xs text-gray-500"><%= d.documentType?.name || '—' %></td>
             <td class="py-1.5 pr-3 font-mono text-xs text-gray-600 dark:text-gray-400"><%= d.kashflowPurchaseNumber ?? '—' %></td>
+            <td class="py-1.5 pr-3 text-xs whitespace-nowrap">
+              <% if (d.held) { %><span class="text-gray-400">wait</span>
+              <% } else if (d.replacementNumber != null) { %><span class="text-green-700 dark:text-green-400">move to #<%= d.replacementNumber %></span>
+              <% } else { %><span class="text-gray-500">clear</span><% } %>
+            </td>
             <td class="py-1.5 pr-3 text-xs text-gray-500 whitespace-nowrap">
               <%= fmt(d.lastSentAt) %>
-              <% if (d.lastSentAt && (Date.now() - new Date(d.lastSentAt).getTime()) < 48 * 60 * 60 * 1000) { %>
+              <% if (d.held) { %>
                 <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-200 text-orange-800 dark:bg-orange-800/40 dark:text-orange-300" title="Sent within the last 48 h — held until hcs-sync has had time to pick up the new purchase">held</span>
               <% } %>
             </td>

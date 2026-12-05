@@ -2,6 +2,18 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.169.0] - 2026-12-05
+
+Stale KashFlow links on the Documents overview were nearly all duplicates. The same invoice was already in KashFlow, keyed by hand, when the document was sent, and someone later deleted the app's copy. They only appeared from 27 November, once hcs-sync started marking purchases deleted in KashFlow.
+
+### Changed
+- **Clear Now is now Fix Now.** A stale link moves to the surviving purchase when there is exactly one clear match: same supplier and total, the same reference or issue date, and not linked to another document. The move is written to the Paperless fields and the document's history. The rest are cleared as before. The document's state isn't changed, so a deleted duplicate is never offered for sending again.
+- The stale panel shows what Fix Now will do to each document ("move to #…", "clear", or "wait" while held).
+
+### Fixed
+- Clearing a stale link now also clears the KashFlow fields in Paperless and in hcs-app's copy of them. Before, the next ingest read the dead purchase number back from Paperless and linked it again, and the overview counted the leftover fields as drift.
+- Linking a document from its Paperless KashFlow purchase number, and the Match Purchase search and confirm, skip purchases deleted in KashFlow.
+
 ## [6.168.3] - 2026-12-05
 
 ### Fixed

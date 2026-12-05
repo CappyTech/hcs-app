@@ -273,7 +273,7 @@ async function grabPaperlessOCR(options = {}) {
               .lean();
             if (existing?.kashflowPurchaseNumber) return {}; // already linked — nothing to do
             const restPurchase = await mdb.REST.purchase
-              .findOne({ Number: _cfKfNum })
+              .findOne({ Number: _cfKfNum, deletedAt: null, DeletedAt: null }) // a purchase deleted in KashFlow is no link
               .select('Number Id Permalink')
               .lean();
             if (!restPurchase) {
@@ -549,7 +549,7 @@ async function ingestOnePaperlessDoc(paperlessId) {
       const cfPurchaseNum = rawNum != null ? parseInt(String(rawNum), 10) : NaN;
       if (Number.isFinite(cfPurchaseNum) && cfPurchaseNum > 0 && mdb.REST?.purchase) {
         const restPurchase = await mdb.REST.purchase
-          .findOne({ Number: cfPurchaseNum })
+          .findOne({ Number: cfPurchaseNum, deletedAt: null, DeletedAt: null }) // a purchase deleted in KashFlow is no link
           .select('Number Id Permalink')
           .lean();
         const holder = restPurchase ? await purchaseHeldElsewhere(OcrDocument, restPurchase.Id, doc.id) : null;

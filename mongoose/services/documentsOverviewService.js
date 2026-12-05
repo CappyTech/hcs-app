@@ -1,6 +1,7 @@
 import mdb from './mongooseDatabaseService.js';
 import { documentTypeQuery } from '../config/paperlessTypesConfig.js';
 import { lacksAllTagsQuery, hasTagQuery } from '../config/paperlessTagsConfig.js';
+import { planOrphans } from './ocrOrphanService.js';
 
 const DETAIL_LIMIT = 100;
 
@@ -251,24 +252,20 @@ async function getDocumentsOverview({ recentLimit = 15 } = {}) {
     }
   }
 
-  // ── Orphaned links: query only the referenced purchases (not the full collection) ──
+  // ── Stale links, each with the surviving purchase it would move to ──
   let orphanedDocs = 0;
   let staleLinkedList = [];
+  let staleRelinkable = 0;
   const Purchase = mdb.REST?.purchase;
   if (Purchase && linkedDocs > 0) {
-    const linked = await OcrDocument
-      .find({ kashflowPurchaseId: { $ne: null }, deletedInPaperlessAt: null })
-      .select('paperlessId title documentType kashflowPurchaseId kashflowPurchaseNumber kashflowPermalink lastSentAt')
-      .lean();
-    const linkedIds = [...new Set(linked.map(d => d.kashflowPurchaseId).filter(id => id != null))];
-    const activePurchases = await Purchase
-      .find({ Id: { $in: linkedIds }, deletedAt: null, DeletedAt: null })
-      .select('Id')
-      .lean();
-    const activePurchaseIds = new Set(activePurchases.map(p => p.Id));
-    const stale = linked.filter(d => !activePurchaseIds.has(d.kashflowPurchaseId));
-    orphanedDocs = stale.length;
-    staleLinkedList = stale.slice(0, DETAIL_LIMIT);
+    const { orphans } = await planOrphans({ OcrDocument, Purchase }, { includeHeld: true });
+    orphanedDocs = orphans.length;
+    staleRelinkable = orphans.filter((o) => o.replacement && !o.held).length;
+    staleLinkedList = orphans.slice(0, DETAIL_LIMIT).map((o) => ({
+      ...o.doc,
+      held: o.held,
+      replacementNumber: o.replacement?.Number ?? null,
+    }));
   }
 
   // ── Possible re-uploads: error ingest records whose hash matches a live document ──
@@ -338,6 +335,7 @@ async function getDocumentsOverview({ recentLimit = 15 } = {}) {
     ingestStats,
     ingestErrorsList,
     staleLinkedList,
+    staleRelinkable,
     possibleReuploadCount,
     possibleReuploadList,
     recentLimit,

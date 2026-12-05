@@ -1861,7 +1861,8 @@ export const getMatchPurchase = async (req, res, next) => {
     let purchaseTotal = 0;
 
     if (Purchase && q) {
-      const filter = matchSearchFilter(q);
+      // Purchases deleted in KashFlow can't be linked (postMatchPurchase refuses them)
+      const filter = { ...matchSearchFilter(q), deletedAt: null, DeletedAt: null };
       [purchaseTotal, purchases] = await Promise.all([
         Purchase.countDocuments(filter),
         Purchase.find(filter)
@@ -1907,7 +1908,7 @@ export const postMatchPurchase = async (req, res, next) => {
     // Re-confirm the purchase still exists in REST
     const Purchase = mdb.REST?.purchase;
     const restPurchase = Purchase
-      ? await Purchase.findOne({ Id: purchaseId, Number: purchaseNumber })
+      ? await Purchase.findOne({ Id: purchaseId, Number: purchaseNumber, deletedAt: null, DeletedAt: null })
           .select('Id Number Permalink')
           .lean()
       : null;
@@ -2152,13 +2153,16 @@ export const clearOrphans = async (req, res) => {
     logger.warn('[clearOrphans] Already running — ignoring duplicate request');
     return res.redirect('/overview/documents');
   }
+  const actor = actorFromUser(req.user);
+  req.flash('success', 'Fixing stale KashFlow links in the background: each moves to the surviving purchase where the same invoice is clearly in KashFlow, otherwise the dead link is cleared. Refresh in a minute.');
   res.redirect('/overview/documents');
   setImmediate(async () => {
     _clearOrphansRunning = true;
     try {
+      await mdb.connect();
       const { detectAndClearOrphans } = __ocrOrphanService;
-      const stats = await detectAndClearOrphans();
-      logger.info(`[clearOrphans] Manual run complete. checked=${stats.checked} cleared=${stats.cleared} errors=${stats.errors}`);
+      const stats = await detectAndClearOrphans({ actor });
+      logger.info(`[clearOrphans] Manual run complete. checked=${stats.checked} relinked=${stats.relinked} cleared=${stats.cleared} errors=${stats.errors}`);
     } catch (err) {
       logger.error(`[clearOrphans] Fatal error: ${err.message}`);
     } finally {
