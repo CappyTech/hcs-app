@@ -35,29 +35,23 @@ function itemsForEmployee(employee) {
   return items;
 }
 
-async function checkExpiriesAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD } = {}) {
-  const stats = { created: 0, skipped: 0, errors: 0 };
-  const newAlerts = [];
+const EXPIRY_DAY_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * The contract / right-to-work reminders a scan would raise, without writing
+ * anything. Shared by the scan below and the upcoming-tasks preview.
+ */
+async function collectExpiryReminders({ daysAhead = DEFAULT_DAYS_AHEAD, now = new Date() } = {}) {
   const Employee = mdb.INTERNAL?.employee;
   const User = mdb.INTERNAL?.user;
-  if (!Employee || !User) {
-    logger.warn('[hrComplianceService] Employee or User model not available — skipping.');
-    return stats;
-  }
+  if (!Employee || !User) return { items: [], skipped: 'models' };
 
-  const now = new Date();
   const horizon = new Date(now);
   horizon.setDate(horizon.getDate() + daysAhead);
 
   const adminUsers = await User.find({ role: 'admin' }).select('_id').lean();
-  if (!adminUsers.length) {
-    logger.warn('[hrComplianceService] No admin users found — cannot create tasks.');
-    return stats;
-  }
-
+  if (!adminUsers.length) return { items: [], skipped: 'no-admins' };
   const userIds = adminUsers.map((u) => u._id);
-  const currentKeys = new Set();
 
   const employees = await Employee.find({
     status: 'active',
@@ -67,43 +61,69 @@ async function checkExpiriesAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD } = 
     ],
   }).lean();
 
+  const items = [];
   for (const employee of employees) {
     for (const { field, label, date } of itemsForEmployee(employee)) {
       if (!date || date > horizon) continue;
 
       const isExpired = date < now;
-      const daysLeft = Math.ceil((date - now) / (1000 * 60 * 60 * 24));
+      const daysLeft = Math.ceil((date - now) / EXPIRY_DAY_MS);
       const dateStr = new Date(date).toISOString().slice(0, 10);
-      const systemKey = `${KEY_PREFIX}${employee._id}:${field}:${dateStr}`;
-      currentKeys.add(systemKey);
-
       const suffix = isExpired
         ? `expired ${Math.abs(daysLeft)} day(s) ago`
         : `expires in ${daysLeft} day(s)`;
       const subject = `${label} – ${employee.name}`;
-      const title = `[${isExpired ? 'EXPIRED' : 'EXPIRING'}] ${subject}`;
-      // No day count here: the task is kept for weeks and would go stale.
-      const description = `${employee.name}: ${label} ${isExpired ? 'expired' : 'expires'} on ${dateStr}. Review and update the employee record; this task closes itself once the date is updated.`;
+      items.push({
+        key: `${KEY_PREFIX}${employee._id}:${field}:${dateStr}`,
+        title: `[${isExpired ? 'EXPIRED' : 'EXPIRING'}] ${subject}`,
+        legacyTitles: [`[EXPIRED] ${subject}`, `[EXPIRING] ${subject}`],
+        // No day count here: the task is kept for weeks and would go stale.
+        description: `${employee.name}: ${label} ${isExpired ? 'expired' : 'expires'} on ${dateStr}. Review and update the employee record; this task closes itself once the date is updated.`,
+        dueDate: date,
+        priority: isExpired ? 'high' : 'normal',
+        userIds,
+        appearsOn: new Date(new Date(date).getTime() - daysAhead * EXPIRY_DAY_MS),
+        alert: `${employee.name} — ${label} ${suffix}`,
+        logName: `${employee.name} / ${label}`,
+      });
+    }
+  }
+  return { items };
+}
 
-      try {
-        const r = await taskService.ensureSystemTask({
-          systemKey,
-          title,
-          legacyTitles: [`[EXPIRED] ${subject}`, `[EXPIRING] ${subject}`],
-          description,
-          dueDate: date,
-          priority: isExpired ? 'high' : 'normal',
-          userIds,
-        });
-        stats.created += r.created;
-        stats.skipped += r.skipped;
-        if (r.created > 0 || r.updated > 0) {
-          newAlerts.push(`${employee.name} — ${label} ${suffix}`);
-        }
-      } catch (err) {
-        logger.error(`[hrComplianceService] Failed to create task for ${employee.name} / ${label}: ${err.message}`);
-        stats.errors++;
-      }
+async function checkExpiriesAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD, now = new Date() } = {}) {
+  const stats = { created: 0, skipped: 0, errors: 0 };
+  const newAlerts = [];
+
+  const { items, skipped } = await collectExpiryReminders({ daysAhead, now });
+  if (skipped === 'models') {
+    logger.warn('[hrComplianceService] Employee or User model not available — skipping.');
+    return stats;
+  }
+  if (skipped === 'no-admins') {
+    logger.warn('[hrComplianceService] No admin users found — cannot create tasks.');
+    return stats;
+  }
+  const currentKeys = new Set();
+
+  for (const item of items) {
+    currentKeys.add(item.key);
+    try {
+      const r = await taskService.ensureSystemTask({
+        systemKey: item.key,
+        title: item.title,
+        legacyTitles: item.legacyTitles,
+        description: item.description,
+        dueDate: item.dueDate,
+        priority: item.priority,
+        userIds: item.userIds,
+      });
+      stats.created += r.created;
+      stats.skipped += r.skipped;
+      if (r.created > 0 || r.updated > 0) newAlerts.push(item.alert);
+    } catch (err) {
+      logger.error(`[hrComplianceService] Failed to create task for ${item.logName}: ${err.message}`);
+      stats.errors++;
     }
   }
 
@@ -119,7 +139,7 @@ async function checkExpiriesAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD } = 
   // Email a daily summary of newly flagged items (deduped: max one per day)
   if (newAlerts.length > 0) {
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = now.toISOString().slice(0, 10);
       await notificationService.enqueueForRoles(['admin'], {
         subject: `HR compliance: ${newAlerts.length} item(s) need attention`,
         html: notificationService.wrapTemplate({
@@ -190,6 +210,7 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], n
         description: `${e.name}'s probation ends on ${day(p.endDate)}. Hold the review and record it (Reviews → Probation); the outcome updates the employee record and closes this task.`,
         dueDate: p.endDate,
         priority: overdue ? 'high' : 'normal',
+        appearsOn: new Date(new Date(p.endDate).getTime() - PROBATION_DAYS_AHEAD * DAY_MS),
         alert: `${e.name} — probation ends ${day(p.endDate)}`,
       });
     }
@@ -202,6 +223,7 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], n
         description: `${e.name} started on ${day(hired)}. Employees must have a written statement of terms from their first day. Issue it, then record the issued date on the employee record; this task closes itself.`,
         dueDate: hired,
         priority: 'high',
+        appearsOn: hired,
         alert: `${e.name} — no written statement recorded`,
       });
     }
@@ -217,6 +239,7 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], n
         description: `${name} has been off sick since ${day(a.startDate)}, more than 7 days. Ask for a fit note and record it on the absence; this task closes itself.`,
         dueDate: new Date(new Date(a.startDate).getTime() + 7 * DAY_MS),
         priority: 'high',
+        appearsOn: new Date(new Date(a.startDate).getTime() + 7 * DAY_MS),
         alert: `${name} — fit note needed`,
       });
     }
@@ -227,6 +250,7 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], n
         description: `${name} came back on ${day(a.endDate)}. Hold a short return-to-work conversation and record it on the absence; this task closes itself.`,
         dueDate: a.endDate,
         priority: 'normal',
+        appearsOn: new Date(a.endDate),
         alert: `${name} — return-to-work conversation not recorded`,
       });
     }
@@ -244,22 +268,27 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], n
       description: `${name}'s next ${r.type.toLowerCase()} is due on ${day(due)}. Hold it and record it as a new review; this task closes itself once the next review is recorded or the date moved.`,
       dueDate: due,
       priority: overdue ? 'high' : 'normal',
+      appearsOn: new Date(due.getTime() - REVIEW_DAYS_AHEAD * DAY_MS),
       alert: `${name} — ${r.type.toLowerCase()} due ${day(due)}`,
     });
   }
   return items;
 }
 
-async function checkHrRecords({ now = new Date() } = {}) {
-  const stats = { created: 0, skipped: 0, errors: 0, resolved: 0 };
+/**
+ * The HR-record reminders a scan would raise as of `now`, without writing
+ * anything, plus the people they go to. Shared by the scan below and the
+ * upcoming-tasks preview.
+ */
+async function collectHrRecordReminders({ now = new Date() } = {}) {
   const { employee: Employee, user: User, absenceRecord: Absence, employeeReview: Review } = mdb.INTERNAL || {};
-  if (!Employee || !User) return stats;
+  if (!Employee || !User) return { items: [], people: [], skipped: 'models' };
 
   const roles = hrApproveJobRoles();
   const or = [{ role: 'admin' }];
   if (roles.length) or.push({ roles: { $in: roles } });
   const people = await User.find({ $or: or }).select('_id email emailVerified').lean();
-  if (!people.length) return stats;
+  if (!people.length) return { items: [], people, skipped: 'no-admins' };
 
   const employees = await Employee.find({ status: 'active' })
     .select('_id name hireDate probation writtenStatement').lean();
@@ -280,16 +309,24 @@ async function checkHrRecords({ now = new Date() } = {}) {
   }
   const reviews = [...latest.values()].filter((r) => r.nextReviewDate);
 
-  const items = hrReminderItems({ employees, absences, reviews, now });
+  const userIds = people.map((u) => u._id);
+  const items = hrReminderItems({ employees, absences, reviews, now }).map((item) => ({ ...item, userIds }));
+  return { items, people };
+}
+
+async function checkHrRecords({ now = new Date() } = {}) {
+  const stats = { created: 0, skipped: 0, errors: 0, resolved: 0 };
+  const { items, people, skipped } = await collectHrRecordReminders({ now });
+  if (skipped) return stats;
+
   const currentKeys = new Set();
   const alerts = [];
-  const userIds = people.map((u) => u._id);
   for (const item of items) {
     currentKeys.add(item.key);
     try {
       const r = await taskService.ensureSystemTask({
         systemKey: item.key, title: item.title, description: item.description,
-        dueDate: item.dueDate, priority: item.priority, userIds,
+        dueDate: item.dueDate, priority: item.priority, userIds: item.userIds,
       });
       stats.created += r.created;
       stats.skipped += r.skipped;
@@ -333,8 +370,12 @@ async function checkHrRecords({ now = new Date() } = {}) {
 export default {
   checkExpiriesAndCreateTasks,
   checkHrRecords,
+  collectExpiryReminders,
+  collectHrRecordReminders,
+  KEY_PREFIX,
+  HR_PREFIX,
   hrReminderItems,
   hrApproveJobRoles,
 };
 
-export { checkExpiriesAndCreateTasks, checkHrRecords };
+export { checkExpiriesAndCreateTasks, checkHrRecords, collectExpiryReminders, collectHrRecordReminders, KEY_PREFIX, HR_PREFIX };

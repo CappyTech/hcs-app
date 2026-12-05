@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.174.0] - 2026-12-05
+
+### Added
+- **Upcoming system tasks** at `/tasks/upcoming` (admin), linked from the Tasks overview and Background Jobs. It shows what the compliance jobs (fleet, HR contracts and right to work, HR records, Health & Safety) will do, as of the next run or 7, 30 or 90 days ahead, if no record changes first: which tasks will be created (on the next run, or from the date each comes into range), which open ones get new wording (EXPIRING → EXPIRED) or are added for more people, which close themselves, and which are already open or completed. It also gives each task's due date, priority and how many people get it. Nothing is created from the page. A job whose module is switched off, or that has nobody to give tasks to, says so. If a check fails, its error is shown and nothing it would close is listed.
+
+### Changed
+- Each compliance scan now works out its reminders in a read-only step (`collectReminders`, `collectExpiryReminders`, `collectHrRecordReminders`) before writing tasks. The preview uses the same step, so it can't drift from the jobs. The jobs behave as before. They also take a `now` option, and their daily summary emails are dated by it.
+
 ## [6.173.1] - 2026-12-05
 
 ### Changed

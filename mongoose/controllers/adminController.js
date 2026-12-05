@@ -2,6 +2,7 @@ import path from 'path';
 import mdb from '../services/mongooseDatabaseService.js';
 import ropa from '../config/ropaConfig.js';
 import jobScheduler from '../services/jobSchedulerService.js';
+import systemTaskPreview from '../services/systemTaskPreviewService.js';
 import configService from '../../services/configService.js';
 import configStore from '../../services/configStoreService.js';
 import maintenanceService from '../../services/maintenanceService.js';
@@ -223,6 +224,29 @@ export const getJobs = async (req, res, next) => {
   }
 };
 
+/** Look-ahead choices on the upcoming tasks page, in days. */
+const UPCOMING_CHOICES = [0, 7, 30, 90];
+
+/**
+ * GET /tasks/upcoming — what the compliance jobs would create, reword or close,
+ * as of today or a date ahead. Read-only: runs each job's collect step only.
+ */
+export const getUpcomingSystemTasks = async (req, res, next) => {
+  try {
+    const days = UPCOMING_CHOICES.includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+    const now = new Date();
+    const result = await systemTaskPreview.preview({ asOf: systemTaskPreview.asOfDate(days, now), now });
+    res.render(path.join("tailwindcss", "tasks", "upcoming"), {
+      title: "Upcoming system tasks",
+      days,
+      choices: UPCOMING_CHOICES,
+      ...result,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 /** GET /admin/security-events — paginated security audit trail */
 export const getSecurityEvents = async (req, res, next) => {
   try {
@@ -312,4 +336,4 @@ export const runJob = async (req, res) => {
   res.redirect("/admin/jobs");
 };
 
-export default { getDeletedItems, getUiGuidelines, getGdprOverview, downloadRopa, viewIncidentResponse, viewDpiaTemplate, getJobs, getSecurityEvents, getMaintenance, postMaintenance, runJob };
+export default { getDeletedItems, getUiGuidelines, getGdprOverview, downloadRopa, viewIncidentResponse, viewDpiaTemplate, getJobs, getUpcomingSystemTasks, getSecurityEvents, getMaintenance, postMaintenance, runJob };
