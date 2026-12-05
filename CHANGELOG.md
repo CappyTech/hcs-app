@@ -2,6 +2,13 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.166.7] - 2026-12-05
+
+### Fixed
+- The invoice reader reads the items table in a Toolstation order email: quantities printed as "x1" count, so each line is read with its description, code, price and total.
+- "VAT" on one row and "Total" on the row under it are no longer read as one "VAT Total" label, which put the invoice total in Total VAT.
+- When the subtotal already includes VAT (it equals the total), total goods is the total less VAT, shown as worked out rather than found on the page. The VAT-inclusive line prices then become net, so goods + VAT add up to the total.
+
 ## [6.166.6] - 2026-12-05
 
 Found by driving every generic create, edit and read page in a local Docker run.
