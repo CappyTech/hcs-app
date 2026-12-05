@@ -63,6 +63,14 @@ export const buildLookupFilter = (model, matchFields, values) => {
 };
 
 const capitalize = (str) => str.charAt(0).toUpperCase() + str.slice(1);
+// A model with no configured title is named from its key: "bankMatch" reads
+// "Bank Matches", not "BankMatchs".
+export const pluralTitle = (name) => {
+  const h = capitalize(String(name)).replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+  if (/(s|ch|sh|x|z)$/i.test(h)) return `${h}es`;
+  if (/[^aeiou]y$/i.test(h)) return `${h.slice(0, -1)}ies`;
+  return `${h}s`;
+};
 
 // Resolve configuration with case-insensitive + singular fallbacks
 const resolveConfig = (modelName) => {
@@ -422,7 +430,7 @@ function countActiveFilters(req, filterConfigs) {
         if (!items.length) {
           if (exportCsv) return sendCsv(res, modelName, [], []);
           return res.render(path.join("tailwindcss", "partials", "listTable"), {
-            title: config.title || capitalize(modelName) + "s",
+            title: config.title || pluralTitle(modelName),
             headers: [],
             rows: [],
             basePath: modelName,
@@ -600,7 +608,7 @@ function countActiveFilters(req, filterConfigs) {
         }
 
         res.render(path.join("tailwindcss", "partials", "listTable"), {
-          title: config.title || capitalize(modelName) + "s",
+          title: config.title || pluralTitle(modelName),
           headers,
           rows: items,
           basePath: modelName,
@@ -776,7 +784,7 @@ for (const [aliasName, aliasConfig] of Object.entries(listControllerConfig)) {
 
       if (!items.length) {
         return res.render(path.join("tailwindcss", "partials", "listTable"), {
-          title: config.title || capitalize(aliasName) + "s",
+          title: config.title || pluralTitle(aliasName),
           headers: [],
           rows: [],
           basePath: config.basePath || aliasName,
@@ -934,7 +942,7 @@ for (const [aliasName, aliasConfig] of Object.entries(listControllerConfig)) {
       };
 
       res.render(path.join("tailwindcss", "partials", "listTable"), {
-        title: config.title || capitalize(aliasName) + "s",
+        title: config.title || pluralTitle(aliasName),
         headers,
         rows: items,
         basePath: config.basePath || aliasName,
