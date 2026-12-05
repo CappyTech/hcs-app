@@ -7,6 +7,10 @@ All notable changes to hcs-app will be documented here. Format follows [Keep a C
 ### Fixed
 - The invoice reader reads a receipt's "Date and Time: 30/11/2026 21:02" as the invoice date (MerseyFlow). A date with a time after it is read as the date wherever it's printed.
 
+### Changed
+- When a document prints no VAT and its goods are its total (a MerseyFlow top-up receipt), the reader gives total VAT as £0.00, shown as worked out rather than found on the page.
+- When a document has no lines to read, the entry screen offers one line for the whole of total goods ("Fill one line for the whole amount"), quantity 1, at the invoice's VAT rate. The description is left for you to type.
+
 ## [6.166.7] - 2026-12-05
 
 ### Fixed

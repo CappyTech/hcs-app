@@ -557,3 +557,19 @@ describe('an order confirmation email (Toolstation): "x1" quantities, VAT-inclus
     assert.equal(Math.round(net.reduce((s, l) => s + l.total, 0) * 100) / 100, 26.9);
   });
 });
+
+describe('no lines on the document (a top-up receipt: "Amount: £100.00")', () => {
+  const { wholeAmountLine } = lineFinder;
+  it('one line for the whole of total goods, at the invoice\'s VAT rate', () => {
+    const box = { page: 3, x: 29, y: 785, w: 91, h: 12 };
+    const lines = fillMissingRates(wholeAmountLine([], '100.00', box), '100.00', '0.00');
+    assert.deepEqual(lines.map((l) => [l.description, l.quantity, l.price, l.total, l.vatRate, l.wholeAmount, l.page]), [['', 1, 100, 100, 0, true, 3]]);
+  });
+
+  it('not when the document has lines, or there are no goods', () => {
+    const read = [{ description: 'Labour', quantity: 1, price: 50, total: 50, vatRate: 20 }];
+    assert.equal(wholeAmountLine(read, '50.00'), read);
+    assert.deepEqual(wholeAmountLine([], null), []);
+    assert.deepEqual(wholeAmountLine([], '0.00'), []);
+  });
+});

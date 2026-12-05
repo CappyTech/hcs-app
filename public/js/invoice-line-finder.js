@@ -449,6 +449,19 @@ export function fillMissingRates(lines, totalGoods, totalVat) {
 }
 
 /**
+ * No lines on the document (a receipt that only says "Amount: £100.00"): one
+ * line for the whole of total goods, quantity 1, with no description for the
+ * reader to give. Run before fillMissingRates, so it takes the invoice's VAT
+ * rate. `box` is where goods are printed, if anywhere. Returns new line
+ * objects; `wholeAmount: true` marks the one made up.
+ */
+export function wholeAmountLine(lines, totalGoods, box = null) {
+  const g = Number(totalGoods);
+  if (lines.length || !(g > 0)) return lines;
+  return [{ description: '', code: null, quantity: 1, price: g, total: g, vatRate: null, page: box?.page ?? null, box: box || null, wholeAmount: true }];
+}
+
+/**
  * Lines whose totals include VAT (Toolstation: Price and Totals are VAT
  * inclusive, only the VAT analysis gives the net). Spotted when the line totals
  * add up to goods + VAT rather than goods. Each line's total and price become
@@ -612,4 +625,4 @@ export function findVatNumbersInText(text) {
   return out;
 }
 
-export default { findLines, findDayLines, fillMissingRates, netOfVat, findPaymentTerms, dueFromTerms, describeTerms, DUE_KINDS, findVatNumbers, findVatNumbersInText, normaliseVatNumber, parseNumber, parseQty };
+export default { findLines, findDayLines, fillMissingRates, netOfVat, wholeAmountLine, findPaymentTerms, dueFromTerms, describeTerms, DUE_KINDS, findVatNumbers, findVatNumbersInText, normaliseVatNumber, parseNumber, parseQty };

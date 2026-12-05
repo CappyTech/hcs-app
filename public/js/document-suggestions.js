@@ -25,7 +25,7 @@
  * events, so it never touches rendering or text selection.
  */
 import { findFields, locateValue, normalise, toItems, charBox, FIELDS } from '/resources/js/invoice-field-finder.js';
-import { findLines, fillMissingRates, netOfVat, findPaymentTerms, findVatNumbers, dueFromTerms, describeTerms } from '/resources/js/invoice-line-finder.js';
+import { findLines, fillMissingRates, netOfVat, wholeAmountLine, findPaymentTerms, findVatNumbers, dueFromTerms, describeTerms } from '/resources/js/invoice-line-finder.js';
 import { liveChecks, netLines, pickValue, sameLines } from '/resources/js/entry-checks.js';
 import { exactBox, placeBox, clickTarget } from '/resources/js/pdf-marks.js';
 
@@ -127,7 +127,7 @@ function allMarks() {
     const m = markFor(field);
     if (m?.box) out.push({ key: field, label: m.derived ? `${LABEL[field]} (from terms)` : LABEL[field], page: m.page, box: m.box });
   }
-  docLines.forEach((l, i) => out.push({ key: `line:${i}`, label: `Line ${i + 1}`, page: l.page, box: l.box, line: true }));
+  docLines.forEach((l, i) => { if (l.box) out.push({ key: `line:${i}`, label: l.wholeAmount ? 'Whole amount' : `Line ${i + 1}`, page: l.page, box: l.box, line: true }); });
   return out;
 }
 
@@ -353,7 +353,9 @@ function renderLinesButton() {
   const same = sameLines(typed, docLines);
   fillLinesBtn.hidden = !docLines.length || same;
   const n = docLines.length;
-  fillLinesBtn.querySelector('[data-label]').textContent = typed.length
+  fillLinesBtn.querySelector('[data-label]').textContent = docLines[0]?.wholeAmount
+    ? (typed.length ? 'Replace with one line for the whole amount' : 'Fill one line for the whole amount')
+    : typed.length
     ? `Replace with the ${n} line${n === 1 ? '' : 's'} on the document`
     : `Fill ${n} line${n === 1 ? '' : 's'} from the document`;
 }
@@ -564,7 +566,7 @@ if (root && form && Object.keys(inputs).length) {
       guesses = Object.fromEntries(Object.entries(findFields(items, { pageWidth: width, layout, labels })).filter(([f, g]) => g && inputs[f]));
       vatNumbers = findVatNumbers(items).map((v) => v.number);
       terms = findPaymentTerms(items);
-      docLines = netOfVat(fillMissingRates(findLines(items), guesses.totalGoods?.value, guesses.totalVat?.value), guesses.totalGoods?.value, guesses.totalVat?.value);
+      docLines = netOfVat(fillMissingRates(wholeAmountLine(findLines(items), guesses.totalGoods?.value, guesses.totalGoods?.box), guesses.totalGoods?.value, guesses.totalVat?.value), guesses.totalGoods?.value, guesses.totalVat?.value);
       renderHints();
       renderLinesButton();
       renderChecks();

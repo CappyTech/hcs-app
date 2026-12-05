@@ -444,3 +444,19 @@ describe('a payment receipt (MerseyFlow): "Date and Time: 30/11/2026 21:02"', ()
     assert.equal(f.invoiceDate?.value, '2026-12-01');
   });
 });
+
+describe('no VAT printed and goods are the total', () => {
+  it('VAT is nothing, worked out rather than found', () => {
+    const f = findFields(page([[29, 120, 50, 'Sub total'], [300, 120, 40, '£100.00'], [29, 100, 30, 'Total'], [300, 100, 40, '£100.00']]));
+    assert.equal(f.totalGoods?.value, '100.00');
+    assert.equal(f.invoiceTotal?.value, '100.00');
+    assert.equal(f.totalVat?.value, '0.00');
+    assert.equal(f.totalVat.box, null);
+    assert.ok(f.totalVat.derived);
+  });
+
+  it('a VAT figure printed anywhere is left to the usual checks', () => {
+    const f = findFields(page([[29, 120, 50, 'Sub total'], [300, 120, 40, '£100.00'], [29, 110, 50, 'VAT'], [300, 110, 40, '£20.00'], [29, 100, 30, 'Total'], [300, 100, 40, '£120.00']]));
+    assert.equal(f.totalVat?.value, '20.00');
+  });
+});
