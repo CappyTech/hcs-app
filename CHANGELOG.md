@@ -13,6 +13,7 @@ Found by running the reader over every saved reading fixture and comparing its g
 - A figure printed a little lower than its label now goes with that label, not the row underneath.
 - When the only total is a generic "Total Amount" and there's a separate VAT figure, the total counts as the goods.
 - A date with the time in front of it ("21:02 30/11/2026") is read. The box drawn around a date that has a time is now in the right place.
+- Shadow report: changing a document's type to Supplier Statement in hcs-app made Paperless email the statement (WF2) straight away, but hcs-app recorded no send. The report then listed it as "Paperless sent, hcs-app recorded nothing". When the statement already has Paperless's emailed tag after the change, hcs-app now records Paperless's send, the same way it does when it follows a tag.
 
 ## [6.168.1] - 2026-12-05
 

@@ -22,12 +22,14 @@ import { isInvoiceDocument } from './documentStateService.js';
 import { classifyDocument } from './documentIngestService.js';
 import { readSoon } from './documentReadingService.js';
 import { refreshTypeCheck } from './documentTypeCheck.js';
+import { notifySafely } from './documentNotifyService.js';
 import logger from '../../../services/loggerService.js';
 
 const defaultDeps = () => ({
   api: __paperlessClient.makeClient(),
   ingestOne: (id) => __grabServicePaperless.ingestOnePaperlessDoc(id),
   readSoon,
+  notify: notifySafely,
 });
 
 const TYPES_TTL_MS = 10 * 60 * 1000;
@@ -99,7 +101,15 @@ export async function changeDocumentType(OcrDocument, paperlessId, typeId, actor
     Object.assign($set, { processingState: null, processingStateChanged: { at: now, by }, classifiedAt: null });
   }
   await OcrDocument.findOneAndUpdate({ paperlessId }, { $set, $push: { processingHistory: { $each: history } } }).lean();
-  if (!keepsState) await classifyDocument(OcrDocument, paperlessId, { now });
+  const classified = keepsState ? null : await classifyDocument(OcrDocument, paperlessId, { now });
+  // Setting the type in Paperless fires WF2 for a statement without tag 21,
+  // and WF2 can add tag 21 before the refresh above reads the tags.
+  // Classifying then takes it as reviewed with no send recorded, so the
+  // shadow report showed Paperless's statement email as "hcs-app recorded
+  // nothing". Record it as Paperless's send, as following a tag does.
+  if (classified?.classified && classified.state?.statementReviewed) {
+    await d.notify('statement', paperlessId, { source: 'paperless' });
+  }
   await refreshTypeCheck(OcrDocument, paperlessId, { now });
 
   const after = await OcrDocument.findOne({ paperlessId }).select('processingState').lean();

@@ -210,6 +210,19 @@ describe('changing the type', () => {
     assert.equal(mockPaperlessState().documents.find((x) => x.id === 9001).document_type, 2);
   });
 
+  it('records the statement email Paperless sent when its tag is already there after the change', async () => {
+    const sent = [];
+    const notify = async (kind, id, opts) => { sent.push([kind, id, opts.source]); };
+    const tagged = model([{ paperlessId: 9001, documentType: PI, processingState: 'awaiting_entry', classifiedAt: NOW, tags: [{ id: 21, name: 'notified/admin-statement' }] }]);
+    await typeSvc.changeDocumentType(tagged, 9001, 2, JACK, { ...deps(), notify }, { now: NOW });
+    assert.equal(tagged.docs[0].statementReviewed, true);
+    assert.deepEqual(sent, [['statement', 9001, 'paperless']]);
+    // Without the tag it waits for review (or the tag-following job) instead
+    const plain = model([{ paperlessId: 9002, documentType: PI, processingState: 'awaiting_entry', classifiedAt: NOW, tags: [] }]);
+    await typeSvc.changeDocumentType(plain, 9002, 2, JACK, { ...deps(), notify }, { now: NOW });
+    assert.deepEqual(sent.length, 1);
+  });
+
   it('an untyped upload typed as an invoice joins Needs Data Entry and gets read', async () => {
     const M = model([{ paperlessId: 9001, documentType: null }]);
     const r = await typeSvc.changeDocumentType(M, 9001, 1, JACK, deps(), { now: NOW });
