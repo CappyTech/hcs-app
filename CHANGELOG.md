@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.166.8] - 2026-12-05
+
+### Fixed
+- The invoice reader reads a receipt's "Date and Time: 30/11/2026 21:02" as the invoice date (MerseyFlow). A date with a time after it is read as the date wherever it's printed.
+
 ## [6.166.7] - 2026-12-05
 
 ### Fixed
