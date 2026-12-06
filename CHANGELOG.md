@@ -2,6 +2,13 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.183.2] - 2026-12-06
+
+### Fixed
+- **CIS return deadline is the 19th.** The CIS dashboard and the overview's return months counted down to the 11th of the month after the period. HMRC's deadline for the monthly return is the 19th.
+- **VAT levels are only ever 0, 5 or 20.** A VAT figure read from an invoice snapped to the nearest 5%, so it could become 10% or 15%, which aren't UK rates. A whole-pound VAT amount (such as £8 on £40) was also taken as a percentage and rewritten (to 10%, £4). A whole number now counts as a percentage only when it is a UK rate and doesn't already work out as one of the line's net; the KashFlow payload snaps to the UK rates when no KashFlow rates are passed.
+- **Two identical bank statement lines on the same day both import.** They used to share one line hash, so the unique index dropped the second. Repeats within a statement now get their own hash; the first keeps the old one, so existing lines still dedupe on re-import.
+
 ## [6.183.1] - 2026-12-06
 
 ### Fixed

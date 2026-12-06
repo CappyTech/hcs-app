@@ -135,14 +135,33 @@ export function normaliseDescription(s) {
  * transaction with a different balance if an earlier line was later amended,
  * and that must still dedupe.
  */
-export function lineHash({ accountId, date, amount, description }) {
-  const parts = [
+export function lineHash({ accountId, date, amount, description, occurrence = 1 }) {
+  const fields = [
     String(accountId ?? ''),
     date ? new Date(date).toISOString().slice(0, 10) : '',
     String(Math.round((Number(amount) || 0) * 100)),
     normaliseDescription(description),
-  ].join('|');
-  return crypto.createHash('sha256').update(parts).digest('hex').slice(0, 40);
+  ];
+  // The 2nd, 3rd… identical line in one statement (the same thing bought twice
+  // in a day) gets its own identity. The 1st keeps the plain hash, so hashes
+  // already stored stay valid and a re-import still dedupes line for line.
+  if (occurrence > 1) fields.push(`#${occurrence}`);
+  return crypto.createHash('sha256').update(fields.join('|')).digest('hex').slice(0, 40);
+}
+
+/**
+ * Give each line its final hash, numbering repeats of an identical line
+ * within the same statement so they don't collide on the unique index.
+ */
+function hashLines(lines) {
+  const seen = new Map();
+  for (const line of lines) {
+    const base = lineHash(line);
+    const occurrence = (seen.get(base) || 0) + 1;
+    seen.set(base, occurrence);
+    line.lineHash = occurrence === 1 ? base : lineHash({ ...line, occurrence });
+  }
+  return lines;
 }
 
 /* ── balance chain ─────────────────────────────────────────────────── */
@@ -317,11 +336,10 @@ export function parseCsvStatement(text, { accountId, mapping, hasHeader = true }
       description,
       amount: fromPence(amountPence),
       balance: balancePence == null ? null : fromPence(balancePence),
-      lineHash: lineHash({ accountId, date, amount: fromPence(amountPence), description }),
     });
   });
 
-  return { lines, warnings };
+  return { lines: hashLines(lines), warnings };
 }
 
 /* ── OFX ───────────────────────────────────────────────────────────── */
@@ -365,11 +383,10 @@ export function parseOfxStatement(text, { accountId } = {}) {
       // OFX carries no per-transaction running balance, so the chain check
       // cannot run on an OFX import. Recorded honestly rather than faked.
       balance: null,
-      lineHash: lineHash({ accountId, date, amount: fromPence(amountPence), description }),
     });
   });
 
-  return { lines, warnings };
+  return { lines: hashLines(lines), warnings };
 }
 
 /* ── OCR ───────────────────────────────────────────────────────────── */
@@ -439,7 +456,6 @@ export function parseOcrStatement(text, { accountId, profile = 'uk-generic-3col'
       if (lines.length && !/\d\.\d{2}/.test(trimmed) && trimmed.length < 80) {
         const prev = lines[lines.length - 1];
         prev.description = `${prev.description} ${trimmed}`.trim();
-        prev.lineHash = lineHash(prev);
       }
       continue;
     }
@@ -471,12 +487,11 @@ export function parseOcrStatement(text, { accountId, profile = 'uk-generic-3col'
       amount: fromPence(amountPence),
       balance: balancePence == null ? null : fromPence(balancePence),
     };
-    line.lineHash = lineHash(line);
     lines.push(line);
   }
 
   if (!lines.length) warnings.push('No transaction lines matched this layout profile');
-  return { lines, warnings };
+  return { lines: hashLines(lines), warnings };
 }
 
 /* ── entry point ───────────────────────────────────────────────────── */

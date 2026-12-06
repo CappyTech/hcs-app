@@ -93,9 +93,10 @@ function getCurrentMonthlyReturn(year, month) {
   const endM = startM === 12 ? 1 : startM + 1;
   const endOfPeriod = londonInstant(endY, endM, 5, "23:59:59.999");
 
-  // CIS submission window is typically 7th–11th following the period end (which is the 5th)
+  // The period ends on the 5th. HMRC wants the monthly CIS return (CIS300)
+  // by the 19th of that month; the submission window opens on the 7th.
   const submissionOpenDate = londonInstant(endY, endM, 7, "23:59:59.999");   // 7th of the next month
-  const submissionDeadline = londonInstant(endY, endM, 11, "23:59:59.999");  // 11th of the next month
+  const submissionDeadline = londonInstant(endY, endM, 19, "23:59:59.999");  // 19th of the next month (HMRC deadline)
   const hmrcUpdateDate     = londonInstant(endY, endM, 16, "23:59:59.999");  // 16th of the next month
 
   // Whole days from now, truncated toward zero (moment .diff(…, 'days') semantics)

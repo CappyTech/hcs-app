@@ -577,8 +577,8 @@ describe('CIS overview', () => {
       '/CIS/Dashboard/2026/5', '/CIS/Dashboard/2026/4', '/CIS/Dashboard/2026/3',
     ]);
     assert.equal(panel.rows[0].cells[0], 'M8 Nov 2026/27');
-    // Submit by 11 Dec: 17 whole days from midday on 24 Nov
-    assert.equal(panel.rows[0].cells[3], 'This month, due in 17 days');
+    // Submit by 19 Dec: 25 whole days from midday on 24 Nov
+    assert.equal(panel.rows[0].cells[3], 'This month, due in 25 days');
     assert.equal(panel.rows[1].cells[3], 'Past');
   });
 
@@ -593,10 +593,10 @@ describe('CIS overview', () => {
   });
 
   it("counts down to the last month's return while it is still due", async () => {
-    // 8 Dec: M8 has ended and its return is due on 11 Dec
+    // 8 Dec: M8 has ended and its return is due on 19 Dec
     const panel = await engine.customPanels.cisReturnMonths(admin, new Date('2026-12-08T12:00:00Z'));
     assert.equal(panel.rows[1].cells[0], 'M8 Nov 2026/27');
-    assert.equal(panel.rows[1].cells[3], 'Due in 3 days');
+    assert.equal(panel.rows[1].cells[3], 'Due in 11 days');
   });
 
   it('wraps back into the previous tax year', async () => {

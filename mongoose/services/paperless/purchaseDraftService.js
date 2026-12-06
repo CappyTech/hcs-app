@@ -6,6 +6,11 @@ import mdb from '../mongooseDatabaseService.js';
 import { customFieldsWithEntry } from './entryOverlay.js';
 import { parseCorrespondentName } from './correspondentName.js';
 
+// UK VAT rates: standard, reduced and zero. KashFlow has no 10% or 15% level.
+const UK_VAT_RATES = Object.freeze([0, 5, 20]);
+const nearestUkVatRate = (pct) =>
+  UK_VAT_RATES.reduce((best, r) => (Math.abs(pct - r) < Math.abs(pct - best) ? r : best));
+
 // Default name-based mapping from custom field names to target purchase fields
 const defaultMap = {
   SupplierName: ["Supplier", "Supplier Name", "Vendor", "Vendor Name"],
@@ -319,14 +324,26 @@ function buildPurchaseDraftFromOcr(ocr, opts = {}) {
     const indices = Array.from(lineGroups.keys()).sort((a, b) => a - b);
     for (const i of indices) {
       const li = lineGroups.get(i) || {};
-      // If VAT is provided as a percent, convert to monetary amount and carry VATLevel
+      // If VAT is provided as a percent, convert to monetary amount and carry VATLevel.
+      // A whole number with no % sign is usually a whole-pound VAT amount
+      // (£8 on £40), so it only counts as a percent when it is itself a UK
+      // rate and doesn't already read as a UK rate of the line's net.
       const maybePercent = (v, hasDecimal, hasPct) => {
         if (hasPct) return true;
         if (v == null) return false;
         if (typeof v !== "number" || !Number.isFinite(v)) return false;
         if (hasDecimal) return false; // likely a monetary value, not integer percent
-        // Treat whole numbers in [0,100] as percent
-        return v >= 0 && v <= 100 && Math.floor(v) === v;
+        const net = li.NetAmount;
+        if (typeof net === "number" && Number.isFinite(net) && net > 0) {
+          const asMoneyPct = (v / net) * 100;
+          const asRate = UK_VAT_RATES.find((r) => Math.abs(asMoneyPct - r) <= 0.5);
+          if (asRate !== undefined) {
+            // It's money that already works out at a UK rate: keep the amount
+            li.VATLevel = asRate;
+            return false;
+          }
+        }
+        return UK_VAT_RATES.includes(v);
       };
       const asMoney = (x) => (Number.isFinite(x) ? +x.toFixed(2) : undefined);
       const origVATNumeric = li.VATAmount;
@@ -337,14 +354,10 @@ function buildPurchaseDraftFromOcr(ocr, opts = {}) {
           !!li.__VATHasPercentSymbol,
         )
       ) {
-        // Preserve the VAT percentage as VATLevel for KashFlow payload, rounded to nearest 5%
-        if (
-          typeof origVATNumeric === "number" &&
-          Number.isFinite(origVATNumeric)
-        ) {
-          li.VATLevel = Math.round(origVATNumeric / 5) * 5;
-        }
-        const pct = origVATNumeric / 100;
+        // Preserve the VAT percentage as VATLevel for the KashFlow payload,
+        // snapped to the nearest UK rate (0, 5 or 20)
+        li.VATLevel = nearestUkVatRate(origVATNumeric);
+        const pct = li.VATLevel / 100;
         // Prefer Net to compute VAT; derive Net first when possible
         let netBase = li.NetAmount;
         if (netBase == null && li.Quantity != null && li.UnitPrice != null) {
@@ -938,9 +951,11 @@ function buildKashFlowPayloadFromDraft(draft, opts = {}) {
       ? draft.DefaultNominalCode
       : undefined;
 
-  const vatLevels = Array.isArray(opts.vatLevels)
+  const passedLevels = Array.isArray(opts.vatLevels)
     ? opts.vatLevels.filter((n) => typeof n === "number" && Number.isFinite(n))
     : [];
+  // With no KashFlow rates to hand, snap to the UK rates rather than any 5%
+  const vatLevels = passedLevels.length ? passedLevels : UK_VAT_RATES;
   const vatTolerance = (() => {
     const raw = process.env.KASHFLOW_VATLEVEL_TOLERANCE;
     if (raw == null || String(raw).trim() === "") return 0.5;
@@ -990,10 +1005,6 @@ function buildKashFlowPayloadFromDraft(draft, opts = {}) {
 
     const pct = +((vatAmount / netBase) * 100).toFixed(4);
     if (!Number.isFinite(pct)) return undefined;
-    // Round to nearest 5% increment (0, 5, 10, 15, 20, …)
-    const roundTo5 = (v) => Math.round(v / 5) * 5;
-    if (!vatLevels || vatLevels.length === 0) return roundTo5(pct);
-
     let best = vatLevels[0];
     let bestDiff = Math.abs(pct - best);
     for (let i = 1; i < vatLevels.length; i++) {

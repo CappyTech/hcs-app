@@ -468,7 +468,7 @@ export const renderCISDashboardMongo = async (req, res, next) => {
     const nextMonth = specifiedMonth === 12 ? 1 : specifiedMonth + 1;
     const nextYear = specifiedMonth === 12 ? specifiedYear + 1 : specifiedYear;
 
-    // taxService already computes the 7th/11th submission window dates
+    // taxService already computes the 7th/19th submission window dates
     const submissionStartDate = currentMonthlyReturn.submissionOpenDate;
     const submissionEndDate = currentMonthlyReturn.submissionDeadline;
 
