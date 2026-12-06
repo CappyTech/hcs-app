@@ -6,6 +6,7 @@ import { siteSafety } from '../services/siteSafetyService.js';
 import { assessCdm, cdmStarted } from '../services/cdmService.js';
 import { canEditCdm } from '../controllers/cdmController.js';
 import { readLocals as ramsTaskReadLocals } from '../controllers/ramsTaskController.js';
+import { readLocals as ramsReadLocals } from '../controllers/ramsBuilderController.js';
 import { emergencyStarted, missingEmergency } from '../services/siteEmergencyService.js';
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 
@@ -1895,7 +1896,12 @@ export default {
       manage: 'RAMS for each site: status, version and review dates.',
     },
     linkField: 'title',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'scope', 'hazards', 'controls', 'ppe', 'notes', 'documentUrl', 'preparedBy'],
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'scope', 'hazards', 'controls', 'ppe', 'notes', 'documentUrl', 'preparedBy',
+      // builder parts (shown on the read page)
+      'builder', 'tasks', 'hazardRows', 'checklist', 'sequence', 'plant', 'plantOther', 'linkedAssessments', 'rescuePlan', 'selfApprovalReason'],
+    // Built and hand-written RAMS alike; approval of a built one is here.
+    readView: __path.join('tailwindcss', 'healthSafety', 'ramsRead'),
+    readLocals: (item, req) => ramsReadLocals(item, req),
     fieldOrder: ['title', 'reference', 'version', 'siteId', 'status', 'approvedBy', 'approvedDate', 'reviewDate'],
     sortField: 'reviewDate',
     sortOrder: 1,

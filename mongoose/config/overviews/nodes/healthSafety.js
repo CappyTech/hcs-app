@@ -149,7 +149,7 @@ export default [
         { field: 'reviewDate', label: 'Review due' },
       ],
     },
-    actions: [{ label: 'Write a RAMS', href: '/rams/create', op: 'c' }],
+    actions: [{ label: 'Build a RAMS', href: '/rams/build', op: 'c' }],
     figures: {
       approved: { label: 'Approved', where: { status: 'Approved' } },
       drafts: { label: 'Drafts', where: { status: 'Draft' } },

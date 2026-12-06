@@ -1,0 +1,51 @@
+<%
+  const inputCls = 'text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+  const hintCls = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
+  const byCategory = tasks.reduce((m, t) => { const k = t.category || 'Other'; (m[k] = m[k] || []).push(t); return m; }, {});
+%>
+<div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
+  <a href="/rams" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> RAMS</a>
+
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Build a RAMS</h1>
+    <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">Pick the site and tick the kinds of work. Their hazards, controls, steps and PPE come from the task library; next you check them for this site and answer the site checklist.</p>
+  </div>
+
+  <% if (!sites.length) { %>
+    <p class="text-sm text-amber-700 dark:text-amber-400">There are no open sites you can build RAMS for.</p>
+  <% } else if (!tasks.length) { %>
+    <p class="text-sm text-amber-700 dark:text-amber-400">The task library has no approved tasks yet. <a href="/ramstasks" class="underline">Write and approve tasks first</a>.</p>
+  <% } else { %>
+  <form method="POST" action="/rams/build" class="space-y-5">
+    <%- include('../partials/csrfHidden') %>
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+      <label for="site" class="<%= labelCls %>">Site <span class="text-red-700 dark:text-red-400">*</span></label>
+      <select id="site" name="site" required class="w-full <%= inputCls %>">
+        <option value="">Choose the site…</option>
+        <% sites.forEach((s) => { %><option value="<%= s.uuid %>" <%= picked === s.uuid ? 'selected' : '' %>><%= s.title %></option><% }) %>
+      </select>
+    </div>
+
+    <fieldset class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-4">
+      <legend class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 px-1">The work</legend>
+      <p class="<%= hintCls %>">Only approved tasks are offered. More can be added later in the editor.</p>
+      <% Object.keys(byCategory).sort().forEach((cat) => { %>
+        <div>
+          <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1"><%= cat %></h2>
+          <div class="grid sm:grid-cols-2 gap-1">
+            <% byCategory[cat].forEach((t) => { %>
+              <label class="flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200">
+                <input type="checkbox" name="taskFamilies" value="<%= t.family %>" class="mt-1">
+                <span><%= t.title %> <span class="text-xs text-gray-500 dark:text-gray-400">v<%= t.version %> · <%= (t.hazards || []).length %> hazards</span></span>
+              </label>
+            <% }) %>
+          </div>
+        </div>
+      <% }) %>
+    </fieldset>
+
+    <button type="submit" id="rams-build-start" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Start the RAMS</button>
+  </form>
+  <% } %>
+</div>

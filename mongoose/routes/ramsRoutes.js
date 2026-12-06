@@ -2,6 +2,7 @@ import express from 'express';
 const router = express.Router();
 import authService from '../../services/authService.js';
 import ctrl from '../controllers/ramsController.js';
+import builder from '../controllers/ramsBuilderController.js';
 
 // RAMS briefings (Health & Safety, phase 5c). Site Managers and Supervisors
 // hold Health & Safety at edit on their own sites; the controller offers and
@@ -13,5 +14,13 @@ const guard = authService.ensureGroup(HS_EDIT, null, 'admin');
 
 router.get('/rams/brief', guard, ctrl.getBrief);
 router.post('/rams/brief', guard, ctrl.postBrief);
+
+// The RAMS builder: the same people build as can edit a site's CDM section
+// (the controller checks the site); approval is Health & Safety at approve.
+router.get('/rams/build', guard, builder.getStart);
+router.post('/rams/build', guard, builder.postStart);
+router.get('/rams/build/:uuid', guard, builder.getEdit);
+router.post('/rams/build/:uuid/approve', authService.ensureGroup('healthSafety', 'approve'), builder.postApprove);
+router.post('/rams/build/:uuid', guard, builder.postEdit);
 
 export default router;

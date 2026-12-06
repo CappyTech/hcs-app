@@ -12,6 +12,8 @@ describe('singularTitle', () => {
     Batches: 'Batch',
     Site: 'Site',
     CIS: 'CIS',
+    RAMS: 'RAMS',
+    CDM: 'CDM',
     Status: 'Status',
     Analysis: 'Analysis',
   };

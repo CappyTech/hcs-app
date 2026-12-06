@@ -305,6 +305,7 @@ const routeAccess = {
   '/overview/ramsTask':       ['admin'],
   '/overview/ramsBriefing':   ['admin'],
   '/rams/brief':              ['admin'],
+  '/rams/build':              ['admin'],
   '/accidents':               ['admin'],
   '/overview/accidentReport': ['admin'],
   '/overview/healthSurveillance': ['admin'],

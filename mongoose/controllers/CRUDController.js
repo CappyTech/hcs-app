@@ -397,6 +397,8 @@ export function describeValidationError(err, schema = {}) {
  */
 export function singularTitle(title) {
   const t = String(title || '').trim();
+  // An acronym in capitals (RAMS, CDM) is already the name of one thing.
+  if (/^[A-Z]{2,}$/.test(t)) return t;
   if (/ies$/i.test(t)) return t.replace(/ies$/i, 'y');
   if (/(ss|us|is)$/i.test(t)) return t;
   if (/(ches|shes|xes|sses)$/i.test(t)) return t.replace(/es$/i, '');

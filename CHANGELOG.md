@@ -2,6 +2,33 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.180.0] - 2026-12-06
+
+### Added
+- **RAMS builder** (`/rams/build`). Pick a site and tick the kinds of work from the task library. The RAMS fills itself in: each task's hazards, controls and scores, its steps between the company's standard opening and closing steps, the PPE and assessments it needs, and its plant and hazardous substances. Site details, dates and the CDM role and F10 come from the site.
+  - **What makes it the site's RAMS:**
+    - a "Checked for this site" tick and an "Extra hazards here" box on each task
+    - the site checklist (overhead lines, buried services, asbestos, public nearby, access, ground and water, protected trees or wildlife, lone working, young or expectant workers). A Yes needs a note and adds a site hazard row to score.
+    - extra site hazard rows and steps
+    - vehicles booked onto the site, picked as plant
+  - PPE the tasks need can be added to but not removed. Tasks can be added or taken off later; taking one off removes its library rows and unchanged steps.
+  - Who can build: admins and Health & Safety at edit on any site, and Site Managers and Supervisors on their own sites.
+- **Approval of a built RAMS** on its page, by Health & Safety at approve. It is refused until:
+  - every task is checked for the site, and every checklist question is answered, with a note on each Yes
+  - every hazard is scored and has controls, and none is still Very high
+  - there is a sequence of work
+  - there is a rescue plan for work at height or in a confined space
+  - the site's emergency details are filled in
+
+  A second person approves by default. An admin can approve their own RAMS by giving a reason, which is kept on the RAMS. The review date is the site's end date or 12 months, whichever comes first.
+
+### Changed
+- The RAMS page now shows a built RAMS in full (tasks, checklist, hazards with their source, sequence, PPE, assessments and plant), and a hand-written one as before. The Health & Safety overview's "Write a RAMS" is now "Build a RAMS".
+- A built RAMS can't be edited or approved through the generic form; that form stays for RAMS written by hand.
+
+### Fixed
+- Page titles no longer cut the S off acronyms: "RAMS details", not "RAM details".
+
 ## [6.179.1] - 2026-12-06
 
 ### Removed

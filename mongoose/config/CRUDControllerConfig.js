@@ -929,6 +929,10 @@ export default {
     },
     // No middleware: the RBAC matrix decides. Health & Safety writes and
     // approves; Site Managers and Supervisors read their sites' RAMS.
+    // The generic form is for RAMS written by hand; builder parts are made
+    // and approved on /rams/build (the model refuses a generic update of a
+    // built RAMS).
+    hideFields: ['builder', 'tasks', 'hazardRows', 'checklist', 'sequence', 'plant', 'plantOther', 'linkedAssessments', 'rescuePlan', 'selfApprovalReason'],
   },
   ramsTask: {
     title: 'RAMS task',
