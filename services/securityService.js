@@ -53,9 +53,20 @@ const emailHtmlXssOptions = {
 };
 
 /**
- * Express middleware that sanitises req.body, req.query, and req.params
- * by stripping dangerous HTML/script content.  Replaces the abandoned
- * `xss-clean` package with the actively-maintained `xss` library.
+ * Express middleware for request strings (req.body, req.query, req.params).
+ *
+ * Only the fields that hold HTML are filtered: RICH_TEXT_FIELDS (Quill) and
+ * EMAIL_HTML_FIELDS (branded email blocks) go through `xss` with their
+ * whitelists, which strip <script>, event handlers and javascript: URLs.
+ *
+ * Every other string is plain text and is left exactly as typed. It used to be
+ * run through filterXSS as well, which entity-encoded `<` and `>` on the way
+ * in; EJS `<%= %>` then encoded them again on the way out, so someone who typed
+ * "barrier < 2.1m" saw "barrier &lt; 2.1m". Plain text is escaped once, on
+ * output: `<%= %>` in views, escapeHtml() in email builders. A view that prints
+ * user text with `<%- %>` must escape it itself (tests/plainTextEscaping.test.js
+ * flags the simplest unsafe shape). Values stored encoded before this change are
+ * decoded once at start-up by plainTextDecodeMigration.
  */
 function xssSanitize(req, _res, next) {
   const clean = (obj) => {
@@ -66,8 +77,6 @@ function xssSanitize(req, _res, next) {
           obj[key] = filterXSS(obj[key], emailHtmlXssOptions);
         } else if (RICH_TEXT_FIELDS.has(key)) {
           obj[key] = filterXSS(obj[key], richTextXssOptions);
-        } else {
-          obj[key] = filterXSS(obj[key]);
         }
       } else if (typeof obj[key] === "object") {
         clean(obj[key]);
@@ -284,5 +293,5 @@ const securityHeaders = [
 
 const securityService = [...securityHeaders, xssSanitize];
 
-export { trustEdgeTls, PERMISSIONS_POLICY, securityHeaders, xssSanitize, appOrigin, appWsOrigin };
+export { trustEdgeTls, PERMISSIONS_POLICY, securityHeaders, xssSanitize, appOrigin, appWsOrigin, RICH_TEXT_FIELDS, EMAIL_HTML_FIELDS };
 export default securityService;

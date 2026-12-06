@@ -67,7 +67,7 @@
   <% if (typeof debug !== 'undefined' && debug) { %>
   <details class="mb-4 p-2 border border-gray-400 text-xs print:hidden">
     <summary class="cursor-pointer font-semibold">Debug: supplier object</summary>
-    <pre class="whitespace-pre-wrap break-words mt-2"><%- JSON.stringify(supplier, null, 2) %></pre>
+    <pre class="whitespace-pre-wrap break-words mt-2"><%= JSON.stringify(supplier, null, 2) %></pre>
   </details>
   <% } %>
 

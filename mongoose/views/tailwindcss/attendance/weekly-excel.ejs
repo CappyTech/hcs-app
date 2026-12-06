@@ -273,8 +273,8 @@
   <% } %>
 
   <%# CSP-safe data blobs — type="application/json" is never executed by browsers. %>
-  <script type="application/json" id="attendance-locations-json"><%- JSON.stringify(locations || []) %></script>
-  <script type="application/json" id="attendance-sites-json"><%- JSON.stringify((activeSites || []).map(function(c){ return { _id: c._id, title: c.title, location: c.location }; })) %></script>
+  <script type="application/json" id="attendance-locations-json"><%- JSON.stringify(locations || []).replace(/</g, '\\u003c') %></script>
+  <script type="application/json" id="attendance-sites-json"><%- JSON.stringify((activeSites || []).map(function(c){ return { _id: c._id, title: c.title, location: c.location }; })).replace(/</g, '\\u003c') %></script>
 
   <% if (canDept('management') || canDept('admin')) { %>
   <style nonce="<%= locals.cspNonce %>">#att-modal::backdrop { background: rgba(0,0,0,0.5); }</style>
@@ -304,14 +304,14 @@
         <label for="att-location" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Location</label>
         <select id="att-location" class="w-full text-sm px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:ring-1 focus:ring-green-500 focus:outline-none">
           <option value="">— None —</option>
-          <%- (locations || []).map(function(l) { return '<option value="' + l._id + '">' + (l.name || '') + '</option>'; }).join('') %>
+          <% (locations || []).forEach(function(l) { %><option value="<%= l._id %>"><%= l.name || '' %></option><% }) %>
         </select>
       </div>
       <div id="att-site-row">
         <label for="att-site" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Site</label>
         <select id="att-site" class="w-full text-sm px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:ring-1 focus:ring-green-500 focus:outline-none">
           <option value="">— None —</option>
-          <%- (activeSites || []).map(function(c) { return '<option value="' + c._id + '">' + (c.title || '') + '</option>'; }).join('') %>
+          <% (activeSites || []).forEach(function(c) { %><option value="<%= c._id %>"><%= c.title || '' %></option><% }) %>
         </select>
       </div>
       <p id="att-err" class="text-xs text-red-600 dark:text-red-400" style="display:none"></p>

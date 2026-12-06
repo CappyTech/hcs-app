@@ -3,7 +3,7 @@
   @page {
     margin-bottom: 26mm;
     @bottom-left {
-      content: var(--hcs-footer, "<%- String(locals.companyName || '').replace(/"/g, '\\"') %>");
+      content: var(--hcs-footer, "<%- String(locals.companyName || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/</g, '\\3C ').replace(/\s+/g, ' ') %>");
       white-space: pre-line;
       vertical-align: top;
       border-top: 0.5pt solid #bbb;
