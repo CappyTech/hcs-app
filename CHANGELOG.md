@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.189.4] - 2026-12-06
+
+### Security
+- **glob updated to 15.0.2** (Dependabot alert: an absolute `ignore` pattern could be bypassed when the path contains braces). glob only comes in through exceljs, whose newest release still asks for glob 7, so it is pinned with an npm override. The two packages that use it (archiver-utils for spreadsheet zips, rimraf) were checked against the new version.
+
 ## [6.189.3] - 2026-12-06
 
 ### Fixed
