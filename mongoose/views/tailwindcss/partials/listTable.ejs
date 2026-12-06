@@ -1,6 +1,16 @@
 <% const hasActions = typeof actions !== 'undefined' && Array.isArray(actions) && actions.length > 0; %>
 <% const hdrActions = typeof headerActions !== 'undefined' && Array.isArray(headerActions) ? headerActions : []; %>
 <%
+  // The column that opens a record. Lists default to 'title'; a model without
+  // one (email types, letterheads, payroll runs…) left every row with no way
+  // to open or edit it in the table layout, so fall back to the first column.
+  const _hdrs = typeof headers !== 'undefined' && Array.isArray(headers) ? headers : [];
+  const _lf = typeof linkField !== 'undefined' ? linkField : 'title';
+  const _linkKey = _hdrs.some(h => h.key === _lf)
+    ? _lf
+    : ((_hdrs.find(h => h.key !== 'uuid') || {}).key || _lf);
+%>
+<%
   // ── Formatting helpers (available throughout the template) ─────────────────
 
   /** Returns a Tailwind badge class string based on a status/type value. */
@@ -394,7 +404,7 @@
                   const key = h.key;
                   const links = typeof fieldLinks === 'function' ? fieldLinks(row) : fieldLinks;
                   const fieldHref = links?.[key];
-                  const isOwnLink = key === linkField && row.uuid;
+                  const isOwnLink = key === _linkKey && row.uuid;
                   const href = fieldHref || (isOwnLink ? `/${basePath}/read/${row.uuid}` : null);
 
                   // Normalise Decimal128 to plain number so heuristics apply uniformly
@@ -589,7 +599,7 @@
       const _sample = rows[0] || {};
       const _rowGroups = { badge: [], stat: [], percent: [], body: [], date: [], pill: [], bool: [], count: [], meta: [] };
       headers.forEach(h => {
-        if (h.key === linkField) return;
+        if (h.key === _linkKey) return;
         const cat = _classifyHeader(h, _sample);
         (_rowGroups[cat] = _rowGroups[cat] || []).push(h);
       });
@@ -606,10 +616,10 @@
     %>
     <div class="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden bg-white dark:bg-gray-900">
       <% rows.forEach(row => {
-        const _pv = row[linkField];
+        const _pv = row[_linkKey];
         const _pvStr = _pv != null ? String(_pv) : '';
         const _links = typeof fieldLinks === 'function' ? fieldLinks(row) : (fieldLinks || {});
-        const _pHref = _links?.[linkField] || (row.uuid ? `/${basePath}/read/${row.uuid}` : null);
+        const _pHref = _links?.[_linkKey] || (row.uuid ? `/${basePath}/read/${row.uuid}` : null);
         const _words = _pvStr.trim().split(/\s+/).filter(Boolean);
         const _initials = (_words.length >= 2 ? (_words[0][0] + _words[1][0]) : _pvStr.substring(0, 2)).toUpperCase() || '?';
       %>

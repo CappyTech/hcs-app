@@ -369,7 +369,19 @@
       <%- label %>
     </label>
 
-    <% if (field.enum) { %>
+    <% if (field.enum && field.isArray) { %>
+      <!-- List of fixed choices: one tick box each -->
+      <% const _picked = (Array.isArray(selectedValue) ? selectedValue : (selectedValue ? [selectedValue] : [])).map(String); %>
+      <div id="<%= key %>" role="group" aria-labelledby="<%= key %>-label" class="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2.5">
+        <% field.enum.forEach(option => { %>
+          <label class="inline-flex items-center gap-2 text-sm text-gray-900 dark:text-gray-100 cursor-pointer select-none">
+            <input type="checkbox" name="<%= fieldName %>[]" value="<%= option %>" <%= _picked.includes(String(option)) ? 'checked' : '' %> class="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500">
+            <%= option %>
+          </label>
+        <% }) %>
+      </div>
+
+    <% } else if (field.enum) { %>
       <!-- Enum -->
       <select id="<%= key %>" name="<%= fieldName %>" <%- _a11y %>class="w-full rounded-xl border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500">
         <option value="">-- Select --</option>
@@ -539,10 +551,15 @@
         id="<%= key %>"
         name="<%= fieldName %>"
         <%- _a11y %>
-        value="<%= selectedValue || '' %>"
-        placeholder="<%= (field.default != null && typeof field.default !== 'function' && field.default !== '') ? `Default: ${field.default}` : '' %>"
+        value="<%= Array.isArray(selectedValue) ? selectedValue.join(', ') : (selectedValue || '') %>"
+        placeholder="<%= (field.default != null && typeof field.default !== 'function' && field.default !== '' && !(Array.isArray(field.default) && !field.default.length)) ? `Default: ${field.default}` : '' %>"
         class="w-full rounded-xl border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500"
       >
+    <% } %>
+    <% if (field.formatHint) { %>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400"><%= field.formatHint %></p>
+    <% } else if (field.isArray && !field.enum && !field.ref && !field.isSubdoc && field.type === 'Array') { %>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Separate entries with commas.</p>
     <% } %>
     <% if (_fieldError) { %>
       <p id="<%= _errId %>" class="mt-1.5 text-sm text-red-700 dark:text-red-300 flex items-start gap-1.5">

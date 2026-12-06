@@ -162,7 +162,13 @@ const extractSchema = (model, config = {}) => {
       type: path.instance,
       isSubdoc,
       required: path.isRequired || false,
-      enum: path.enumValues?.length ? path.enumValues : undefined,
+      // A list of fixed choices (e.g. emailType.channels) keeps its choices on
+      // the caster, not the array path; without them the form showed a bare
+      // text box and any typed value failed the enum check.
+      enum: path.enumValues?.length
+        ? path.enumValues
+        : path.caster?.enumValues?.length ? path.caster.enumValues : undefined,
+      formatHint: config.formatHints?.[field] || null,
       default: path.defaultValue,
       label:
         config.labelOverrides?.[field] ||
@@ -464,6 +470,24 @@ function cleanBodyForCreate(obj) {
     }
   }
   return result;
+}
+
+/**
+ * A plain list of strings (no ref, no fixed choices) is edited as one text
+ * box: "a, b" or one per line. Split it into the array Mongoose expects —
+ * otherwise "a, b" was saved as the single entry "a, b". Top-level keys only.
+ */
+export function splitListFields(Model, data) {
+  if (!data || typeof data !== "object") return data;
+  for (const [key, val] of Object.entries(data)) {
+    if (typeof val !== "string") continue;
+    const p = Model?.schema?.path?.(key);
+    if (!p || p.instance !== "Array" || p.$isMongooseDocumentArray) continue;
+    const caster = p.caster;
+    if (!caster || caster.instance !== "String" || caster.options?.ref || caster.enumValues?.length) continue;
+    data[key] = val.split(/[,\n]/).map((v) => v.trim()).filter(Boolean);
+  }
+  return data;
 }
 
 // For update: remove empty strings entirely so unchanged fields are not overwritten
@@ -854,7 +878,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             }
           }
           // Clean up submitted data: convert empty strings to undefined (supports nested objects)
-          const cleanedData = cleanBodyForCreate(req.body);
+          const cleanedData = splitListFields(Model, cleanBodyForCreate(req.body));
 
           // Strip system, read-only and hidden fields so stray form data
           // cannot reach Mongoose
@@ -988,7 +1012,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           const body = { ...req.body };
           for (const key of config.bodyDeny || []) delete body[key];
           // System, read-only and hidden fields are never written from a form
-          const preClean = stripFields(cleanBodyForUpdate(body), lockedFields(config));
+          const preClean = stripFields(splitListFields(Model, cleanBodyForUpdate(body)), lockedFields(config));
           // Fields locked on this record (config.recordLocks) are never written either
           if (typeof config.recordLocks === "function") {
             const currentForLocks = await Model.findOne({ uuid: req.params.uuid }).lean();

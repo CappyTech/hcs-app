@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.175.3] - 2026-12-06
+
+### Fixed
+- **Every list opens its records.** Lists link a row to its record through the title column, so a list whose model has no title (email types, payroll runs, products, bank rules and about 20 more) showed rows that couldn't be opened or edited from the table. The first column now links instead. Found by creating every model from the UI on the local Docker test.
+- **A list of fixed choices gets tick boxes.** A field holding several values from a set (an email type's channels) showed a bare text box, and anything typed failed with "must be one of the listed options". The create and edit forms now offer one tick box per choice.
+- **A plain list typed as "a, b" is saved as two entries.** Text boxes for lists of values (home layout areas, weekly sheet added/removed) saved "a, b" as one entry. Commas and new lines now separate entries, and the form says so.
+- **Pattern-checked fields say what they expect.** Job role slugs, overview keys, weekly sheet Mondays and home/nav pins only answered a wrong value with "is invalid". Each now shows its format under the field.
+
 ## [6.175.2] - 2026-12-06
 
 ### Fixed
