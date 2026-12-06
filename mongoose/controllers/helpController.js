@@ -764,6 +764,25 @@ const helpContent = [
         ],
       },
       {
+        id: 'inspections',
+        title: 'Inspections',
+        badge: 'Site Manager / Health & Safety',
+        description: "Scaffolds (every 7 days), excavations, ladders, MEWPs and plant (each day they're used): what's due on your sites, All OK in one tap, and a fail with what's wrong and a photo.",
+        steps: [
+          'Go to Overviews → Health & Safety → Inspections, or /inspect. Add each thing on site that needs inspecting: choose the site, what it is, and which one (for example East elevation).',
+          "When one is due, check it against What's checked and tap All OK. Due inspections also show on the site day card, with All OK there too.",
+          "If anything is wrong, open Something wrong, tick what failed, say what's wrong and add a photo if it helps. It's taken out of use unless you untick that, and a task to put it right goes to the site's site managers.",
+          'Once it is put right, inspect it again: All OK puts it back in use.',
+          'Tap Off site when it leaves the site. Its inspections are kept.',
+        ],
+        notes: [
+          'Inspect again whenever something could have affected it (high winds, an alteration, a fall of material), whatever the date.',
+          "History on each item is its inspection report: when, who (name and job), what failed, what was done, and the photo.",
+          'A scaffold more than 7 days since its last inspection shows in red on the site day card, and in the morning email, when people are planned on the site.',
+          "The MEWP's 6-monthly thorough examination is separate. The daily check asks that it's in date.",
+        ],
+      },
+      {
         id: 'rams-task-library',
         title: 'RAMS Task Library',
         badge: 'Health & Safety',

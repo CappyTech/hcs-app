@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.186.0] - 2026-12-06
+
+### Added
+- **Inspections** (/inspect). Add what needs inspecting on each site: scaffolds (every 7 days), excavations, ladders, MEWPs and plant (each day they're used), each with the checklist and the law behind it. All OK records a pass in one tap. Something wrong ticks what failed, says what's wrong, takes an optional photo (shrunk, re-encoded and stripped of location), takes the item out of use unless unticked, and raises a task for the site's site managers. A pass puts it back in use. Each item's history is its inspection report: when, who (name and job), what failed, what was done, and the photo.
+- **Inspections on the site day card.** Inspections due today and anything out of use are listed, with All OK on the card. A scaffold past its 7 days counts as a problem, and goes in the morning email, when people are planned on the site.
+
 ## [6.185.0] - 2026-12-06
 
 ### Added
