@@ -1,3 +1,4 @@
+import { flagForLibraryTask } from '../services/ramsReviewService.js';
 import path from 'path';
 import mdb from '../services/mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
@@ -152,6 +153,8 @@ export const postApprove = async (req, res, next) => {
         selfApprovalReason: self ? reason : '',
       },
     });
+    // RAMS built on an older version are flagged for review.
+    await flagForLibraryTask({ ...task, family });
     logger.info(`[ramsTaskController] task ${task.uuid} v${task.version} approved by ${req.user._id}${self ? ' (own task, reason given)' : ''}`);
     req.flash('success', `Approved version ${task.version}.`);
     return res.redirect(readPath(task));
@@ -193,6 +196,7 @@ export const postRetire = async (req, res, next) => {
       return res.redirect(readPath(task));
     }
     await Model().updateOne({ _id: task._id, status: 'Approved' }, { $set: { status: 'Retired' } });
+    await flagForLibraryTask(task, { retired: true });
     logger.info(`[ramsTaskController] task ${task.uuid} retired by ${req.user?._id}`);
     req.flash('success', 'Task retired. It stays on file but is no longer offered for new RAMS.');
     return res.redirect(readPath(task));

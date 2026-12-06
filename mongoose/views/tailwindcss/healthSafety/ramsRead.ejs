@@ -24,6 +24,14 @@
   const card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5';
   const h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
   const chips = (vals) => (vals || []).map((v) => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700">${String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])}</span>`).join(' ');
+  const _flags = typeof reviewFlags !== 'undefined' && item.status === 'Approved' ? reviewFlags : [];
+  const _flagSources = typeof flagSources !== 'undefined' ? flagSources : [];
+  const _canFlag = typeof canFlag !== 'undefined' && canFlag;
+  const _canReview = typeof canReview !== 'undefined' && canReview;
+  const _canNewVersion = typeof canNewVersion !== 'undefined' && canNewVersion;
+  const _prev = typeof previousVersion !== 'undefined' ? previousVersion : null;
+  const _newer = typeof newerVersion !== 'undefined' ? newerVersion : null;
+  const _unbriefed = typeof unbriefed !== 'undefined' ? unbriefed : [];
   const taskTitle = (family) => ((item.tasks || []).find((t) => t.family === family) || {}).title || 'library';
 %>
 <div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
@@ -83,6 +91,70 @@
     </div>
   </div>
 
+  <% if (_prev || _newer) { %>
+  <p id="rams-versions" class="text-sm text-gray-700 dark:text-gray-300">
+    <% if (_newer) { %><i class="bi bi-info-circle text-blue-600"></i> <% if (_newer.status === 'Draft') { %>Version <%= _newer.version %> is being written: <a href="<%= _newer.builder ? `/rams/build/${_newer.uuid}` : `/rams/read/${_newer.uuid}` %>" class="text-green-700 dark:text-green-400 hover:underline">open it</a>. This version stays in use until it is approved.<% } else { %>Replaced by <a href="/rams/read/<%= _newer.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">version <%= _newer.version %></a> (<%= _newer.status.toLowerCase() %>).<% } %><% } %>
+    <% if (_prev) { %> Replaces <a href="/rams/read/<%= _prev.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">version <%= _prev.version %></a><%= item.status === 'Draft' ? ', which stays in use until this one is approved' : '' %>.<% } %>
+  </p>
+  <% } %>
+
+  <% if (_flags.length || _unbriefed.length || _canFlag || _canReview || _canNewVersion) { %>
+  <!-- Review -->
+  <div id="rams-review" class="rounded-2xl border p-5 space-y-4 <%= _flags.length ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900' %>">
+    <h2 class="<%= h2 %>"><%= _flags.length ? 'Review needed' : 'Review' %></h2>
+    <% if (_flags.length) { %>
+      <ul id="rams-review-flags" class="text-sm space-y-1">
+        <% _flags.forEach((f) => { %>
+          <li class="text-gray-800 dark:text-gray-200"><i class="bi bi-flag-fill text-amber-600 mr-1" aria-hidden="true"></i><span class="font-medium"><%= f.label %>:</span> <%= f.reason %> <span class="text-xs text-gray-500 dark:text-gray-400">· flagged <%= fmt(f.at) %></span></li>
+        <% }) %>
+      </ul>
+      <p class="text-sm text-gray-700 dark:text-gray-300">Look at the RAMS again. If anything needs to change, write a new version and brief it again; if not, record the review.</p>
+    <% } else if (item.reviewedAt) { %>
+      <p class="text-sm text-gray-700 dark:text-gray-300">Last reviewed <%= fmt(item.reviewedAt) %>, no change: <%= item.reviewNote %></p>
+    <% } %>
+    <% if (_unbriefed.length) { %>
+      <div id="rams-unbriefed" class="text-sm">
+        <p class="text-amber-800 dark:text-amber-300"><i class="bi bi-people-fill mr-1" aria-hidden="true"></i>Planned on this site but not briefed on this version: <%= _unbriefed.join(', ') %>.</p>
+        <% if (_canEdit) { %><a href="/rams/brief?rams=<%= item.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">Record a briefing</a><% } %>
+      </div>
+    <% } %>
+    <div class="grid md:grid-cols-2 gap-4">
+      <% if (_canNewVersion) { %>
+        <form method="POST" action="/rams/<%= item.uuid %>/new-version" class="space-y-2">
+          <%- include('../partials/csrfHidden') %>
+          <p class="text-sm text-gray-700 dark:text-gray-300">Something has changed: write version <%= (item.version || 1) + 1 %>.<%= _built ? ' Library tasks are brought up to date.' : '' %> This one stays in use until the new one is approved.</p>
+          <button id="rams-new-version" type="submit" class="<%= btnPrimary %>"><i class="bi bi-files"></i> New version</button>
+        </form>
+      <% } %>
+      <% if (_canReview) { %>
+        <form method="POST" action="/rams/<%= item.uuid %>/reviewed" class="space-y-2">
+          <%- include('../partials/csrfHidden') %>
+          <label for="reviewNote" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Reviewed, no change needed <span class="text-red-700 dark:text-red-400">*</span></label>
+          <textarea id="reviewNote" name="reviewNote" rows="2" maxlength="500" required placeholder="What you checked, and why it still holds" class="w-full <%= inputCls %>"></textarea>
+          <div class="flex flex-wrap items-end gap-2">
+            <div>
+              <label for="nextReviewDate" class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Next review date (optional)</label>
+              <input id="nextReviewDate" name="reviewDate" type="date" class="<%= inputCls %>">
+            </div>
+            <button id="rams-reviewed" type="submit" class="<%= btnOutline %>"><i class="bi bi-check2-circle"></i> Record review</button>
+          </div>
+        </form>
+      <% } %>
+      <% if (_canFlag) { %>
+        <form method="POST" action="/rams/<%= item.uuid %>/review-needed" class="space-y-2">
+          <%- include('../partials/csrfHidden') %>
+          <label for="flagReason" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Flag it for review</label>
+          <select name="source" aria-label="Why" class="w-full <%= inputCls %>">
+            <% _flagSources.forEach((f) => { %><option value="<%= f.key %>"><%= f.label %></option><% }) %>
+          </select>
+          <input id="flagReason" name="reason" maxlength="300" required placeholder="What changed? e.g. a bigger chipper, a new gang, flooding" class="w-full <%= inputCls %>">
+          <button id="rams-flag" type="submit" class="<%= btnOutline %>"><i class="bi bi-flag"></i> Review needed</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+
   <% if (_built && _canApprove && item.status === 'Draft') { %>
   <!-- Approval -->
   <div id="rams-approve" class="rounded-2xl border p-5 space-y-3 <%= _problems.length ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20' : 'border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20' %>">
@@ -93,7 +165,7 @@
     <% } else { %>
       <form method="POST" action="/rams/build/<%= item.uuid %>/approve" class="space-y-3">
         <%- include('../partials/csrfHidden') %>
-        <p class="text-sm text-gray-700 dark:text-gray-300">Approving lets it be briefed to the people on site.</p>
+        <p class="text-sm text-gray-700 dark:text-gray-300">Approving lets it be briefed to the people on site.<%= _prev ? ` It replaces version ${_prev.version}, which is then superseded, and everyone on site needs briefing again.` : '' %></p>
         <div class="grid sm:grid-cols-2 gap-4">
           <div>
             <label for="reviewDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Review date (optional)</label>

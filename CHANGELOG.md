@@ -2,6 +2,21 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.182.0] - 2026-12-06
+
+### Added
+- **RAMS review triggers.** An approved RAMS is flagged "Review needed", with the reason, when:
+  - a library task it uses gets a new approved version, or is retired (a RAMS approved on a task that has already moved on is flagged as it is approved)
+  - an accident or near miss is reported on its site. The flag gives only the category and date, never the injury or the person.
+  - someone who can build RAMS for the site presses "Review needed" because the work, plant, team or conditions changed, or the client or principal contractor asked
+- Flagged RAMS raise a Health & Safety task for the H&S people and the site's managers ("RAMS needs review"). It closes itself once the review is dealt with.
+- The RAMS page shows the flags, who is planned on the site but not briefed on this version, and three actions:
+  - **New version:** a draft copy at the next version, with library tasks brought up to date and each task to be checked for the site again. The old version stays in use until the new one is approved, which supersedes it (by the builder or the generic form) and means everyone is briefed again.
+  - **Record review:** reviewed with no change, with a note and an optional next review date (Health & Safety at approve). Clears the flags; nobody needs re-briefing.
+  - **Review needed:** the manual flag.
+- Each RAMS page links to the version it replaces and to any version written since.
+- Briefings on earlier versions count towards "who needs briefing again": people briefed on version 1, named operatives included, show as unbriefed on version 2 (RAMS page, briefing page and printout).
+
 ## [6.181.0] - 2026-12-06
 
 ### Added

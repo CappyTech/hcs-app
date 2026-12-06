@@ -932,7 +932,7 @@ export default {
     // The generic form is for RAMS written by hand; builder parts are made
     // and approved on /rams/build (the model refuses a generic update of a
     // built RAMS).
-    hideFields: ['builder', 'tasks', 'hazardRows', 'checklist', 'sequence', 'plant', 'plantOther', 'linkedAssessments', 'rescuePlan', 'selfApprovalReason'],
+    hideFields: ['builder', 'tasks', 'hazardRows', 'checklist', 'sequence', 'plant', 'plantOther', 'linkedAssessments', 'rescuePlan', 'selfApprovalReason', 'reviewFlags', 'reviewedAt', 'reviewedBy', 'reviewNote', 'supersedes'],
   },
   ramsTask: {
     title: 'RAMS task',

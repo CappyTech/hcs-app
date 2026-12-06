@@ -4,7 +4,7 @@ import mdb from '../services/mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
 import { writeScopeFor, formOptions, parseYMD } from './inductionController.js';
 import { EXPLAINED_HOW } from '../models/mongoose/INTERNAL/ramsBriefing.js';
-import { personKey } from '../services/ramsPrintService.js';
+import { personKey, versionIds } from '../services/ramsPrintService.js';
 
 /**
  * /rams/brief — record who was briefed on a RAMS (Health & Safety, phase 5c).
@@ -25,7 +25,7 @@ async function approvedRams(options, db = mdb) {
   if (!options.sites.length) return [];
   return db.INTERNAL.rams
     .find({ status: 'Approved', siteId: { $in: options.sites.map((c) => c._id) } })
-    .select('uuid title reference version siteId reviewDate')
+    .select('uuid title reference version siteId reviewDate supersedes')
     .sort({ title: 1 })
     .lean();
 }
@@ -115,7 +115,9 @@ export const getBrief = async (req, res, next) => {
     const site = rams ? String(rams.siteId) : null;
     let briefed = [];
     if (rams) {
-      briefed = await mdb.INTERNAL.ramsBriefing.find({ ramsId: rams._id })
+      // Earlier versions too: their people show as needing briefing again.
+      const ids = await versionIds(rams);
+      briefed = await mdb.INTERNAL.ramsBriefing.find({ ramsId: { $in: ids } })
         .sort({ date: -1 }).limit(1000)
         .populate('employeeId', 'name')
         .lean();

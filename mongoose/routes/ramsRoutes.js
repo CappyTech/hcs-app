@@ -4,6 +4,7 @@ import authService from '../../services/authService.js';
 import ctrl from '../controllers/ramsController.js';
 import builder from '../controllers/ramsBuilderController.js';
 import printer from '../controllers/ramsPrintController.js';
+import review from '../controllers/ramsReviewController.js';
 
 // RAMS briefings (Health & Safety, phase 5c). Site Managers and Supervisors
 // hold Health & Safety at edit on their own sites; the controller offers and
@@ -27,5 +28,11 @@ router.post('/rams/build/:uuid', guard, builder.postEdit);
 // The printable RAMS: Health & Safety at view, or a Site Manager /
 // Supervisor on their own site (the controller checks the site).
 router.get('/rams/:uuid/print', authService.ensureGroup([{ group: 'healthSafety', level: 'view', project: true }], null, 'admin'), printer.getPrint);
+
+// Review: flag it, record a review with no change, or draft a new version.
+// (Not caught by the generic POST /rams/:uuid: these paths are longer.)
+router.post('/rams/:uuid/review-needed', guard, review.postReviewNeeded);
+router.post('/rams/:uuid/reviewed', authService.ensureGroup('healthSafety', 'approve'), review.postReviewed);
+router.post('/rams/:uuid/new-version', guard, review.postNewVersion);
 
 export default router;

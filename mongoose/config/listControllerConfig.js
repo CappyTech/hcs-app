@@ -1898,7 +1898,8 @@ export default {
     linkField: 'title',
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'scope', 'hazards', 'controls', 'ppe', 'notes', 'documentUrl', 'preparedBy',
       // builder parts (shown on the read page)
-      'builder', 'tasks', 'hazardRows', 'checklist', 'sequence', 'plant', 'plantOther', 'linkedAssessments', 'rescuePlan', 'selfApprovalReason'],
+      'builder', 'tasks', 'hazardRows', 'checklist', 'sequence', 'plant', 'plantOther', 'linkedAssessments', 'rescuePlan', 'selfApprovalReason',
+      'reviewFlags', 'reviewedAt', 'reviewedBy', 'reviewNote', 'supersedes'],
     // Built and hand-written RAMS alike; approval of a built one is here.
     readView: __path.join('tailwindcss', 'healthSafety', 'ramsRead'),
     readLocals: (item, req) => ramsReadLocals(item, req),
