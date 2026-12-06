@@ -2,7 +2,7 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
-## [6.174.3] - 2026-12-06
+## [6.174.4] - 2026-12-06
 
 ### Fixed
 - **Employee day and week rates from Staffology.** The Staffology rate sync copied only the hourly rate, and the employee's other rates are worked out from contract hours, so anyone without contract hours showed £0.00 daily and weekly rates on `/employees`. When Staffology has a day rate too, the sync now copies it and works the weekly (day × working days per week), monthly and yearly rates out from it. Staffology's day rate wins over one worked out from contract hours. Runs hourly and from **Update rates from Staffology**.
