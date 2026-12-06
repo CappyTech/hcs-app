@@ -1063,8 +1063,14 @@ export default {
     referenceFilters: { employeeId: { status: 'active' } },
     ownershipFields: { employee: 'employeeId' },
   },
+  // The scene photo and quick-report fields are shown on /accidents/:uuid only.
+  accidentReport: {
+    hideFields: ['photo', 'hasPhoto', 'source', 'riddorPrompts'],
+  },
   trainingRecord: {
     readOnly: ['uuid', 'createdAt'],
+    // An uploaded card's photo and link are shown and checked on /cards/check.
+    hideFields: ['photo', 'hasPhoto', 'uploadLinkId', 'checkedBy'],
     validators: {
       issuedDate: value => !value || !isNaN(Date.parse(value)),
       expiryDate: value => !value || !isNaN(Date.parse(value)),

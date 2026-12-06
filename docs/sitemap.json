@@ -497,6 +497,60 @@
       "source": "accidentRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/accident-report/quick",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "accidentRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/accident-report/quick",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "accidentRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/accidentreport",
       "access": "signed-in",
@@ -773,6 +827,17 @@
     {
       "method": "POST",
       "path": "/accidents/:uuid",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director",
+        "healthSafetyAdvisor"
+      ],
+      "source": "accidentRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/accidents/:uuid/photo",
       "access": "roles",
       "roles": [
         "admin",
@@ -4000,6 +4065,321 @@
     {
       "method": "GET",
       "path": "/banktransactions",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "listRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/cards/:uuid/checked",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cardRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/cards/:uuid/remove",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cardRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/cards/check",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cardRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/cards/links",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cardRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/cards/links",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cardRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/cards/links/:uuid/cancel",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cardRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/cards/photo/:uuid",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cardRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/carduploadlink",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/carduploadlink/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/carduploadlink/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/carduploadlink/bulk-delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/carduploadlink/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/carduploadlink/create",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/carduploadlink/delete/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/carduploadlink/read/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/carduploadlink/update/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/carduploadlinks",
       "access": "roles",
       "roles": [
         "admin"
@@ -17396,6 +17776,20 @@
         "subcontractor"
       ],
       "source": "listRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/upload-cards",
+      "access": "public",
+      "roles": [],
+      "source": "cardRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/upload-cards",
+      "access": "public",
+      "roles": [],
+      "source": "cardRoutes.js"
     },
     {
       "method": "GET",

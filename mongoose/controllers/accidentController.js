@@ -9,6 +9,7 @@ import hsCompliance from '../services/healthSafetyComplianceService.js';
 import {
   ACCIDENT_CATEGORIES, ACCIDENT_TREATMENT, ACCIDENT_STATUSES,
 } from '../models/mongoose/INTERNAL/accidentReport.js';
+import { RIDDOR_PROMPTS, riddorDeadlines } from '../config/riddorPromptsConfig.js';
 
 /**
  * Accident book (Health & Safety, phase 5d; docs/PERMISSION-GROUPS.md).
@@ -125,11 +126,11 @@ async function openSites() {
   return mdb.INTERNAL.site.find({ status: { $ne: 'Completed' } }).select('_id title').sort({ title: 1 }).lean();
 }
 
-async function notifyNewReport(doc) {
+export async function notifyNewReport(doc) {
   // No health details by email: just that something was reported, and where to look.
   const people = await hsCompliance.healthSafetyUsers(mdb.INTERNAL.user, 'approve');
   const when = doc.occurredAt.toISOString().slice(0, 10);
-  const line = `A ${doc.category.toLowerCase()} on ${when} has been added to the accident book.`;
+  const line = `A ${doc.category.toLowerCase()} on ${when} has been added to the accident book.${(doc.riddorPrompts || []).length ? ' The reporter ticked an injury that may need reporting under RIDDOR.' : ''}`;
   for (const u of people) {
     if (!u.email || !u.emailVerified) continue;
     try {
@@ -242,9 +243,12 @@ export const getEntry = async (req, res, next) => {
     if (doc.subcontractorId && mdb.REST?.supplier) {
       subName = (await mdb.REST.supplier.findById(doc.subcontractorId).select('Name').lean())?.Name || '';
     }
+    const prompts = doc.riddorPrompts || [];
     res.render(dir('accidentEntry'), {
       title: 'Accident book entry', entry: doc.toObject(), subName,
       statuses: ACCIDENT_STATUSES,
+      riddorTicked: RIDDOR_PROMPTS.filter((p) => prompts.includes(p.key)).map((p) => p.label),
+      riddorDeadlines: riddorDeadlines(prompts),
     });
   } catch (err) {
     next(err);
@@ -274,7 +278,24 @@ export const postEntry = async (req, res, next) => {
   }
 };
 
+/** The scene photo from a quick report: the book's readers only. */
+export const getPhoto = async (req, res, next) => {
+  try {
+    const uuid = String(req.params.uuid || '');
+    const row = UUID.test(uuid) ? await mdb.INTERNAL.accidentReport.findOne({ uuid }).select('+photo').lean() : null;
+    if (!row?.photo?.data) return next({ statusCode: 404, name: 'NotFoundError', message: 'Not found.' });
+    const bytes = Buffer.isBuffer(row.photo.data) ? row.photo.data : Buffer.from(row.photo.data.buffer || row.photo.data);
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Cache-Control', 'private, no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.send(bytes);
+  } catch (err) {
+    next(err);
+  }
+};
+
 export default {
+  getPhoto, notifyNewReport,
   getReport, postReport, getMine, getBook, getEntry, postEntry,
   ensureReporter, ensureBookReader, canReport, canReadBook,
   parseReport, parseInvestigation, parseLocalDateTime,

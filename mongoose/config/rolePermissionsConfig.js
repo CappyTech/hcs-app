@@ -310,6 +310,7 @@ const routeAccess = {
   '/site-day/brief':          ['admin'],
   '/inspect':             ['admin'],
   '/toolbox-talks':       ['admin'],
+  '/cards':               ['admin'],
   '/accidents':               ['admin'],
   '/overview/accidentReport': ['admin'],
   '/overview/healthSurveillance': ['admin'],

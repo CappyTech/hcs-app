@@ -801,6 +801,40 @@ const helpContent = [
         ],
       },
       {
+        id: 'quick-report',
+        title: 'Quick report',
+        badge: 'Everyone on site',
+        description: 'A near miss, injury, damage or dangerous occurrence in thirty seconds: one line, a photo, the site filled in.',
+        steps: [
+          'Go to /accident-report/quick, or tap Report a near miss on the site day card.',
+          'Choose what happened, say it in a line and add a photo if it helps. The site is filled in from where you are planned today; change it if it is wrong.',
+          'For an injury, say who was hurt and tick any of the listed injuries that apply. These may need reporting to the HSE under RIDDOR.',
+          'Press Send report. It goes into the accident book like the full form, Health & Safety are emailed, and the site\'s RAMS are flagged for review.',
+        ],
+        notes: [
+          'Ticking a RIDDOR injury doesn\'t report anything to the HSE. Health & Safety see what was ticked and the deadline on the entry, and decide.',
+          'For something that happened on an earlier day, or with more detail, use the full form at /accident-report.',
+          'The photo has its location data removed and only Health & Safety and admins can see it.',
+        ],
+      },
+      {
+        id: 'card-uploads',
+        title: 'Card upload links',
+        badge: 'Site Manager / Health & Safety',
+        description: "A one-time link for a subcontractor to upload their operatives' cards, which then wait for you to check them.",
+        steps: [
+          'Go to Overviews → Health & Safety → Card upload links, or /cards/links. Choose the subcontractor (and the site, if you like) and press Make a link.',
+          'Send the link to the firm by text or email, or let them scan the QR code. It is shown only once.',
+          "The firm adds each operative's card: name, what card it is, the number, the expiry date and a photo, and sends them all at once.",
+          'You and Health & Safety get a task. Go to Check uploaded cards (/cards/check), compare each photo with what was typed, correct anything wrong and press Checked, or Not right to remove it.',
+        ],
+        notes: [
+          'A link works once, for 7 days. Cancel one that is no longer needed. Make a new link to get more cards.',
+          'Uploaded cards are training records of the firm, named for the operative. Until checked they show as not checked on the RAMS print and the site day card.',
+          'Check CSCS and partner cards online with the card scheme where you can.',
+        ],
+      },
+      {
         id: 'rams-task-library',
         title: 'RAMS Task Library',
         badge: 'Health & Safety',

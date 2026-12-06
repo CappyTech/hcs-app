@@ -1,0 +1,66 @@
+<%#
+  Check uploaded cards (/cards/check): cards a firm sent with a card upload
+  link, oldest first. Look at the photo, correct what was typed, press
+  Checked; or Not right to remove it.
+%>
+<%
+  const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const _label = 'block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1';
+  const _ymd = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
+%>
+<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-patch-check text-orange-600" aria-hidden="true"></i> Check uploaded cards</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Compare each photo with what was typed, check the card online where the scheme lets you, then press Checked.</p>
+    </div>
+    <a href="/cards/links" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">Card upload links</a>
+  </div>
+
+  <% if (!rows.length) { %>
+    <p id="none-waiting" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">No uploaded cards are waiting to be checked.</p>
+  <% } %>
+
+  <% rows.forEach((r) => { %>
+    <div class="card-row bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <% if (r.hasPhoto) { %>
+          <a href="/cards/photo/<%= r.uuid %>"><img src="/cards/photo/<%= r.uuid %>" alt="Photo of <%= r.personName %>'s card" width="320" class="rounded-lg border border-gray-200 dark:border-gray-700 max-w-full h-auto"></a>
+        <% } else { %>
+          <p class="text-sm text-gray-500 dark:text-gray-400">No photo.</p>
+        <% } %>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">From <%= r.firmName %></p>
+      </div>
+      <div class="md:col-span-2 space-y-3">
+        <form method="POST" action="/cards/<%= r.uuid %>/checked" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <%- include('../partials/csrfHidden') %>
+          <label class="block">
+            <span class="<%= _label %>">Operative</span>
+            <input name="personName" maxlength="120" value="<%= r.personName %>" class="<%= _input %>">
+          </label>
+          <label class="block">
+            <span class="<%= _label %>">Card</span>
+            <select name="type" class="<%= _input %>">
+              <% types.forEach((t) => { %><option value="<%= t %>" <%= r.type === t ? 'selected' : '' %>><%= t %></option><% }) %>
+            </select>
+          </label>
+          <label class="block">
+            <span class="<%= _label %>">Card number</span>
+            <input name="cardNumber" maxlength="60" value="<%= r.cardNumber || '' %>" class="<%= _input %>">
+          </label>
+          <label class="block">
+            <span class="<%= _label %>">Expiry</span>
+            <input type="date" name="expiry" value="<%= _ymd(r.expiryDate) %>" class="<%= _input %>">
+          </label>
+          <div class="sm:col-span-2 flex justify-end">
+            <button type="submit" class="checked-btn text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition">Checked</button>
+          </div>
+        </form>
+        <form method="POST" action="/cards/<%= r.uuid %>/remove" data-confirm="Remove this card? The firm will need to send the right one." class="flex justify-end">
+          <%- include('../partials/csrfHidden') %>
+          <button type="submit" class="remove-btn text-xs font-medium text-red-700 dark:text-red-400 underline">Not right: remove it</button>
+        </form>
+      </div>
+    </div>
+  <% }) %>
+</div>

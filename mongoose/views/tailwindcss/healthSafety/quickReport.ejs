@@ -1,0 +1,93 @@
+<%#
+  Quick report (/accident-report/quick): what kind (tabs, so an injury's
+  questions only show for an injury), one line, an optional photo, the site
+  filled in. Goes into the accident book like the full form.
+%>
+<%
+  const _input = 'w-full text-base border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-3 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const _label = 'block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1';
+  const _q = (k) => `/accident-report/quick?kind=${encodeURIComponent(k)}${site ? `&site=${site}` : ''}${from ? '&from=site-day' : ''}`;
+  const _injury = kind === 'Injury';
+%>
+<div class="max-w-xl mx-auto py-6 px-3 sm:px-6 space-y-4">
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-lightning-charge text-red-600" aria-hidden="true"></i> Quick report</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Something that nearly hurt someone, did hurt someone, or damaged something. One line is enough.</p>
+    </div>
+    <a href="/accident-report" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">Full form</a>
+  </div>
+
+  <% if (_injury) { %>
+    <p class="text-sm text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-700 rounded-xl px-4 py-3">If someone is seriously hurt, call 999 first.</p>
+  <% } %>
+
+  <nav aria-label="What happened" class="grid grid-cols-2 gap-2">
+    <% kinds.forEach((k) => { %>
+      <a href="<%= _q(k) %>" class="kind text-center text-sm font-medium rounded-xl px-3 py-3 border <%= k === kind ? 'kind-on bg-green-600 border-green-600 text-white' : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800' %>" <%= k === kind ? 'aria-current="true"' : '' %>><%= k %></a>
+    <% }) %>
+  </nav>
+
+  <form method="POST" action="/accident-report/quick" enctype="multipart/form-data" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 sm:p-5 space-y-4">
+    <%- include('../partials/csrfHidden') %>
+    <input type="hidden" name="category" value="<%= kind %>">
+    <% if (from) { %><input type="hidden" name="from" value="site-day"><% } %>
+
+    <label class="block">
+      <span class="<%= _label %>">What happened</span>
+      <input name="description" required maxlength="300" autofocus placeholder="<%= _injury ? 'e.g. cut hand on a blade while clearing brash' : 'e.g. branch fell near the chipper, nobody hurt' %>" class="<%= _input %>">
+    </label>
+
+    <label class="block">
+      <span class="<%= _label %>">Photo (optional)</span>
+      <input type="file" name="photo" accept="image/*" capture="environment" class="block w-full text-sm text-gray-700 dark:text-gray-300">
+      <span class="text-xs text-gray-500 dark:text-gray-400">Up to <%= photoMb %> MB. Location data is removed.</span>
+    </label>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="block">
+        <span class="<%= _label %>">Site</span>
+        <select name="site" class="<%= _input %>">
+          <option value="">Not on a site / not listed</option>
+          <% sites.forEach((s) => { %><option value="<%= s.uuid %>" <%= site === s.uuid ? 'selected' : '' %>><%= s.title %></option><% }) %>
+        </select>
+      </label>
+      <label class="block">
+        <span class="<%= _label %>">Time, if not just now</span>
+        <input type="time" name="time" class="<%= _input %>">
+      </label>
+    </div>
+    <label class="block">
+      <span class="<%= _label %>">Where exactly (optional)</span>
+      <input name="location" maxlength="200" placeholder="e.g. by the skip" class="<%= _input %>">
+    </label>
+
+    <% if (_injury) { %>
+      <fieldset id="injury" class="space-y-3 border-t border-gray-100 dark:border-gray-800 pt-4">
+        <legend class="<%= _label %>">Who was hurt</legend>
+        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><input type="radio" name="who" value="me" required class="h-5 w-5 text-green-600 focus:ring-green-500"> Me</label>
+        <label class="flex flex-wrap items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><input type="radio" name="who" value="other" class="h-5 w-5 text-green-600 focus:ring-green-500"> Someone else:
+          <input name="personName" maxlength="120" aria-label="Name of the person who was hurt" placeholder="their name" class="<%= _input %> max-w-xs">
+        </label>
+        <label class="block">
+          <span class="<%= _label %>">The injury, in a line</span>
+          <input name="injuryDetails" maxlength="300" placeholder="e.g. deep cut, left palm" class="<%= _input %>">
+        </label>
+        <div id="riddor">
+          <p class="<%= _label %>">Tick any that apply</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">These may have to be reported to the HSE. Health &amp; Safety decide; ticking just tells them now.</p>
+          <div class="space-y-2">
+            <% riddor.forEach((r) => { %>
+              <label class="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-300">
+                <input type="checkbox" name="riddor" value="<%= r.key %>" class="mt-0.5 h-5 w-5 rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500"> <span><%= r.label %></span>
+              </label>
+            <% }) %>
+          </div>
+        </div>
+      </fieldset>
+    <% } %>
+
+    <button type="submit" class="w-full text-base bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-xl shadow-sm font-medium transition">Send report</button>
+    <p class="text-xs text-center text-gray-500 dark:text-gray-400">Only Health &amp; Safety and admins can read it. <a href="/accident-report/mine" class="underline">My reports</a></p>
+  </form>
+</div>
