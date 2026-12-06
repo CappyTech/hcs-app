@@ -2,6 +2,17 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.174.1] - 2026-12-06
+
+### Changed
+- **Background Jobs page rebuilt** (`/admin/jobs`). It was one card per job in registration order, about ten screens long, with raw JSON results (long ones cut mid-word). Now:
+  - Jobs sit in sections (Documents, Bank, People & pay, Reminders & compliance, System) with a jump bar, and each has a plain-English title beside its name (`mongoose/config/jobGroupsConfig.js`; a test fails if a registered job is missing).
+  - One compact row per job: status, how often, last run ("4 min ago", with duration) and next run. Open a row for the description, last error and what the last run found, shown as labelled figures (non-zero ones highlighted) with the raw JSON one click away.
+  - Jobs that failed their last run are listed first with their error and a Try again button.
+  - A summary counts failed, running, not-yet-run, manual-only and module-off jobs. The email outbox card links to the outbox, where the given-up emails can be resent.
+  - Manual-only jobs ask before running; Run buttons show they're working while the job runs.
+- `data-submit-once` uses the button that was pressed, so it also works for a button outside its form (`form="…"`).
+
 ## [6.174.0] - 2026-12-05
 
 ### Added

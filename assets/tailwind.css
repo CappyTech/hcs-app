@@ -211,3 +211,9 @@ main[data-content-width="full"] .max-w-5xl,
 main[data-content-width="full"] .max-w-screen-2xl {
   max-width: none;
 }
+
+/* <summary class="list-none"> used as a row (e.g. /admin/jobs): hide WebKit's
+   disclosure triangle too, which list-style doesn't reach. */
+summary.list-none::-webkit-details-marker {
+  display: none;
+}
