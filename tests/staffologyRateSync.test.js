@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 if (!process.env.ENCRYPTION_KEY) process.env.ENCRYPTION_KEY = 'test-key-for-unit-tests-only';
 
 const {
-  rateFromStaffology, planRateUpdate, ratesLockedFor, applyPlan, describeSummary, d2n, RATE_SOURCE, RATE_FIELDS,
+  rateFromStaffology, derivedFromStaffology, planRateUpdate, ratesLockedFor, applyPlan, describeSummary, d2n, RATE_SOURCE, RATE_FIELDS,
 } = await import('../mongoose/services/staffologyRateSyncService.js');
 const { applyRecordLocks } = await import('../mongoose/controllers/CRUDController.js');
 
@@ -144,5 +144,41 @@ describe('staffologyRateSyncService: with the employee schema', async () => {
     assert.equal(doc.definedRate, 'daily');
     assert.equal(d2n(doc.dailyRate), 160);
     assert.equal(d2n(doc.hourlyRate), 20);
+  });
+
+  it('an hourly rate with a Staffology day rate copies the day rate and derives week/month/year, without contract hours', async () => {
+    const doc = existing({ contract: { hoursPerWeek: null, workingDaysPerWeek: 5 }, definedRate: 'hourly', hourlyRate: D(10.85), dailyRate: D(0), weeklyRate: D(0), payroll: { payrollId: 'T001', rateSource: RATE_SOURCE } });
+    const plan = planRateUpdate(doc, pe({ BaseHourlyRate: 10.85, BaseDailyRate: 86.8 }));
+    assert.equal(plan.provenanceOnly, false);
+    applyPlan(doc, plan);
+    await doc.validate();
+    assert.equal(d2n(doc.hourlyRate), 10.85);
+    assert.equal(d2n(doc.dailyRate), 86.8);
+    assert.equal(d2n(doc.weeklyRate), 434);
+    assert.equal(d2n(doc.yearlyRate), 22568);
+    assert.equal(d2n(doc.monthlyRate), 1880.67);
+    // A second pass finds nothing to change.
+    assert.equal(planRateUpdate(doc, pe({ BaseHourlyRate: 10.85, BaseDailyRate: 86.8 })), null);
+  });
+
+  it("Staffology's day rate wins over one worked out from contract hours", async () => {
+    const doc = existing({ contract: { hoursPerWeek: 37.5, workingDaysPerWeek: 5 } });
+    applyPlan(doc, planRateUpdate(doc, pe({ BaseHourlyRate: 16, BaseDailyRate: 128 })));
+    await doc.validate();
+    assert.equal(d2n(doc.hourlyRate), 16);
+    assert.equal(d2n(doc.dailyRate), 128);
+    assert.equal(d2n(doc.weeklyRate), 640);
+  });
+});
+
+describe('staffologyRateSyncService: derived rates', () => {
+  it('only for a defined hourly rate with a day rate', () => {
+    assert.equal(derivedFromStaffology(pe({ BaseHourlyRate: 12 })), null);
+    assert.equal(derivedFromStaffology(pe({ BaseDailyRate: 100 })), null);
+    assert.deepEqual(derivedFromStaffology(pe({ BaseHourlyRate: 12, BaseDailyRate: 96 })), { dailyRate: 96, weeklyRate: 480, monthlyRate: 2080, yearlyRate: 24960 });
+  });
+
+  it('uses the employee working days per week', () => {
+    assert.equal(derivedFromStaffology(pe({ BaseHourlyRate: 12, BaseDailyRate: 96 }), { contract: { workingDaysPerWeek: 3 } }).weeklyRate, 288);
   });
 });

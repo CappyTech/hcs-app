@@ -299,11 +299,13 @@ employeeSchema.pre('validate', function (next) {
     };
     const computed = computeRatesFrom(defined, baseValue, ctx);
 
-    // Apply computed values, but leave the defined field as-is
-    if (defined !== 'daily') this.dailyRate = computed.dailyRate ?? this.dailyRate;
-    if (defined !== 'weekly') this.weeklyRate = computed.weeklyRate ?? this.weeklyRate;
-    if (defined !== 'monthly') this.monthlyRate = computed.monthlyRate ?? this.monthlyRate;
-    if (defined !== 'yearly') this.yearlyRate = computed.yearlyRate ?? this.yearlyRate;
+    // Apply computed values, but leave the defined field as-is, and any rate
+    // the Staffology rate sync set itself ($locals.keepRates).
+    const keep = new Set(this.$locals?.keepRates || []);
+    if (defined !== 'daily' && !keep.has('dailyRate')) this.dailyRate = computed.dailyRate ?? this.dailyRate;
+    if (defined !== 'weekly' && !keep.has('weeklyRate')) this.weeklyRate = computed.weeklyRate ?? this.weeklyRate;
+    if (defined !== 'monthly' && !keep.has('monthlyRate')) this.monthlyRate = computed.monthlyRate ?? this.monthlyRate;
+    if (defined !== 'yearly' && !keep.has('yearlyRate')) this.yearlyRate = computed.yearlyRate ?? this.yearlyRate;
     if (defined !== 'hourly') this.hourlyRate = computed.hourlyRate ?? this.hourlyRate;
 
     // If user tried changing non-defined rate directly, we neutralize by overwriting from base
