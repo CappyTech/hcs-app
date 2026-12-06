@@ -1,0 +1,119 @@
+<%#
+  Give a toolbox talk (/toolbox-talks/give): choose the site, then a talk
+  from its suggestions (with why), then tick who attended. People planned
+  on the site that day are ticked already, as on the RAMS briefing page.
+%>
+<%
+  const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const _label = 'block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1';
+  const _site = data ? data.site : null;
+  const _firms = data ? data.people.filter((p) => p.value.startsWith('s:')) : [];
+  const _fromQ = from ? '&from=site-day' : '';
+%>
+<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-megaphone text-orange-600" aria-hidden="true"></i> Give a toolbox talk</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Pick a talk for the site, read it out, then tick who was there.</p>
+    </div>
+    <a href="<%= from ? `/site-day${_site ? `?site=${_site.uuid}` : ''}` : '/toolbox-talks' %>" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← <%= from ? 'Site day' : 'Toolbox talks' %></a>
+  </div>
+
+  <% if (!sites.length) { %>
+    <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6"><%= sitesOnly ? "You don't manage an open site." : 'There is no open site.' %></p>
+  <% } else { %>
+    <form method="GET" action="/toolbox-talks/give" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 flex flex-col sm:flex-row gap-3 sm:items-end">
+      <% if (chosen) { %><input type="hidden" name="talk" value="<%= chosen.talk.uuid %>"><% } %>
+      <label class="block flex-1">
+        <span class="<%= _label %>">Site</span>
+        <select name="site" required class="<%= _input %>">
+          <option value="">Choose a site…</option>
+          <% sites.forEach((s) => { %><option value="<%= s.uuid %>" <%= _site && _site.uuid === s.uuid ? 'selected' : '' %>><%= s.title %></option><% }) %>
+        </select>
+      </label>
+      <button type="submit" class="text-sm bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg font-medium transition">Choose</button>
+    </form>
+  <% } %>
+
+  <% if (data) { %>
+    <% if (!data.suggestions.length) { %>
+      <p id="no-talks" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">No talks are published yet. Health &amp; Safety writes and publishes them in the toolbox talk library.</p>
+    <% } else if (!chosen) { %>
+      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-3">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Suggested for <%= _site.title %></h2>
+        <% if (data.noRams) { %><p class="text-xs text-gray-500 dark:text-gray-400">There is no approved RAMS on this site, so suggestions go by the time of year and what was given last.</p><% } %>
+        <ul id="suggestions" class="divide-y divide-gray-100 dark:divide-gray-800">
+          <% data.suggestions.forEach((s, i) => { %>
+            <li class="suggestion py-3 flex items-start justify-between gap-3 <%= s.recent ? 'opacity-70' : '' %>">
+              <div class="min-w-0">
+                <a href="/toolbox-talks/<%= s.talk.uuid %>?site=<%= _site.uuid %>" class="font-medium text-gray-900 dark:text-gray-100 hover:underline"><%= s.talk.title %></a>
+                <% if (i === 0 && !s.recent) { %><span class="ml-1 text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">Suggested</span><% } %>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5"><%= s.reasons.join(' · ') %></p>
+              </div>
+              <a href="/toolbox-talks/give?site=<%= _site.uuid %>&talk=<%= s.talk.uuid %><%= _fromQ %>" class="choose-talk shrink-0 text-xs font-medium text-green-700 dark:text-green-400 underline">Give this</a>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } else { %>
+      <form method="POST" action="/toolbox-talks/give" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-5">
+        <%- include('../partials/csrfHidden') %>
+        <input type="hidden" name="site" value="<%= _site.uuid %>">
+        <input type="hidden" name="talk" value="<%= chosen.talk.uuid %>">
+        <% if (from) { %><input type="hidden" name="from" value="site-day"><% } %>
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+          <p class="text-sm text-gray-700 dark:text-gray-300"><strong><%= chosen.talk.title %></strong> v<%= chosen.talk.version || 1 %> on <%= _site.title %></p>
+          <div class="flex gap-4 text-sm shrink-0">
+            <a href="/toolbox-talks/<%= chosen.talk.uuid %>?site=<%= _site.uuid %>" id="read-talk" class="text-green-700 dark:text-green-400 font-medium hover:underline">Read it out</a>
+            <a href="/toolbox-talks/give?site=<%= _site.uuid %><%= _fromQ %>" class="text-gray-500 dark:text-gray-400 hover:underline">Another talk</a>
+          </div>
+        </div>
+        <% if (!data.people.length) { %>
+          <p id="no-people" class="text-sm text-gray-500 dark:text-gray-400">Nobody is planned on this site today, or assigned to it in the last four weeks or the coming week.</p>
+        <% } else { %>
+          <fieldset>
+            <legend class="<%= _label %>">Who attended</legend>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <% data.people.forEach((p) => { %>
+                <label class="flex items-center gap-3 text-sm text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-3">
+                  <input type="checkbox" name="people" value="<%= p.value %>" <%= p.planned ? 'checked' : '' %> class="h-5 w-5 rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500">
+                  <span><%= p.label %><%= p.value.startsWith('s:') ? ' (subcontractor)' : '' %><% if (p.planned) { %> <span class="text-xs text-gray-500 dark:text-gray-400">planned today</span><% } %></span>
+                </label>
+              <% }) %>
+            </div>
+          </fieldset>
+          <% if (_firms.length) { %>
+            <fieldset id="operatives">
+              <legend class="<%= _label %>">Subcontractors' operatives</legend>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Name each person the firm sent, so the record shows who heard the talk.</p>
+              <div class="space-y-2">
+                <% for (let i = 0; i < 4; i++) { %>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select name="operativeFirm" aria-label="Subcontractor" class="<%= _input %>">
+                      <option value="">Subcontractor…</option>
+                      <% _firms.forEach((f) => { %><option value="<%= f.value %>"><%= f.label %></option><% }) %>
+                    </select>
+                    <input name="operativeName" maxlength="120" placeholder="Operative's name" aria-label="Operative's name" class="<%= _input %>">
+                  </div>
+                <% } %>
+              </div>
+            </fieldset>
+          <% } %>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label class="block">
+              <span class="<%= _label %>">Date given</span>
+              <input type="date" name="date" required value="<%= today %>" max="<%= today %>" class="<%= _input %>">
+            </label>
+            <label class="block">
+              <span class="<%= _label %>">Notes</span>
+              <input name="notes" maxlength="1000" placeholder="Questions raised, anything to change on site" class="<%= _input %>">
+            </label>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Record the talk</button>
+          </div>
+        <% } %>
+      </form>
+    <% } %>
+  <% } %>
+</div>

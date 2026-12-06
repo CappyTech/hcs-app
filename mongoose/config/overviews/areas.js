@@ -120,6 +120,7 @@ export default [
     actions: [
       { label: 'Site day', href: '/site-day', route: '/site-day', icon: 'bi-sun' },
       { label: 'Inspections', href: '/inspect', route: '/inspect', icon: 'bi-clipboard2-check' },
+      { label: 'Toolbox talks', href: '/toolbox-talks', route: '/toolbox-talks', icon: 'bi-megaphone' },
       { label: 'Record an induction', href: '/inductions/record', route: '/inductions/record', icon: 'bi-person-check' },
       { label: 'Record a RAMS briefing', href: '/rams/brief', route: '/rams/brief', icon: 'bi-clipboard2-check' },
       { label: 'Report an accident', href: '/accident-report', icon: 'bi-bandaid' },

@@ -2,6 +2,7 @@ import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import mdb from './mongooseDatabaseService.js';
 import { personKey, checkCards, requiredTraining } from './ramsPrintService.js';
 import { itemsBySite } from './inspectionService.js';
+import { ramsText, suggestTalks, talkDue } from './toolboxTalkService.js';
 
 /**
  * The site day card (/site-day): one screen per site per day.
@@ -15,7 +16,8 @@ import { itemsBySite } from './inspectionService.js';
  * RAMS at all, a vehicle on the site with its MOT, insurance or road tax
  * run out, or a weekly inspection (scaffold) missed. Inspections due today
  * and anything out of use are listed too, with All OK a tap away; they are
- * not counted as problems.
+ * not counted as problems. So is a toolbox talk when none has been given
+ * on the site this week: the card suggests one to give.
  *
  * A subcontractor's planned day names the firm, not who it sends, so a firm
  * counts as inducted or briefed when any of its operatives is, and its cards
@@ -66,9 +68,11 @@ const VEHICLE_DATES = [
  * @param {Array}  p.records      training records of the planned people
  * @param {Array}  p.vehicles     vehicles deployed to the site that day
  * @param {Array}  p.inspectionItems  the site's items to inspect, each with `due` (inspectionService.dueState)
+ * @param {Array}  p.talks        published toolbox talks
+ * @param {Array}  p.talkRecords  toolbox talks given on the site: [{ talkId, date }]
  * @param {Date}   p.day          start of the day
  */
-export function assessSite({ site, planned = [], fromWeek = false, rams = [], inductions = [], companyInductions = [], briefings = [], records = [], vehicles = [], inspectionItems = [], day = new Date() }) {
+export function assessSite({ site, planned = [], fromWeek = false, rams = [], inductions = [], companyInductions = [], briefings = [], records = [], vehicles = [], inspectionItems = [], talks = [], talkRecords = [], day = new Date() }) {
   const required = requiredTraining(rams.flatMap((r) => r.tasks || []));
   const people = planned.map((p) => {
     const flags = [];
@@ -119,6 +123,14 @@ export function assessSite({ site, planned = [], fromWeek = false, rams = [], in
     .filter((i) => ['due', 'out-of-use'].includes(i.due?.state))
     .map((i) => ({ uuid: i.uuid, label: i.label, typeLabel: i.typeLabel, state: i.due.state }));
 
+  // A toolbox talk when people are on and none was given this week.
+  let talk = null;
+  const dueTalk = planned.length && talks.length ? talkDue(talkRecords, day) : null;
+  if (dueTalk) {
+    const best = suggestTalks({ talks, text: ramsText(rams), records: talkRecords, today: day })[0];
+    if (best) talk = { lastGiven: dueTalk.lastGiven, uuid: best.talk.uuid, title: best.talk.title, reasons: best.reasons };
+  }
+
   const red = people.filter((p) => p.flags.length).length;
   return {
     site: { _id: site._id, uuid: site.uuid, title: site.title },
@@ -127,6 +139,7 @@ export function assessSite({ site, planned = [], fromWeek = false, rams = [], in
     rams: rams.map((r) => ({ uuid: r.uuid, title: r.title, version: r.version || 1 })),
     due,
     inspections,
+    talk,
     red,
     exceptions: red + due.length,
   };
@@ -141,7 +154,7 @@ export function digestLines(card) {
 }
 
 /** Planned people per site for the day: days first, else the week's assignment. */
-async function plannedBySite(siteIds, start, end, db) {
+export async function loadPlanned(siteIds, start, end, db = mdb) {
   const days = await db.INTERNAL.attendance
     .find({ siteId: { $in: siteIds }, date: { $gte: start, $lte: end }, type: 'work', status: { $ne: 'rejected' } })
     .select('siteId employeeId subcontractorId status')
@@ -188,9 +201,9 @@ export async function loadDay({ siteIds = null, date, db = mdb }) {
   const ids = sites.map((s) => s._id);
 
   const [planned, rams, inductions, vehicleDays] = await Promise.all([
-    plannedBySite(ids, start, end, db),
+    loadPlanned(ids, start, end, db),
     db.INTERNAL.rams.find({ status: 'Approved', siteId: { $in: ids } })
-      .select('uuid title version siteId tasks reviewDate reviewFlags').lean(),
+      .select('uuid title version siteId tasks reviewDate reviewFlags scope hazards plantOther linkedAssessments hazardRows plant').lean(),
     db.INTERNAL.induction.find({ siteId: { $in: ids } }).select('siteId employeeId subcontractorId personName expiryDate').lean(),
     db.INTERNAL.vehicleDeployment
       ? db.INTERNAL.vehicleDeployment.find({ siteId: { $in: ids }, date: { $gte: start, $lte: end } }).select('siteId vehicleId').lean()
@@ -217,6 +230,10 @@ export async function loadDay({ siteIds = null, date, db = mdb }) {
   ]);
   const vehicleById = new Map(vehicles.map((v) => [String(v._id), v]));
   const items = await itemsBySite(ids, date, db);
+  const [talks, talkRecords] = db.INTERNAL.toolboxTalk ? await Promise.all([
+    db.INTERNAL.toolboxTalk.find({ status: 'Published' }).select('uuid title status matchWords months').lean(),
+    db.INTERNAL.toolboxTalkRecord.find({ siteId: { $in: ids }, date: { $gte: new Date(start.getTime() - 120 * DAY_MS) } }).select('siteId talkId date').lean(),
+  ]) : [[], []];
 
   return sites.map((site) => {
     const s = String(site._id);
@@ -229,6 +246,8 @@ export async function loadDay({ siteIds = null, date, db = mdb }) {
       inductions: inductions.filter((i) => String(i.siteId) === s),
       companyInductions,
       inspectionItems: items.get(s) || [],
+      talks,
+      talkRecords: talkRecords.filter((r) => String(r.siteId) === s),
       briefings,
       records,
       vehicles: uniq(vehicleDays.filter((v) => String(v.siteId) === s).map((v) => id(v.vehicleId))).map((v) => vehicleById.get(v)).filter(Boolean),
@@ -238,4 +257,4 @@ export async function loadDay({ siteIds = null, date, db = mdb }) {
   });
 }
 
-export default { londonToday, dayRange, assessSite, digestLines, loadDay };
+export default { londonToday, dayRange, assessSite, digestLines, loadDay, loadPlanned };

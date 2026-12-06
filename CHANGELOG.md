@@ -2,6 +2,13 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.187.0] - 2026-12-06
+
+### Added
+- **Toolbox talks** (/toolbox-talks). A talk library written like company policies, in the same editor: a summary, the text, key points to read out at the end, words that make it suggested where a site's RAMS mention them, and months it is in season. Talks go Draft, Published, Retired; changing the words of a published talk makes a new version, and talks already given keep the version they were given at. Add the starter talks puts a set of common talks (working at height, ladders, excavations, buried services, plant, dust, noise and vibration, cold weather, sun and heat and more) in as drafts, once each, for Health & Safety to check and publish.
+- **Give a talk.** For each site, published talks are suggested from its approved RAMS and the time of year, each saying why; one given there in the last four weeks moves down. Tick who attended: people planned on the site that day are ticked already, and subcontractors' operatives can be named. Talks given lists who heard which talk, where and when.
+- **Toolbox talk on the site day card.** When people are planned on a site and no talk has been given there for 7 days, the card suggests one with Give it. It isn't counted as a problem.
+
 ## [6.186.0] - 2026-12-06
 
 ### Added
