@@ -298,6 +298,7 @@ const routeAccess = {
   '/overview/weekly':         ['admin', 'accountant'], // same as /weekly-flow
   '/overview/vehicleService': ['admin'],
   '/overview/healthSafety':   ['admin'],
+  '/health-safety/standards': ['admin'],
   '/overview/trainingRecord': ['admin'],
   '/overview/induction':      ['admin'],
   '/inductions/record':       ['admin'],

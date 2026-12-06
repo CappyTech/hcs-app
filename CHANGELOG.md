@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.179.0] - 2026-12-06
+
+### Added
+- **Emergency and welfare details on each site.** A new page at `/site/:uuid/emergency` records the nearest A&E (name, address and phone), how emergency services get onto the site, what3words or an OS grid reference, where the welfare facilities and first aid kit are, the assembly point, and any other notes. what3words and grid references are checked and tidied as they are saved. A card on the site page shows them and lists what is still blank. The same people who can edit the CDM section can edit these: admins and Health & Safety at edit on any site, and Site Managers and Supervisors on their own sites.
+- **Company health and safety standards.** A new page at `/health-safety/standards` holds the texts that are the same on every job: the policy statement, the emergency and accident procedure, the welfare standard, and the competent person for health and safety advice. Health & Safety at view can read them; Health & Safety at manage and admins can change them. They are kept as settings (Configuration → Health & Safety standards, locked to this page) and will print on every RAMS. Linked from the Health & Safety overview.
+
 ## [6.178.1] - 2026-12-06
 
 ### Fixed

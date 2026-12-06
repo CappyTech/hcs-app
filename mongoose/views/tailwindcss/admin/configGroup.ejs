@@ -99,7 +99,7 @@ function sourcePill(f) {
             <% if (f.locked) { %>
               <p class="text-sm text-gray-700 dark:text-gray-300">
                 <%= f.isSet ? 'Installed.' : 'Not set.' %>
-                <a href="<%= f.locked %>" class="text-emerald-700 dark:text-emerald-400 underline">Change it on its own page</a>, which checks it before saving.
+                <a href="<%= f.locked %>" class="text-emerald-700 dark:text-emerald-400 underline">Change it on its own page</a><%= f.lockedWhy ? `, ${f.lockedWhy}` : '' %>.
               </p>
             <% } else if (f.type === 'boolean') { %>
               <select id="field-<%= f.key %>" name="<%= f.key %>" <%- _inv('field-' + f.key) %>

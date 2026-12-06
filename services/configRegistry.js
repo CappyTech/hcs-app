@@ -19,6 +19,8 @@
  *   restart  true when the value is read at import time, so a save cannot take
  *            effect until the container restarts. Silently doing nothing is the
  *            failure this flag exists to prevent.
+ *   locked   path of the page that alone edits the key; it is shown read-only here
+ *   lockedWhy  (optional) why, appended to "Change it on its own page"
  *   test     (group level) id understood by the connection tester
  */
 
@@ -84,6 +86,21 @@ export const GROUPS = [
     ],
   },
   {
+    id: 'health-safety-standards',
+    label: 'Health & Safety standards',
+    icon: 'bi-cone-striped',
+    description: 'The company standard health and safety texts, written once and printed on every RAMS: the policy statement, what to do in an emergency or after an accident, the welfare standard and the competent person. Edited under Health & Safety → Company standards.',
+    keys: [
+      // locked: long texts need their own page (this one shows a value as a
+      // placeholder and treats blank as "no change", so a paragraph can't be
+      // edited or cleared here). Health & Safety at manage edits them too.
+      { key: 'HS_POLICY_STATEMENT', label: 'Policy statement', type: 'textarea', locked: '/health-safety/standards', help: 'The signed statement of intent from the health and safety policy.' },
+      { key: 'HS_EMERGENCY_PROCEDURE', label: 'Emergency and accident procedure', type: 'textarea', locked: '/health-safety/standards', help: 'What to do in an emergency or after an accident, and how it is reported.' },
+      { key: 'HS_WELFARE_STANDARD', label: 'Welfare standard', type: 'textarea', locked: '/health-safety/standards', help: 'The welfare every site gets (toilets, washing, drinking water, rest and drying) under CDM 2015 Schedule 2.' },
+      { key: 'HS_COMPETENT_PERSON', label: 'Competent person', type: 'text', locked: '/health-safety/standards', help: 'Who gives the company competent health and safety advice (MHSWR reg 7): name, in-house or consultant, and how to reach them.' },
+    ],
+  },
+  {
     id: 'maintenance',
     label: 'Maintenance',
     icon: 'bi-cone-striped',
@@ -145,7 +162,7 @@ export const GROUPS = [
       // locked: only Admin → Licence (which checks the licence) and the check-in
       // job write it. Saved or reverted here, an older licence could be put back
       // after a cancellation, or another company's installed unchecked.
-      { key: 'LICENCE_KEY', label: 'Licence key', type: 'secret', locked: '/admin/licence', help: 'The licence token from hcs-control. Paste a new one under Admin → Licence, which checks it before saving.' },
+      { key: 'LICENCE_KEY', label: 'Licence key', type: 'secret', locked: '/admin/licence', lockedWhy: 'which checks it before saving', help: 'The licence token from hcs-control. Paste a new one under Admin → Licence, which checks it before saving.' },
     ],
   },
   {

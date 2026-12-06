@@ -6317,6 +6317,24 @@
       "source": "listRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/health-safety/standards",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "hsStandardsRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/health-safety/standards",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "hsStandardsRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/healthsurveillance",
       "access": "signed-in",
@@ -14685,6 +14703,24 @@
         "admin"
       ],
       "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/site/:uuid/emergency",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cdmRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/site/:uuid/emergency",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cdmRoutes.js"
     },
     {
       "method": "POST",
