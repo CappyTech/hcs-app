@@ -176,7 +176,12 @@ const HR_PREFIX = 'hr:';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PROBATION_DAYS_AHEAD = 30;
 const REVIEW_DAYS_AHEAD = 14;
-const NEW_STARTER_DAYS = 90; // written statement reminders: recent starters only
+// Written statement reminders start only for recent starters, so turning the
+// check on didn't flag everyone hired years ago. Once raised, a reminder stays
+// until the issued date is recorded (or someone completes it): the statement
+// is still owed after 90 days.
+const NEW_STARTER_DAYS = 90;
+const STATEMENT_PREFIX = `${HR_PREFIX}statement:`;
 
 /** Job roles holding the HR area at approve or above on every site. */
 export function hrApproveJobRoles() {
@@ -191,9 +196,11 @@ export function hrApproveJobRoles() {
 
 /**
  * What needs doing, as reminder items: { key, title, description, dueDate, priority, alert }.
+ * `statementRaised`: ids of employees whose written statement reminder is
+ * already open, which keeps it going past the new-starter window.
  * Pure, so it can be tested without a database.
  */
-export function hrReminderItems({ employees = [], absences = [], reviews = [], now = new Date() }) {
+export function hrReminderItems({ employees = [], absences = [], reviews = [], statementRaised = new Set(), now = new Date() }) {
   const items = [];
   const day = (d) => new Date(d).toISOString().slice(0, 10);
   const names = new Map(employees.map((e) => [String(e._id), e.name]));
@@ -216,9 +223,9 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], n
     }
     const hired = e.hireDate ? new Date(e.hireDate) : null;
     if (hired && !e.writtenStatement?.issuedDate && hired <= now
-      && hired >= new Date(now.getTime() - NEW_STARTER_DAYS * DAY_MS)) {
+      && (hired >= new Date(now.getTime() - NEW_STARTER_DAYS * DAY_MS) || statementRaised.has(String(e._id)))) {
       items.push({
-        key: `${HR_PREFIX}statement:${e._id}`,
+        key: `${STATEMENT_PREFIX}${e._id}`,
         title: `[MISSING] Written statement of terms – ${e.name}`,
         description: `${e.name} started on ${day(hired)}. Employees must have a written statement of terms from their first day. Issue it, then record the issued date on the employee record; this task closes itself.`,
         dueDate: hired,
@@ -309,8 +316,14 @@ async function collectHrRecordReminders({ now = new Date() } = {}) {
   }
   const reviews = [...latest.values()].filter((r) => r.nextReviewDate);
 
+  const Task = mdb.INTERNAL?.task;
+  const openStatements = Task
+    ? await Task.find({ completed: false, systemKey: { $regex: `^${STATEMENT_PREFIX}` } }).select('systemKey').lean()
+    : [];
+  const statementRaised = new Set(openStatements.map((t) => t.systemKey.slice(STATEMENT_PREFIX.length)));
+
   const userIds = people.map((u) => u._id);
-  const items = hrReminderItems({ employees, absences, reviews, now }).map((item) => ({ ...item, userIds }));
+  const items = hrReminderItems({ employees, absences, reviews, statementRaised, now }).map((item) => ({ ...item, userIds }));
   return { items, people };
 }
 
