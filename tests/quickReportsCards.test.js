@@ -63,6 +63,9 @@ describe('quick report: the form', () => {
     assert.equal(doc.occurredAt.toISOString(), '2026-12-07T09:30:00.000Z');
     assert.match(parseQuick({ category: 'Near miss', description: 'x', site: site.uuid, time: '18:00' }, opts).error, /later than now/);
     assert.match(parseQuick({ category: 'Near miss', description: 'x', site: site.uuid, time: '9am' }, opts).error, /not a valid time/);
+    for (const time of ['24:00', '12:60', '05:75']) {
+      assert.match(parseQuick({ category: 'Near miss', description: 'x', site: site.uuid, time }, opts).error, /not a valid time/, time);
+    }
   });
 
   it('an injury asks who was hurt and keeps only known RIDDOR prompts', () => {

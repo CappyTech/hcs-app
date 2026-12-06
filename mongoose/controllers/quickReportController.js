@@ -48,7 +48,7 @@ export function parseQuick(body = {}, { user, sites = [], now = new Date() } = {
   // When: now, or a time earlier today.
   let occurredAt = now;
   if (body.time) {
-    if (!/^\d{2}:\d{2}$/.test(String(body.time))) return { error: 'The time is not a valid time.' };
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.time))) return { error: 'The time is not a valid time.' };
     occurredAt = fromZonedTime(`${formatInTimeZone(now, TZ, 'yyyy-MM-dd')}T${body.time}:00`, TZ);
     if (Number.isNaN(occurredAt.getTime()) || occurredAt > new Date(now.getTime() + 5 * 60 * 1000)) {
       return { error: 'That time is later than now. For an earlier day, use the full report form.' };

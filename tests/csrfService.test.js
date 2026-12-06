@@ -6,7 +6,9 @@ import logger from '../services/loggerService.js';
  * csrfService only requires logger at top level — real logger is fine.
  * We test the middleware's token generation and validation logic.
  */
-import csrfService from '../services/csrfService.js';
+import csrfService, { MULTIPART_ROUTES, isMultipartRoute } from '../services/csrfService.js';
+import fs from 'node:fs';
+import path from 'node:path';
 
 /* ── helpers ──────────────────────────────────────────────────────── */
 function makeReq(overrides = {}) {
@@ -233,6 +235,64 @@ describe('csrfService', () => {
       );
       assert.equal(nextCalled, false);
       assert.equal(res._status, 403);
+    });
+  });
+
+  describe('multipart deferral', () => {
+    const post = (p, contentType) => makeReq({
+      method: 'POST', path: p, originalUrl: p,
+      headers: { 'content-type': contentType },
+      session: { csrfToken: 'real', save: mock.fn() },
+    });
+    const run = (req) => {
+      const res = makeRes();
+      let nextCalled = false;
+      csrfService(req, res, () => { nextCalled = true; });
+      return { res, nextCalled };
+    };
+
+    it('defers a multipart POST on an upload route to csrfService.validate', () => {
+      process.env.STRICT_MODE = 'true';
+      assert.equal(run(post('/inspect/abc', 'multipart/form-data; boundary=x')).nextCalled, true);
+    });
+
+    it('checks a multipart POST on any other route here, so a body-less handler is not reached unchecked', () => {
+      process.env.STRICT_MODE = 'true';
+      const { res, nextCalled } = run(post('/cards/links/abc/cancel', 'multipart/form-data; boundary=x'));
+      assert.equal(nextCalled, false);
+      assert.equal(res._status, 403);
+    });
+
+    it('does not take multipart/form-data in a parameter of another type as multipart', () => {
+      process.env.STRICT_MODE = 'true';
+      const { res, nextCalled } = run(post('/inspect/abc', 'application/x-www-form-urlencoded; x="multipart/form-data"'));
+      assert.equal(nextCalled, false);
+      assert.equal(res._status, 403);
+    });
+
+    it('lists every route that runs csrfService.validate after multer', () => {
+      const root = path.resolve(import.meta.dirname, '..');
+      const files = [];
+      const walk = (dir) => {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+          const f = path.join(dir, e.name);
+          if (e.isDirectory()) walk(f);
+          else if (f.endsWith('.js')) files.push(f);
+        }
+      };
+      walk(path.join(root, 'mongoose'));
+      const uses = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n')
+        .filter((l) => l.includes('csrfService.validate') && !l.trim().startsWith('//')));
+      // 10 code uses; the workbook stage() serves two routes. Adding an upload
+      // route? Add its path to MULTIPART_ROUTES and bump these.
+      assert.equal(uses.length, 10);
+      assert.equal(MULTIPART_ROUTES.length, 11);
+      for (const p of ['/accident-report/quick', '/bank/statements/upload', '/upload-cards', '/employee/upload/x', '/inspect/x',
+        '/website/media', '/website/media/x/replace', '/admin/branding/icon', '/company-docs/letterhead', '/weekly-sheet/import', '/job-register/import']) {
+        assert.ok(isMultipartRoute(p), p);
+      }
+      assert.ok(!isMultipartRoute('/website/media/x'));
+      assert.ok(!isMultipartRoute('/cards/x/remove'));
     });
   });
 

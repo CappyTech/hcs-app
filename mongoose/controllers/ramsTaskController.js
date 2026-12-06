@@ -8,7 +8,7 @@ import { TRAINING_TYPES } from '../models/mongoose/INTERNAL/trainingRecord.js';
 import { LINKED_ASSESSMENTS } from '../models/mongoose/INTERNAL/ramsTask.js';
 import {
   BLANK_ROWS, LIKELIHOOD, SEVERITY, withRisk, highestResidual, approvalProblems,
-  defaultReviewDate, parseTaskForm, nextVersionOf,
+  defaultReviewDate, parseTaskForm, nextVersionOf, wroteIt,
 } from '../services/ramsTaskService.js';
 
 /**
@@ -109,7 +109,9 @@ export const postUpdate = async (req, res, next) => {
       req.flash('error', error);
       return res.redirect(`/ramstask/update/${task.uuid}`);
     }
-    await Model().updateOne({ _id: task._id, status: 'Draft' }, { $set: fields }, { runValidators: true });
+    // Whoever saves a draft counts as writing it: they can't be its second-person approver.
+    const editor = String(task.preparedBy || '') === String(req.user?._id || '') ? {} : { $addToSet: { editedBy: req.user._id } };
+    await Model().updateOne({ _id: task._id, status: 'Draft' }, { $set: fields, ...editor }, { runValidators: true });
     req.flash('success', 'Draft saved.');
     return res.redirect(req.body?.more === '1' ? `/ramstask/update/${task.uuid}` : readPath(task));
   } catch (err) {
@@ -139,12 +141,13 @@ export const postApprove = async (req, res, next) => {
         return res.redirect(readPath(task));
       }
     }
-    const self = String(task.preparedBy || '') === String(req.user?._id || '');
+    const self = wroteIt(task, req.user?._id);
     const now = new Date();
     const family = task.family || task.uuid;
-    // Only one approved version per task: the one before is superseded.
+    // Only one approved version per task: the one before is superseded. The
+    // one_approved_per_family index refuses a second approval racing this one.
     await Model().updateMany({ family, status: 'Approved', _id: { $ne: task._id } }, { $set: { status: 'Superseded' } });
-    await Model().updateOne({ _id: task._id, status: 'Draft' }, {
+    const done = await Model().updateOne({ _id: task._id, status: 'Draft' }, {
       $set: {
         status: 'Approved',
         approvedBy: req.user._id,
@@ -152,7 +155,14 @@ export const postApprove = async (req, res, next) => {
         reviewDate: reviewDate || task.reviewDate || defaultReviewDate(now),
         selfApprovalReason: self ? reason : '',
       },
+    }).catch((err) => {
+      if (err?.code === 11000) return { modifiedCount: 0 };
+      throw err;
     });
+    if (!done.modifiedCount) {
+      req.flash('error', 'Another version of this task was approved at the same time. Check the library before approving again.');
+      return res.redirect(readPath(task));
+    }
     // RAMS built on an older version are flagged for review.
     await flagForLibraryTask({ ...task, family });
     logger.info(`[ramsTaskController] task ${task.uuid} v${task.version} approved by ${req.user._id}${self ? ' (own task, reason given)' : ''}`);
@@ -179,7 +189,17 @@ export const postNewVersion = async (req, res, next) => {
     }
     const latest = await Model().findOne({ family }).sort({ version: -1 }).select('version').lean();
     const fields = nextVersionOf({ ...task, version: Math.max(task.version || 1, latest?.version || 1) }, req.user);
-    const doc = await Model().create(fields);
+    let doc;
+    try {
+      doc = await Model().create(fields);
+    } catch (err) {
+      // Two clicks at once: the one_draft_per_family index lets one through.
+      if (err?.code !== 11000) throw err;
+      const other = await Model().findOne({ family, status: 'Draft' }).lean();
+      if (!other) throw err;
+      req.flash('success', `Version ${other.version} is already being drafted.`);
+      return res.redirect(`/ramstask/update/${other.uuid}`);
+    }
     req.flash('success', `Version ${doc.version} drafted. The approved version stays in use until this one is approved.`);
     return res.redirect(`/ramstask/update/${doc.uuid}`);
   } catch (err) {
@@ -272,7 +292,7 @@ export async function readLocals(item, req) {
     canEditTask: canEditTasks(user),
     canApproveTask: canApprove,
     approvalProblems: item.status === 'Draft' && canApprove ? approvalProblems(item, user, 'x') : [],
-    ownTask: String(item.preparedBy || '') === String(user?._id || ''),
+    ownTask: wroteIt(item, user?._id),
     isAdminUser: user?.role === 'admin',
   };
 }

@@ -82,6 +82,9 @@ export const postBrief = async (req, res, next) => {
     const options = { people: [{ value: planned.key, label: planned.name, siteIds: [String(site._id)] }] };
     const { docs, error } = parseBrief({ people: [planned.key], date }, rams, options, req.user);
     if (error) return fail(error);
+    // A second tap (or a slow page tapped twice) must not record them twice.
+    const already = await mdb.INTERNAL.ramsBriefing.exists({ ramsId: rams._id, ramsVersion: rams.version || 1, employeeId: docs[0].employeeId });
+    if (already) return fail(`${planned.name} is already briefed on ${rams.title} v${rams.version || 1}.`);
     const saved = await mdb.INTERNAL.ramsBriefing.insertMany(docs);
     const rows = saved.map((d) => ({ _id: d._id, uuid: d.uuid, label: planned.name }));
     stashLinks(req, rams, rows, await issueLinks(rows.map((r) => r._id)));

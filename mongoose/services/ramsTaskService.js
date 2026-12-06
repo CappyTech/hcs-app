@@ -54,6 +54,8 @@ export function highestResidual(hazards = []) {
 }
 
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
+/** Whether this user wrote any of it: prepared it, or saved it since. */
+export const wroteIt = (doc, userId) => sameId(doc?.preparedBy, userId) || (doc?.editedBy || []).some((id) => sameId(id, userId));
 
 /**
  * Why this task can't be approved by this user, as a list (empty = it can).
@@ -70,7 +72,7 @@ export function approvalProblems(task, user, reason = '') {
   if (!(task.steps || []).length) problems.push('Add the steps of the work.');
   const top = highestResidual(hazards);
   if (top && top.label === 'Very high') problems.push('A hazard is still Very high after controls. Redesign the work or add controls; it cannot be approved.');
-  if (sameId(task.preparedBy, user?._id)) {
+  if (wroteIt(task, user?._id)) {
     if (user?.role !== 'admin') problems.push('Someone other than the person who wrote it must approve it.');
     else if (!String(reason || '').trim()) problems.push('You wrote this task. Give a reason to approve it yourself.');
   }

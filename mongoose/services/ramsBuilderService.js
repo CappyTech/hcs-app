@@ -57,6 +57,8 @@ const scoreOf = (v) => {
   return validScore(n) ? n : NaN;
 };
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
+/** Whether this user wrote any of it: prepared it, or saved it since. */
+export const wroteIt = (doc, userId) => sameId(doc?.preparedBy, userId) || (doc?.editedBy || []).some((id) => sameId(id, userId));
 
 /** A library task as it is copied into a RAMS: { ref, rows }. */
 export function snapshotTask(task) {
@@ -277,6 +279,9 @@ export function approvalProblems(rams, site, user, reason = '') {
 
   const rows = rams.hazardRows || [];
   if (!rows.length) problems.push('Add at least one hazard.');
+  // A task's library hazards can be trimmed for the site, not all removed.
+  const bare = tasks.filter((t) => !rows.some((r) => r.source === 'library' && r.taskFamily === t.family));
+  if (bare.length) problems.push(`Every task keeps at least one of its library hazards (${bare.map((t) => t.title).join(', ')} has none). Take the task out and add it again to get them back.`);
   const unscored = withRisk(rows).filter((h) => !h.before || !h.after);
   if (unscored.length) problems.push(`Score every hazard before and after controls (${unscored.length} not scored).`);
   if (rows.some((h) => !String(h.controls || '').trim())) problems.push('Every hazard needs its controls.');
@@ -288,7 +293,7 @@ export function approvalProblems(rams, site, user, reason = '') {
   const missing = missingEmergency(site?.emergency || {});
   if (missing.length) problems.push(`Fill in the site's emergency details first (${missing.join(', ')}).`);
 
-  if (sameId(rams.preparedBy, user?._id)) {
+  if (wroteIt(rams, user?._id)) {
     if (user?.role !== 'admin') problems.push('Someone other than the person who wrote it must approve it.');
     else if (!String(reason || '').trim()) problems.push('You wrote this RAMS. Give a reason to approve it yourself.');
   }

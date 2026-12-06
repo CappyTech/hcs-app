@@ -126,7 +126,8 @@ export function textChanged(talk, fields) {
 export function parseAttendees(body = {}, people = []) {
   const byValue = new Map(people.map((p) => [p.value, p]));
   const attendees = new Map();
-  for (const value of [...new Set([].concat(body.people ?? []).map(String))]) {
+  const strings = (v) => [].concat(v ?? []).map((x) => (typeof x === 'string' ? x : ''));
+  for (const value of [...new Set(strings(body.people).filter(Boolean))]) {
     const p = byValue.get(value);
     if (!p) return { error: "Someone ticked isn't planned on this site that day." };
     const [kind, id] = value.split(':');
@@ -134,8 +135,8 @@ export function parseAttendees(body = {}, people = []) {
       ? { employeeId: id, name: p.label }
       : { subcontractorId: id, name: p.label, operatives: [] });
   }
-  const firms = [].concat(body.operativeFirm ?? []).map(String);
-  const names = [].concat(body.operativeName ?? []).map((n) => clean(String(n), 120));
+  const firms = strings(body.operativeFirm);
+  const names = strings(body.operativeName).map((n) => clean(n, 120));
   for (let i = 0; i < Math.max(firms.length, names.length); i++) {
     const firm = firms[i] || '';
     const name = names[i] || '';
@@ -159,8 +160,18 @@ export async function addStarters(user, db = mdb) {
   const have = new Set((await db.INTERNAL.toolboxTalk.find({ starterKey: { $in: STARTER_TALKS.map((s) => s.starterKey) } }).select('starterKey').lean()).map((t) => t.starterKey));
   const docs = STARTER_TALKS.filter((s) => !have.has(s.starterKey))
     .map((s) => ({ ...s, status: 'Draft', createdBy: user?._id || null, updatedBy: user?._id || null }));
-  for (const d of docs) await new db.INTERNAL.toolboxTalk(d).save();
-  return docs.length;
+  // Two clicks at once both see the same gap; the starterKey unique index
+  // decides, and losing that race is not an error.
+  let added = 0;
+  for (const d of docs) {
+    try {
+      await new db.INTERNAL.toolboxTalk(d).save();
+      added++;
+    } catch (err) {
+      if (err?.code !== 11000) throw err;
+    }
+  }
+  return added;
 }
 
 export default { RECENT_DAYS, TALK_EVERY_DAYS, ramsText, matchedWords, suggestTalks, talkDue, parseTalkForm, textChanged, parseAttendees, addStarters };

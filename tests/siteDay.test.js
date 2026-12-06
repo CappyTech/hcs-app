@@ -58,6 +58,19 @@ describe('site day: assessing a site', () => {
     assert.deepEqual(card.rams, [{ uuid: ramsA.uuid, title: 'Groundworks', version: 2 }]);
   });
 
+  it('counts only inductions and briefings dated by the end of the day shown', () => {
+    const later = new Date(new Date(day).getTime() + 3 * 24 * 60 * 60 * 1000);
+    const card = assessSite({
+      site, planned: [planned[0]], rams: [ramsA], day,
+      inductions: [{ employeeId: emp, date: later }],
+      companyInductions: [{ employeeId: emp, date: later }],
+      briefings: [{ ramsId: ramsA._id, ramsVersion: 2, employeeId: emp, date: later }],
+      records: goodCards({ employeeId: emp }),
+    });
+    const types = card.people[0].flags.map((f) => f.type);
+    assert.ok(types.includes('induction') && types.includes('company-induction') && types.includes('briefing'), types.join());
+  });
+
   it('flags no induction, a lapsed one, an older briefing, and missing or expired cards', () => {
     const card = assessSite({
       site, planned, rams: [ramsA], day,

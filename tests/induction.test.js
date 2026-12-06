@@ -88,6 +88,7 @@ describe('induction form', () => {
     assert.match(err({ person: `e:${oid()}` }), /isn't assigned to this site/);
     assert.match(err({ person: 'x' }), /Choose who/);
     assert.match(err({ date: '2026-02-30' }), /date of the induction/);
+    assert.match(err({ date: '2099-01-01' }), /can't be in the future/);
     assert.match(err({ expiryDate: '2026-11-01' }), /before the induction/);
     assert.match(err({ topics: [] }), /at least one topic/);
     assert.match(err({ personName: 'Someone' }), /only for someone a subcontractor sends/);

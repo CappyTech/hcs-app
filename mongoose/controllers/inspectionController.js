@@ -112,7 +112,8 @@ export const postInspection = [
       req.flash('error', err.code === 'LIMIT_FILE_SIZE'
         ? `That photo is over ${PHOTO_MB} MB. Take it again at a lower size.`
         : 'The photo could not be read. Try again.');
-      return res.redirect('back');
+      // Not 'back': the app sends Referrer-Policy: no-referrer, so 'back' is always '/'.
+      return res.redirect(backTo(String(req.body?.backSite || ''), String(req.body?.from || '')));
     });
   },
   // csrfService.validate runs here in the router: the body only exists after multer.

@@ -4,6 +4,7 @@ import logger from '../../services/loggerService.js';
 import notificationService from '../../services/notificationService.js';
 import { loadDay, londonToday, digestLines } from './siteDayService.js';
 import { healthSafetyUsers } from './healthSafetyComplianceService.js';
+import rbac from '../config/rolePermissionsConfig.js';
 
 /**
  * The site day digest ('site-day' email type): from 6am London, one email a
@@ -46,10 +47,13 @@ export async function queueDigest(now = new Date()) {
 
   const hs = await healthSafetyUsers(User);
   const byUser = linesByUser(cards, hs.map((u) => u._id));
-  const users = await User.find({ _id: { $in: [...byUser.keys()] } }).select('email emailVerified').lean();
+  const users = await User.find({ _id: { $in: [...byUser.keys()] } }).select('email emailVerified role roles canSeeValues').lean();
   const url = `${notificationService.baseUrl()}/site-day`;
   for (const user of users) {
     if (!user.email || !user.emailVerified) continue;
+    // Still named on a site but no longer allowed the day card (demoted, or
+    // left with no role): the email would show what /site-day refuses them.
+    if (!rbac.hasGroup(user, 'healthSafety', 'edit', { project: true })) continue;
     const all = byUser.get(String(user._id)) || [];
     if (!all.length) continue;
     const lines = all.slice(0, MAX_LISTED);

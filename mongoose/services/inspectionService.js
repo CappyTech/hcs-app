@@ -77,11 +77,17 @@ export async function normalisePhoto(buffer) {
     throw new Error('That file is not a photo this app can read. Use a JPEG, PNG, WebP or HEIC.');
   }
   if (!['jpeg', 'png', 'webp', 'heif'].includes(meta.format)) throw new Error('Use a JPEG, PNG or WebP photo.');
-  const data = await sharp(buffer, { limitInputPixels: 60_000_000 })
-    .rotate()
-    .resize(MAX_PHOTO_SIDE, MAX_PHOTO_SIDE, { fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 80 })
-    .toBuffer();
+  let data;
+  try {
+    data = await sharp(buffer, { limitInputPixels: 60_000_000 })
+      .rotate()
+      .resize(MAX_PHOTO_SIDE, MAX_PHOTO_SIDE, { fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+  } catch {
+    // A file cut short passes metadata() and fails here; the library's own words aren't for the page.
+    throw new Error('That file is not a photo this app can read. Use a JPEG, PNG, WebP or HEIC.');
+  }
   return { data, mime: 'image/jpeg' };
 }
 

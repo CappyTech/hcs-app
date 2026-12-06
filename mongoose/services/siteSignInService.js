@@ -34,7 +34,8 @@ export function personFilter(record) {
 }
 
 /** Whether an induction still holds on `day`. */
-const inDate = (ind, day) => !ind.expiryDate || new Date(ind.expiryDate).getTime() >= new Date(day).setHours(0, 0, 0, 0);
+const inDate = (ind, day) => (!ind.expiryDate || new Date(ind.expiryDate).getTime() >= new Date(day).setHours(0, 0, 0, 0))
+  && (!ind.date || new Date(ind.date).getTime() <= new Date(day).setHours(23, 59, 59, 999));
 
 const latest = (rows) => [...rows].sort((a, b) => new Date(b.date) - new Date(a.date))[0];
 

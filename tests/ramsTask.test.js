@@ -67,6 +67,7 @@ describe('approval', () => {
 
   it('a complete draft can be approved by someone other than the writer', () => {
     assert.deepEqual(approvalProblems(draft(), approver), []);
+    assert.match(approvalProblems(draft({ editedBy: [approver._id] }), approver).join(' '), /Someone other than/, 'saving the draft counts as writing it');
   });
 
   it('refuses unscored hazards, missing controls, no steps and no hazards', () => {
