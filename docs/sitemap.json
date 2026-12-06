@@ -14543,6 +14543,24 @@
       "source": "CRUDRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/site/:uuid/cdm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cdmRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/site/:uuid/cdm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "cdmRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/site/:uuid/delete",
       "access": "roles",

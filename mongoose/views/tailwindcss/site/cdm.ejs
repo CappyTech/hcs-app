@@ -1,0 +1,197 @@
+<%
+  const a = assessment;
+  const inputCls = 'text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+  const hintCls = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
+  const radio = (name, value, label, current) => ({ name, value, label, checked: String(current) === String(value) });
+  const yesNo = cdm.weDesign === true ? 'yes' : cdm.weDesign === false ? 'no' : '';
+%>
+<div class="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
+  <a href="/site/read/<%= site.uuid %>" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> Back to <%= site.title %></a>
+
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">CDM 2015</h1>
+    <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">Answer five questions about the project. They decide our role, whether HSE must be notified, and which documents are due. Save to update the result and the checklist.</p>
+  </div>
+
+  <!-- Result -->
+  <div id="cdm-result" class="rounded-2xl border p-5 space-y-3 <%= !a.complete ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900' %>">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div>
+        <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Our role</div>
+        <div class="text-sm font-semibold text-gray-900 dark:text-gray-100"><%= a.roleLabel %></div>
+      </div>
+      <div>
+        <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Notifiable (F10)</div>
+        <div class="text-sm font-semibold <%= a.notifiable ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-gray-100' %>"><%= a.notifiable === null ? 'Not known yet' : a.notifiable ? 'Yes' : 'No' %></div>
+        <div class="<%= hintCls %>"><%= a.notifiableReason %></div>
+      </div>
+      <div>
+        <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Who notifies HSE</div>
+        <div class="text-sm font-semibold text-gray-900 dark:text-gray-100"><%= a.notifier || '—' %></div>
+      </div>
+    </div>
+    <% if (a.missing.length) { %>
+      <div class="text-sm text-amber-700 dark:text-amber-400">
+        <p class="font-medium">Still to answer:</p>
+        <ul class="list-disc ml-5"><% a.missing.forEach((m) => { %><li><%= m %></li><% }) %></ul>
+      </div>
+    <% } %>
+    <% if (a.duties.length) { %>
+      <div class="text-sm text-gray-700 dark:text-gray-300">
+        <p class="font-medium">Our duties</p>
+        <ul class="list-disc ml-5"><% a.duties.forEach((d) => { %><li><%= d %></li><% }) %></ul>
+      </div>
+    <% } %>
+    <% if (a.warnings.length) { %>
+      <ul class="text-sm text-red-700 dark:text-red-400 space-y-1">
+        <% a.warnings.forEach((w) => { %><li><i class="bi bi-exclamation-triangle-fill mr-1"></i><%= w %></li><% }) %>
+      </ul>
+    <% } %>
+  </div>
+
+  <form method="POST" action="/site/<%= site.uuid %>/cdm" class="space-y-5">
+    <%- include('../partials/csrfHidden') %>
+
+    <!-- Questions -->
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-5">
+      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">The five questions</h2>
+
+      <fieldset>
+        <legend class="<%= labelCls %>">1. Is the client a business, or a householder having work done on their own home?</legend>
+        <div class="flex flex-wrap gap-4">
+          <% [radio('clientType', 'commercial', 'Business (commercial client)', cdm.clientType), radio('clientType', 'domestic', 'Householder (domestic client)', cdm.clientType)].forEach((r) => { %>
+            <label class="inline-flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200"><input type="radio" name="<%= r.name %>" value="<%= r.value %>" <%= r.checked ? 'checked' : '' %>> <%= r.label %></label>
+          <% }) %>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend class="<%= labelCls %>">2. Will more than one contractor work on the project at any point?</legend>
+        <div class="flex flex-wrap gap-4">
+          <% [radio('contractors', 'one', 'Only us', cdm.contractors), radio('contractors', 'more', 'More than one contractor', cdm.contractors)].forEach((r) => { %>
+            <label class="inline-flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200"><input type="radio" name="<%= r.name %>" value="<%= r.value %>" <%= r.checked ? 'checked' : '' %>> <%= r.label %></label>
+          <% }) %>
+        </div>
+        <p class="<%= hintCls %>">Subcontractors we bring in count as other contractors.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend class="<%= labelCls %>">3. Who is the principal contractor and principal designer? <span class="font-normal text-gray-500 dark:text-gray-400">(only with more than one contractor)</span></legend>
+        <div class="flex flex-wrap gap-4">
+          <% [radio('principalContractor', 'us', 'We are the principal contractor', cdm.principalContractor), radio('principalContractor', 'other', 'Another firm', cdm.principalContractor), radio('principalContractor', 'none', 'Nobody appointed yet', cdm.principalContractor)].forEach((r) => { %>
+            <label class="inline-flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200"><input type="radio" name="<%= r.name %>" value="<%= r.value %>" <%= r.checked ? 'checked' : '' %>> <%= r.label %></label>
+          <% }) %>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4 mt-3">
+          <div>
+            <label for="principalContractorName" class="<%= labelCls %>">Principal contractor's name (if another firm)</label>
+            <input id="principalContractorName" name="principalContractorName" value="<%= cdm.principalContractorName || '' %>" maxlength="120" class="w-full <%= inputCls %>">
+          </div>
+          <div>
+            <label for="principalDesignerName" class="<%= labelCls %>">Principal designer's name</label>
+            <input id="principalDesignerName" name="principalDesignerName" value="<%= cdm.principalDesignerName || '' %>" maxlength="120" class="w-full <%= inputCls %>">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend class="<%= labelCls %>">4. How long will it run, and how many people at most on site at once?</legend>
+        <div class="grid sm:grid-cols-3 gap-4">
+          <div>
+            <label for="durationDays" class="<%= labelCls %>">Working days</label>
+            <input id="durationDays" name="durationDays" type="number" min="0" step="1" value="<%= cdm.durationDays ?? '' %>" class="w-full <%= inputCls %>">
+          </div>
+          <div>
+            <label for="peakWorkers" class="<%= labelCls %>">Most people on site at once</label>
+            <input id="peakWorkers" name="peakWorkers" type="number" min="0" step="1" value="<%= cdm.peakWorkers ?? '' %>" class="w-full <%= inputCls %>">
+          </div>
+          <div>
+            <label for="personDays" class="<%= labelCls %>">Total person-days (optional)</label>
+            <input id="personDays" name="personDays" type="number" min="0" step="1" value="<%= cdm.personDays ?? '' %>" class="w-full <%= inputCls %>">
+            <p class="<%= hintCls %>">Left blank, days × people is used.</p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend class="<%= labelCls %>">5. Are we doing any design work (deciding how something is built, not only following drawings)?</legend>
+        <div class="flex flex-wrap gap-4">
+          <% [radio('weDesign', 'yes', 'Yes', yesNo), radio('weDesign', 'no', 'No', yesNo)].forEach((r) => { %>
+            <label class="inline-flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200"><input type="radio" name="<%= r.name %>" value="<%= r.value %>" <%= r.checked ? 'checked' : '' %>> <%= r.label %></label>
+          <% }) %>
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- F10 -->
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-3">
+      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">F10 notice</h2>
+      <p class="text-sm text-gray-700 dark:text-gray-300"><%= a.notifiable ? 'This project is notifiable. Record the HSE reference once the F10 is submitted, and display the notice on site.' : 'Only needed if the project is notifiable.' %></p>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label for="f10Reference" class="<%= labelCls %>">HSE reference</label>
+          <input id="f10Reference" name="f10Reference" value="<%= cdm.f10Reference || '' %>" maxlength="60" class="w-full <%= inputCls %>">
+        </div>
+        <div>
+          <label for="f10Date" class="<%= labelCls %>">Date submitted</label>
+          <input id="f10Date" name="f10Date" type="date" value="<%= ymd(cdm.f10Date) %>" class="w-full <%= inputCls %>">
+        </div>
+      </div>
+    </div>
+
+    <!-- Documents -->
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-3">
+      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Documents and arrangements due</h2>
+      <p class="text-sm text-gray-700 dark:text-gray-300">Worked out from the answers above. Change an answer and save to refresh the list.</p>
+      <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+          <thead class="bg-gray-50 dark:bg-gray-800">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Item</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Provided by</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Status</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Date</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Notes</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
+            <% a.documents.forEach((d) => { %>
+              <tr>
+                <td class="px-4 py-3 align-top">
+                  <div class="font-medium text-gray-900 dark:text-white"><%= d.label %></div>
+                  <div class="<%= hintCls %>"><%= d.why %></div>
+                </td>
+                <td class="px-4 py-3 align-top text-gray-700 dark:text-gray-300"><%= d.by %></td>
+                <td class="px-4 py-3 align-top">
+                  <label for="doc_<%= d.key %>_status" class="sr-only">Status of <%= d.label %></label>
+                  <select id="doc_<%= d.key %>_status" name="doc_<%= d.key %>_status" class="<%= inputCls %>">
+                    <% options.DOC_STATUSES.forEach((s) => { %><option value="<%= s %>" <%= d.status === s ? 'selected' : '' %>><%= s %></option><% }) %>
+                  </select>
+                </td>
+                <td class="px-4 py-3 align-top">
+                  <label for="doc_<%= d.key %>_date" class="sr-only">Date for <%= d.label %></label>
+                  <input id="doc_<%= d.key %>_date" name="doc_<%= d.key %>_date" type="date" value="<%= ymd(d.date) %>" class="<%= inputCls %>">
+                </td>
+                <td class="px-4 py-3 align-top">
+                  <label for="doc_<%= d.key %>_notes" class="sr-only">Notes on <%= d.label %></label>
+                  <input id="doc_<%= d.key %>_notes" name="doc_<%= d.key %>_notes" value="<%= d.notes %>" maxlength="300" class="w-full min-w-40 <%= inputCls %>">
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+      <label for="notes" class="<%= labelCls %>">Notes</label>
+      <textarea id="notes" name="notes" rows="3" maxlength="2000" class="w-full <%= inputCls %>"><%= cdm.notes || '' %></textarea>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save</button>
+      <button type="submit" name="done" value="1" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">Save and back to site</button>
+    </div>
+  </form>
+</div>
