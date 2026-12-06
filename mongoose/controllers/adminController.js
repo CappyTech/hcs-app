@@ -2,6 +2,7 @@ import path from 'path';
 import mdb from '../services/mongooseDatabaseService.js';
 import ropa from '../config/ropaConfig.js';
 import jobScheduler from '../services/jobSchedulerService.js';
+import jobsPage from '../services/jobsPageService.js';
 import systemTaskPreview from '../services/systemTaskPreviewService.js';
 import configService from '../../services/configService.js';
 import configStore from '../../services/configStoreService.js';
@@ -216,7 +217,7 @@ export const getJobs = async (req, res, next) => {
     };
     res.render(path.join("tailwindcss", "admin", "jobs"), {
       title: "Background Jobs",
-      jobs: jobScheduler.getStatus(),
+      ...jobsPage.buildJobsPage(jobScheduler.getStatus(), new Date()),
       outbox,
     });
   } catch (err) {

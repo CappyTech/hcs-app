@@ -139,7 +139,8 @@ document.addEventListener('DOMContentLoaded', function () {
   document.addEventListener('submit', function (e) {
     var form = e.target.closest('form[data-submit-once]');
     if (!form) return;
-    var btn = form.querySelector('[type="submit"]');
+    // The button pressed, which may sit outside the form (form="id").
+    var btn = e.submitter || form.querySelector('[type="submit"]');
     if (!btn) return;
     var text = btn.getAttribute('data-submit-once-text') || 'Running\u2026';
     btn.disabled = true;
