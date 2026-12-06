@@ -118,7 +118,7 @@
                   ? (_stmtAnchor || `/purchase/read/${record.purchaseUuid}`)
                   : `/attendance/read/${record.uuid}`; %>
 
-                <%# Pending record "” click to edit via shared dialog %>
+                <%# Pending record — click to edit via shared dialog %>
                 <% if (!isPurchase && record.status === 'pending') { %>
                   <div class="mb-1">
                     <% if (record.siteAssignmentId && record.siteAssignmentId.title && record.siteAssignmentId.uuid) { %>

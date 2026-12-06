@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.178.1] - 2026-12-06
+
+### Fixed
+- **Vehicle deployment dialog.** The Driver, Location and Site lists showed `"” None "”` instead of `— None —` (the dash had been saved with the wrong text encoding), and a long driver or site name pushed the dialog wider than its box so it scrolled sideways. The dashes are fixed, the lists now shrink to fit, and the gap between Start and End mileage shows a dash again. The same broken dash is fixed in comments in the sites and weekly attendance tables.
+
 ## [6.178.0] - 2026-12-06
 
 ### Added
