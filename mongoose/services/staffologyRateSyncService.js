@@ -16,7 +16,11 @@
 // logged in hours is priced at (Job Register labour, pay vs attendance), and
 // the validate hook can only work an hourly rate out of a daily one when
 // contract.hoursPerWeek is set. Days paid by day rate carry their own
-// attendance dayRate, so they don't depend on the employee's dailyRate. With no
+// attendance dayRate, so they don't depend on the employee's dailyRate.
+// When Staffology also has a day rate (derivedFromStaffology), it is copied
+// too, and the weekly, monthly and yearly rates are worked out from it
+// (day × working days per week, × 52, ÷ 12), so the employee list shows the
+// same day rate as payroll even when contract.hoursPerWeek isn't set. With no
 // usable rate (none, or 0) the employee is left alone: a 0 never replaces a
 // real rate. The employee's pre('validate') hook works the other rates out
 // from the defined one, so the save goes through the Mongoose document.
@@ -73,6 +77,36 @@ export function rateFromStaffology(pe) {
   return null;
 }
 
+const DERIVED_DP = 2;
+
+/**
+ * The other rates Staffology fixes besides the defined one, or null (pure).
+ * Only when the defined rate is hourly and Staffology also has a day rate:
+ * the day rate is copied and the weekly, monthly and yearly rates are worked
+ * out from it. A defined daily rate needs nothing here (the employee's
+ * validate hook derives weekly/monthly/yearly from it already).
+ *
+ * @param {object} pe - Staffology payroll employee
+ * @param {object} [employee] - hcs-app employee (contract.workingDaysPerWeek)
+ * @returns {{dailyRate:number, weeklyRate:number, monthlyRate:number, yearlyRate:number}|null}
+ */
+export function derivedFromStaffology(pe, employee) {
+  const target = rateFromStaffology(pe);
+  if (!target || target.definedRate !== 'hourly') return null;
+  const daily = positive(pe.BaseDailyRate);
+  if (daily == null) return null;
+  const wd = Number(employee?.contract?.workingDaysPerWeek);
+  const workingDays = Number.isFinite(wd) && wd > 0 ? wd : 5;
+  const weekly = daily * workingDays;
+  const yearly = weekly * 52;
+  return {
+    dailyRate: round(daily, DERIVED_DP),
+    weeklyRate: round(weekly, DERIVED_DP),
+    monthlyRate: round(yearly / 12, DERIVED_DP),
+    yearlyRate: round(yearly, DERIVED_DP),
+  };
+}
+
 /**
  * What to change on an hcs-app employee to match Staffology, or null when
  * nothing needs changing (pure).
@@ -88,13 +122,20 @@ export function planRateUpdate(employee, pe) {
   const target = rateFromStaffology(pe);
   if (!target || !employee) return null;
   const current = d2n(employee[target.field]);
+  const derived = derivedFromStaffology(pe, employee);
+  const sameDerived = !derived || Object.entries(derived).every(([k, v]) => {
+    const n = d2n(employee[k]);
+    return n != null && round(n, DERIVED_DP) === v;
+  });
   const sameRate = (employee.definedRate || 'weekly') === target.definedRate
     && current != null
-    && round(current, DECIMALS[target.field]) === target.value;
+    && round(current, DECIMALS[target.field]) === target.value
+    && sameDerived;
+  const plan = derived ? { ...target, derived } : { ...target };
   if (sameRate) {
-    return employee.payroll?.rateSource === RATE_SOURCE ? null : { ...target, provenanceOnly: true };
+    return employee.payroll?.rateSource === RATE_SOURCE ? null : { ...plan, provenanceOnly: true };
   }
-  return { ...target, provenanceOnly: false };
+  return { ...plan, provenanceOnly: false };
 }
 
 /**
@@ -111,6 +152,14 @@ export function applyPlan(doc, plan, now = new Date()) {
   if (!plan.provenanceOnly) {
     doc.definedRate = plan.definedRate;
     doc[plan.field] = mongoose.Types.Decimal128.fromString(plan.value.toFixed(DECIMALS[plan.field]));
+    if (plan.derived) {
+      for (const [k, v] of Object.entries(plan.derived)) {
+        doc[k] = mongoose.Types.Decimal128.fromString(v.toFixed(DERIVED_DP));
+      }
+      // The employee's validate hook would otherwise re-derive these from
+      // contract hours; Staffology's figures win.
+      if (doc.$locals) doc.$locals.keepRates = Object.keys(plan.derived);
+    }
   }
   doc.set('payroll.rateSource', RATE_SOURCE);
   doc.set('payroll.ratesSyncedAt', now);
@@ -205,6 +254,7 @@ export default {
   RATE_FIELDS,
   LOCK_NOTE,
   rateFromStaffology,
+  derivedFromStaffology,
   planRateUpdate,
   ratesLockedFor,
   applyPlan,
