@@ -30,6 +30,7 @@
   <% if (!q) { %>
     <p class="text-sm text-gray-500 dark:text-gray-400">
       Searches the pages you can open and the records in them — people, customers, suppliers, invoices, purchases, quotes, projects, vehicles, tasks, documents and more — and shows a few hits from each.
+      To browse instead, open the <a href="/sitemap" class="text-green-700 dark:text-green-400 hover:underline">site map</a>.
     </p>
   <% } else if (tooShort) { %>
     <div class="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
@@ -38,7 +39,7 @@
   <% } else if (!groups.length) { %>
     <div class="<%= _card %> px-5 py-8 text-center">
       <p class="text-sm text-gray-700 dark:text-gray-300">Nothing matches <span class="font-medium">“<%= q %>”</span><%= type ? ' in ' + typeLabel.toLowerCase() : '' %>.</p>
-      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Try fewer words, a number on its own, or part of a name.</p>
+      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Try fewer words, a number on its own, or part of a name, or look through the <a href="/sitemap" class="text-green-700 dark:text-green-400 hover:underline">site map</a>.</p>
     </div>
   <% } else { %>
     <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -49,7 +50,9 @@
       <section class="<%= _card %>" aria-labelledby="group-<%= g.key %>">
         <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3">
           <h2 id="group-<%= g.key %>" class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400"><%= g.label %></h2>
-          <% if (g.more && !type) { %>
+          <% if (g.key === 'page') { %>
+            <a href="/sitemap" class="text-xs text-green-700 dark:text-green-400 hover:underline">All pages</a>
+          <% } else if (g.more && !type) { %>
             <a href="/search?q=<%= _esc(q) %>&type=<%= g.key %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Show more</a>
           <% } else if (g.list) { %>
             <a href="<%= g.list %>?search=<%= _esc(q) %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Open in list</a>
