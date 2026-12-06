@@ -47,6 +47,7 @@ import __siteRenameMigration from './mongoose/services/siteRenameMigration.js';
 import __attendanceIndexMigration from './mongoose/services/attendanceIndexMigration.js';
 import __attendanceFieldCleanup from './mongoose/services/attendanceFieldCleanup.js';
 import __userPhoneCleanup from './mongoose/services/userPhoneCleanup.js';
+import __vehicleBlankIdCleanup from './mongoose/services/vehicleBlankIdCleanup.js';
 import __configValidatorService from './mongoose/services/configValidatorService.js';
 import cisMappings from './mongoose/config/cisMappings.js';
 import __socketService from './services/socketService.js';
@@ -539,6 +540,14 @@ const main = async () => {
       await __userPhoneCleanup.unsetBlankPhoneNumbers();
     } catch (migrationErr) {
       logger.error('[migration] Removing empty user phone numbers failed', { error: migrationErr.message });
+    }
+
+    // Vehicles stored with vin (or engine/policy number) null collide in the
+    // sparse unique index, so a second vehicle without a VIN couldn't be created
+    try {
+      await __vehicleBlankIdCleanup.cleanupVehicleBlankIds();
+    } catch (migrationErr) {
+      logger.error('[migration] Removing empty vehicle VINs failed', { error: migrationErr.message });
     }
 
     // Job Register rows (one quote + project + invoice each) → jobs holding

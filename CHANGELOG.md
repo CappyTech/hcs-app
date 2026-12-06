@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.175.2] - 2026-12-06
+
+### Fixed
+- **A second vehicle without a VIN can be created again.** Creating one failed with "vin is already used by another record" because a vehicle already had an empty VIN saved, and the unique check counts an empty value as a VIN. At start-up, empty VINs, engine numbers and insurance policy numbers are now removed from vehicles, and any of those unique indexes the database holds without `sparse` are rebuilt. A blank one is saved as no value from now on.
+
 ## [6.175.1] - 2026-12-06
 
 ### Fixed
