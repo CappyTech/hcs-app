@@ -1,5 +1,7 @@
 import path from 'path';
 import searchService from '../services/searchService.js';
+import { listPages, groupPages } from '../services/pageSearchService.js';
+import registry from '../config/overviews/index.js';
 import logger from '../../services/loggerService.js';
 
 /**
@@ -36,4 +38,24 @@ export const getSearch = async (req, res, next) => {
   }
 };
 
-export default { getSearch };
+/**
+ * GET /sitemap   every page this person can open, grouped by area: the same
+ * list the search box finds pages in, so the two never disagree.
+ */
+const siteMapView = path.join('tailwindcss', 'search', 'sitemap');
+
+export const getSiteMap = (req, res, next) => {
+  try {
+    const sections = groupPages(listPages(req), registry.listAreas());
+    res.render(siteMapView, {
+      title: 'Site map',
+      sections,
+      // What's on the page: each area heading that links somewhere, and each page under one
+      total: sections.reduce((n, s) => n + s.pages.length + (s.href ? 1 : 0), 0),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export default { getSearch, getSiteMap };

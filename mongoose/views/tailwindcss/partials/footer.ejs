@@ -38,6 +38,10 @@
         <a href="/legal/terms" class="inline-block py-1 hover:underline">Terms</a>
         <span class="mx-1 text-gray-300 dark:text-gray-600" aria-hidden="true">&bull;</span>
         <a href="/legal/accessibility" class="inline-block py-1 hover:underline">Accessibility</a>
+        <% if (locals.isAuthenticated) { %>
+        <span class="mx-1 text-gray-300 dark:text-gray-600" aria-hidden="true">&bull;</span>
+        <a href="/sitemap" class="inline-block py-1 hover:underline">Site map</a>
+        <% } %>
       </span>
     </div>
   </div>

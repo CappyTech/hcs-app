@@ -14625,6 +14625,33 @@
     },
     {
       "method": "GET",
+      "path": "/sitemap",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "searchRoutes.js"
+    },
+    {
+      "method": "GET",
       "path": "/sites",
       "access": "roles",
       "roles": [

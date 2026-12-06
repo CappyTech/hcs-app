@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.177.0] - 2026-12-06
+
+### Added
+- **Site map page (`/sitemap`).** Lists every page the signed-in person can open, one card per area in the overview order, with a filter box. It uses the same page list as the search box, so the two always agree on what someone can reach. Dashboard tiles are filed by their first department: under the matching area, or under Attendance & holiday, Website or Your account. Linked from the footer, from the search page's Pages group ("All pages"), and from the "Nothing matches" message.
+- **Search finds the site map.** "sitemap" and "site map" both list it under Pages. Pages can now carry search keywords alongside their description.
+
 ## [6.176.0] - 2026-12-06
 
 ### Added

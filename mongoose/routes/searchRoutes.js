@@ -9,4 +9,7 @@ const router = express.Router();
 
 router.get('/search', authService.ensureAuthenticated, ctrl.getSearch);
 
+// Every page the person can open, by area (pageSearchService decides which).
+router.get('/sitemap', authService.ensureAuthenticated, ctrl.getSiteMap);
+
 export default router;

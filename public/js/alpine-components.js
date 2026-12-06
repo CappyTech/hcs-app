@@ -243,6 +243,52 @@ document.addEventListener('alpine:init', function () {
   });
 
   /**
+   * siteMap – the filter box on /sitemap. Hides the pages (and whole areas)
+   * that don't contain what's typed; an area whose name matches keeps all its
+   * pages. Escape clears. No network: the page already holds every link.
+   * Usage:  <div x-data="siteMap">
+   *           <input x-bind="filterInput">
+   *           <section data-sitemap-section>
+   *             <h2 data-sitemap-text="area">…</h2>
+   *             <li data-sitemap-item data-sitemap-text="page words">…</li>
+   *           </section>
+   *           <p data-sitemap-empty class="hidden">No page matches.</p>
+   *         </div>
+   */
+  Alpine.data('siteMap', function () {
+    return {
+      q: '',
+      filter: function () {
+        var q = this.q.toLowerCase().trim();
+        var shown = 0;
+        this.$root.querySelectorAll('[data-sitemap-section]').forEach(function (section) {
+          var heading = section.querySelector('h2[data-sitemap-text]');
+          var areaHit = !q || (heading && (heading.getAttribute('data-sitemap-text') || '').indexOf(q) !== -1);
+          var pagesShown = 0;
+          section.querySelectorAll('[data-sitemap-item]').forEach(function (li) {
+            var hit = areaHit || (li.getAttribute('data-sitemap-text') || '').indexOf(q) !== -1;
+            li.classList.toggle('hidden', !hit);
+            if (hit) pagesShown++;
+          });
+          var visible = areaHit || pagesShown > 0;
+          section.classList.toggle('hidden', !visible);
+          if (visible) shown++;
+        });
+        var empty = this.$root.querySelector('[data-sitemap-empty]');
+        if (empty) {
+          empty.classList.toggle('hidden', shown > 0);
+          var link = empty.querySelector('[data-sitemap-search]');
+          if (link) link.setAttribute('href', '/search' + (q ? '?q=' + encodeURIComponent(q) : ''));
+        }
+      },
+      filterInput: {
+        ['@input']: function (e) { this.q = e.target.value; this.filter(); },
+        ['@keydown.escape.prevent']: function (e) { e.target.value = ''; this.q = ''; this.filter(); }
+      }
+    };
+  });
+
+  /**
    * emailPicker – settings field of type 'email' (configGroup.ejs): a dropdown
    * of user emails plus "Other…", which reveals and requires a typed address.
    * Usage:  <div x-data="emailPicker">

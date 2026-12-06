@@ -1,0 +1,54 @@
+<%#
+  Site map (searchController.getSiteMap). Every page this person can open,
+  one card per area in the areas' order (the siteMap Alpine component filters
+  them as you type); the card heading links to the area's
+  own page when they can open it. Dashboard tiles are filed by department
+  (pageSearchService DEPARTMENT_AREAS / DEPARTMENT_SECTIONS). The list is the one the search box finds pages in (pageSearchService).
+%>
+<%
+  const _card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden';
+  const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent';
+%>
+<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6" x-data="siteMap">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= title %></h1>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400"><%= total %> page<%= total === 1 ? '' : 's' %> you can open, by area. To find a record, use <a href="/search" class="text-green-700 dark:text-green-400 hover:underline">search</a>.</p>
+    </div>
+    <div class="w-full sm:w-64">
+      <label for="sitemap-filter" class="sr-only">Filter pages</label>
+      <input id="sitemap-filter" type="search" placeholder="Filter pages…" autocomplete="off" class="<%= _input %>" x-bind="filterInput">
+    </div>
+  </div>
+
+  <% if (!sections.length) { %>
+    <div class="<%= _card %> px-5 py-8 text-center text-sm text-gray-600 dark:text-gray-300">There are no pages for your account yet.</div>
+  <% } else { %>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-start">
+      <% sections.forEach((s) => { %>
+        <section class="<%= _card %>" aria-labelledby="sitemap-<%= s.id %>" data-sitemap-section>
+          <h2 id="sitemap-<%= s.id %>" class="px-5 py-3 border-b border-gray-100 dark:border-gray-800 font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2" data-sitemap-text="<%= s.label.toLowerCase() %>">
+            <i class="bi <%= s.icon %> text-green-600 dark:text-green-400" aria-hidden="true"></i>
+            <% if (s.href) { %>
+              <a href="<%= s.href %>" class="hover:text-green-700 dark:hover:text-green-400 hover:underline"><%= s.label %></a>
+            <% } else { %>
+              <span><%= s.label %></span>
+            <% } %>
+          </h2>
+          <% if (s.pages.length) { %>
+            <ul class="py-1">
+              <% s.pages.forEach((p) => { %>
+                <li data-sitemap-item data-sitemap-text="<%= (p.title + ' ' + p.subtitle + ' ' + (p.keywords || '')).toLowerCase() %>">
+                  <a href="<%= p.href %>" class="block px-5 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 transition" <% if (p.subtitle) { %>title="<%= p.subtitle %>"<% } %>>
+                    <span class="text-sm text-gray-800 dark:text-gray-200"><%= p.title %></span>
+                  </a>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </section>
+      <% }) %>
+    </div>
+    <p class="hidden text-sm text-gray-500 dark:text-gray-400" data-sitemap-empty>No page matches. <a href="/search" class="text-green-700 dark:text-green-400 hover:underline" data-sitemap-search>Search everything</a> instead.</p>
+  <% } %>
+</div>
