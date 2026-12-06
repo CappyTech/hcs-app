@@ -19,13 +19,9 @@ function statusBadge(s) {
           <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">The 100 most recent<%= (typeof status !== 'undefined' && status) || (typeof type !== 'undefined' && type) ? ' matching' : '' %> notifications. Delivery runs on the <code>notification-outbox</code> job.</p>
         </div>
         <div class="flex items-center gap-3">
-          <% if (typeof failedCount !== 'undefined' && failedCount > 0) { %>
-            <form method="POST" action="/admin/emails/outbox/retry-failed" data-confirm="Try every email that gave up again? Fix the reason first, or they will fail again.">
-              <%- include('../partials/csrfHidden.ejs') %>
-              <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition" title="Re-queue every notification that gave up">
-                <i class="bi bi-arrow-clockwise"></i> Retry all failed (<%= failedCount %>)
-              </button>
-            </form>
+          <% if (typeof failedCount !== 'undefined' && failedCount > 0) {
+               const oldN = typeof failedOld !== 'undefined' ? failedOld : 0; %>
+            <%- include('emailFailedActions.ejs', { recent: Math.max(0, failedCount - oldN), old: oldN, days: typeof staleDays !== 'undefined' ? staleDays : 7, back: '' }) %>
           <% } %>
           <a href="/admin/emails" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Email hub</a>
         </div>
@@ -91,7 +87,9 @@ function statusBadge(s) {
               <td class="px-4 py-2 whitespace-nowrap">
                 <div class="flex gap-2">
                   <% if (n.status === 'failed' || n.status === 'cancelled' || n.status === 'sent') { %>
-                  <form method="POST" action="/admin/emails/outbox/<%= n.uuid %>/resend">
+                  <% const age = typeof staleAge === 'function' ? staleAge(n) : null; %>
+                  <form method="POST" action="/admin/emails/outbox/<%= n.uuid %>/resend"
+                        <% if (age !== null) { %>data-confirm="This email gave up <%= age %> days ago, so what it says may be out of date. Send it anyway?"<% } %>>
                     <%- include('../partials/csrfHidden.ejs') %>
                     <button type="submit" class="px-2.5 py-1 rounded text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white">Resend</button>
                   </form>

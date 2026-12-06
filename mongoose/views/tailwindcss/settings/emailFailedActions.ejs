@@ -1,0 +1,22 @@
+<%# Try again (recent failures) and Cancel old ones (stale failures).
+    Locals: recent, old (counts), days (the cut-off), back ('hub' to return to the hub). %>
+<% if (recent > 0) { %>
+  <form method="POST" action="/admin/emails/outbox/retry-failed"
+        data-confirm="Try the <%= recent %> email<%= recent === 1 ? '' : 's' %> that gave up in the last <%= days %> days again? Fix the reason first, or they will fail again.">
+    <%- include('../partials/csrfHidden.ejs') %>
+    <% if (back) { %><input type="hidden" name="back" value="<%= back %>"><% } %>
+    <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition">
+      <i class="bi bi-arrow-clockwise"></i> Try again (<%= recent %>)
+    </button>
+  </form>
+<% } %>
+<% if (old > 0) { %>
+  <form method="POST" action="/admin/emails/outbox/cancel-old-failed"
+        data-confirm="Cancel the <%= old %> email<%= old === 1 ? '' : 's' %> that gave up more than <%= days %> days ago? They won't be sent; they stay in the outbox under Cancelled.">
+    <%- include('../partials/csrfHidden.ejs') %>
+    <% if (back) { %><input type="hidden" name="back" value="<%= back %>"><% } %>
+    <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+      <i class="bi bi-x-circle"></i> Cancel old ones (<%= old %>)
+    </button>
+  </form>
+<% } %>

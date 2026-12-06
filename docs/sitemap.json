@@ -1189,6 +1189,15 @@
     },
     {
       "method": "POST",
+      "path": "/admin/emails/outbox/cancel-old-failed",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "emailRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/admin/emails/outbox/retry-failed",
       "access": "roles",
       "roles": [

@@ -61,8 +61,8 @@ describe('hubStats', () => {
     };
     const EmailPreference = { aggregate: async (p) => { assert.deepEqual(p[0], { $match: { subscribed: false } }); return [{ _id: 'cis', count: 1 }]; } };
     const r = await hub.hubStats({ Notification, EmailPreference, now: new Date('2026-12-06T12:00:00Z') });
-    assert.equal(seen.length, 4);
-    assert.deepEqual(r.outbox, { pending: 2, sent24h: 2, sent7d: 2, failed: 2 });
+    assert.equal(seen.length, 5);
+    assert.deepEqual(r.outbox, { pending: 2, sent24h: 2, sent7d: 2, failed: 2, failedOld: 2, failedRecent: 0 });
     assert.equal(r.byType.cis.optedOut, 1);
     assert.equal(r.byType.cis.failed, 2);
   });
@@ -116,5 +116,93 @@ describe('views', () => {
     const src = fs.readFileSync(path.resolve('mongoose/views/tailwindcss/settings/email-types.ejs'), 'utf8');
     assert.doesNotMatch(src, /onsubmit=/);
     assert.match(src, /\/delete" data-confirm=/);
+  });
+});
+
+describe('old failures (stale reminders)', () => {
+  const now = new Date('2026-12-06T12:00:00Z');
+
+  it('splits failed emails at the cut-off', () => {
+    const cutoff = hub.staleCutoff(now);
+    assert.equal(hub.STALE_DAYS, 7);
+    assert.deepEqual(hub.failedFilter('old', now), { status: 'failed', updatedAt: { $lt: cutoff } });
+    assert.deepEqual(hub.failedFilter('recent', now), { status: 'failed', updatedAt: { $gte: cutoff } });
+  });
+
+  it('gives the age of an old failed email only', () => {
+    assert.equal(hub.staleAge({ status: 'failed', updatedAt: new Date('2026-09-07T12:00:00Z') }, now), 90);
+    assert.equal(hub.staleAge({ status: 'failed', updatedAt: new Date('2026-12-04T12:00:00Z') }, now), null);
+    assert.equal(hub.staleAge({ status: 'sent', updatedAt: new Date('2026-01-01') }, now), null);
+  });
+
+  const types = [{ key: 'cis', label: 'CIS return reminders', senderType: 'system', subscribable: true, enabled: true }];
+  const render = (outbox) => ejs.renderFile(path.resolve('mongoose/views/tailwindcss/settings/email-hub.ejs'), {
+    types, counts: { total: 1, enabled: 1 }, staleDays: 7, csrfToken: 't',
+    stats: hub.summarise(outbox, [], [{ _id: { type: 'cis', error: 'timeout' }, count: outbox.failed }]),
+    rotation: { enabled: true }, rotationEnvLocked: false,
+  });
+
+  it('hub offers only Cancel old ones when every failure is old', async () => {
+    const html = await render({ pending: 0, sent24h: 0, sent7d: 0, failed: 18, failedOld: 18, failedRecent: 0 });
+    assert.doesNotMatch(html, /retry-failed/);
+    assert.match(html, /action="\/admin\/emails\/outbox\/cancel-old-failed"/);
+    assert.match(html, /Cancel old ones \(18\)/);
+    assert.match(html, /18 older than 7 days/);
+    assert.match(html, /name="back" value="hub"/);
+  });
+
+  it('hub offers both when some are recent', async () => {
+    const html = await render({ pending: 0, sent24h: 0, sent7d: 0, failed: 5, failedOld: 3, failedRecent: 2 });
+    assert.match(html, /Try again \(2\)/);
+    assert.match(html, /Cancel old ones \(3\)/);
+  });
+
+  it('outbox warns before resending an old failed email', async () => {
+    const n = (uuid, updatedAt) => ({ uuid, to: 'x', subject: 's', status: 'failed', attempts: 5, maxAttempts: 5, updatedAt });
+    const html = await ejs.renderFile(path.resolve('mongoose/views/tailwindcss/settings/email-outbox.ejs'), {
+      notifications: [n('old-one', new Date('2026-09-07T12:00:00Z')), n('new-one', new Date('2026-12-05T12:00:00Z'))],
+      failedCount: 2, failedOld: 1, staleDays: 7, staleAge: (x) => hub.staleAge(x, now),
+      status: 'failed', type: '', statusCounts: { failed: 2 }, types, csrfToken: 't',
+    });
+    assert.match(html, /old-one\/resend"\s+data-confirm="This email gave up 90 days ago/);
+    assert.doesNotMatch(html, /new-one\/resend"\s+data-confirm/);
+    assert.match(html, /Try again \(1\)/);
+    assert.match(html, /Cancel old ones \(1\)/);
+  });
+});
+
+describe('retry and cancel routes', async () => {
+  const mdb = (await import('../mongoose/services/mongooseDatabaseService.js')).default;
+  const ctrl = (await import('../mongoose/controllers/emailAdminController.js')).default;
+  const call = async (fn, body = {}) => {
+    const flashes = [];
+    let to = null;
+    await fn({ body, flash: (k, m) => flashes.push([k, m]) }, { redirect: (u) => { to = u; } });
+    return { flashes, to };
+  };
+
+  it('Try again re-queues recent failures only, and says how many old ones it left', async () => {
+    const calls = [];
+    mdb.INTERNAL = { notification: {
+      updateMany: async (q, u) => { calls.push([q, u]); return { modifiedCount: 2 }; },
+      countDocuments: async (q) => { calls.push([q]); return 16; },
+    } };
+    const { flashes, to } = await call(ctrl.postRetryAllFailed, { back: 'hub' });
+    assert.ok(calls[0][0].updatedAt.$gte instanceof Date, 'retries recent only');
+    assert.equal(calls[0][1].status, 'pending');
+    assert.ok(calls[1][0].updatedAt.$lt instanceof Date);
+    assert.match(flashes[0][1], /Trying 2 emails again\. 16 older than 7 days were left alone\./);
+    assert.equal(to, '/admin/emails');
+  });
+
+  it('Cancel old ones cancels failures past the cut-off', async () => {
+    let seen;
+    mdb.INTERNAL = { notification: { updateMany: async (q, u) => { seen = [q, u]; return { modifiedCount: 18 }; } } };
+    const { flashes, to } = await call(ctrl.postCancelOldFailed);
+    assert.ok(seen[0].updatedAt.$lt instanceof Date);
+    assert.equal(seen[0].status, 'failed');
+    assert.deepEqual(seen[1], { status: 'cancelled' });
+    assert.match(flashes[0][1], /Cancelled 18 old emails/);
+    assert.equal(to, '/admin/emails/outbox');
   });
 });

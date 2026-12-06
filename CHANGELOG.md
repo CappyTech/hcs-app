@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.175.0] - 2026-12-06
+
+### Added
+- **Cancel old ones** for emails that gave up more than 7 days ago (`POST /admin/emails/outbox/cancel-old-failed`, on the hub and the outbox). They are marked cancelled: kept in the outbox under Cancelled, never sent, and no longer counted as failed.
+
+### Changed
+- **Try again only re-sends emails that gave up in the last 7 days.** Older ones hold reminders that are now wrong ("due in 7 days" from months ago); the button used to re-queue every one of them. It now leaves them out and says how many it left. The hub shows how many failures are older than 7 days and explains why.
+- Resending a single email that gave up more than 7 days ago asks first, saying how old it is.
+
 ## [6.174.4] - 2026-12-06
 
 ### Fixed
