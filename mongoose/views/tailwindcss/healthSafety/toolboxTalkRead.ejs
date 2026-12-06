@@ -1,0 +1,54 @@
+<%#
+  One toolbox talk (/toolbox-talks/:uuid), set out to read aloud. Editors
+  also get edit, publish, retire and back-to-draft.
+%>
+<%
+  const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+%>
+<div class="max-w-3xl mx-auto py-8 px-4 sm:px-6 space-y-5">
+  <div>
+    <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Toolbox talk · v<%= talk.version || 1 %><%= canEdit ? ` · ${talk.status}` : '' %></p>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-1"><%= talk.title %></h1>
+    <% if (talk.summary) { %><p class="text-base text-gray-700 dark:text-gray-300 mt-2"><%= talk.summary %></p><% } %>
+    <p class="mt-2 flex flex-wrap gap-4 text-sm">
+      <a href="/toolbox-talks" class="text-green-700 dark:text-green-400 hover:underline">← Toolbox talks</a>
+      <% if (talk.status === 'Published') { %>
+        <a href="/toolbox-talks/give?talk=<%= talk.uuid %><%= site ? `&site=${site}` : '' %>" id="give" class="text-green-700 dark:text-green-400 font-medium hover:underline">Give this talk</a>
+      <% } %>
+      <span class="text-gray-500 dark:text-gray-400">Given <%= given %> time<%= given === 1 ? '' : 's' %><%= canEdit ? '' : ' on your sites' %></span>
+    </p>
+  </div>
+
+  <article class="talk-text prose prose-sm sm:prose-base dark:prose-invert max-w-none bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 sm:p-6">
+    <%- talk.contentHtml || '' %>
+  </article>
+
+  <% if ((talk.keyPoints || []).length) { %>
+    <div id="key-points" class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-2xl p-5">
+      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Key points</h2>
+      <ol class="list-decimal pl-5 mt-2 space-y-1 text-gray-800 dark:text-gray-200">
+        <% talk.keyPoints.forEach((k) => { %><li><%= k %></li><% }) %>
+      </ol>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mt-3">Any questions? Anything on this site we should change?</p>
+    </div>
+  <% } %>
+
+  <% if (canEdit) { %>
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-sm">
+      <p class="text-gray-600 dark:text-gray-300">
+        Suggested where the RAMS mention: <%= (talk.matchWords || []).length ? talk.matchWords.join(', ') : 'nothing set (a general talk)' %>.
+        In season: <%= (talk.months || []).length ? talk.months.map((m) => _months[m - 1]).join(', ') : 'all year' %>.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a href="/toolbox-talks/<%= talk.uuid %>/edit" class="text-sm border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition">Edit</a>
+        <% [['Published', 'Publish', 'bg-green-600 hover:bg-green-700 text-white'], ['Retired', 'Retire', 'bg-gray-700 hover:bg-gray-800 text-white'], ['Draft', 'Back to draft', 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200']].filter(([s]) => s !== talk.status).forEach(([s, label, cls]) => { %>
+          <form method="POST" action="/toolbox-talks/<%= talk.uuid %>/status">
+            <%- include('../partials/csrfHidden') %>
+            <input type="hidden" name="status" value="<%= s %>">
+            <button type="submit" class="status-<%= s.toLowerCase() %> text-sm px-4 py-2 rounded-lg font-medium transition <%= cls %>"><%= label %></button>
+          </form>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+</div>

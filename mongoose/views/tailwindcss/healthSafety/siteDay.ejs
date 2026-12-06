@@ -86,6 +86,17 @@
         </ul>
       <% } %>
 
+      <% if (c.talk) { %>
+        <div class="site-talk flex items-center justify-between gap-3 text-sm rounded-lg px-3 py-2 bg-sky-50 dark:bg-sky-900/30 text-sky-900 dark:text-sky-200">
+          <span>
+            <i class="bi bi-megaphone" aria-hidden="true"></i>
+            Toolbox talk <%= c.talk.lastGiven ? 'due' : 'not given here yet' %>. Suggested: <strong><%= c.talk.title %></strong>
+            <span class="block text-xs opacity-80"><%= c.talk.reasons.join(' · ') %></span>
+          </span>
+          <a href="/toolbox-talks/give?site=<%= c.site.uuid %>&talk=<%= c.talk.uuid %>&from=site-day" class="give-talk shrink-0 text-xs font-medium underline">Give it</a>
+        </div>
+      <% } %>
+
       <ul class="divide-y divide-gray-100 dark:divide-gray-800">
         <% c.people.forEach((p) => { %>
           <li class="person py-3 <%= p.flags.length ? 'person-red' : 'person-ok' %>">

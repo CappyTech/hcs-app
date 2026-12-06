@@ -783,6 +783,24 @@ const helpContent = [
         ],
       },
       {
+        id: 'toolbox-talks',
+        title: 'Toolbox talks',
+        badge: 'Site Manager / Health & Safety',
+        description: 'Short safety talks, written like company policies, suggested for each site from its RAMS and the time of year, with a record of who attended.',
+        steps: [
+          'Health & Safety: go to Overviews → Health & Safety → Toolbox talks, or /toolbox-talks. Press Add the starter talks to get a set of common talks as drafts, or write your own with New talk.',
+          "Read each talk, change it to fit how you work, set the words that make it suggested (for example scaffold, excavat) and any months it's in season, then press Publish.",
+          'Site Managers: press Give a talk, choose the site, and pick one of the suggested talks. Each says why it was suggested.',
+          'Read it out (Read it out opens the text and key points), then tick who was there. People planned on the site that day are ticked already. Name any subcontractor operatives, then press Record the talk.',
+        ],
+        notes: [
+          "When people are planned on a site and no talk has been given there for 7 days, the site day card suggests one, with Give it a tap away. It doesn't count as a problem.",
+          'A talk given on the site in the last 4 weeks drops to the bottom of the suggestions, so they move on.',
+          'Changing the words of a published talk makes a new version. Talks already given keep the version they were given at. Retire a talk to stop it being suggested.',
+          'Talks given shows who heard which talk, where and when.',
+        ],
+      },
+      {
         id: 'rams-task-library',
         title: 'RAMS Task Library',
         badge: 'Health & Safety',

@@ -16557,6 +16557,609 @@
       "source": "adminRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/toolbox-talks",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolbox-talks/:uuid",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolbox-talks/:uuid",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolbox-talks/:uuid/edit",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolbox-talks/:uuid/status",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolbox-talks/give",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolbox-talks/give",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolbox-talks/given",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolbox-talks/new",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolbox-talks/new",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolbox-talks/starters",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "toolboxTalkRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalk",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalk/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalk/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalk/bulk-delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalk/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolboxtalk/create",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolboxtalk/delete/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolboxtalk/read/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolboxtalk/update/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalkrecord",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalkrecord/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalkrecord/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalkrecord/bulk-delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalkrecord/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolboxtalkrecord/create",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolboxtalkrecord/delete/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolboxtalkrecord/read/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolboxtalkrecord/update/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolboxtalkrecords",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "listRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/toolboxtalks",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "listRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/trainingrecord",
       "access": "signed-in",

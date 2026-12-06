@@ -1,0 +1,91 @@
+<%#
+  Write or change a toolbox talk (/toolbox-talks/new, /toolbox-talks/:uuid/edit).
+  The text uses the same editor as company policies (quillEditor). Matching
+  words and months decide where and when it is suggested.
+%>
+<%
+  const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const _label = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+  const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const _t = talk || {};
+  const _action = _t.uuid ? `/toolbox-talks/${_t.uuid}` : '/toolbox-talks/new';
+%>
+<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= _t.uuid ? `Edit ${_t.title}` : 'New toolbox talk' %></h1>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+      Keep it short: something a supervisor can read out in five to ten minutes.
+      <% if (_t.status === 'Published') { %>Changing the words of a published talk makes version <%= (_t.version || 1) + 1 %>; talks already given keep the version they were given at.<% } %>
+    </p>
+    <p class="mt-2"><a href="<%= _t.uuid ? `/toolbox-talks/${_t.uuid}` : '/toolbox-talks' %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Back</a></p>
+  </div>
+
+  <form method="POST" action="<%= _action %>" id="talk-form" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-5">
+    <%- include('../partials/csrfHidden') %>
+    <label class="block">
+      <span class="<%= _label %>">Title</span>
+      <input name="title" required maxlength="160" value="<%= _t.title || '' %>" class="<%= _input %>">
+    </label>
+    <label class="block">
+      <span class="<%= _label %>">Summary</span>
+      <input name="summary" maxlength="300" value="<%= _t.summary || '' %>" placeholder="One line: why it matters" class="<%= _input %>">
+    </label>
+
+    <div>
+      <p id="f-content-label" class="<%= _label %>">What the talk says</p>
+      <div id="quill-toolbar" role="toolbar" aria-label="Content formatting" class="rounded-t-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800">
+        <span class="ql-formats">
+          <select class="ql-header" aria-label="Heading level">
+            <option selected></option>
+            <option value="2"></option>
+            <option value="3"></option>
+          </select>
+        </span>
+        <span class="ql-formats">
+          <button class="ql-bold" aria-label="Bold"></button>
+          <button class="ql-italic" aria-label="Italic"></button>
+          <button class="ql-underline" aria-label="Underline"></button>
+        </span>
+        <span class="ql-formats">
+          <button class="ql-list" value="ordered" aria-label="Numbered list"></button>
+          <button class="ql-list" value="bullet" aria-label="Bulleted list"></button>
+        </span>
+        <span class="ql-formats">
+          <button class="ql-link" aria-label="Link"></button>
+          <button class="ql-clean" aria-label="Clear formatting"></button>
+        </span>
+      </div>
+      <div id="quill-editor" role="group" aria-labelledby="f-content-label"
+        class="min-h-64 rounded-b-lg border border-t-0 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm"><%- _t.contentHtml || '' %></div>
+      <input type="hidden" name="contentHtml" id="contentHtml-input">
+    </div>
+
+    <label class="block">
+      <span class="<%= _label %>">Key points</span>
+      <textarea name="keyPoints" rows="4" class="<%= _input %>" placeholder="One per line: what everyone must take away"><%= (_t.keyPoints || []).join('\n') %></textarea>
+      <span class="text-xs text-gray-500 dark:text-gray-400">Read out at the end. Up to 10.</span>
+    </label>
+
+    <label class="block">
+      <span class="<%= _label %>">Suggest it where the RAMS mention</span>
+      <textarea name="matchWords" rows="2" class="<%= _input %>" placeholder="scaffold, ladder, excavat"><%= (_t.matchWords || []).join(', ') %></textarea>
+      <span class="text-xs text-gray-500 dark:text-gray-400">Words separated by commas. A word matches the start of a word, so "excavat" finds excavation and excavator. Leave empty for a general talk.</span>
+    </label>
+
+    <fieldset>
+      <legend class="<%= _label %>">In season</legend>
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        <% _months.forEach((m, i) => { %>
+          <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <input type="checkbox" name="months" value="<%= i + 1 %>" <%= (_t.months || []).includes(i + 1) ? 'checked' : '' %> class="rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500"> <%= m.slice(0, 3) %>
+          </label>
+        <% }) %>
+      </div>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Ticked months move it up the suggestions then. None ticked: all year.</p>
+    </fieldset>
+
+    <div class="flex items-center justify-end gap-3">
+      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save</button>
+    </div>
+  </form>
+</div>

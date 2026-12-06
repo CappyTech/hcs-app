@@ -1,0 +1,51 @@
+<%#
+  Toolbox talks given (/toolbox-talks/given), newest first: the talk and its
+  version, the site, the day, who gave it and who attended.
+%>
+<%
+  const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const _day = (d) => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' });
+  const _who = (a) => (a.operatives || []).length ? `${a.operatives.join(', ')} (${a.name})` : a.name;
+%>
+<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Toolbox talks given</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Who heard which talk, where and when.</p>
+    </div>
+    <a href="/toolbox-talks" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← Toolbox talks</a>
+  </div>
+
+  <% if (sites.length > 1) { %>
+    <form method="GET" action="/toolbox-talks/given" class="flex flex-col sm:flex-row gap-3 sm:items-end">
+      <select name="site" aria-label="Site" class="<%= _input %> sm:max-w-sm">
+        <option value="">Every site</option>
+        <% sites.forEach((s) => { %><option value="<%= s.uuid %>" <%= only === s.uuid ? 'selected' : '' %>><%= s.title %></option><% }) %>
+      </select>
+      <button type="submit" class="text-sm bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg font-medium transition">Show</button>
+    </form>
+  <% } %>
+
+  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+    <% if (!rows.length) { %>
+      <p id="none-given" class="p-6 text-sm text-gray-500 dark:text-gray-400">No talks recorded yet.</p>
+    <% } else { %>
+      <ul id="given" class="divide-y divide-gray-100 dark:divide-gray-800">
+        <% rows.forEach((r) => { %>
+          <li class="given p-4 text-sm space-y-1">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-medium text-gray-900 dark:text-gray-100">
+                <% if (r.talkUuid) { %><a href="/toolbox-talks/<%= r.talkUuid %>" class="hover:underline"><%= r.talkTitle %></a><% } else { %><%= r.talkTitle %><% } %>
+                <span class="text-xs text-gray-500 dark:text-gray-400">v<%= r.talkVersion || 1 %></span>
+              </span>
+              <span class="text-xs text-gray-500 dark:text-gray-400"><%= _day(r.date) %></span>
+            </div>
+            <p class="text-xs text-gray-500 dark:text-gray-400"><%= r.site ? r.site.title : 'A closed site' %> · given by <%= r.givenByName || 'unknown' %></p>
+            <p class="text-gray-700 dark:text-gray-300"><%= r.attendees.map(_who).join('; ') %></p>
+            <% if (r.notes) { %><p class="text-gray-600 dark:text-gray-400 whitespace-pre-line"><%= r.notes %></p><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</div>

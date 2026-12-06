@@ -1,0 +1,53 @@
+<%#
+  Toolbox talk library (/toolbox-talks). Health & Safety on every site sees
+  drafts and retired talks too, and can write, change and publish them; site
+  managers see published talks and give them on their sites.
+%>
+<%
+  const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const _badge = { Published: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300', Draft: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300', Retired: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' };
+%>
+<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-megaphone text-orange-600" aria-hidden="true"></i> Toolbox talks</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Short safety talks to give on site. Each site gets suggestions from its RAMS and the time of year.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="/toolbox-talks/give" class="text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition">Give a talk</a>
+      <a href="/toolbox-talks/given" class="text-sm border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition">Talks given</a>
+      <% if (canEdit) { %>
+        <a href="/toolbox-talks/new" class="text-sm border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition">New talk</a>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (canEdit) { %>
+    <form method="POST" action="/toolbox-talks/starters" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-4">
+      <%- include('../partials/csrfHidden') %>
+      <span class="text-gray-600 dark:text-gray-300">Starter talks on common hazards (working at height, excavations, dust, cold weather and more) are added as drafts, for you to check and publish.</span>
+      <button type="submit" id="add-starters" class="shrink-0 text-sm bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg font-medium transition">Add the starter talks</button>
+    </form>
+  <% } %>
+
+  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+    <% if (!talks.length) { %>
+      <p id="no-talks" class="p-6 text-sm text-gray-500 dark:text-gray-400"><%= canEdit ? 'No talks yet. Add the starter talks, or write your own.' : 'No talks are published yet. Health & Safety writes and publishes them.' %></p>
+    <% } else { %>
+      <ul id="talks" class="divide-y divide-gray-100 dark:divide-gray-800">
+        <% talks.forEach((t) => { %>
+          <li class="talk p-4 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <a href="/toolbox-talks/<%= t.uuid %>" class="font-medium text-gray-900 dark:text-gray-100 hover:underline"><%= t.title %></a>
+              <% if (t.summary) { %><p class="text-sm text-gray-600 dark:text-gray-300 mt-0.5"><%= t.summary %></p><% } %>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                v<%= t.version || 1 %><% if ((t.months || []).length) { %> · in season <%= t.months.map((m) => _months[m - 1]).join(', ') %><% } %><% if ((t.matchWords || []).length) { %> · matches <%= t.matchWords.slice(0, 5).join(', ') %><%= t.matchWords.length > 5 ? '…' : '' %><% } %>
+              </p>
+            </div>
+            <% if (canEdit) { %><span class="shrink-0 text-xs font-medium px-2 py-0.5 rounded-full <%= _badge[t.status] %>"><%= t.status %></span><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</div>
