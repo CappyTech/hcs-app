@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.189.5] - 2026-12-07
+
+### Fixed
+- **Attendance buttons bring you back to the page you were on.** Approve, Reject, Confirm and Not attended on the daily page and the weekly table, Approve week on the weekly and week-flow pages, and adding or removing a statement purchase on the weekly page all used to land on the home page afterwards, with their message shown there. The app sends no Referer header, so "go back" had nowhere to go. Each of those forms now says which page it came from, and only a path on this site is followed; otherwise you go to the daily or weekly page.
+
 ## [6.189.4] - 2026-12-06
 
 ### Security

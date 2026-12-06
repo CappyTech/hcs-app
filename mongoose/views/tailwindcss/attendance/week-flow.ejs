@@ -327,6 +327,7 @@
         <% if (canApprove) { %>
           <form method="POST" action="/attendance/bulk-approve">
             <%- include('../partials/csrfHidden') %>
+            <%- include('../partials/_returnTo') %>
             <input type="hidden" name="weekStart" value="<%= week.days[0] %>">
             <input type="hidden" name="weekEnd" value="<%= week.days[6] %>">
             <% if (waitingCount) { %>

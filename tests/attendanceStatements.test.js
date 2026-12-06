@@ -403,7 +403,7 @@ describe('addStatementPurchase', () => {
     const req = mockReq({ params: { paperlessId: '10' }, body: { purchaseNumber: '' } });
     const res = mockRes();
     await attendanceController.addStatementPurchase(req, res, () => {});
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
     assert.ok(req._flashes.error[0].includes('required'));
   });
 
@@ -411,7 +411,7 @@ describe('addStatementPurchase', () => {
     const req = mockReq({ params: { paperlessId: '10' }, body: { purchaseNumber: '   ' } });
     const res = mockRes();
     await attendanceController.addStatementPurchase(req, res, () => {});
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
     assert.ok(req._flashes.error[0].includes('required'));
   });
 
@@ -420,7 +420,7 @@ describe('addStatementPurchase', () => {
     const req = mockReq({ params: { paperlessId: '10' }, body: { purchaseNumber: '999' } });
     const res = mockRes();
     await attendanceController.addStatementPurchase(req, res, () => {});
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
     assert.ok(req._flashes.error[0].includes('not found'));
   });
 
@@ -434,7 +434,7 @@ describe('addStatementPurchase', () => {
     const res = mockRes();
     await attendanceController.addStatementPurchase(req, res, () => {});
     assert.equal(res._status, 404);
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
   });
 
   it('rejects when document is not a statement type', async () => {
@@ -458,7 +458,7 @@ describe('addStatementPurchase', () => {
     const req = mockReq({ params: { paperlessId: '10' }, body: { purchaseNumber: '101' } });
     const res = mockRes();
     await attendanceController.addStatementPurchase(req, res, () => {});
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
     assert.ok(req._flashes.error[0].includes('already'));
   });
 
@@ -472,7 +472,7 @@ describe('addStatementPurchase', () => {
     const res = mockRes();
     await attendanceController.addStatementPurchase(req, res, () => {});
 
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
     assert.ok(req._flashes.success[0].includes('102'));
     // Verify updateOne was called
     assert.equal(mdb.PAPERLESS.OcrDocument.updateOne.mock.calls.length, 1);
@@ -493,7 +493,7 @@ describe('removeStatementPurchase', () => {
     const req = mockReq({ params: { paperlessId: '10' }, body: { purchaseNumber: '' } });
     const res = mockRes();
     await attendanceController.removeStatementPurchase(req, res, () => {});
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
     assert.ok(req._flashes.error[0].includes('required'));
   });
 
@@ -505,7 +505,7 @@ describe('removeStatementPurchase', () => {
     const res = mockRes();
     await attendanceController.removeStatementPurchase(req, res, () => {});
     assert.equal(res._status, 404);
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
   });
 
   it('rejects when purchase number is not on statement', async () => {
@@ -516,7 +516,7 @@ describe('removeStatementPurchase', () => {
     const req = mockReq({ params: { paperlessId: '10' }, body: { purchaseNumber: '999' } });
     const res = mockRes();
     await attendanceController.removeStatementPurchase(req, res, () => {});
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
     assert.ok(req._flashes.error[0].includes('not on this statement'));
   });
 
@@ -529,7 +529,7 @@ describe('removeStatementPurchase', () => {
     const res = mockRes();
     await attendanceController.removeStatementPurchase(req, res, () => {});
 
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
     assert.ok(req._flashes.success[0].includes('102'));
     assert.equal(mdb.PAPERLESS.OcrDocument.updateOne.mock.calls.length, 1);
     const csv = mdb.PAPERLESS.OcrDocument.updateOne.mock.calls[0].arguments[1].$set['customFields.$.value'];
@@ -547,7 +547,7 @@ describe('removeStatementPurchase', () => {
     const res = mockRes();
     await attendanceController.removeStatementPurchase(req, res, () => {});
 
-    assert.equal(res._redirected, 'back');
+    assert.equal(res._redirected, '/weekly');
     const csv = mdb.PAPERLESS.OcrDocument.updateOne.mock.calls[0].arguments[1].$set['customFields.$.value'];
     assert.equal(csv, '');
   });
