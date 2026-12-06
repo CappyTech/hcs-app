@@ -6,7 +6,7 @@ import mongoose from 'mongoose';
 import ejs from 'ejs';
 import { RIDDOR_PROMPTS, riddorDeadlines } from '../mongoose/config/riddorPromptsConfig.js';
 import { parseQuick, QUICK_KINDS } from '../mongoose/controllers/quickReportController.js';
-import { parseUpload, linkProblem, checkTask, saveUpload, uploadUrl, makeToken, MAX_ROWS } from '../mongoose/services/cardUploadService.js';
+import { parseUpload, linkProblem, checkTask, saveUpload, closeCheckTaskIfDone, uploadUrl, makeToken, MAX_ROWS } from '../mongoose/services/cardUploadService.js';
 import { hashToken } from '../mongoose/services/ramsSignService.js';
 import { PUBLIC_PATHS_FOR_TEST } from '../services/authService.js';
 import rbac from '../mongoose/config/rolePermissionsConfig.js';
@@ -157,6 +157,38 @@ describe('card uploads: the form and the link', () => {
     assert.equal(docs[0].checkedDate, null);
     assert.equal(docs[0].hasPhoto, true);
     assert.equal(docs[0].uploadLinkId, link._id);
+  });
+
+  /** A fake database: `left` cards still unchecked on the link; records the task update. */
+  const closeDb = (left, link = { uuid: 'l1' }) => {
+    const calls = { count: null, update: null };
+    const db = { INTERNAL: {
+      trainingRecord: { countDocuments: async (q) => { calls.count = q; return left; } },
+      cardUploadLink: { findOne: () => ({ select: () => ({ lean: async () => link }) }) },
+      task: { updateMany: async (q, u) => { calls.update = { q, u }; return { modifiedCount: 3 }; } },
+    } };
+    return { db, calls };
+  };
+
+  it('closes the check task for everyone once the last card is checked or removed', async () => {
+    const linkId = oid();
+    const { db, calls } = closeDb(0);
+    assert.equal(await closeCheckTaskIfDone(linkId, db, now), 3);
+    assert.deepEqual(calls.count, { uploadLinkId: linkId, checkedDate: null });
+    assert.deepEqual(calls.update.q, { source: 'system', systemKey: 'card-upload:l1', completed: false });
+    assert.equal(calls.update.u.$set.completed, true);
+    assert.equal(calls.update.u.$set.autoResolved, true);
+    assert.equal(calls.update.u.$set.completedAt, now);
+  });
+
+  it('leaves the task open while cards from the link are still waiting', async () => {
+    const { db, calls } = closeDb(2);
+    assert.equal(await closeCheckTaskIfDone(oid(), db, now), 0);
+    assert.equal(calls.update, null);
+    assert.equal(await closeCheckTaskIfDone(null, db, now), 0, 'a hand-added card has no link');
+    const gone = closeDb(0, null);
+    assert.equal(await closeCheckTaskIfDone(oid(), gone.db, now), 0);
+    assert.equal(gone.calls.update, null);
   });
 });
 

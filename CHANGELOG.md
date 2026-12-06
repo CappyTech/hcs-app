@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.189.2] - 2026-12-06
+
+### Fixed
+- **The card check task now closes itself.** Once every card from an upload link has been checked or removed on /cards/check, the "Check N cards uploaded by …" task closes for everyone it was given to. Before, it stayed open after the cards were dealt with.
+
 ## [6.189.1] - 2026-12-06
 
 ### Security

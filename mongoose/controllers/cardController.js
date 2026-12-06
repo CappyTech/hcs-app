@@ -6,7 +6,7 @@ import logger from '../../services/loggerService.js';
 import { writeScopeFor, formOptions } from './inductionController.js';
 import { normalisePhoto } from '../services/inspectionService.js';
 import cards, {
-  LINK_DAYS, MAX_ROWS, PHOTO_MB, CARD_TYPES, uploadUrl, makeToken, linkProblem, findByToken, parseUpload,
+  LINK_DAYS, MAX_ROWS, PHOTO_MB, CARD_TYPES, uploadUrl, makeToken, linkProblem, findByToken, parseUpload, closeCheckTaskIfDone,
 } from '../services/cardUploadService.js';
 import { looksLikeToken } from '../services/ramsSignService.js';
 import { companyName } from '../../services/organisationService.js';
@@ -133,6 +133,15 @@ export const postCancel = async (req, res, next) => {
   }
 };
 
+/** Close the link's check task when its last card has been dealt with. */
+async function closeTaskFor(rec) {
+  try {
+    await closeCheckTaskIfDone(rec.uploadLinkId);
+  } catch (err) {
+    logger.warn(`[cardController] could not close the check task for ${rec.uuid}: ${err.message}`);
+  }
+}
+
 export const getCheck = async (req, res, next) => {
   try {
     const scope = await writeScopeFor(req);
@@ -172,6 +181,7 @@ export const postChecked = async (req, res, next) => {
       $set: { type, personName, cardNumber, expiryDate, checkedDate: new Date(), checkedBy: req.user?._id || null },
     });
     logger.info(`[cardController] uploaded card ${rec.uuid} checked by ${req.user?._id}`);
+    await closeTaskFor(rec);
     req.flash('success', `${personName}'s ${type} is checked.`);
     return res.redirect('/cards/check');
   } catch (err) {
@@ -186,6 +196,7 @@ export const postRemove = async (req, res, next) => {
     if (!rec || rec.checkedDate) return next(fail(404, 'Not found.'));
     await mdb.INTERNAL.trainingRecord.deleteOne({ _id: rec._id });
     logger.info(`[cardController] uploaded card ${rec.uuid} removed by ${req.user?._id}`);
+    await closeTaskFor(rec);
     req.flash('success', `Removed ${rec.personName}'s ${rec.type}. Ask the firm for the right card if it's needed.`);
     return res.redirect('/cards/check');
   } catch (err) {
