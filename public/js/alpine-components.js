@@ -628,4 +628,39 @@ document.addEventListener('alpine:init', function () {
     };
   });
 
+  /**
+   * riskPair - live risk band beside a likelihood and a severity select
+   * (RAMS task editor). Usage:
+   *   <div x-data="riskPair">
+   *     <select data-risk="l">...</select> <select data-risk="s">...</select>
+   *     <span x-text="label" x-bind:class="cls"></span>
+   *   </div>
+   * Bands: 1-4 Low, 5-9 Medium, 10-16 High, 20-25 Very high (ramsTaskService).
+   */
+  Alpine.data('riskPair', function () {
+    return {
+      label: 'Not scored',
+      cls: 'text-gray-500 dark:text-gray-400',
+      init: function () {
+        var self = this;
+        var update = function () {
+          var l = Number((self.$el.querySelector('[data-risk="l"]') || {}).value);
+          var s = Number((self.$el.querySelector('[data-risk="s"]') || {}).value);
+          if (!(l >= 1 && l <= 5 && s >= 1 && s <= 5)) {
+            self.label = 'Not scored';
+            self.cls = 'text-gray-500 dark:text-gray-400';
+            return;
+          }
+          var v = l * s;
+          if (v <= 4) { self.label = v + ' Low'; self.cls = 'text-green-700 dark:text-green-400'; }
+          else if (v <= 9) { self.label = v + ' Medium'; self.cls = 'text-amber-700 dark:text-amber-400'; }
+          else if (v <= 16) { self.label = v + ' High'; self.cls = 'text-orange-700 dark:text-orange-400'; }
+          else { self.label = v + ' Very high'; self.cls = 'text-red-700 dark:text-red-400'; }
+        };
+        this.$el.addEventListener('change', update);
+        update();
+      }
+    };
+  });
+
 });

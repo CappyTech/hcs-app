@@ -126,6 +126,8 @@ for (const [key, handler] of Object.entries(crudController)) {
     ...(__listControllerConfig[originalModel] || {}),
     ...(crudConfig[originalModel] || {}),
   };
+  // A model that handles its own delete (customRoutes) gets no bulk delete.
+  if ((mergedConfig.customRoutes || []).includes("delete")) continue;
   const routePath = `/${(mergedConfig.modelRename || originalModel).toLowerCase()}/bulk-delete`;
   const guards = guardsFor(originalModel, "delete");
   router.post(routePath, ...guards, handler); // e.g. /employee/bulk-delete (confirm page)
@@ -153,6 +155,10 @@ for (const [key, handler] of Object.entries(crudController)) {
   // open to every signed-in user (e.g. POST /appconfig, /payrollrun/read/:uuid).
   // guardsFor falls back to the RBAC model matrix instead.
   const resolvedMiddleware = guardsFor(originalModel, action);
+
+  // A model whose own routes handle an action (customRoutes in its CRUD
+  // config) gets no generic route for it.
+  if ((config.customRoutes || []).includes(action)) continue;
 
   switch (action) {
     case "create":

@@ -2,6 +2,17 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.178.0] - 2026-12-06
+
+### Added
+- **RAMS task library.** Health & Safety can write a generic risk assessment and method statement once for each kind of work, then reuse it on site RAMS (from PR 3). Each task has a scope, a hazard table (who is at risk, likelihood and severity before and after controls on the 5×5 matrix, and the controls), numbered method steps, PPE, required cards and training, the other assessments it needs (COSHH, lift plan, rescue plan, ...), plant and substances. The risk band shows as you pick the scores. The editor saves drafts and always offers three blank hazard rows, with "Save and add more rows" for more.
+- **Approval and versions.** A task is approved by Health & Safety at approve, and only if every hazard is scored before and after, has controls, there are method steps, and no hazard is still Very high (20–25) after controls. Approval needs a second person by default. An admin can approve their own task by writing a reason, which is recorded and shown on the task. An approved task isn't edited: "Make a new version" drafts a copy, and approving the copy supersedes the version before. Approved tasks can be retired. Only drafts can be deleted.
+- **Yearly review.** Approving sets a review date (12 months unless one is given). "Reviewed, no changes" moves it on without a new version. Review dates feed the Health & Safety reminders and Upcoming system tasks.
+- Task library tile on the Health & Safety overview, and a RAMS Task Library guide on the Help page.
+
+### Changed
+- A model's CRUD config can now list `customRoutes` (create, update, delete) to turn off those generic routes when its own routes handle them. A model with its own delete gets no bulk delete either.
+
 ## [6.177.0] - 2026-12-06
 
 ### Added

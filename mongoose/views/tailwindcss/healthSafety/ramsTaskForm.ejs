@@ -1,0 +1,128 @@
+<%
+  const inputCls = 'text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+  const hintCls = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
+  const has = (arr, v) => Array.isArray(arr) && arr.includes(v);
+%>
+<div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
+  <a href="<%= isNew ? '/ramstasks' : `/ramstask/read/${task.uuid}` %>" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> <%= isNew ? 'Back to the task library' : 'Back to the task' %></a>
+
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= isNew ? 'New RAMS task' : `${task.title} · version ${task.version}` %></h1>
+    <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">A generic risk assessment and method statement for one kind of work. Site RAMS copy it and add what is particular to the site. It stays a draft until someone else approves it.</p>
+  </div>
+
+  <form method="POST" action="<%= action %>" class="space-y-5">
+    <%- include('../partials/csrfHidden') %>
+
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-4">
+      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">The work</h2>
+      <div class="grid sm:grid-cols-3 gap-4">
+        <div class="sm:col-span-2">
+          <label for="title" class="<%= labelCls %>">Task <span class="text-red-700 dark:text-red-400">*</span></label>
+          <input id="title" name="title" required minlength="3" maxlength="160" value="<%= task.title || '' %>" placeholder="e.g. Tree felling with a chainsaw" class="w-full <%= inputCls %>">
+        </div>
+        <div>
+          <label for="category" class="<%= labelCls %>">Category</label>
+          <input id="category" name="category" maxlength="80" value="<%= task.category || '' %>" placeholder="e.g. Arboriculture" class="w-full <%= inputCls %>">
+        </div>
+      </div>
+      <div>
+        <label for="scope" class="<%= labelCls %>">What the task covers</label>
+        <textarea id="scope" name="scope" rows="2" maxlength="2000" class="w-full <%= inputCls %>"><%= task.scope || '' %></textarea>
+      </div>
+    </div>
+
+    <!-- Hazards -->
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-3">
+      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Hazards</h2>
+      <p class="text-sm text-gray-700 dark:text-gray-300">Score each hazard 1 to 5 for likelihood and severity, before and after the controls. Risk = likelihood × severity: 1-4 Low, 5-9 Medium, 10-16 High, 20-25 Very high. List controls in order: remove the hazard, use something safer, guard or separate, then procedures, then PPE. A row left without a hazard is ignored; use <strong>Save and add more rows</strong> for more.</p>
+      <div class="space-y-4">
+        <% rows.forEach((h, i) => { %>
+          <fieldset class="border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-3">
+            <legend class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 px-1">Hazard <%= i + 1 %><%= h.hazard ? '' : ' (blank)' %></legend>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label for="h<%= i %>_hazard" class="<%= labelCls %>">Hazard</label>
+                <input id="h<%= i %>_hazard" name="hazards[<%= i %>][hazard]" maxlength="300" value="<%= h.hazard || '' %>" placeholder="e.g. Struck by falling timber" class="w-full <%= inputCls %>">
+              </div>
+              <div>
+                <label for="h<%= i %>_who" class="<%= labelCls %>">Who is at risk, and how</label>
+                <input id="h<%= i %>_who" name="hazards[<%= i %>][whoAtRisk]" maxlength="300" value="<%= h.whoAtRisk || '' %>" placeholder="e.g. Operatives and public in the drop zone" class="w-full <%= inputCls %>">
+              </div>
+            </div>
+            <div>
+              <label for="h<%= i %>_controls" class="<%= labelCls %>">Controls</label>
+              <textarea id="h<%= i %>_controls" name="hazards[<%= i %>][controls]" rows="2" maxlength="2000" class="w-full <%= inputCls %>"><%= h.controls || '' %></textarea>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <% [['Before', 'likelihoodBefore', 'severityBefore', h.before], ['After controls', 'likelihoodAfter', 'severityAfter', h.after]].forEach(([when, lk, sk, r]) => { %>
+                <div x-data="riskPair" class="flex flex-wrap items-end gap-2">
+                  <div>
+                    <label for="h<%= i %>_<%= lk %>" class="<%= labelCls %>"><%= when %>: likelihood</label>
+                    <select id="h<%= i %>_<%= lk %>" name="hazards[<%= i %>][<%= lk %>]" data-risk="l" class="<%= inputCls %>">
+                      <option value="">–</option>
+                      <% options.LIKELIHOOD.forEach((label, n) => { %><option value="<%= n + 1 %>" <%= Number(h[lk]) === n + 1 ? 'selected' : '' %>><%= n + 1 %> <%= label %></option><% }) %>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="h<%= i %>_<%= sk %>" class="<%= labelCls %>">severity</label>
+                    <select id="h<%= i %>_<%= sk %>" name="hazards[<%= i %>][<%= sk %>]" data-risk="s" class="<%= inputCls %>">
+                      <option value="">–</option>
+                      <% options.SEVERITY.forEach((label, n) => { %><option value="<%= n + 1 %>" <%= Number(h[sk]) === n + 1 ? 'selected' : '' %>><%= n + 1 %> <%= label %></option><% }) %>
+                    </select>
+                  </div>
+                  <span class="text-sm font-semibold py-2" x-bind:class="cls" x-text="label" aria-live="polite"><%= r ? `${r.value} ${r.label}` : 'Not scored' %></span>
+                </div>
+              <% }) %>
+            </div>
+          </fieldset>
+        <% }) %>
+      </div>
+    </div>
+
+    <!-- Method -->
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-4">
+      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Method</h2>
+      <div>
+        <label for="steps" class="<%= labelCls %>">Steps of the work, one per line</label>
+        <textarea id="steps" name="steps" rows="8" class="w-full <%= inputCls %>" placeholder="Walk the area and set the exclusion zone&#10;Pre-use check the saw&#10;..."><%= (task.steps || []).join('\n') %></textarea>
+        <p class="<%= hintCls %>">Name the control at the step where it matters. Numbers at the start of a line are removed; the steps are numbered for you.</p>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label for="plant" class="<%= labelCls %>">Plant and equipment</label>
+          <textarea id="plant" name="plant" rows="2" maxlength="1000" class="w-full <%= inputCls %>"><%= task.plant || '' %></textarea>
+        </div>
+        <div>
+          <label for="substances" class="<%= labelCls %>">Hazardous substances (COSHH)</label>
+          <textarea id="substances" name="substances" rows="2" maxlength="1000" class="w-full <%= inputCls %>"><%= task.substances || '' %></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lists -->
+    <div class="grid md:grid-cols-3 gap-5">
+      <% [['PPE', 'ppe', options.RAMS_PPE, task.ppe], ['Cards and training needed', 'requiredTraining', options.TRAINING_TYPES, task.requiredTraining], ['Other assessments it needs', 'linkedAssessments', options.LINKED_ASSESSMENTS, task.linkedAssessments]].forEach(([heading, name, opts, current]) => { %>
+        <fieldset class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+          <legend class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 px-1"><%= heading %></legend>
+          <div class="space-y-1 mt-2">
+            <% opts.forEach((o) => { %>
+              <label class="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200"><input type="checkbox" name="<%= name %>" value="<%= o %>" <%= has(current, o) ? 'checked' : '' %>> <%= o %></label>
+            <% }) %>
+          </div>
+        </fieldset>
+      <% }) %>
+    </div>
+
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+      <label for="notes" class="<%= labelCls %>">Notes</label>
+      <textarea id="notes" name="notes" rows="2" maxlength="2000" class="w-full <%= inputCls %>"><%= task.notes || '' %></textarea>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save draft</button>
+      <button type="submit" name="more" value="1" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">Save and add more rows</button>
+    </div>
+  </form>
+</div>

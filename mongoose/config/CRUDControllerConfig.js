@@ -930,6 +930,16 @@ export default {
     // No middleware: the RBAC matrix decides. Health & Safety writes and
     // approves; Site Managers and Supervisors read their sites' RAMS.
   },
+  ramsTask: {
+    title: 'RAMS task',
+    // Written only through ramsTaskController (approval, versions, hazard
+    // rows); the generic create/update pages are taken over by its routes.
+    readOnly: ['uuid', 'createdAt', 'family', 'version', 'status', 'preparedBy', 'approvedBy', 'approvedDate', 'selfApprovalReason', 'reviewedAt', 'reviewedBy'],
+    // ramsTaskRoutes handles these: hazard rows need their own editor, and
+    // only drafts may be deleted. Read stays generic (the RBAC matrix
+    // decides: Health & Safety at view reads the library).
+    customRoutes: ['create', 'update', 'delete'],
+  },
   ramsBriefing: {
     readOnly: ['uuid', 'createdAt'],
     validators: {
