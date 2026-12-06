@@ -348,7 +348,6 @@ const helpContent = [
           'Employee pay columns show: daily hours × hourly rate. Day-rate staff show a flat daily amount.',
           'Subcontractor payments pull automatically from KashFlow purchase invoices paid within that week — shown with a cyan Purchase badge.',
           'Use Bulk Approve to approve all Pending records for the current week in one click.',
-          'The Management View (/weekly-management) shows headcount and activity without revealing payment amounts.',
         ],
         notes: [
           'Subcontractors only appear in the payroll view if they have a valid HMRC Verification Number on their supplier record.',

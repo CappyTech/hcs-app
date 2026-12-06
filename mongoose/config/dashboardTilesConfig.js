@@ -244,13 +244,6 @@ export default {
         department: ['payroll', 'human-resources'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
-    WeeklyAttendanceManagement: {
-        title: 'Weekly Attendance (Management)',
-        description: 'Weekly attendance management view with approvals.',
-        link: '/weekly-management',
-        department: ['management'],
-        buttonClass: 'bg-green-700 hover:bg-green-800'
-    },
 
     // ── Construction Industry Scheme ──────────────────────────────────
     CISDashboard: {

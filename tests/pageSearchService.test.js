@@ -26,7 +26,6 @@ describe('pageSearchService', () => {
       assert.ok(found.includes('/weekly'));
       assert.ok(!found.includes('/weekly-flow'));
       assert.ok(!found.includes('/overview/weekly'));
-      assert.ok(!found.includes('/weekly-management'));
     });
 
     it('lists nothing without a signed-in user', () => {

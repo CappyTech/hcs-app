@@ -50,13 +50,15 @@ router.get(
   authService.ensureGroup("siteOps", "view", ...SITE_VIEW_ROLES),
   ctrl.getWeeklyAttendance,
 );
-// The management view shows what was paid, so it sits with approve.
+// The old management view (the same grid with pay hidden) was removed in
+// 6.179.1; old links land on /weekly for the same week, behind /weekly's guard.
 router.get(
   "/weekly-management/:year?/:week?",
-  authService.ensureGroup("siteOps", "approve"),
-  (req, res, next) => {
-    req.isManagementView = true;
-    ctrl.getWeeklyAttendance(req, res, next);
+  authService.ensureGroup("siteOps", "view", ...SITE_VIEW_ROLES),
+  (req, res) => {
+    const { year, week } = req.params;
+    const same = /^\d{4}$/.test(year || "") && /^\d{1,2}$/.test(week || "");
+    res.redirect(301, same ? `/weekly/${year}/${week}` : "/weekly");
   },
 );
 

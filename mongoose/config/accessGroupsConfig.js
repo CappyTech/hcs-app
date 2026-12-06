@@ -103,7 +103,7 @@ export const groups = {
     routes: {
       view:    ['/daily', '/attendance/person', '/weekly', '/overview/attendance', '/overview/assignment'],
       edit:    ['/weekly-flow', '/weekly-sheet'],
-      approve: ['/attendance/approve', '/attendance/reject', '/attendance/bulk-approve', '/weekly-management'],
+      approve: ['/attendance/approve', '/attendance/reject', '/attendance/bulk-approve'],
     },
   },
   commercial: {

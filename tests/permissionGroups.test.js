@@ -420,7 +420,7 @@ describe('ensureGroup guards agree with the global route check', async () => {
   it('finds the Site Ops, Payroll and CIS guards', () => {
     for (const p of [
       '/attendance/:uuid/approve', '/attendance/bulk-approve', '/weekly-flow/:year?/:week?',
-      '/weekly-management/:year?/:week?', '/payroll/run/:uuid/lock', '/payroll/run/:uuid/fps/submit',
+      '/payroll/run/:uuid/lock', '/payroll/run/:uuid/fps/submit',
       '/CIS/Dashboard/:year/:month', '/CIS/returns/all/:year', '/subcontractor/assign',
     ]) {
       assert.ok(routes.some((r) => r.path === p), `missing ${p}`);

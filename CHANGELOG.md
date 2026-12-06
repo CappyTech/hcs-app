@@ -2,6 +2,13 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.179.1] - 2026-12-06
+
+### Removed
+- **Weekly Attendance (Management) page (`/weekly-management`).** It was the `/weekly` grid with the pay hidden, and everyone who could open it could already open `/weekly`. Its dashboard tile, its access entries and its line on the Help page are gone. Old links and bookmarks now go to `/weekly` for the same week.
+- With it go the extras only that view drew: the headcount and approval-rate cards, the activity breakdown, employees split by department, the holiday-balance column (holiday days left are on the weekly sheet) and the paid-on-the-day purchase markers.
+- The old read-only weekly grid templates (`attendance/weekly.ejs`, `partials/weeklyTable.ejs`), which nothing drew any more.
+
 ## [6.179.0] - 2026-12-06
 
 ### Added

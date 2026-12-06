@@ -82,7 +82,6 @@ const tileIcons = {
   MyWeeklyAttendance: 'bi-calendar-week',
   DailyAttendance: 'bi-clock',
   WeeklyAttendance: 'bi-calendar-week',
-  WeeklyAttendanceManagement: 'bi-calendar-week',
   CISDashboard: 'bi-speedometer2',
   MonthlyReturns: 'bi-file-earmark-text',
   AssignSubcontractors: 'bi-person-gear',

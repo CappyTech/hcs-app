@@ -220,8 +220,6 @@ export const getWeeklyAttendance = async (req, res, next) => {
       vehicleDeploymentsByVehicleDate,
     } = await attendanceService.getAttendanceForWeek(yearParam, weekParam);
 
-    const isManagementView = req.isManagementView === true;
-
     // ── Scope weekly data to own records for non-admin users ──
     let scopedGrouped = groupedAttendance;
     if (req.user && req.user.role !== "admin") {
@@ -249,22 +247,18 @@ export const getWeeklyAttendance = async (req, res, next) => {
     // (admin, accountant, or a job role that sees money).
     const stripPay = !!req.user && !rbac.canSeeValues(req.user);
 
-    // ── Filter purchase events by view type ──
-    // Management view: show only paid events (actual cash flow)
-    // Payroll view: show due events; fall back to paid if no due event for that purchase
-    const keepStatus = isManagementView ? "paid" : "due";
+    // ── Filter purchase events ──
+    // Show due events; fall back to paid if no due event for that purchase
     const filterPurchaseEvents = (person) => {
       const clone = { ...person, dailyRecords: {} };
       let recalcPay = 0;
 
-      // Collect which purchase UUIDs have a 'due' event (for payroll fallback logic)
+      // Collect which purchase UUIDs have a 'due' event (for the paid fallback)
       const hasDueEvent = new Set();
-      if (!isManagementView) {
-        for (const recs of Object.values(person.dailyRecords)) {
-          for (const [rId, r] of Object.entries(recs)) {
-            if (rId.startsWith("purchase-") && r.paymentStatus === "due") {
-              hasDueEvent.add(r.purchaseUuid);
-            }
+      for (const recs of Object.values(person.dailyRecords)) {
+        for (const [rId, r] of Object.entries(recs)) {
+          if (rId.startsWith("purchase-") && r.paymentStatus === "due") {
+            hasDueEvent.add(r.purchaseUuid);
           }
         }
       }
@@ -276,11 +270,11 @@ export const getWeeklyAttendance = async (req, res, next) => {
             // Non-purchase records pass through unchanged
             filtered[rId] = r;
             recalcPay += r.weeklyPay || 0;
-          } else if (r.paymentStatus === keepStatus) {
+          } else if (r.paymentStatus === "due") {
             filtered[rId] = r;
             recalcPay += r.weeklyPay || 0;
-          } else if (!isManagementView && r.paymentStatus === "paid" && !hasDueEvent.has(r.purchaseUuid)) {
-            // Payroll fallback: no DueDate for this purchase, show paid event instead
+          } else if (r.paymentStatus === "paid" && !hasDueEvent.has(r.purchaseUuid)) {
+            // Fallback: no DueDate for this purchase, show paid event instead
             filtered[rId] = r;
             recalcPay += r.weeklyPay || 0;
           }
@@ -297,14 +291,14 @@ export const getWeeklyAttendance = async (req, res, next) => {
       .filter(([_, v]) => v.type === "employee")
       .map(([uuid, v]) => [
         uuid,
-        isManagementView || stripPay ? stripPayroll(v) : v,
+        stripPay ? stripPayroll(v) : v,
       ]);
 
     const subcontractorEntries = Object.entries(scopedGrouped)
       .filter(([_, v]) => v.type === "subcontractor")
       .map(([uuid, v]) => {
         const filtered = filterPurchaseEvents(v);
-        return [uuid, isManagementView || stripPay ? stripPayroll(filtered) : filtered];
+        return [uuid, stripPay ? stripPayroll(filtered) : filtered];
       });
 
     // Recalculate subcontractor totals from the filtered entries
@@ -329,50 +323,6 @@ export const getWeeklyAttendance = async (req, res, next) => {
       }
     }
 
-    // ── Management-only: holiday balances + fleet compliance ──────────────
-    let holidayBalanceMap = {};
-    let fleetCompliance = [];
-    if (isManagementView) {
-      const today = new Date();
-
-      // Collect employee Mongo ObjectIds from the filtered entries
-      const empMongoIds = employeeEntries
-        .map(([, v]) => v.employeeMongoId)
-        .filter(Boolean);
-
-      // Holiday balances: find active period for each employee
-      const holidayRecords = empMongoIds.length
-        ? await mdb.INTERNAL.employeeHoliday
-            .find({
-              employeeId: { $in: empMongoIds },
-              periodStart: { $lte: today },
-              periodEnd: { $gte: today },
-            })
-            .lean()
-        : [];
-
-      holidayBalanceMap = holidayRecords.reduce((map, h) => {
-        const entitlement =
-          h.entitlementDays != null ? h.entitlementDays : (h.accruedDays || 0);
-        const carryOver = h.carryOverDays || 0;
-        const taken = h.takenDays || 0;
-        map[String(h.employeeId)] = {
-          remaining: Math.max(0, entitlement + carryOver - taken),
-          periodEnd: h.periodEnd,
-        };
-        return map;
-      }, {});
-
-      // Fleet compliance — active (non-disposed) vehicles only
-      fleetCompliance = await mdb.INTERNAL.vehicle
-        .find({ availabilityStatus: { $ne: 'Disposed' } })
-        .select(
-          "registrationNumber make model bodyType roadTaxExpiryDate motExpiryDate " +
-          "insuranceExpiryDate insuranceProvider breakdownProvider breakdownExpiryDate ownershipStatus"
-        )
-        .lean();
-    }
-
     // ── Locations for inline cell editor ──────────────────────────────────
     const locations = await mdb.INTERNAL.location
       .find({})
@@ -380,8 +330,6 @@ export const getWeeklyAttendance = async (req, res, next) => {
       .sort({ name: 1 })
       .lean();
 
-    const viewFile = isManagementView ? "weeklyManagement" : "weeklyAdmin";
-    // REVERT: change 'weekly-excel' back to 'weekly' to disable inline cell editing
     res.render(path.join("tailwindcss", "attendance", "weekly-excel"), {
       title: `Tax Week ${taxWeekNumber} — ${formatInTimeZone(payrollWeekStart, "Europe/London", "yyyy")}`,
       groupedAttendance: scopedGrouped,
@@ -393,17 +341,16 @@ export const getWeeklyAttendance = async (req, res, next) => {
       nextWeek,
       employeeCount,
       subcontractorCount,
-      totalEmployeePay: isManagementView ? null : totalEmployeePay,
-      totalEmployeeHours: isManagementView ? null : totalEmployeeHours,
-      totalSubcontractorPay: isManagementView ? null : filteredSubPay,
-      totalSubcontractorDays: isManagementView ? null : filteredSubDays,
+      totalEmployeePay,
+      totalEmployeeHours,
+      totalSubcontractorPay: filteredSubPay,
+      totalSubcontractorDays: filteredSubDays,
       daysOfWeek,
       activeProjects,
       activeSites,
       projectStatusFilter,
       employeeEntries,
       subcontractorEntries,
-      isManagementView,
       taxWeekNumber,
       taxYear,
       plannedCount,
@@ -415,8 +362,6 @@ export const getWeeklyAttendance = async (req, res, next) => {
       dailyHeadcount,
       statements,
       purchaseStatementMap,
-      holidayBalanceMap,
-      fleetCompliance,
       locations,
       allEmployees: allEmployees.map(e => ({ _id: e._id, uuid: e.uuid, name: e.name })),
       allSubcontractors: allSubcontractors.map(s => ({ _id: s._id, uuid: s.uuid, Name: s.Name })),
