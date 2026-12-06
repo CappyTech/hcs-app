@@ -34,7 +34,9 @@
       labelSuffix += ` <small class="text-gray-500">(default: ${field.default})</small>`;
     }
   }
-  const label = baseLabel + (labelSuffix ? ' ' + labelSuffix : '');
+  // The label is printed raw (the suffix is HTML), so escape the text part.
+  const _labelText = String(baseLabel ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const label = _labelText + (labelSuffix ? ' ' + labelSuffix : '');
 
   // Accessibility attributes shared by every control below. aria-required carries the
   // red asterisk to screen readers (WCAG 3.3.2); the forms keep server-side validation,

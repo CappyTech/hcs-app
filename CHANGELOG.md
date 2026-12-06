@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.189.3] - 2026-12-06
+
+### Fixed
+- **Text with `<`, `>` or `&` shows as typed.** Plain form fields (site emergency details, CDM, standards, notes and the rest) were encoded when saved and encoded again when shown, so "barrier < 2.1m" appeared as "barrier &lt; 2.1m" on screen, in the RAMS print and in emails. Plain text is now saved exactly as typed and escaped once, when it is shown. Quill rich text and the branded email header/footer are still filtered as before.
+- Records saved with the old encoding are put back to what was typed, once, at start-up. History (the audit log, API logs, security events, queued emails) and the data the sync services own are left alone.
+
+### Security
+- Pages that printed saved text without escaping it, and relied on the old encoding, now escape it themselves: the employee details on profile pages, the site and location lists on weekly attendance, the CIS print footer, and the CIS debug panels. A test flags any new page that prints a bare saved value unescaped.
+
 ## [6.189.2] - 2026-12-06
 
 ### Fixed
