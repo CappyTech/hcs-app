@@ -5,7 +5,7 @@
 <%
   const _ukDay = (ymd) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/London' });
   const _status = { planned: 'planned', pending: 'confirmed', 'site-approved': 'attended', approved: 'approved' };
-  const _icon = { induction: 'bi-person-x', briefing: 'bi-clipboard2-x', card: 'bi-credit-card-2-front' };
+  const _icon = { 'company-induction': 'bi-building-x', induction: 'bi-person-x', briefing: 'bi-clipboard2-x', card: 'bi-credit-card-2-front' };
 %>
 <div class="max-w-3xl mx-auto py-6 px-3 sm:px-6 space-y-5">
   <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -90,6 +90,8 @@
                       </form>
                     <% } else if (f.type === 'briefing') { %>
                       <a href="/rams/brief?rams=<%= f.rams %>" class="shrink-0 text-xs font-medium text-green-700 dark:text-green-400 underline">Brief</a>
+                    <% } else if (f.type === 'company-induction') { %>
+                      <a href="/inductions/record?kind=company&person=<%= p.key %>" class="shrink-0 text-xs font-medium text-green-700 dark:text-green-400 underline">Induct</a>
                     <% } else if (f.type === 'induction') { %>
                       <a href="/inductions/record?site=<%= c.site._id %>&person=<%= p.key %>" class="shrink-0 text-xs font-medium text-green-700 dark:text-green-400 underline">Induct</a>
                     <% } else if (f.type === 'card') { %>

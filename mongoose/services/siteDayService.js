@@ -7,7 +7,8 @@ import { personKey, checkCards, requiredTraining } from './ramsPrintService.js';
  *
  * Who is planned on the site that day (planned attendance; the week's
  * assignment when nobody has a day planned there), and anyone in red: no
- * valid induction for the site, not briefed on the current version of an
+ * company induction (or one out of date), no valid induction for the site,
+ * not briefed on the current version of an
  * approved RAMS there, or a card missing, expired or not checked. Then what
  * the site itself needs that day: a RAMS review due or flagged, no approved
  * RAMS at all, or a vehicle on the site with its MOT, insurance or road tax
@@ -57,15 +58,21 @@ const VEHICLE_DATES = [
  * @param {boolean} p.fromWeek    planned came from the week's assignment, not days
  * @param {Array}  p.rams         approved RAMS on the site (with tasks, version, reviewDate, reviewFlags)
  * @param {Array}  p.inductions   inductions on the site
+ * @param {Array}  p.companyInductions  company inductions of the planned people
  * @param {Array}  p.briefings    briefings on those RAMS
  * @param {Array}  p.records      training records of the planned people
  * @param {Array}  p.vehicles     vehicles deployed to the site that day
  * @param {Date}   p.day          start of the day
  */
-export function assessSite({ site, planned = [], fromWeek = false, rams = [], inductions = [], briefings = [], records = [], vehicles = [], day = new Date() }) {
+export function assessSite({ site, planned = [], fromWeek = false, rams = [], inductions = [], companyInductions = [], briefings = [], records = [], vehicles = [], day = new Date() }) {
   const required = requiredTraining(rams.flatMap((r) => r.tasks || []));
   const people = planned.map((p) => {
     const flags = [];
+    // Company induction: once per person, any site (lapses only if given a date).
+    const company = companyInductions.filter((i) => belongs(p.key, i));
+    if (!company.some((i) => !i.expiryDate || new Date(i.expiryDate) >= day)) {
+      flags.push({ type: 'company-induction', text: company.length ? 'Company induction out of date' : 'No company induction' });
+    }
     const inducted = inductions.some((i) => belongs(p.key, i) && (!i.expiryDate || new Date(i.expiryDate) >= day));
     if (!inducted) {
       const lapsed = inductions.filter((i) => belongs(p.key, i)).sort((a, b) => new Date(b.expiryDate) - new Date(a.expiryDate))[0];
@@ -178,7 +185,7 @@ export async function loadDay({ siteIds = null, date, db = mdb }) {
   const employeeIds = uniq(people.filter((p) => p.key.startsWith('e:')).map((p) => p.key.slice(2)));
   const subIds = uniq(people.filter((p) => p.key.startsWith('s:')).map((p) => p.key.slice(2)));
   const vehicleIds = uniq(vehicleDays.map((v) => id(v.vehicleId)));
-  const [briefings, records, vehicles] = await Promise.all([
+  const [briefings, records, vehicles, companyInductions] = await Promise.all([
     rams.length
       ? db.INTERNAL.ramsBriefing.find({ ramsId: { $in: rams.map((r) => r._id) } }).select('ramsId ramsVersion employeeId subcontractorId personName').lean()
       : [],
@@ -187,6 +194,10 @@ export async function loadDay({ siteIds = null, date, db = mdb }) {
       : [],
     vehicleIds.length && db.INTERNAL.vehicle
       ? db.INTERNAL.vehicle.find({ _id: { $in: vehicleIds } }).select('uuid registrationNumber motExpiryDate insuranceExpiryDate roadTaxExpiryDate').lean()
+      : [],
+    employeeIds.length || subIds.length
+      ? db.INTERNAL.induction.find({ kind: 'company', $or: [{ employeeId: { $in: employeeIds } }, { subcontractorId: { $in: subIds } }] })
+        .select('employeeId subcontractorId personName expiryDate').lean()
       : [],
   ]);
   const vehicleById = new Map(vehicles.map((v) => [String(v._id), v]));
@@ -200,6 +211,7 @@ export async function loadDay({ siteIds = null, date, db = mdb }) {
       fromWeek: p.fromWeek,
       rams: rams.filter((r) => String(r.siteId) === s),
       inductions: inductions.filter((i) => String(i.siteId) === s),
+      companyInductions,
       briefings,
       records,
       vehicles: uniq(vehicleDays.filter((v) => String(v.siteId) === s).map((v) => id(v.vehicleId))).map((v) => vehicleById.get(v)).filter(Boolean),
