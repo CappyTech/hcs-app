@@ -8,6 +8,7 @@
   const _site = Object.fromEntries(sites.map((c) => [String(c._id), c.title]));
   const _fmt = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
   const _name = (r) => (r.title + (r.reference ? ` (${r.reference})` : '') + ` v${r.version || 1}`);
+  const _links = locals.links || [];
 %>
 <div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
   <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -38,6 +39,22 @@
       </label>
       <button type="submit" class="text-sm bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg font-medium transition">Choose</button>
     </form>
+
+    <% if (rams && _links.length) { %>
+      <div id="sign-links" class="bg-white dark:bg-gray-900 border-2 border-green-500 rounded-2xl shadow-sm p-6">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-qr-code" aria-hidden="true"></i> Confirm on their own phone</h2>
+        <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">Each person scans their own code, reads the RAMS and confirms. Each code works once, for <%= locals.linkDays || 7 %> days, and is only shown now: if one is lost, make a new link from the list below. Anyone without a phone is covered by your record.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+          <% _links.forEach((l) => { %>
+            <figure class="sign-link border border-gray-200 dark:border-gray-700 rounded-xl p-3 text-center">
+              <img src="<%= l.qr %>" alt="QR code for <%= l.label %>" width="220" height="220" class="mx-auto bg-white rounded">
+              <figcaption class="text-sm font-medium text-gray-800 dark:text-gray-200 mt-2"><%= l.label %></figcaption>
+              <input readonly value="<%= l.url %>" aria-label="Link for <%= l.label %>" class="mt-2 w-full text-xs border border-gray-300 dark:border-gray-600 rounded px-2 py-1 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+            </figure>
+          <% }) %>
+        </div>
+      </div>
+    <% } %>
 
     <% if (rams) { %>
       <form method="POST" action="/rams/brief" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-5">
@@ -117,7 +134,10 @@
       </div>
 
       <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6">
-        <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">Briefed on this RAMS</h2>
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400">Briefed on this RAMS</h2>
+          <span id="confirmed-count" class="text-xs text-gray-500 dark:text-gray-400"><%= locals.confirmedCount || 0 %> confirmed version <%= rams.version || 1 %> on their own phone</span>
+        </div>
         <% if (!briefed.length) { %>
           <p class="text-sm text-gray-500 dark:text-gray-400">Nobody yet.</p>
         <% } else { %>
@@ -125,7 +145,18 @@
             <% briefed.slice(0, 50).forEach((b) => { %>
               <li class="py-1 flex justify-between gap-3">
                 <span><%= b.employeeId && b.employeeId.name ? b.employeeId.name : ([b.personName, b.subName].filter(Boolean).join(' — ') || (b.subcontractorId ? 'Subcontractor' : 'Unknown')) %><%= (b.ramsVersion || 1) !== (rams.version || 1) ? ` (v${b.ramsVersion || 1})` : '' %><% if ((b.explainedHow || []).length || b.explainedNote) { %> <span class="text-xs text-gray-500 dark:text-gray-400">· <%= [...(b.explainedHow || []), b.explainedNote].filter(Boolean).join(', ') %></span><% } %></span>
-                <span class="text-gray-500 dark:text-gray-400 whitespace-nowrap"><%= _fmt(b.date) %></span>
+                <span class="flex items-center gap-3 whitespace-nowrap">
+                  <% if (b.confirmedAt) { %>
+                    <span class="text-xs text-green-700 dark:text-green-400" title="<%= b.confirmedVia === 'link' ? `Signed as ${b.confirmedName || ''} by one-time link` : 'Signed in to their own account' %>"><i class="bi bi-phone" aria-hidden="true"></i> confirmed <%= _fmt(b.confirmedAt) %></span>
+                  <% } else if ((b.ramsVersion || 1) === (rams.version || 1)) { %>
+                    <form method="POST" action="/rams/brief/<%= b.uuid %>/link" class="inline">
+                      <%- include('../partials/csrfHidden') %>
+                      <input type="hidden" name="rams" value="<%= rams.uuid %>">
+                      <button type="submit" class="text-xs text-green-700 dark:text-green-400 hover:underline"><i class="bi bi-qr-code" aria-hidden="true"></i> New link</button>
+                    </form>
+                  <% } %>
+                  <span class="text-gray-500 dark:text-gray-400"><%= _fmt(b.date) %></span>
+                </span>
               </li>
             <% }) %>
           </ul>

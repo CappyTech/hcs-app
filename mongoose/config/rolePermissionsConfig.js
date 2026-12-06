@@ -343,6 +343,9 @@ const routeAccess = {
   // the user's own pay, through their linked employee.
   '/my-pay':              '*',
   '/my-pay/:entryUuid/payslip': '*',
+  // My RAMS (worker sign-off): anyone signed in; only their own briefings.
+  '/my-rams':             '*',
+  '/my-rams/:uuid':       '*',
   // Legacy dashboard URLs that now redirect (kashflow → finance,
   // paperless dashboard → documents; /paperless/* OCR routes listed below)
   '/kashflow':            ['admin', 'accountant'],

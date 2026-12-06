@@ -945,7 +945,8 @@ export default {
     customRoutes: ['create', 'update', 'delete'],
   },
   ramsBriefing: {
-    readOnly: ['uuid', 'createdAt'],
+    // The worker's own confirmation (ramsSignService) is theirs to give.
+    readOnly: ['uuid', 'createdAt', 'confirmedAt', 'confirmedVia', 'confirmedBy', 'confirmedName'],
     validators: {
       date: value => !isNaN(Date.parse(value)),
     },

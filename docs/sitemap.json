@@ -9967,6 +9967,87 @@
       "source": "myPayRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/my-rams",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "ramsSignRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/my-rams/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "ramsSignRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/my-rams/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "ramsSignRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/navpreference",
       "access": "signed-in",
@@ -13876,6 +13957,15 @@
       "source": "ramsRoutes.js"
     },
     {
+      "method": "POST",
+      "path": "/rams/brief/:uuid/link",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsRoutes.js"
+    },
+    {
       "method": "GET",
       "path": "/rams/build",
       "access": "roles",
@@ -14739,6 +14829,20 @@
         "admin"
       ],
       "source": "listRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/sign-rams",
+      "access": "public",
+      "roles": [],
+      "source": "ramsSignRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/sign-rams",
+      "access": "public",
+      "roles": [],
+      "source": "ramsSignRoutes.js"
     },
     {
       "method": "POST",
