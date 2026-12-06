@@ -14854,6 +14854,24 @@
       "source": "CRUDRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/site-day",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "siteDayRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/site-day/brief",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "siteDayRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/site/:uuid",
       "access": "roles",

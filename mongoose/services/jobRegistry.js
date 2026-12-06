@@ -9,6 +9,7 @@ import __deletedItemsPurgeService from './deletedItemsPurgeService.js';
 import __holidayService from './holidayService.js';
 import __hrComplianceService from './hrComplianceService.js';
 import __healthSafetyComplianceService from './healthSafetyComplianceService.js';
+import __siteDayDigestService from './siteDayDigestService.js';
 import __taskService from './taskService.js';
 import __taskReminderService from './taskReminderService.js';
 import __policyReviewReminderService from './policyReviewReminderService.js';
@@ -351,6 +352,13 @@ function registerAll() {
     description: 'Create tasks (for admins and Health & Safety job roles, plus the site managers for a re-induction or RAMS review; completing one completes all) and email alerts for cards, training, site re-inductions and RAMS reviews expired or due within 30 days, and email the person; plus RIDDOR reports due on accident book entries and health surveillance checks due (H&S approve only; no outcomes); close them once the date is updated.',
     intervalMs: DAY,
     run: () => __healthSafetyComplianceService.checkExpiriesAndCreateTasks(),
+  });
+
+  scheduler.register('site-day-digest', {
+    description: "From 6am, email each Site Manager (their sites) and each admin or Health & Safety person (every site) one digest of the day card's problems: people planned with no induction, not briefed on the current RAMS or with a card missing or expired; RAMS reviews due; vehicles on site with MOT, insurance or tax run out. Nothing is sent when all is in order; one per person per day ('Site day digest' email type).",
+    intervalMs: HOUR,
+    initialDelayMs: 10 * MINUTE,
+    run: () => __siteDayDigestService.queueDigest(),
   });
 
   scheduler.register('recurring-tasks', {

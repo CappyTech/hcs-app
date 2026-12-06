@@ -38,7 +38,7 @@ export async function writeScopeFor(req, db = mdb) {
 
 const inScope = (scope, id) => scope === null || scope.siteIds.some((c) => String(c) === String(id));
 
-/** Sites the viewer may record on, and the people assigned to them around now. */
+/** Sites the viewer may record on, and the people assigned to them (or with days planned there) around now. */
 export async function formOptions(scope, now = new Date(), db = mdb) {
   const sites = await db.INTERNAL.site
     .find(scope === null ? { status: { $ne: 'Completed' } } : { _id: { $in: scope.siteIds } })
@@ -54,14 +54,31 @@ export async function formOptions(scope, now = new Date(), db = mdb) {
       // Suppliers live on the REST connection, so the model has to be named.
       .populate({ path: 'assignedSubcontractors', select: 'Name name', model: db.REST?.supplier })
       .lean();
+    const add = (siteId, value, label) => {
+      const p = people.get(value) || { value, label, siteIds: [] };
+      if (!p.siteIds.includes(String(siteId))) p.siteIds.push(String(siteId));
+      people.set(value, p);
+    };
     for (const a of assignments) {
-      const add = (value, label) => {
-        const p = people.get(value) || { value, label, siteIds: [] };
-        if (!p.siteIds.includes(String(a.siteId))) p.siteIds.push(String(a.siteId));
-        people.set(value, p);
-      };
-      for (const e of a.assignedEmployees || []) if (e?._id) add(`e:${e._id}`, e.name || 'Employee');
-      for (const s of a.assignedSubcontractors || []) if (s?._id) add(`s:${s._id}`, s.Name || s.name || 'Subcontractor');
+      for (const e of a.assignedEmployees || []) if (e?._id) add(a.siteId, `e:${e._id}`, e.name || 'Employee');
+      for (const s of a.assignedSubcontractors || []) if (s?._id) add(a.siteId, `s:${s._id}`, s.Name || s.name || 'Subcontractor');
+    }
+    // A day planned or worked on the site counts too: the site day card
+    // lists people from their days, and its Induct and Brief links land here.
+    const days = await db.INTERNAL.attendance
+      .find({
+        siteId: { $in: sites.map((c) => c._id) },
+        type: 'work',
+        status: { $ne: 'rejected' },
+        date: { $gte: new Date(now.getTime() - PEOPLE_WINDOW_BACK), $lte: new Date(now.getTime() + PEOPLE_WINDOW_AHEAD) },
+      })
+      .select('siteId employeeId subcontractorId')
+      .populate('employeeId', 'name')
+      .populate({ path: 'subcontractorId', select: 'Name name', model: db.REST?.supplier })
+      .lean();
+    for (const d of days) {
+      if (d.employeeId?._id) add(d.siteId, `e:${d.employeeId._id}`, d.employeeId.name || 'Employee');
+      else if (d.subcontractorId?._id) add(d.siteId, `s:${d.subcontractorId._id}`, d.subcontractorId.Name || d.subcontractorId.name || 'Subcontractor');
     }
   }
   return { sites, people: [...people.values()].sort((a, b) => a.label.localeCompare(b.label)) };
@@ -141,6 +158,9 @@ export const getRecord = async (req, res, next) => {
       sitesOnly: scope !== null,
       recent: await recent(scope),
       today: new Date().toISOString().slice(0, 10),
+      // Pre-picked from the site day card's Induct link.
+      selectedSite: String(req.query?.site || ''),
+      selectedPerson: String(req.query?.person || ''),
     });
   } catch (err) {
     next(err);

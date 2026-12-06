@@ -77,6 +77,12 @@ const DEFAULT_TYPES = [
     intro: 'One or more vehicles have compliance items expiring soon.',
   },
   {
+    key: 'site-day', label: 'Site day digest', senderType: 'system', subscribable: true, defaultOn: true,
+    description: "One email a morning listing what needs sorting on the day cards of the sites you look after; none when all is in order.",
+    heading: 'Site day',
+    intro: 'These need sorting on your sites today.',
+  },
+  {
     key: 'system', label: 'System notices', senderType: 'system', subscribable: true, defaultOn: true,
     description: 'General automated notices from the platform.',
     heading: 'System notice',

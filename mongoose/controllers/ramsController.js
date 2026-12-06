@@ -118,7 +118,7 @@ function briefingLabel(b, people) {
 const SESSION_KEY = 'ramsSignLinks';
 
 /** Hold new one-time links in the session until /rams/brief shows them. */
-function stashLinks(req, rams, rows, tokens) {
+export function stashLinks(req, rams, rows, tokens) {
   if (!req.session) return;
   const replaced = new Set(rows.map((r) => r.uuid));
   const keep = (req.session[SESSION_KEY] || []).filter((l) => !replaced.has(l.briefing));
@@ -130,7 +130,7 @@ function stashLinks(req, rams, rows, tokens) {
 }
 
 /** Take this RAMS's waiting links out of the session, with their QR codes. */
-async function takeLinks(req, rams) {
+export async function takeLinks(req, rams) {
   const all = req.session?.[SESSION_KEY] || [];
   const mine = all.filter((l) => l.rams === rams.uuid);
   if (!mine.length) return [];

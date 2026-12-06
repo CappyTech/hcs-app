@@ -118,6 +118,7 @@ export default [
     children: ['trainingRecord', 'induction', 'ramsTask', 'rams', 'ramsBriefing', 'accidentReport', 'healthSurveillance'],
     // Shown only to those who can open the route (rolePermissionsConfig)
     actions: [
+      { label: 'Site day', href: '/site-day', route: '/site-day', icon: 'bi-sun' },
       { label: 'Record an induction', href: '/inductions/record', route: '/inductions/record', icon: 'bi-person-check' },
       { label: 'Record a RAMS briefing', href: '/rams/brief', route: '/rams/brief', icon: 'bi-clipboard2-check' },
       { label: 'Report an accident', href: '/accident-report', icon: 'bi-bandaid' },
