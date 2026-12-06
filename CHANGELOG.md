@@ -2,6 +2,18 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.174.2] - 2026-12-06
+
+### Changed
+- **Email & Notifications hub shows delivery** (`/admin/emails`). It listed types and a rotation setting but said nothing about whether emails arrived; the emails that gave up only showed on the jobs page. Now:
+  - A Delivery card: waiting, sent in the last 24 h and 7 days, and gave up, each linking to the matching outbox list. When emails have given up, the three most common reasons (grouped so the same SMTP error for different addresses counts once, addresses hidden), which types they hit, and Try all again.
+  - The types table adds, per type: sent in the last 30 days, when it was last sent, how many gave up, and how many people have turned it off. Off types are dimmed; types that can't be turned off say so.
+  - The page links are a compact row, and the unsubscribe-link setting moved to a Settings card at the bottom, in plainer words.
+- **Outbox filters** (`/admin/emails/outbox`): status chips with counts (All, Waiting, Sent, Gave up, Cancelled) and a type picker, as `?status=` and `?type=`.
+
+### Fixed
+- **Rotate now** on the hub and **Delete** on Email types used inline `onsubmit` confirms, which the CSP blocks, so they ran with no warning (Rotate now breaks every unsubscribe link already sent; Delete cannot be undone). Both now ask first via `data-confirm`, as does Retry all failed.
+
 ## [6.174.1] - 2026-12-06
 
 ### Changed

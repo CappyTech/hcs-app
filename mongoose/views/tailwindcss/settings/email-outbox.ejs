@@ -16,11 +16,11 @@ function statusBadge(s) {
       <div class="flex justify-between items-center mb-6">
         <div>
           <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-inboxes text-blue-500"></i> Email Outbox</h1>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">The 100 most recent notifications. Delivery runs on the <code>notification-outbox</code> job.</p>
+          <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">The 100 most recent<%= (typeof status !== 'undefined' && status) || (typeof type !== 'undefined' && type) ? ' matching' : '' %> notifications. Delivery runs on the <code>notification-outbox</code> job.</p>
         </div>
         <div class="flex items-center gap-3">
           <% if (typeof failedCount !== 'undefined' && failedCount > 0) { %>
-            <form method="POST" action="/admin/emails/outbox/retry-failed">
+            <form method="POST" action="/admin/emails/outbox/retry-failed" data-confirm="Try every email that gave up again? Fix the reason first, or they will fail again.">
               <%- include('../partials/csrfHidden.ejs') %>
               <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition" title="Re-queue every notification that gave up">
                 <i class="bi bi-arrow-clockwise"></i> Retry all failed (<%= failedCount %>)
@@ -30,6 +30,38 @@ function statusBadge(s) {
           <a href="/admin/emails" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Email hub</a>
         </div>
       </div>
+
+      <%
+        const curStatus = typeof status !== 'undefined' ? status : '';
+        const curType = typeof type !== 'undefined' ? type : '';
+        const sc = typeof statusCounts !== 'undefined' ? statusCounts : {};
+        const allTypes = typeof types !== 'undefined' ? types : [];
+        const qs = (st, ty) => { const p = []; if (st) p.push('status=' + encodeURIComponent(st)); if (ty) p.push('type=' + encodeURIComponent(ty)); return p.length ? '?' + p.join('&') : '?'; };
+        const chips = [['', 'All'], ['pending', 'Waiting'], ['sent', 'Sent'], ['failed', 'Gave up'], ['cancelled', 'Cancelled']];
+      %>
+      <form method="GET" action="/admin/emails/outbox" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <nav class="flex flex-wrap gap-2" aria-label="Filter by status">
+          <% chips.forEach(([key, label]) => { const n = key ? (sc[key] || 0) : Object.values(sc).reduce((a, b) => a + b, 0); const on = key === curStatus; %>
+            <a href="/admin/emails/outbox<%= qs(key, curType) %>"
+               class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition <%= on ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' %>"
+               <%= on ? 'aria-current=page' : '' %>>
+              <%= label %> <span class="<%= on ? 'text-blue-100' : (key === 'failed' && n ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-gray-400 dark:text-gray-500') %>"><%= n.toLocaleString('en-GB') %></span>
+            </a>
+          <% }) %>
+        </nav>
+        <div class="flex items-center gap-2">
+          <% if (curStatus) { %><input type="hidden" name="status" value="<%= curStatus %>"><% } %>
+          <label for="outbox-type" class="text-xs text-gray-500 dark:text-gray-400">Type</label>
+          <select id="outbox-type" name="type" class="text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 py-1.5">
+            <option value="">All types</option>
+            <% allTypes.forEach((t) => { %>
+              <option value="<%= t.key %>" <%= t.key === curType ? 'selected' : '' %>><%= t.label %></option>
+            <% }) %>
+          </select>
+          <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">Show</button>
+          <% if (curStatus || curType) { %><a href="/admin/emails/outbox" class="text-xs text-gray-500 dark:text-gray-400 hover:underline">Clear</a><% } %>
+        </div>
+      </form>
 
       <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
         <table class="min-w-full text-sm">
@@ -46,7 +78,7 @@ function statusBadge(s) {
           </thead>
           <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
             <% if (!notifications.length) { %>
-              <tr><td colspan="7" class="px-4 py-6 text-center text-gray-400">No notifications yet.</td></tr>
+              <tr><td colspan="7" class="px-4 py-6 text-center text-gray-400"><%= (typeof status !== 'undefined' && status) || (typeof type !== 'undefined' && type) ? 'Nothing matches these filters.' : 'No notifications yet.' %></td></tr>
             <% } %>
             <% notifications.forEach(function (n) { %>
             <tr class="text-gray-800 dark:text-gray-200 align-top">

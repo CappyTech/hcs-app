@@ -1,0 +1,76 @@
+/**
+ * Figures for the Email & Notifications hub (/admin/emails): how the outbox
+ * is doing, what each email type has sent lately, how many emails gave up and
+ * why, and how many people have turned each type off.
+ *
+ * A notification's type is its typeKey, or its category for older callers
+ * that only pass a category (notificationService stores the same key in both).
+ */
+
+const DAY = 24 * 60 * 60 * 1000;
+const typeOf = { $ifNull: ['$typeKey', '$category'] };
+
+/** Shorten an SMTP error so identical failures group together. */
+export function errorGroup(message) {
+  return String(message || 'Unknown error')
+    .replace(/\s+/g, ' ')
+    .replace(/<[^>]*@[^>]*>/g, '<address>')
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '<address>')
+    .trim()
+    .slice(0, 160);
+}
+
+/**
+ * @param {{ Notification: object, EmailPreference?: object, now?: Date }} deps
+ */
+export async function hubStats({ Notification, EmailPreference = null, now = new Date() }) {
+  const since30 = new Date(now.getTime() - 30 * DAY);
+  const [pending, sent24h, sent7d, failed, byTypeRows, failedRows, optOutRows] = await Promise.all([
+    Notification.countDocuments({ status: 'pending' }),
+    Notification.countDocuments({ status: 'sent', sentAt: { $gte: new Date(now.getTime() - DAY) } }),
+    Notification.countDocuments({ status: 'sent', sentAt: { $gte: new Date(now.getTime() - 7 * DAY) } }),
+    Notification.countDocuments({ status: 'failed' }),
+    Notification.aggregate([
+      { $match: { status: 'sent', sentAt: { $gte: since30 } } },
+      { $group: { _id: typeOf, sent30: { $sum: 1 }, lastSentAt: { $max: '$sentAt' } } },
+    ]),
+    Notification.aggregate([
+      { $match: { status: 'failed' } },
+      { $group: { _id: { type: typeOf, error: '$lastError' }, count: { $sum: 1 }, lastAt: { $max: '$updatedAt' } } },
+    ]),
+    EmailPreference
+      ? EmailPreference.aggregate([
+        { $match: { subscribed: false } },
+        { $group: { _id: '$typeKey', count: { $sum: 1 } } },
+      ])
+      : [],
+  ]);
+  return summarise({ pending, sent24h, sent7d, failed }, byTypeRows, failedRows, optOutRows);
+}
+
+/** Pure: shape the query results. */
+export function summarise(outbox, byTypeRows = [], failedRows = [], optOutRows = []) {
+  const byType = {};
+  const row = (key) => (byType[key || 'other'] ||= { sent30: 0, lastSentAt: null, failed: 0, optedOut: 0 });
+  for (const r of byTypeRows) Object.assign(row(r._id), { sent30: r.sent30, lastSentAt: r.lastSentAt });
+  for (const r of optOutRows) row(r._id).optedOut = r.count;
+
+  const errors = new Map();
+  for (const r of failedRows) {
+    row(r._id?.type).failed += r.count;
+    const msg = errorGroup(r._id?.error);
+    const e = errors.get(msg) || { error: msg, count: 0, types: new Set(), lastAt: null };
+    e.count += r.count;
+    if (r._id?.type) e.types.add(r._id.type);
+    if (r.lastAt && (!e.lastAt || r.lastAt > e.lastAt)) e.lastAt = r.lastAt;
+    errors.set(msg, e);
+  }
+  const topErrors = [...errors.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3)
+    .map((e) => ({ ...e, types: [...e.types].sort() }));
+
+  return { outbox, byType, topErrors };
+}
+
+export default { hubStats, summarise, errorGroup };
