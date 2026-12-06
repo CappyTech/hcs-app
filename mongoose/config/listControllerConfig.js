@@ -3,6 +3,8 @@ import __path from 'path';
 import mdb from '../services/mongooseDatabaseService.js';
 import { cisSupplierQuery } from '../../services/cisService.js';
 import { siteSafety } from '../services/siteSafetyService.js';
+import { assessCdm, cdmStarted } from '../services/cdmService.js';
+import { canEditCdm } from '../controllers/cdmController.js';
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 
 /**
@@ -244,7 +246,9 @@ export default {
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid',
       // quoteId — the originating KashFlow quote that generated this site;
       // accessible via the site detail view, not needed in the list
-      'quoteId'],
+      'quoteId',
+      // CDM answers have their own section on the site page
+      'cdm'],
     // Site managers first of the plain fields: the rows layout shows only two.
     fieldOrder: ['title', 'status', 'startDate', 'endDate', 'siteManagers', 'location', 'projectId', 'locationId', 'notes'],
     sortField: 'createdAt',
@@ -306,6 +310,11 @@ export default {
       return {
         siteManagers: siteManagerDocs.map((u) => ({ uuid: u.uuid, username: u.username })),
         safety: await siteSafety(req, item),
+        cdm: await (async () => {
+          const canEdit = await canEditCdm(req, item);
+          if (!canEdit && !cdmStarted(item.cdm)) return null;
+          return { ...assessCdm(item.cdm || {}), started: cdmStarted(item.cdm), canEdit, f10Reference: item.cdm?.f10Reference || '' };
+        })(),
         project: projectDoc ? { name: projectDoc.Name || projectDoc.name, uuid: projectDoc.uuid } : null,
         location: locationDoc ? { name: locationDoc.name, uuid: locationDoc.uuid } : null,
         quote: quoteDoc ? { label: quoteDoc.Number || quoteDoc.Reference || 'Quote', uuid: quoteDoc.uuid } : null,

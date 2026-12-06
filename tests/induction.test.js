@@ -150,8 +150,8 @@ describe('re-induction reminders', () => {
     assert.ok(ensureCalls[0].systemKey.startsWith('induction:'));
     assert.deepEqual(ensureCalls[0].userIds.map(String), ['admin1', String(sm)]);
     assert.ok(emails.some((e) => e.to === 'e@example.test' && /due again soon/.test(e.subject)));
-    // each source closes its own stale tasks
-    assert.deepEqual(taskService.resolveStaleSystemTasks.mock.calls.map((c) => c.arguments[0]), ['training:', 'induction:']);
+    // each source closes its own stale tasks (the CDM ones run on the site model)
+    assert.deepEqual(taskService.resolveStaleSystemTasks.mock.calls.map((c) => c.arguments[0]), ['training:', 'induction:', 'cdm-questions:', 'cdm-f10:', 'cdm-plan:']);
   });
 });
 

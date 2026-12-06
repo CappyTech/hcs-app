@@ -255,7 +255,8 @@ export default {
     title: 'Site',
     readOnly: ['uuid', 'createdAt'],
     // The list hides quoteId; the form needs it, and hideFields also locks a field.
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
+    // cdm is edited only on /site/:uuid/cdm.
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'cdm'],
     fieldOrder: ['title', 'status', 'startDate', 'endDate', 'location', 'locationId', 'projectId', 'quoteId', 'siteManagers', 'notes'],
     labelOverrides: {
       location: 'Address',

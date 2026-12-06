@@ -1,5 +1,34 @@
 import mongoose from 'mongoose';
 import crypto from 'crypto';
+import { CLIENT_TYPES, CONTRACTOR_COUNTS, PARTIES, DOC_STATUSES, DOC_KEYS } from '../../../services/cdmService.js';
+
+// CDM 2015 answers and the status of each document due (cdmService works
+// out the role, notifiable status and which documents apply). Edited on
+// /site/:uuid/cdm, never through the generic site form.
+const cdmDocumentSchema = new mongoose.Schema({
+  key: { type: String, enum: DOC_KEYS, required: true },
+  status: { type: String, enum: DOC_STATUSES, default: 'To do' },
+  date: { type: Date, default: null },
+  notes: { type: String, trim: true, maxlength: 300 },
+}, { _id: false });
+
+const cdmSchema = new mongoose.Schema({
+  clientType: { type: String, enum: [...CLIENT_TYPES, null], default: null },
+  contractors: { type: String, enum: [...CONTRACTOR_COUNTS, null], default: null },
+  principalContractor: { type: String, enum: [...PARTIES, null], default: null },
+  principalContractorName: { type: String, trim: true, maxlength: 120 },
+  principalDesignerName: { type: String, trim: true, maxlength: 120 },
+  durationDays: { type: Number, min: 0, default: null },
+  peakWorkers: { type: Number, min: 0, default: null },
+  personDays: { type: Number, min: 0, default: null },
+  weDesign: { type: Boolean, default: null },
+  f10Reference: { type: String, trim: true, maxlength: 60 },
+  f10Date: { type: Date, default: null },
+  documents: { type: [cdmDocumentSchema], default: [] },
+  notes: { type: String, trim: true, maxlength: 2000 },
+  updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
+  answeredAt: { type: Date, default: null },
+}, { _id: false });
 
 const siteSchema = new mongoose.Schema({
   uuid: { type: String, unique: true, required: true, default: () => crypto.randomUUID() },
@@ -56,6 +85,8 @@ const siteSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'user'
   }],
+
+  cdm: { type: cdmSchema, default: undefined },
 
 }, {
   timestamps: true

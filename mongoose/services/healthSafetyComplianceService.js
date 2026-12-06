@@ -3,6 +3,7 @@ import taskService from './taskService.js';
 import logger from '../../services/loggerService.js';
 import notificationService from '../../services/notificationService.js';
 import accessGroups from '../config/accessGroupsConfig.js';
+import { assessCdm, cdmStarted } from './cdmService.js';
 
 const DEFAULT_DAYS_AHEAD = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -19,6 +20,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  *    (phase 5d): due 15 days after the incident. These go only to people who
  *    can read the accident book (admins, H&S at approve), name nobody, and
  *    email no one but them.
+ *  • CDM 2015 on open sites, dated by the site's start date: questions not
+ *    answered on a planned site, a notifiable project with no F10 reference,
+ *    and a construction phase plan not yet in place.
  *
  * Each (record, expiry date) is one reminder task given to everyone who looks
  * after Health & Safety: admins, and users holding a job role with the Health
@@ -148,6 +152,47 @@ const SOURCES = [
 ];
 const RIDDOR_DAYS = 15;
 
+// CDM reminders are about the site, dated by its start date, and go to the
+// Health & Safety people and the site's managers.
+const CDM_WORDS = { tags: ['OVERDUE', 'DUE'], verbs: ['work started on', 'work starts on'] };
+const CDM_BASE = {
+  model: 'site',
+  dateOf: (rec) => new Date(rec.startDate),
+  appearsOn: (rec, date, daysAhead) => new Date(date.getTime() - daysAhead * DAY_MS),
+  who: (rec) => rec.title || 'Unknown site',
+  holder: false,
+  extraUserIds: (rec) => rec.siteManagers || [],
+  words: CDM_WORDS,
+};
+const openSite = { status: { $ne: 'Completed' }, startDate: { $ne: null } };
+SOURCES.push(
+  {
+    ...CDM_BASE,
+    prefix: 'cdm-questions:',
+    // Only planned sites starting from a fortnight ago: older ones are stale.
+    query: ({ now }) => ({ status: 'Planned', startDate: { $ne: null, $gte: new Date(now.getTime() - 14 * DAY_MS) } }),
+    keep: (rec) => !assessCdm(rec.cdm || {}).complete,
+    label: () => 'CDM questions not answered',
+    advice: 'Answer the five CDM questions on the site page so the role, F10 and documents are known before work starts',
+  },
+  {
+    ...CDM_BASE,
+    prefix: 'cdm-f10:',
+    query: () => ({ ...openSite, 'cdm.answeredAt': { $ne: null } }),
+    keep: (rec) => assessCdm(rec.cdm || {}).notifiable === true && !rec.cdm?.f10Reference,
+    label: () => 'F10 notice to HSE not recorded',
+    advice: 'Make sure the F10 reaches HSE before the construction phase starts, then record its reference in the site CDM section',
+  },
+  {
+    ...CDM_BASE,
+    prefix: 'cdm-plan:',
+    query: () => ({ ...openSite, 'cdm.answeredAt': { $ne: null } }),
+    keep: (rec) => cdmStarted(rec.cdm) && assessCdm(rec.cdm).documents.some((d) => d.key === 'cpp' && d.open),
+    label: () => 'Construction phase plan not in place',
+    advice: 'Write the plan (or get it from the principal contractor) and mark it Done in the site CDM section',
+  },
+);
+
 /** The holder's own account, when it is linked and can receive email. */
 async function holderUser(User, rec) {
   // A named operative of a subcontractor firm is not the firm's account holder.
@@ -181,13 +226,15 @@ async function notifyHolder(User, source, rec, { what, dateStr, isExpired }) {
  * userIds, bookUserIds, now, horizon and daysAhead. Shared by the scan below
  * and the upcoming-tasks preview.
  */
-async function collectSource(source, { userIds, bookUserIds, now, horizon, daysAhead = DEFAULT_DAYS_AHEAD }) {
+async function collectSource(source, ctx) {
+  const { userIds, bookUserIds, now, horizon, daysAhead = DEFAULT_DAYS_AHEAD } = ctx;
   const Model = mdb.INTERNAL?.[source.model];
   if (!Model) return null;
   const field = source.field || 'expiryDate';
-  let records = await Model.find(source.query ? source.query() : { ...(source.where || {}), [field]: { $ne: null, $lte: horizon } }).lean();
+  let records = await Model.find(source.query ? source.query({ now, horizon, daysAhead }) : { ...(source.where || {}), [field]: { $ne: null, $lte: horizon } }).lean();
   const dateOf = source.dateOf || ((rec) => new Date(rec[field]));
   if (source.query) records = records.filter((rec) => dateOf(rec) <= horizon);
+  if (source.keep) records = records.filter(source.keep);
   // The accident book's people never get names; only book readers hear of it.
   const names = source.bookOnly ? { employees: new Map(), suppliers: new Map(), sites: new Map() } : await loadNames(records);
   // A leaver's lapsing cards or inductions need no action; leaving them out
@@ -203,17 +250,25 @@ async function collectSource(source, { userIds, bookUserIds, now, horizon, daysA
     const who = source.who ? source.who(rec, names) : holderName(rec, names);
     const what = source.label(rec, names);
     const subject = `${what} – ${who}`;
-    const suffix = isExpired ? `expired ${Math.abs(daysLeft)} day(s) ago` : `expires in ${daysLeft} day(s)`;
+    const [pastTag, futureTag] = source.words?.tags || ['EXPIRED', 'EXPIRING'];
+    const [pastVerb, futureVerb] = source.words?.verbs || ['expired', 'expires'];
+    const suffix = source.words
+      ? `${isExpired ? pastVerb : futureVerb} ${dateStr}`
+      : (isExpired ? `expired ${Math.abs(daysLeft)} day(s) ago` : `expires in ${daysLeft} day(s)`);
     return {
       key: `${source.prefix}${rec._id}:${dateStr}`,
-      title: `[${isExpired ? 'EXPIRED' : 'EXPIRING'}] ${subject}`,
-      legacyTitles: [`[EXPIRED] ${subject}`, `[EXPIRING] ${subject}`],
-      description: `${who}: ${what} ${isExpired ? 'expired' : 'expires'} on ${dateStr}. ${source.advice}; this task closes itself once the date is updated.`,
+      title: `[${isExpired ? pastTag : futureTag}] ${subject}`,
+      legacyTitles: [`[${pastTag}] ${subject}`, `[${futureTag}] ${subject}`],
+      description: source.words
+        ? `${who}: ${what}; ${isExpired ? pastVerb : futureVerb} ${dateStr}. ${source.advice}; this task closes itself once that is done.`
+        : `${who}: ${what} ${isExpired ? 'expired' : 'expires'} on ${dateStr}. ${source.advice}; this task closes itself once the date is updated.`,
       dueDate: date,
       priority: isExpired ? 'high' : 'normal',
       userIds: [...new Map([...baseIds, ...source.extraUserIds(rec, names)].map((id) => [String(id), id])).values()],
       // A RIDDOR deadline is raised the day the entry is marked reportable.
-      appearsOn: source.query ? new Date(rec.occurredAt) : new Date(date.getTime() - daysAhead * DAY_MS),
+      appearsOn: source.appearsOn
+        ? source.appearsOn(rec, date, daysAhead)
+        : source.query ? new Date(rec.occurredAt) : new Date(date.getTime() - daysAhead * DAY_MS),
       alert: `${who} — ${what} ${suffix}`,
       rec, what, dateStr, isExpired,
     };

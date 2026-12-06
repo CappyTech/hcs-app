@@ -59,7 +59,7 @@ const AREAS = [
   },
   {
     id: 'healthSafety',
-    label: 'Health & Safety: training, inductions, RAMS, RIDDOR, health surveillance',
+    label: 'Health & Safety: training, inductions, RAMS, RIDDOR, health surveillance, CDM',
     job: 'training-expiry',
     prefixes: healthSafetyCompliance.PREFIXES,
     collect: async (opts) => {

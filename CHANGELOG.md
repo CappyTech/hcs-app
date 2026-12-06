@@ -2,6 +2,16 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.176.0] - 2026-12-06
+
+### Added
+- **CDM section on each site.** A new page at `/site/:uuid/cdm` asks five questions: business or householder client, one contractor or more, who is principal contractor and principal designer, expected working days and most people on site at once, and whether we do design work. From those it shows our CDM 2015 role (sole contractor, principal contractor or contractor), whether the project is notifiable and who sends the F10, our duties, and the documents and arrangements due, each with who provides it and a status, date and note. The F10 reference and date are recorded there too. Admins and Health & Safety at edit can fill it in on any site; Site Managers and Supervisors on the sites they are named on.
+- **CDM card on the site page.** Shows the role, notifiable status (with the F10 reference), how many documents are still to do, any warnings, and a link to answer or edit.
+- **CDM reminders.** The Health & Safety reminders job now raises tasks, dated by the site's start date, for a planned site whose CDM questions aren't answered, a notifiable project with no F10 reference, and a construction phase plan not marked done. They go to the Health & Safety people and the site's managers, close themselves once sorted, and show on Upcoming system tasks.
+
+### Changed
+- The CDM answers are kept out of the generic site form and list, so a site edit never overwrites them.
+
 ## [6.175.3] - 2026-12-06
 
 ### Fixed
