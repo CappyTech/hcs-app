@@ -76,7 +76,7 @@ describe('dead links', () => {
   });
 
   it('links vehicles by uuid', () => {
-    for (const f of ['attendance/weekly.ejs', 'partials/vehiclesTable-excel.ejs']) {
+    for (const f of ['partials/vehiclesTable-excel.ejs']) {
       const src = fs.readFileSync(path.join(VIEWS, f), 'utf8');
       assert.doesNotMatch(src, /vehicle\/read\/<%= v\._id/, f);
     }

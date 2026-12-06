@@ -29,8 +29,6 @@
   const _dh = typeof dailyHeadcount !== 'undefined' ? dailyHeadcount : {};
   const _showHC = typeof showHeadcount !== 'undefined' ? showHeadcount : false;
   const _psMap = typeof purchaseStatementMap !== 'undefined' ? purchaseStatementMap : {};
-  const _showHB = typeof showHolidayBalance !== 'undefined' ? showHolidayBalance : false;
-  const _hbMap = typeof holidayBalanceMap !== 'undefined' ? holidayBalanceMap : {};
   const _canEdit = canDept('management') || canDept('admin');
 %>
 <table class="min-w-full border-collapse border border-gray-200 dark:border-gray-700 text-sm rounded-xl overflow-hidden">
@@ -45,16 +43,9 @@
           <span class="text-gray-600 dark:text-gray-400 font-bold"><%= fmtDate(day, 'EEEE') %></span>
         </th>
       <% }); %>
-      <% if (!isManagementView) { %>
-        <th class="text-center font-normal border border-gray-300 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200">
-          Weekly Pay
-        </th>
-      <% } %>
-      <% if (_showHB && sectionType === 'employee') { %>
-        <th class="text-center font-normal border border-gray-300 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200">
-          Holiday Balance
-        </th>
-      <% } %>
+      <th class="text-center font-normal border border-gray-300 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200">
+        Weekly Pay
+      </th>
     </tr>
   </thead>
   <tbody class="bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100">
@@ -183,12 +174,12 @@
                   <a href="<%= href %>" class="block text-green-900 dark:text-green-400 hover:underline text-xs leading-tight">
                     <% if (isPurchase) { %>
                       KF#: <%= record.invoiceNumber || '' %> SF#: <%= record.supplierReference || '' %>
-                      <% if (!isManagementView && record.weeklyPay) { %>
+                      <% if (record.weeklyPay) { %>
                         "“ £<%= record.weeklyPay.toFixed(2) %>
                       <% } %>
                     <% } else { %>
                       <%= record.location?.name || record.job?.label || '' %>
-                      <% if (!isManagementView && record.weeklyPay) { %>
+                      <% if (record.weeklyPay) { %>
                         £<%= record.weeklyPay.toFixed(2) %>
                       <% } %>
                     <% } %>
@@ -213,33 +204,14 @@
           </td>
         <% }); %>
 
-        <% if (!isManagementView) { %>
-          <td class="border border-gray-300 dark:border-gray-700 text-center px-3 py-2 font-semibold whitespace-nowrap">
-            £<%= details.weeklyPay.toFixed(2) %><br>
-            <% if (details.totalHoursWorked > 0) { %>
-            <span class="text-xs font-normal text-gray-700 dark:text-gray-300"><%= details.totalHoursWorked %>h</span>
-            <% } else if (details.totalDaysWorked > 0) { %>
-            <span class="text-xs font-normal text-gray-700 dark:text-gray-300"><%= details.totalDaysWorked %> day<%= details.totalDaysWorked === 1 ? '' : 's' %></span>
-            <% } %>
-          </td>
-        <% } %>
-        <% if (_showHB && sectionType === 'employee') {
-          const _hbKey = details.employeeMongoId ? String(details.employeeMongoId) : null;
-          const _hbEntry = _hbKey && _hbMap[_hbKey];
-        %>
-          <td class="border border-gray-300 dark:border-gray-700 text-center px-3 py-2 whitespace-nowrap">
-            <% if (_hbEntry) { %>
-              <span class="font-semibold <%= _hbEntry.remaining <= 2 ? 'text-red-600 dark:text-red-400' : _hbEntry.remaining <= 5 ? 'text-amber-600 dark:text-amber-400' : 'text-gray-800 dark:text-gray-200' %>">
-                <%= _hbEntry.remaining %> days
-              </span>
-              <span class="block text-[10px] text-gray-500 dark:text-gray-400">
-                exp. <%= fmtDate(_hbEntry.periodEnd, 'dd/MM/yy') %>
-              </span>
-            <% } else { %>
-              <span class="text-gray-400 dark:text-gray-500 text-xs"></span>
-            <% } %>
-          </td>
-        <% } %>
+        <td class="border border-gray-300 dark:border-gray-700 text-center px-3 py-2 font-semibold whitespace-nowrap">
+          £<%= details.weeklyPay.toFixed(2) %><br>
+          <% if (details.totalHoursWorked > 0) { %>
+          <span class="text-xs font-normal text-gray-700 dark:text-gray-300"><%= details.totalHoursWorked %>h</span>
+          <% } else if (details.totalDaysWorked > 0) { %>
+          <span class="text-xs font-normal text-gray-700 dark:text-gray-300"><%= details.totalDaysWorked %> day<%= details.totalDaysWorked === 1 ? '' : 's' %></span>
+          <% } %>
+        </td>
       </tr>
     <% }); %>
   </tbody>
@@ -256,12 +228,7 @@
           <%= _dh[day] || 0 %>
         </td>
       <% }); %>
-      <% if (!isManagementView) { %>
-        <td class="border border-gray-300 dark:border-gray-700"></td>
-      <% } %>
-      <% if (_showHB && sectionType === 'employee') { %>
-        <td class="border border-gray-300 dark:border-gray-700"></td>
-      <% } %>
+      <td class="border border-gray-300 dark:border-gray-700"></td>
     </tr>
   </tfoot>
   <% } %>

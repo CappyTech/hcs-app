@@ -2161,7 +2161,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/weekly-management/:year?/:week?` | admin | attendanceRoutes.js |
+| GET | `/weekly-management/:year?/:week?` | admin, accountant, employee, subcontractor | attendanceRoutes.js |
 
 ## /weekly-sheet
 

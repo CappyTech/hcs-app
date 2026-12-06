@@ -17865,7 +17865,10 @@
       "path": "/weekly-management/:year?/:week?",
       "access": "roles",
       "roles": [
-        "admin"
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor"
       ],
       "source": "attendanceRoutes.js"
     },

@@ -192,7 +192,6 @@ const routeAccess = {
   '/daily':               ['admin', 'accountant', 'employee', 'subcontractor'],
   '/weekly':              ['admin', 'accountant', 'employee', 'subcontractor'],
   '/attendance/person':   ['admin', 'accountant', 'employee', 'subcontractor'],
-  '/weekly-management':   ['admin'],
   '/weekly-flow':         ['admin', 'accountant'],
   '/weekly-sheet':        ['admin', 'accountant'], // same as /weekly-flow
   '/job-register':        ['admin', 'accountant'], // Job Register (Commercial; accountant reads)
