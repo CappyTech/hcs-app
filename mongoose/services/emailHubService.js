@@ -10,6 +10,31 @@
 const DAY = 24 * 60 * 60 * 1000;
 const typeOf = { $ifNull: ['$typeKey', '$category'] };
 
+/**
+ * An email that gave up more than this many days ago is "old": reminders in
+ * it ("due in 7 days") are stale, so Try again leaves it out and Cancel old
+ * ones closes it. Resending one on its own is still possible, after a warning.
+ */
+export const STALE_DAYS = 7;
+
+/** Gave up before this moment = old. (updatedAt is when it gave up.) */
+export function staleCutoff(now = new Date()) {
+  return new Date(now.getTime() - STALE_DAYS * DAY);
+}
+
+/** Query for emails that gave up recently, or long ago. */
+export function failedFilter(which, now = new Date()) {
+  const cutoff = staleCutoff(now);
+  return { status: 'failed', updatedAt: which === 'old' ? { $lt: cutoff } : { $gte: cutoff } };
+}
+
+/** Whole days since a failed email gave up, or null if it is recent. */
+export function staleAge(n, now = new Date()) {
+  if (!n || n.status !== 'failed' || !n.updatedAt) return null;
+  const at = new Date(n.updatedAt);
+  return at < staleCutoff(now) ? Math.floor((now.getTime() - at.getTime()) / DAY) : null;
+}
+
 /** Shorten an SMTP error so identical failures group together. */
 export function errorGroup(message) {
   return String(message || 'Unknown error')
@@ -25,11 +50,12 @@ export function errorGroup(message) {
  */
 export async function hubStats({ Notification, EmailPreference = null, now = new Date() }) {
   const since30 = new Date(now.getTime() - 30 * DAY);
-  const [pending, sent24h, sent7d, failed, byTypeRows, failedRows, optOutRows] = await Promise.all([
+  const [pending, sent24h, sent7d, failed, failedOld, byTypeRows, failedRows, optOutRows] = await Promise.all([
     Notification.countDocuments({ status: 'pending' }),
     Notification.countDocuments({ status: 'sent', sentAt: { $gte: new Date(now.getTime() - DAY) } }),
     Notification.countDocuments({ status: 'sent', sentAt: { $gte: new Date(now.getTime() - 7 * DAY) } }),
     Notification.countDocuments({ status: 'failed' }),
+    Notification.countDocuments(failedFilter('old', now)),
     Notification.aggregate([
       { $match: { status: 'sent', sentAt: { $gte: since30 } } },
       { $group: { _id: typeOf, sent30: { $sum: 1 }, lastSentAt: { $max: '$sentAt' } } },
@@ -45,7 +71,7 @@ export async function hubStats({ Notification, EmailPreference = null, now = new
       ])
       : [],
   ]);
-  return summarise({ pending, sent24h, sent7d, failed }, byTypeRows, failedRows, optOutRows);
+  return summarise({ pending, sent24h, sent7d, failed, failedOld, failedRecent: Math.max(0, failed - failedOld) }, byTypeRows, failedRows, optOutRows);
 }
 
 /** Pure: shape the query results. */
@@ -73,4 +99,4 @@ export function summarise(outbox, byTypeRows = [], failedRows = [], optOutRows =
   return { outbox, byType, topErrors };
 }
 
-export default { hubStats, summarise, errorGroup };
+export default { hubStats, summarise, errorGroup, failedFilter, staleCutoff, staleAge, STALE_DAYS };

@@ -35,6 +35,7 @@ export const getHub = async (req, res, next) => {
       rotation,
       stats,
       ago: (d) => formatRelative(d, new Date()),
+      staleDays: emailHub.STALE_DAYS,
       // The managed store wins over compose.env, so nothing locks this any more.
       rotationEnvLocked: false,
     });
@@ -282,11 +283,13 @@ export const getOutbox = async (req, res, next) => {
     const filter = {};
     if (status) filter.status = status;
     if (type) filter.$or = [{ typeKey: type }, { typeKey: null, category: type }];
-    const [notifications, failedCount, statusCounts, types] = await Promise.all([
+    const now = new Date();
+    const [notifications, failedCount, statusCounts, failedOld, types] = await Promise.all([
       mdb.INTERNAL.notification.find(filter)
         .sort({ createdAt: -1 }).limit(100).lean(),
       mdb.INTERNAL.notification.countDocuments({ status: 'failed' }),
       mdb.INTERNAL.notification.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+      mdb.INTERNAL.notification.countDocuments(emailHub.failedFilter('old', now)),
       emailTypeService.list(),
     ]);
     res.render(VIEW('email-outbox'), {
@@ -297,28 +300,59 @@ export const getOutbox = async (req, res, next) => {
       type,
       statusCounts: Object.fromEntries(statusCounts.map((r) => [r._id, r.count])),
       types,
+      failedOld,
+      staleDays: emailHub.STALE_DAYS,
+      staleAge: (n) => emailHub.staleAge(n, now),
     });
   } catch (err) { next(err); }
 };
 
-// Bulk re-queue every give-up (status: 'failed'). Same reset as a single resend,
-// but across all of them — the "Failed (gave up)" count on the jobs page and this
-// outbox otherwise only accumulates with no way to retry them together.
+// Bulk re-queue the emails that gave up in the last STALE_DAYS days. Older
+// ones carry stale reminders ("due in 7 days" from months ago), so they are
+// left out: Cancel old ones closes them, or Resend sends one deliberately.
 export const postRetryAllFailed = async (req, res) => {
   try {
-    const result = await mdb.INTERNAL.notification.updateMany(
-      { status: 'failed' },
-      { status: 'pending', attempts: 0, nextAttemptAt: new Date(), lastError: null },
-    );
+    const now = new Date();
+    const [result, old] = await Promise.all([
+      mdb.INTERNAL.notification.updateMany(
+        emailHub.failedFilter('recent', now),
+        { status: 'pending', attempts: 0, nextAttemptAt: new Date(), lastError: null },
+      ),
+      mdb.INTERNAL.notification.countDocuments(emailHub.failedFilter('old', now)),
+    ]);
     const n = result.modifiedCount || 0;
+    const oldNote = old
+      ? ` ${old} older than ${emailHub.STALE_DAYS} days ${old === 1 ? 'was' : 'were'} left alone.`
+      : '';
     req.flash(
       n > 0 ? 'success' : 'info',
-      n > 0 ? `Re-queued ${n} failed notification${n === 1 ? '' : 's'} for delivery.` : 'No failed notifications to retry.',
+      (n > 0 ? `Trying ${n} email${n === 1 ? '' : 's'} again.` : `No emails gave up in the last ${emailHub.STALE_DAYS} days.`) + oldNote,
     );
   } catch (err) {
     req.flash('error', `Could not retry failed notifications: ${err.message}`);
   }
-  res.redirect('/admin/emails/outbox');
+  res.redirect(req.body.back === 'hub' ? '/admin/emails' : '/admin/emails/outbox');
+};
+
+// Close the emails that gave up more than STALE_DAYS days ago: marked
+// cancelled (kept in the outbox, never sent), so they stop counting as failed.
+export const postCancelOldFailed = async (req, res) => {
+  try {
+    const result = await mdb.INTERNAL.notification.updateMany(
+      emailHub.failedFilter('old', new Date()),
+      { status: 'cancelled' },
+    );
+    const n = result.modifiedCount || 0;
+    req.flash(
+      n > 0 ? 'success' : 'info',
+      n > 0
+        ? `Cancelled ${n} old email${n === 1 ? '' : 's'}. ${n === 1 ? 'It stays' : 'They stay'} in the outbox under Cancelled.`
+        : `No emails gave up more than ${emailHub.STALE_DAYS} days ago.`,
+    );
+  } catch (err) {
+    req.flash('error', `Could not cancel old emails: ${err.message}`);
+  }
+  res.redirect(req.body.back === 'hub' ? '/admin/emails' : '/admin/emails/outbox');
 };
 
 export const postResend = async (req, res) => {
@@ -453,4 +487,4 @@ export const postUnsubscribe = async (req, res) => {
   }
 };
 
-export default { getHub, postRotationSettings, postRotateNow, getTypes, validateType, postCreateType, postUpdateType, postToggleType, postDeleteType, getTypePreview, getBranding, postBranding, getCompose, validateCompose, postCompose, getOutbox, postResend, postRetryAllFailed, postCancel, getUnsubscribe, postUnsubscribe };
+export default { getHub, postRotationSettings, postRotateNow, getTypes, validateType, postCreateType, postUpdateType, postToggleType, postDeleteType, getTypePreview, getBranding, postBranding, getCompose, validateCompose, postCompose, getOutbox, postResend, postRetryAllFailed, postCancelOldFailed, postCancel, getUnsubscribe, postUnsubscribe };

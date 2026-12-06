@@ -3,6 +3,9 @@
   const rel = typeof ago === 'function' ? ago : (d) => (d ? new Date(d).toLocaleString('en-GB') : null);
   const typeLabel = Object.fromEntries(types.map((t) => [t.key, t.label]));
   const fmt = (n) => Number(n || 0).toLocaleString('en-GB');
+  const days = typeof staleDays !== 'undefined' ? staleDays : 7;
+  const recent = s.outbox.failedRecent ?? s.outbox.failed;
+  const old = s.outbox.failedOld ?? 0;
 %>
 <div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
 
@@ -58,6 +61,7 @@
       <a href="/admin/emails/outbox?status=failed" class="block hover:underline">
         <dt class="text-xs text-gray-500 dark:text-gray-400">Gave up</dt>
         <dd class="text-2xl font-bold <%= s.outbox.failed ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100' %>"><%= fmt(s.outbox.failed) %></dd>
+        <% if (old) { %><dd class="text-xs text-gray-500 dark:text-gray-400"><%= fmt(old) %> older than <%= days %> days</dd><% } %>
       </a>
     </dl>
 
@@ -68,15 +72,16 @@
             <i class="bi bi-exclamation-triangle-fill text-amber-600"></i>
             <%= fmt(s.outbox.failed) %> email<%= s.outbox.failed === 1 ? '' : 's' %> ran out of retries and were never delivered. Most common reasons:
           </p>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
             <a href="/admin/emails/outbox?status=failed" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">See them</a>
-            <form method="POST" action="/admin/emails/outbox/retry-failed"
-                  data-confirm="Try all <%= s.outbox.failed %> again? Fix the reason first, or they will fail again.">
-              <%- include('../partials/csrfHidden.ejs') %>
-              <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white shadow-sm"><i class="bi bi-arrow-clockwise"></i> Try all again</button>
-            </form>
+            <%- include('emailFailedActions.ejs', { recent, old, days, back: 'hub' }) %>
           </div>
         </div>
+        <% if (old) { %>
+          <p class="text-xs text-gray-600 dark:text-gray-400 mb-2">
+            <%= fmt(old) %> of them gave up more than <%= days %> days ago. Reminders in them are out of date, so Try again leaves them out; cancel them, or resend one from the outbox if it still matters.
+          </p>
+        <% } %>
         <ul class="space-y-1.5">
           <% s.topErrors.forEach((e) => { %>
             <li class="text-xs flex flex-wrap items-baseline gap-x-2">
