@@ -105,6 +105,7 @@ import __jobRoleEditorRoutes from './mongoose/routes/jobRoleEditorRoutes.js';
 import __dataCheckRoutes from './mongoose/routes/dataCheckRoutes.js';
 import __inductionRoutes from './mongoose/routes/inductionRoutes.js';
 import __ramsRoutes from './mongoose/routes/ramsRoutes.js';
+import __ramsSignRoutes from './mongoose/routes/ramsSignRoutes.js';
 import __cdmRoutes from './mongoose/routes/cdmRoutes.js';
 import __ramsTaskRoutes from './mongoose/routes/ramsTaskRoutes.js';
 import __hsStandardsRoutes from './mongoose/routes/hsStandardsRoutes.js';
@@ -874,6 +875,7 @@ const main = async () => {
     appRouter.use('/', __dataCheckRoutes);
     appRouter.use('/', __inductionRoutes);
     appRouter.use('/', __ramsRoutes);
+    appRouter.use('/', __ramsSignRoutes);
     appRouter.use('/', __cdmRoutes);
     appRouter.use('/', __ramsTaskRoutes);
     appRouter.use('/', __hsStandardsRoutes);

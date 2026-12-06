@@ -2,6 +2,9 @@
   The printable RAMS (/rams/:uuid/print), Parts A–L, saved as PDF from the
   browser. Built RAMS print every part; a hand-written one prints its own
   scope, hazards and controls in their place. ramsPrintController.
+  With `worker` (ramsSignController) it is the worker's own copy on their
+  phone: no print bar, no people or cards (Part F) or sign-on sheet (Part L),
+  and the confirm form at the end.
 %>
 <%
   const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-GB') : '—');
@@ -16,6 +19,8 @@
   const blankRows = Math.max(6, 14 - people.length);
   const ans = (a) => (a === 'yes' ? 'Yes' : a === 'no' ? 'No' : 'Not answered');
   const missingText = (v) => (String(v || '').trim() ? v : null);
+  const worker = locals.worker || null;
+  const fmtTime = (d) => (d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Europe/London', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 %>
 <style nonce="<%= locals.cspNonce %>">
   .rp-doc { max-width: 210mm; margin: 0 auto 2rem; padding: 18mm 16mm; background: #fff; color: #1a1a1a;
@@ -48,6 +53,12 @@
   .rp-foot { margin-top: 1.2rem; padding-top: .5rem; border-top: 1px solid #d1d5db; font-size: 7.5pt; color: #6b7280; display: flex; justify-content: space-between; gap: 1rem; }
   .rp-break { break-before: page; }
   .rp-doc ul { margin-left: 1.1rem; list-style: disc; } .rp-doc ol { margin-left: 1.3rem; list-style: decimal; }
+  @media (max-width: 640px) {
+    .rp-doc { padding: 14px 12px; font-size: 10.5pt; }
+    .rp-head { flex-direction: column; gap: .6rem; }
+    .rp-company { text-align: left; }
+    .rp-scroll { overflow-x: auto; }
+  }
   @media print {
     #main-content { padding: 0 !important; }
     .rp-doc { margin: 0; padding: 0; max-width: none; box-shadow: none; }
@@ -55,6 +66,7 @@
   }
 </style>
 
+<% if (!worker) { %>
 <div class="max-w-5xl mx-auto py-4 px-4 sm:px-6 lg:px-8 print:hidden">
   <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
     <a href="/rams/read/<%= rams.uuid %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← <%= rams.title %></a>
@@ -66,6 +78,12 @@
     </div>
   </div>
 </div>
+<% } else { %>
+<div class="max-w-3xl mx-auto py-3 px-3 print:hidden">
+  <% if (worker.back) { %><a href="<%= worker.back %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← My RAMS</a><% } %>
+  <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">Read it through, then confirm at the bottom.</p>
+</div>
+<% } %>
 
 <div class="rp-doc" id="rams-document">
   <header class="rp-head">
@@ -139,24 +157,24 @@
   <section class="rp-part" id="part-c">
     <h2>C. How risk is scored</h2>
     <p>Risk = likelihood × severity, each scored 1 to 5. 1–4 Low, 5–9 Medium, 10–16 High, 17–25 Very high. Work does not start on anything still Very high after controls.</p>
-    <table class="rp-matrix">
+    <div class="rp-scroll"><table class="rp-matrix">
       <tr><th>Likelihood ↓ / Severity →</th><% severity.forEach((s, i) => { %><th><%= i + 1 %> <%= s %></th><% }) %></tr>
       <% for (let l = 5; l >= 1; l--) { %>
         <tr><th><%= l %> <%= likelihood[l - 1] %></th><% for (let s = 1; s <= 5; s++) { const r = risk(l, s); %><td class="<%= tone(r) %>"><%= r.value %></td><% } %></tr>
       <% } %>
-    </table>
+    </table></div>
   </section>
 
   <!-- Part D -->
   <section class="rp-part" id="part-d">
     <h2>D. Hazards and controls</h2>
     <% if (built) { %>
-      <table>
+      <div class="rp-scroll"><table>
         <tr><th>Hazard</th><th>Who is at risk</th><th class="rp-w9">Before</th><th>Controls</th><th class="rp-w9">After</th></tr>
         <% hazardRows.forEach((h) => { %>
           <tr><td><%= h.hazard %></td><td><%= h.whoAtRisk || '' %></td><td class="<%= tone(h.before) %>"><%= band(h.before) %></td><td class="rp-pre"><%= h.controls || '' %></td><td class="<%= tone(h.after) %>"><%= band(h.after) %></td></tr>
         <% }) %>
-      </table>
+      </table></div>
       <p class="rp-muted">Highest risk after controls: <strong><%= band(residual) %></strong>.</p>
     <% } else { %>
       <h3>Hazards</h3><p class="rp-pre"><%= rams.hazards || '—' %></p>
@@ -174,6 +192,7 @@
   </section>
   <% } %>
 
+  <% if (!worker) { %>
   <!-- Part F -->
   <section class="rp-part" id="part-f">
     <h2>F. People and cards</h2>
@@ -188,13 +207,14 @@
             <td><%= p.name %><% if (p.kind !== 'employee') { %><br><span class="rp-muted"><%= p.kind === 'operative' ? p.firm : 'Subcontractor' %></span><% } %></td>
             <td><% if (!p.cards.length) { %><span class="rp-muted">None on record</span><% } %><% p.cards.forEach((c) => { %><div><%= c.type %><%= c.cardNumber ? ` ${c.cardNumber}` : '' %><%= c.expiryDate ? ` · to ${fmt(c.expiryDate)}` : '' %></div><% }) %></td>
             <td><% if (!p.problems.length) { %><span class="rp-ok">OK</span><% } %><% p.problems.forEach((x) => { %><div class="rp-flag"><%= x %></div><% }) %></td>
-            <td><%= p.signed ? fmt(p.signed) : (p.signedOlder ? `Only v${p.signedOlder}` : 'Not yet') %></td>
+            <td><%= p.signed ? fmt(p.signed) : (p.signedOlder ? `Only v${p.signedOlder}` : 'Not yet') %><% if (p.confirmed) { %><br><span class="rp-ok">Confirmed on own phone</span><% } %></td>
           </tr>
         <% }) %>
       </table>
       <% if (flagged.length) { %><p class="rp-flag"><%= flagged.length %> <%= flagged.length === 1 ? 'person needs' : 'people need' %> their cards sorting before they start this work.</p><% } %>
     <% } %>
   </section>
+  <% } %>
 
   <% if (built) { %>
   <!-- Part G -->
@@ -238,6 +258,7 @@
     <% if (missingText(standards.HS_WELFARE_STANDARD)) { %><p class="rp-pre"><%= standards.HS_WELFARE_STANDARD %></p><% } %>
   </section>
 
+  <% if (!worker) { %>
   <!-- Part L -->
   <section class="rp-part rp-break" id="part-l">
     <h2>L. Briefing and sign-on</h2>
@@ -246,14 +267,16 @@
     <table class="rp-sign">
       <tr><th class="rp-w28">Name</th><th class="rp-w20">Company</th><th class="rp-w16">Card no.</th><th>Signature</th><th class="rp-w12">Date</th></tr>
       <% people.forEach((p) => { const card = p.cards.find((c) => c.cardNumber); %>
-        <tr><td><%= p.name %></td><td><%= p.kind === 'employee' ? (lh.companyName || '') : (p.kind === 'operative' ? p.firm : p.name) %></td><td><%= card ? card.cardNumber : '' %></td><td></td><td></td></tr>
+        <tr><td><%= p.name %></td><td><%= p.kind === 'employee' ? (lh.companyName || '') : (p.kind === 'operative' ? p.firm : p.name) %></td><td><%= card ? card.cardNumber : '' %></td><td><%= p.confirmed ? `Confirmed on own phone ${fmtTime(p.confirmed)}` : '' %></td><td><%= p.confirmed ? fmt(p.confirmed) : '' %></td></tr>
       <% }) %>
       <% for (let i = 0; i < blankRows; i++) { %><tr><td></td><td></td><td></td><td></td><td></td></tr><% } %>
     </table>
   </section>
+  <% } %>
 
   <footer class="rp-foot">
     <span><%= lh.footerText || [lh.companyName, lh.registrationNumber ? `Company No. ${lh.registrationNumber}` : ''].filter(Boolean).join(' · ') %></span>
-    <span><%= rams.title %> v<%= rams.version || 1 %> · printed <%= fmt(printedAt) %></span>
+    <span><%= rams.title %> v<%= rams.version || 1 %><%= worker ? '' : ` · printed ${fmt(printedAt)}` %></span>
   </footer>
 </div>
+<% if (worker) { %><%- include('_ramsSignForm', { worker, rams }) %><% } %>

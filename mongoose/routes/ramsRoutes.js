@@ -16,6 +16,8 @@ const guard = authService.ensureGroup(HS_EDIT, null, 'admin');
 
 router.get('/rams/brief', guard, ctrl.getBrief);
 router.post('/rams/brief', guard, ctrl.postBrief);
+router.post('/rams/brief/:uuid/link', guard, ctrl.postNewLink);
+
 
 // The RAMS builder: the same people build as can edit a site's CDM section
 // (the controller checks the site); approval is Health & Safety at approve.

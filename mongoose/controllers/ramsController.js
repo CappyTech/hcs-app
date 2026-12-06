@@ -5,6 +5,8 @@ import logger from '../../services/loggerService.js';
 import { writeScopeFor, formOptions, parseYMD } from './inductionController.js';
 import { EXPLAINED_HOW } from '../models/mongoose/INTERNAL/ramsBriefing.js';
 import { personKey, versionIds } from '../services/ramsPrintService.js';
+import qrcode from 'qrcode';
+import { issueLinks, linkUrl, LINK_DAYS } from '../services/ramsSignService.js';
 
 /**
  * /rams/brief — record who was briefed on a RAMS (Health & Safety, phase 5c).
@@ -14,6 +16,11 @@ import { personKey, versionIds } from '../services/ramsPrintService.js';
  * briefed. Site Managers and Supervisors see only their own sites (the same
  * scope and people window as /inductions/record); admins and Health & Safety
  * on every site see every open site. Everything is checked again on save.
+ *
+ * Saving also makes a one-time link per person (worker sign-off,
+ * ramsSignService), shown once as a QR code for them to scan and confirm on
+ * their own phone. The tokens wait in the session until the page shows them;
+ * only their hashes are stored. POST /rams/brief/:uuid/link makes a new one.
  */
 
 const view = path.join('tailwindcss', 'healthSafety', 'ramsBrief');
@@ -100,6 +107,41 @@ export function unsignedOnSite(people, briefed, version) {
   return out.sort((a, b) => a.label.localeCompare(b.label));
 }
 
+/** Who a briefing row is, from the form's people list. */
+function briefingLabel(b, people) {
+  const label = (v) => people.find((p) => p.value === v)?.label;
+  if (b.employeeId) return label(`e:${b.employeeId}`) || 'Employee';
+  const firm = label(`s:${b.subcontractorId}`) || 'Subcontractor';
+  return b.personName ? `${b.personName} (${firm})` : firm;
+}
+
+const SESSION_KEY = 'ramsSignLinks';
+
+/** Hold new one-time links in the session until /rams/brief shows them. */
+function stashLinks(req, rams, rows, tokens) {
+  if (!req.session) return;
+  const replaced = new Set(rows.map((r) => r.uuid));
+  const keep = (req.session[SESSION_KEY] || []).filter((l) => !replaced.has(l.briefing));
+  for (const r of rows) {
+    const token = tokens.get(String(r._id));
+    if (token) keep.push({ rams: rams.uuid, briefing: r.uuid, label: r.label, token });
+  }
+  req.session[SESSION_KEY] = keep.slice(-60);
+}
+
+/** Take this RAMS's waiting links out of the session, with their QR codes. */
+async function takeLinks(req, rams) {
+  const all = req.session?.[SESSION_KEY] || [];
+  const mine = all.filter((l) => l.rams === rams.uuid);
+  if (!mine.length) return [];
+  req.session[SESSION_KEY] = all.filter((l) => l.rams !== rams.uuid);
+  const base = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+  return Promise.all(mine.map(async (l) => {
+    const url = linkUrl(base, l.token);
+    return { label: l.label, url, qr: await qrcode.toDataURL(url, { margin: 1, width: 220 }) };
+  }));
+}
+
 async function load(req) {
   const scope = await writeScopeFor(req);
   const options = await formOptions(scope);
@@ -141,6 +183,9 @@ export const getBrief = async (req, res, next) => {
       briefed,
       sitesOnly: scope !== null,
       today: new Date().toISOString().slice(0, 10),
+      links: rams ? await takeLinks(req, rams) : [],
+      linkDays: LINK_DAYS,
+      confirmedCount: rams ? briefed.filter((b) => b.confirmedAt && (b.ramsVersion || 1) === (rams.version || 1)).length : 0,
     });
   } catch (err) {
     next(err);
@@ -156,9 +201,11 @@ export const postBrief = async (req, res, next) => {
       req.flash('error', error);
       return res.redirect(back);
     }
-    await mdb.INTERNAL.ramsBriefing.insertMany(docs);
+    const saved = await mdb.INTERNAL.ramsBriefing.insertMany(docs);
     logger.info(`[ramsController] ${docs.length} briefing(s) recorded on RAMS ${rams.uuid} by ${req.user?._id}`);
-    req.flash('success', `Recorded ${docs.length} ${docs.length === 1 ? 'person' : 'people'} briefed.`);
+    const rows = saved.map((d) => ({ _id: d._id, uuid: d.uuid, label: briefingLabel(d, options.people) }));
+    stashLinks(req, rams, rows, await issueLinks(rows.map((r) => r._id)));
+    req.flash('success', `Recorded ${docs.length} ${docs.length === 1 ? 'person' : 'people'} briefed. Each can scan their code below to confirm on their own phone.`);
     return res.redirect(back);
   } catch (err) {
     if (err.name === 'ValidationError') {
@@ -169,4 +216,34 @@ export const postBrief = async (req, res, next) => {
   }
 };
 
-export default { getBrief, postBrief, parseBrief, unsignedOnSite };
+/**
+ * POST /rams/brief/:uuid/link — a new one-time link for someone briefed on
+ * the current version who hasn't confirmed (lost it, or it ran out). Any
+ * earlier link for them stops working.
+ */
+export const postNewLink = async (req, res, next) => {
+  try {
+    const { options, rams } = await load(req);
+    if (!rams) {
+      req.flash('error', 'Choose an approved RAMS on one of your sites.');
+      return res.redirect(BACK);
+    }
+    const back = `${BACK}?rams=${rams.uuid}`;
+    const uuid = String(req.params.uuid || '');
+    const b = UUID.test(uuid)
+      ? await mdb.INTERNAL.ramsBriefing.findOne({ uuid, ramsId: rams._id, ramsVersion: rams.version || 1, confirmedAt: null }).lean()
+      : null;
+    if (!b) {
+      req.flash('error', 'That briefing is confirmed already, or is for an older version.');
+      return res.redirect(back);
+    }
+    const row = { _id: b._id, uuid: b.uuid, label: briefingLabel(b, options.people) };
+    stashLinks(req, rams, [row], await issueLinks([b._id]));
+    logger.info(`[ramsController] new sign-off link for briefing ${b.uuid} by ${req.user?._id}`);
+    return res.redirect(back);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export default { getBrief, postBrief, parseBrief, unsignedOnSite, postNewLink };

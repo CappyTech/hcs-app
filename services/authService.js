@@ -31,6 +31,10 @@ const PUBLIC_PATHS = new Set([
   // by the per-recipient notificationToken and only ever changes that one
   // recipient's notification preferences (never a login). GET is read-only.
   "/notifications/unsubscribe",
+  // One-time RAMS sign-off link (worker sign-off). No browser session; the
+  // token alone opens one briefing's RAMS and records that person's
+  // confirmation on it, once (ramsSignController). Rate limited.
+  "/sign-rams",
   // Machine-to-machine SSO token issuance for hcs-sync. Has no browser session;
   // it authenticates itself via the X-Sync-Api-Key header + credential check,
   // so it must bypass the session-based ensureAuthenticated guard.

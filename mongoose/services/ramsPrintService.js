@@ -116,6 +116,8 @@ export function planPeople({ assignments = [], briefings = [], records = [], ram
       ...p,
       ...checkCards(recordsFor(p.key, records), required, now),
       signed: current ? current.date : null,
+      // Confirmed on their own phone (worker sign-off), on any row for this version.
+      confirmed: mine.find((b) => (b.ramsVersion || 1) === version && b.confirmedAt)?.confirmedAt || null,
       signedOlder: !current && mine.length ? (mine[0].ramsVersion || 1) : null,
     };
   });
