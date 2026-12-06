@@ -1,0 +1,259 @@
+<%#
+  The printable RAMS (/rams/:uuid/print), Parts A–L, saved as PDF from the
+  browser. Built RAMS print every part; a hand-written one prints its own
+  scope, hazards and controls in their place. ramsPrintController.
+%>
+<%
+  const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-GB') : '—');
+  const band = (r) => (r ? `${r.value} ${r.label}` : '—');
+  const tone = (r) => (r ? `rp-${r.tone}` : '');
+  const lh = letterhead;
+  const pc = (site.cdm || {});
+  const approved = rams.status === 'Approved';
+  const plantList = [...(rams.plant || []).map((p) => p.label), ...(rams.plantOther ? [rams.plantOther] : []), ...(rams.tasks || []).map((t) => t.plant).filter(Boolean)];
+  const assessments = rams.linkedAssessments || [];
+  const flagged = people.filter((p) => p.problems.length);
+  const blankRows = Math.max(6, 14 - people.length);
+  const ans = (a) => (a === 'yes' ? 'Yes' : a === 'no' ? 'No' : 'Not answered');
+  const missingText = (v) => (String(v || '').trim() ? v : null);
+%>
+<style nonce="<%= locals.cspNonce %>">
+  .rp-doc { max-width: 210mm; margin: 0 auto 2rem; padding: 18mm 16mm; background: #fff; color: #1a1a1a;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 9.5pt; line-height: 1.45;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.08); }
+  .rp-head { display: flex; justify-content: space-between; gap: 1.5rem; padding-bottom: .8rem; border-bottom: 3px solid #047857; margin-bottom: 1rem; }
+  .rp-logo { max-height: 60px; max-width: 150px; object-fit: contain; }
+  .rp-company { text-align: right; flex: 1; }
+  .rp-company-name { font-size: 15pt; font-weight: 700; color: #047857; }
+  .rp-contact { font-size: 8pt; color: #374151; margin-top: .3rem; }
+  .rp-title { font-size: 15pt; font-weight: 700; margin: .2rem 0; }
+  .rp-sub { font-size: 9pt; color: #4b5563; }
+  .rp-draft { border: 2px solid #b91c1c; color: #b91c1c; font-weight: 700; padding: .4rem .6rem; margin: .6rem 0; text-align: center; }
+  .rp-part { margin-top: 1.1rem; break-inside: auto; }
+  .rp-part h2 { font-size: 10.5pt; font-weight: 700; color: #065f46; border-bottom: 1px solid #a7f3d0; padding-bottom: .15rem; margin-bottom: .45rem; break-after: avoid; }
+  .rp-part h3 { font-size: 9.5pt; font-weight: 700; margin: .5rem 0 .2rem; }
+  .rp-doc table { width: 100%; border-collapse: collapse; }
+  .rp-doc th, .rp-doc td { border: 1px solid #9ca3af; padding: 3px 5px; vertical-align: top; text-align: left; }
+  .rp-doc th { background: #f3f4f6; font-weight: 600; }
+  .rp-doc tr { break-inside: avoid; }
+  .rp-kv th { width: 34%; }
+  .rp-pre { white-space: pre-line; }
+  .rp-muted { color: #6b7280; }
+  .rp-flag { color: #b91c1c; font-weight: 600; }
+  .rp-ok { color: #047857; }
+  .rp-green { background: #d1fae5; } .rp-amber { background: #fef3c7; } .rp-orange { background: #fed7aa; } .rp-red { background: #fecaca; }
+  .rp-matrix td, .rp-matrix th { text-align: center; font-size: 8pt; }
+  .rp-sign td { height: 8.5mm; }
+  .rp-w9 { width: 9%; } .rp-w12 { width: 12%; } .rp-w14 { width: 14%; } .rp-w16 { width: 16%; } .rp-w20 { width: 20%; } .rp-w28 { width: 28%; } .rp-w34 { width: 34%; }
+  .rp-foot { margin-top: 1.2rem; padding-top: .5rem; border-top: 1px solid #d1d5db; font-size: 7.5pt; color: #6b7280; display: flex; justify-content: space-between; gap: 1rem; }
+  .rp-break { break-before: page; }
+  .rp-doc ul { margin-left: 1.1rem; list-style: disc; } .rp-doc ol { margin-left: 1.3rem; list-style: decimal; }
+  @media print {
+    #main-content { padding: 0 !important; }
+    .rp-doc { margin: 0; padding: 0; max-width: none; box-shadow: none; }
+    @page { size: A4; margin: 12mm; }
+  }
+</style>
+
+<div class="max-w-5xl mx-auto py-4 px-4 sm:px-6 lg:px-8 print:hidden">
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <a href="/rams/read/<%= rams.uuid %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← <%= rams.title %></a>
+    <div x-data="printPage" class="flex items-center gap-3">
+      <% if (!approved) { %><span class="text-sm text-amber-700 dark:text-amber-400">Draft: prints marked not for use.</span><% } %>
+      <button id="rams-print-btn" type="button" @click="print" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition shadow-sm">
+        <i class="bi bi-printer"></i> Print / Save PDF
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="rp-doc" id="rams-document">
+  <header class="rp-head">
+    <div>
+      <% if (lh.logoPath) { %><img src="<%= lh.logoPath %>" alt="<%= lh.companyName || 'Company logo' %>" class="rp-logo"><% } %>
+      <div class="rp-title">Risk assessment and method statement</div>
+      <div class="rp-sub"><strong><%= rams.title %></strong> · version <%= rams.version || 1 %><%= rams.reference ? ` · ref ${rams.reference}` : '' %> · <%= rams.status || 'Draft' %></div>
+    </div>
+    <div class="rp-company">
+      <div class="rp-company-name"><%= lh.companyName || '' %></div>
+      <div class="rp-contact">
+        <% if (lh.addressLine1) { %><%= [lh.addressLine1, lh.addressLine2].filter(Boolean).join(', ') %><br><% } %>
+        <% if (lh.town || lh.postcode) { %><%= [lh.town, lh.county, lh.postcode].filter(Boolean).join(', ') %><br><% } %>
+        <% if (lh.phone) { %>T: <%= lh.phone %> <% } %><% if (lh.email) { %>E: <%= lh.email %><% } %>
+      </div>
+    </div>
+  </header>
+
+  <% if (!approved) { %><div class="rp-draft" id="rams-draft-banner"><%= rams.status === 'Superseded' ? 'SUPERSEDED — a newer version replaces this one. Not for use.' : 'DRAFT — not approved. Not for use on site.' %></div><% } %>
+
+  <!-- Part A -->
+  <section class="rp-part" id="part-a">
+    <h2>A. The job</h2>
+    <table class="rp-kv">
+      <tr><th>Site</th><td><%= site.title || '—' %><br><span class="rp-pre"><%= site.location || '' %></span></td></tr>
+      <% if (project) { %><tr><th>Project</th><td><%= [project.Number, project.Name].filter(Boolean).join(' — ') %></td></tr><% } %>
+      <% if (project && project.CustomerName) { %><tr><th>Client</th><td><%= project.CustomerName %></td></tr><% } %>
+      <tr><th>Dates</th><td><%= fmt(site.startDate) %> to <%= fmt(site.endDate) %></td></tr>
+      <% if (cdm) { %>
+        <tr><th>Our role under CDM 2015</th><td><%= cdm.roleLabel %></td></tr>
+        <% if (pc.principalContractorName) { %><tr><th>Principal contractor</th><td><%= pc.principalContractorName %></td></tr><% } %>
+        <% if (pc.principalDesignerName) { %><tr><th>Principal designer</th><td><%= pc.principalDesignerName %></td></tr><% } %>
+        <tr><th>Notifiable to HSE (F10)</th><td><%= cdm.notifiable ? `Yes${pc.f10Reference ? ` — ${pc.f10Reference}` : ' — reference not recorded'}` : 'No' %></td></tr>
+      <% } else { %>
+        <tr><th>CDM 2015</th><td class="rp-flag">The site's CDM section hasn't been filled in.</td></tr>
+      <% } %>
+      <tr><th>Prepared by</th><td><%= preparedByName || '—' %> · <%= fmt(rams.createdAt) %></td></tr>
+      <tr><th>Approved by</th><td><%= rams.approvedDate ? `${approvedByName || '—'} · ${fmt(rams.approvedDate)}` : 'Not approved' %>
+        <% if (rams.selfApprovalReason) { %><br><span class="rp-muted">Approved by its author: <%= rams.selfApprovalReason %></span><% } %></td></tr>
+      <tr><th>Review by</th><td><%= fmt(rams.reviewDate) %>, or sooner if the work, the site or the people change</td></tr>
+      <tr><th>Competent person (H&amp;S advice)</th><td><%= missingText(standards.HS_COMPETENT_PERSON) || '—' %></td></tr>
+    </table>
+    <% if (!built && rams.scope) { %><h3>The work</h3><p class="rp-pre"><%= rams.scope %></p><% } %>
+    <% if (built && (rams.tasks || []).length) { %>
+      <h3>The work</h3>
+      <ul><% rams.tasks.forEach((t) => { %><li><%= t.title %> <span class="rp-muted">(task library v<%= t.version %>)</span><% if (t.extraHazards) { %> — <span class="rp-pre"><%= t.extraHazards %></span><% } %></li><% }) %></ul>
+    <% } %>
+  </section>
+
+  <% if (missingText(standards.HS_POLICY_STATEMENT)) { %>
+  <section class="rp-part" id="policy-statement">
+    <h2>Health and safety policy statement</h2>
+    <p class="rp-pre"><%= standards.HS_POLICY_STATEMENT %></p>
+  </section>
+  <% } %>
+
+  <% if (built) { %>
+  <!-- Part B -->
+  <section class="rp-part" id="part-b">
+    <h2>B. Site checklist</h2>
+    <table>
+      <tr><th>Question</th><th class="rp-w14">Answer</th><th class="rp-w34">Note</th></tr>
+      <% checklist.forEach((q) => { %>
+        <tr><td><%= q.question %></td><td class="<%= q.answer ? '' : 'rp-flag' %>"><%= ans(q.answer) %></td><td class="rp-pre"><%= q.noteText %></td></tr>
+      <% }) %>
+    </table>
+  </section>
+  <% } %>
+
+  <!-- Part C -->
+  <section class="rp-part" id="part-c">
+    <h2>C. How risk is scored</h2>
+    <p>Risk = likelihood × severity, each scored 1 to 5. 1–4 Low, 5–9 Medium, 10–16 High, 17–25 Very high. Work does not start on anything still Very high after controls.</p>
+    <table class="rp-matrix">
+      <tr><th>Likelihood ↓ / Severity →</th><% severity.forEach((s, i) => { %><th><%= i + 1 %> <%= s %></th><% }) %></tr>
+      <% for (let l = 5; l >= 1; l--) { %>
+        <tr><th><%= l %> <%= likelihood[l - 1] %></th><% for (let s = 1; s <= 5; s++) { const r = risk(l, s); %><td class="<%= tone(r) %>"><%= r.value %></td><% } %></tr>
+      <% } %>
+    </table>
+  </section>
+
+  <!-- Part D -->
+  <section class="rp-part" id="part-d">
+    <h2>D. Hazards and controls</h2>
+    <% if (built) { %>
+      <table>
+        <tr><th>Hazard</th><th>Who is at risk</th><th class="rp-w9">Before</th><th>Controls</th><th class="rp-w9">After</th></tr>
+        <% hazardRows.forEach((h) => { %>
+          <tr><td><%= h.hazard %></td><td><%= h.whoAtRisk || '' %></td><td class="<%= tone(h.before) %>"><%= band(h.before) %></td><td class="rp-pre"><%= h.controls || '' %></td><td class="<%= tone(h.after) %>"><%= band(h.after) %></td></tr>
+        <% }) %>
+      </table>
+      <p class="rp-muted">Highest risk after controls: <strong><%= band(residual) %></strong>.</p>
+    <% } else { %>
+      <h3>Hazards</h3><p class="rp-pre"><%= rams.hazards || '—' %></p>
+      <h3>Control measures and method</h3><p class="rp-pre"><%= rams.controls || '—' %></p>
+    <% } %>
+  </section>
+
+  <% if (built) { %>
+  <!-- Part E -->
+  <section class="rp-part" id="part-e">
+    <h2>E. Other assessments</h2>
+    <p><strong>Also needed:</strong> <%= assessments.length ? assessments.join(', ') : 'None.' %></p>
+    <p><strong>Substances (COSHH):</strong> <%= substances.length ? substances.join(', ') : 'None listed.' %></p>
+    <% if (rams.rescuePlan) { %><h3>Rescue plan</h3><p class="rp-pre"><%= rams.rescuePlan %></p><% } %>
+  </section>
+  <% } %>
+
+  <!-- Part F -->
+  <section class="rp-part" id="part-f">
+    <h2>F. People and cards</h2>
+    <p class="rp-muted">Everyone planned on this site in the last four weeks or the coming week, and anyone briefed on this RAMS. <% if (required.length) { %>The work needs: <strong><%= required.join(', ') %></strong>.<% } %></p>
+    <% if (!people.length) { %>
+      <p class="rp-flag">Nobody is planned on this site. Add the people on the sign-on sheet (Part L) by hand.</p>
+    <% } else { %>
+      <table>
+        <tr><th>Name</th><th>Cards</th><th>Check before work</th><th class="rp-w14">Briefed</th></tr>
+        <% people.forEach((p) => { %>
+          <tr>
+            <td><%= p.name %><% if (p.kind !== 'employee') { %><br><span class="rp-muted"><%= p.kind === 'operative' ? p.firm : 'Subcontractor' %></span><% } %></td>
+            <td><% if (!p.cards.length) { %><span class="rp-muted">None on record</span><% } %><% p.cards.forEach((c) => { %><div><%= c.type %><%= c.cardNumber ? ` ${c.cardNumber}` : '' %><%= c.expiryDate ? ` · to ${fmt(c.expiryDate)}` : '' %></div><% }) %></td>
+            <td><% if (!p.problems.length) { %><span class="rp-ok">OK</span><% } %><% p.problems.forEach((x) => { %><div class="rp-flag"><%= x %></div><% }) %></td>
+            <td><%= p.signed ? fmt(p.signed) : (p.signedOlder ? `Only v${p.signedOlder}` : 'Not yet') %></td>
+          </tr>
+        <% }) %>
+      </table>
+      <% if (flagged.length) { %><p class="rp-flag"><%= flagged.length %> <%= flagged.length === 1 ? 'person needs' : 'people need' %> their cards sorting before they start this work.</p><% } %>
+    <% } %>
+  </section>
+
+  <% if (built) { %>
+  <!-- Part G -->
+  <section class="rp-part" id="part-g">
+    <h2>G. Plant and equipment</h2>
+    <% if (plantList.length) { %><ul><% plantList.forEach((p) => { %><li class="rp-pre"><%= p %></li><% }) %></ul><% } else { %><p class="rp-muted">None listed.</p><% } %>
+    <p class="rp-muted">Plant is checked before use each day; faulty kit is taken out of use and reported.</p>
+  </section>
+
+  <!-- Part H -->
+  <section class="rp-part" id="part-h">
+    <h2>H. Sequence of work</h2>
+    <ol><% sequence.forEach((s) => { %><li><%= s %></li><% }) %></ol>
+  </section>
+  <% } %>
+
+  <!-- Part I -->
+  <section class="rp-part" id="part-i">
+    <h2>I. PPE</h2>
+    <p><%= ppe.length ? ppe.join(', ') : 'None listed.' %></p>
+  </section>
+
+  <!-- Part J -->
+  <section class="rp-part" id="part-j">
+    <h2>J. Emergencies and first aid</h2>
+    <table class="rp-kv">
+      <% emergencyFields.filter((f) => f.key !== 'welfareLocation').forEach((f) => { %>
+        <% if (missingText(emergency[f.key]) || ['aeName', 'aeAddress', 'accessRoute', 'firstAidLocation', 'assemblyPoint'].includes(f.key)) { %>
+          <tr><th><%= f.label %></th><td class="rp-pre <%= missingText(emergency[f.key]) ? '' : 'rp-flag' %>"><%= missingText(emergency[f.key]) || 'Not recorded for this site' %></td></tr>
+        <% } %>
+      <% }) %>
+      <tr><th>First aiders</th><td class="<%= firstAiders.length ? '' : 'rp-flag' %>"><%= firstAiders.length ? firstAiders.join(', ') : 'No one planned here holds an in-date first aid certificate' %></td></tr>
+    </table>
+    <% if (missingText(standards.HS_EMERGENCY_PROCEDURE)) { %><h3>What to do</h3><p class="rp-pre"><%= standards.HS_EMERGENCY_PROCEDURE %></p><% } %>
+  </section>
+
+  <!-- Part K -->
+  <section class="rp-part" id="part-k">
+    <h2>K. Welfare</h2>
+    <p class="rp-pre"><strong>On this site:</strong> <%= missingText(emergency.welfareLocation) || 'Not recorded for this site' %></p>
+    <% if (missingText(standards.HS_WELFARE_STANDARD)) { %><p class="rp-pre"><%= standards.HS_WELFARE_STANDARD %></p><% } %>
+  </section>
+
+  <!-- Part L -->
+  <section class="rp-part rp-break" id="part-l">
+    <h2>L. Briefing and sign-on</h2>
+    <p>I have been briefed on this RAMS (<strong><%= rams.title %></strong>, version <%= rams.version || 1 %>), I understand it, and I will work to it. I will stop and tell the supervisor if the work or the site changes.</p>
+    <p class="rp-muted">Briefed by: ______________________ &nbsp; How it was explained (read through, demonstration, interpreter): ______________________</p>
+    <table class="rp-sign">
+      <tr><th class="rp-w28">Name</th><th class="rp-w20">Company</th><th class="rp-w16">Card no.</th><th>Signature</th><th class="rp-w12">Date</th></tr>
+      <% people.forEach((p) => { const card = p.cards.find((c) => c.cardNumber); %>
+        <tr><td><%= p.name %></td><td><%= p.kind === 'employee' ? (lh.companyName || '') : (p.kind === 'operative' ? p.firm : p.name) %></td><td><%= card ? card.cardNumber : '' %></td><td></td><td></td></tr>
+      <% }) %>
+      <% for (let i = 0; i < blankRows; i++) { %><tr><td></td><td></td><td></td><td></td><td></td></tr><% } %>
+    </table>
+  </section>
+
+  <footer class="rp-foot">
+    <span><%= lh.footerText || [lh.companyName, lh.registrationNumber ? `Company No. ${lh.registrationNumber}` : ''].filter(Boolean).join(' · ') %></span>
+    <span><%= rams.title %> v<%= rams.version || 1 %> · printed <%= fmt(printedAt) %></span>
+  </footer>
+</div>

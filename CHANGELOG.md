@@ -2,6 +2,22 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.181.0] - 2026-12-06
+
+### Added
+- **Printable RAMS** (`/rams/:uuid/print`, and a Print button on every RAMS). One A4 document, saved as PDF from the browser, laid out as Parts A–L:
+  - A: the job, client, dates, CDM role, principal contractor and designer, F10, who prepared and approved it (with the reason if the author approved it), review date and the competent person
+  - B: site checklist; C: risk scoring matrix; D: hazards and controls; E: other assessments, substances and rescue plan
+  - F: people and cards. Everyone planned on the site in the usual window, anyone briefed, and named operatives, with their cards. Training the tasks need is flagged when missing, expired or never checked; so is no site card, or any card held that has expired. First aiders are worked out from in-date certificates.
+  - G: plant; H: sequence of work; I: PPE
+  - J: emergencies (the site's A&E, access, what3words, first aid and assembly point, with the company emergency procedure); K: welfare (the site's facilities and the company standard)
+  - L: a sign-on sheet with everyone's name and card number filled in, plus blank rows
+  - The company policy statement prints after Part A. A draft or superseded RAMS prints marked "not for use". Hand-written RAMS print their own scope, hazards and controls in place of the builder parts.
+- **RAMS briefing**:
+  - Name a subcontractor's operatives who have no record of their own, against the firm.
+  - Record how it was explained (read through together, demonstration, interpreter, translated copy, pictures) and the language or the interpreter's name.
+  - The page lists who on the site hasn't signed the current version, and links to the printout.
+
 ## [6.180.0] - 2026-12-06
 
 ### Added

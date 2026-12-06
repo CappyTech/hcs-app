@@ -13823,6 +13823,15 @@
     },
     {
       "method": "GET",
+      "path": "/rams/:uuid/print",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsRoutes.js"
+    },
+    {
+      "method": "GET",
       "path": "/rams/brief",
       "access": "roles",
       "roles": [

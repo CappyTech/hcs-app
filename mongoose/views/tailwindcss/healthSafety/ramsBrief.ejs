@@ -58,6 +58,34 @@
               <% }) %>
             </div>
           </fieldset>
+          <% if (firms.length) { %>
+            <fieldset id="operatives">
+              <legend class="<%= _label %>">Subcontractors' operatives with no record of their own</legend>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Name each person the firm sent, so the sign-on record shows who was actually briefed.</p>
+              <div class="space-y-2">
+                <% for (let i = 0; i < 4; i++) { %>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select name="operativeFirm" aria-label="Subcontractor" class="<%= _input %>">
+                      <option value="">Subcontractor…</option>
+                      <% firms.forEach((f) => { %><option value="<%= f.value %>"><%= f.label %></option><% }) %>
+                    </select>
+                    <input name="operativeName" maxlength="120" placeholder="Operative's name" aria-label="Operative's name" class="<%= _input %>">
+                  </div>
+                <% } %>
+              </div>
+            </fieldset>
+          <% } %>
+          <fieldset>
+            <legend class="<%= _label %>">How it was explained</legend>
+            <div class="flex flex-wrap gap-x-5 gap-y-2">
+              <% explainedHow.forEach((h) => { %>
+                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <input type="checkbox" name="explainedHow" value="<%= h %>" class="rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500"> <%= h %>
+                </label>
+              <% }) %>
+            </div>
+            <input name="explainedNote" maxlength="200" placeholder="Language, or the interpreter's name" aria-label="Language or interpreter" class="mt-2 <%= _input %>">
+          </fieldset>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label class="block">
               <span class="<%= _label %>">Date of briefing</span>
@@ -74,15 +102,29 @@
         <% } %>
       </form>
 
+      <div id="unsigned" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400">Not signed version <%= rams.version || 1 %> yet</h2>
+          <a href="/rams/<%= rams.uuid %>/print" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap"><i class="bi bi-printer" aria-hidden="true"></i> Print the RAMS and sign-on sheet</a>
+        </div>
+        <% if (!unsigned.length) { %>
+          <p class="text-sm text-green-700 dark:text-green-400">Everyone planned on this site has signed this version.</p>
+        <% } else { %>
+          <ul class="text-sm text-amber-800 dark:text-amber-300 grid grid-cols-1 sm:grid-cols-2 gap-1">
+            <% unsigned.forEach((u) => { %><li><i class="bi bi-exclamation-circle" aria-hidden="true"></i> <%= u.label %></li><% }) %>
+          </ul>
+        <% } %>
+      </div>
+
       <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6">
         <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">Briefed on this RAMS</h2>
         <% if (!briefed.length) { %>
           <p class="text-sm text-gray-500 dark:text-gray-400">Nobody yet.</p>
         <% } else { %>
           <ul class="text-sm text-gray-800 dark:text-gray-200 divide-y divide-gray-100 dark:divide-gray-800">
-            <% briefed.forEach((b) => { %>
+            <% briefed.slice(0, 50).forEach((b) => { %>
               <li class="py-1 flex justify-between gap-3">
-                <span><%= b.employeeId && b.employeeId.name ? b.employeeId.name : ([b.personName, b.subName].filter(Boolean).join(' — ') || (b.subcontractorId ? 'Subcontractor' : 'Unknown')) %><%= (b.ramsVersion || 1) !== (rams.version || 1) ? ` (v${b.ramsVersion || 1})` : '' %></span>
+                <span><%= b.employeeId && b.employeeId.name ? b.employeeId.name : ([b.personName, b.subName].filter(Boolean).join(' — ') || (b.subcontractorId ? 'Subcontractor' : 'Unknown')) %><%= (b.ramsVersion || 1) !== (rams.version || 1) ? ` (v${b.ramsVersion || 1})` : '' %><% if ((b.explainedHow || []).length || b.explainedNote) { %> <span class="text-xs text-gray-500 dark:text-gray-400">· <%= [...(b.explainedHow || []), b.explainedNote].filter(Boolean).join(', ') %></span><% } %></span>
                 <span class="text-gray-500 dark:text-gray-400 whitespace-nowrap"><%= _fmt(b.date) %></span>
               </li>
             <% }) %>

@@ -48,6 +48,10 @@
           <% if (!_built && typeof canUpdate !== 'undefined' && canUpdate) { %>
             <a href="/rams/update/<%= item.uuid %>" class="<%= btnPrimary %>"><i class="bi bi-pencil"></i> Edit</a>
           <% } %>
+          <a id="rams-print" href="/rams/<%= item.uuid %>/print" class="<%= btnOutline %>"><i class="bi bi-printer"></i> Print</a>
+          <% if (item.status === 'Approved' && _canEdit) { %>
+            <a id="rams-brief" href="/rams/brief?rams=<%= item.uuid %>" class="<%= btnOutline %>"><i class="bi bi-clipboard2-check"></i> Record a briefing</a>
+          <% } %>
           <% if (typeof canDelete !== 'undefined' && canDelete && (!_built || item.status === 'Draft')) { %>
             <a href="/rams/delete/<%= item.uuid %>" class="<%= btnOutline %>"><i class="bi bi-trash"></i> Delete</a>
           <% } %>

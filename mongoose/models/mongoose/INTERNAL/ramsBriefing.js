@@ -7,6 +7,10 @@ import crypto from 'crypto';
  * RAMS's site so a project-scoped grant can filter on it. Recorded on
  * /rams/brief (Site Managers and Supervisors on their own sites).
  */
+
+/** How the RAMS was got across, for people who don't read English well. */
+export const EXPLAINED_HOW = ['Read through together', 'Demonstration', 'Interpreter', 'Translated copy', 'Pictures and diagrams'];
+
 const ramsBriefingSchema = new mongoose.Schema({
   uuid: { type: String, unique: true, required: true, default: () => crypto.randomUUID() },
 
@@ -16,10 +20,14 @@ const ramsBriefingSchema = new mongoose.Schema({
 
   employeeId: { type: mongoose.Schema.Types.ObjectId, ref: 'employee', default: null },
   subcontractorId: { type: mongoose.Schema.Types.ObjectId, ref: 'supplier', default: null },
+  // A subcontractor's operative with no record of their own (with subcontractorId).
   personName: { type: String, trim: true, maxlength: 120 },
 
   date: { type: Date, required: true },
   briefedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
+  explainedHow: { type: [{ type: String, enum: EXPLAINED_HOW }], default: undefined },
+  // The language, or the interpreter's name.
+  explainedNote: { type: String, trim: true, maxlength: 200 },
   notes: { type: String, trim: true, maxlength: 1000 },
 }, {
   timestamps: true,

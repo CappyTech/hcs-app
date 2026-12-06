@@ -663,4 +663,19 @@ document.addEventListener('alpine:init', function () {
     };
   });
 
+
+  // Print / Save PDF button on printable pages (e.g. /rams/:uuid/print).
+  // Prints in light mode, then puts dark mode back.
+  Alpine.data('printPage', function () {
+    return {
+      print: function () {
+        var root = document.documentElement;
+        var wasDark = root.classList.contains('dark');
+        if (wasDark) root.classList.remove('dark');
+        window.print();
+        if (wasDark) root.classList.add('dark');
+      }
+    };
+  });
+
 });
