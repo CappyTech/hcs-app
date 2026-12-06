@@ -718,12 +718,15 @@ const helpContent = [
           'Set the status to Approved when it\'s signed off, and set a review date. Approving fills in the approved date if it\'s empty.',
           'When the work changes, set the old one to Superseded and write a new version, so everyone is briefed on the right one.',
           'Site Managers and Supervisors: open the daily attendance page and click Record a RAMS briefing, or go to /rams/brief. Choose the RAMS, tick everyone who was briefed and signed, and save.',
+          'After saving, a QR code appears for each person. They scan it with their own phone, read the RAMS, type their name and confirm. Each code works once, for 7 days; if one is lost, click New link beside their name in the list.',
+          'Anyone with an account linked to their employee record can also open My RAMS (/my-rams) from their home page and confirm there.',
         ],
         notes: [
           'Only approved RAMS on your own sites are offered, and only people assigned to that site in the last four weeks or the coming week.',
           'Each briefing records the RAMS version, so you can see who still needs briefing on a new version.',
           'An approved RAMS due for review within 30 days creates a task for admins, Health & Safety and the site\'s site managers.',
           'Employees and subcontractors can see their own briefings.',
+          'A confirmation counts only for the version briefed while it is the approved one. Your record of the briefing still stands for anyone without a phone.',
         ],
       },
       {

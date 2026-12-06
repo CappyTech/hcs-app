@@ -1981,8 +1981,8 @@ export default {
       manage: 'Who has been briefed on which RAMS.',
     },
     linkField: 'date',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes'],
-    fieldOrder: ['date', 'ramsId', 'ramsVersion', 'siteId', 'employeeId', 'subcontractorId', 'personName', 'briefedBy'],
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes', 'confirmedVia', 'confirmedBy', 'confirmedName', 'signTokenHash', 'signTokenExpires'],
+    fieldOrder: ['date', 'ramsId', 'ramsVersion', 'siteId', 'employeeId', 'subcontractorId', 'personName', 'briefedBy', 'confirmedAt'],
     sortField: 'date',
     sortOrder: -1,
     labelOverrides: {
@@ -1993,6 +1993,7 @@ export default {
       subcontractorId: 'Subcontractor',
       personName: 'Operative',
       briefedBy: 'Briefed by',
+      confirmedAt: 'Confirmed on phone',
     },
     fieldTransforms: {
       ramsId: {

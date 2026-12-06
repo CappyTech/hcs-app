@@ -145,6 +145,13 @@ export default {
         department: ['user'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
+    MyRams: {
+        title: 'My RAMS',
+        description: 'The RAMS you have been briefed on: read them and confirm on your phone.',
+        link: '/my-rams',
+        department: ['user'],
+        buttonClass: 'bg-green-700 hover:bg-green-800'
+    },
     UserSettings: {
         title: 'Settings',
         description: 'Manage your account, password, preferences, and two-factor authentication.',

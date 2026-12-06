@@ -2,6 +2,21 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.183.0] - 2026-12-06
+
+### Added
+- **Worker sign-off on their own phone.** After a RAMS briefing is saved on /rams/brief, each person briefed gets a QR code. They scan it, read the RAMS, type their name and confirm they understood it and will work to it. Each code works once, for 7 days, and is shown only once. "New link" beside an unconfirmed name makes a new one, and the old one stops working.
+- **My RAMS** (/my-rams, with a home page tile): anyone signed in with an account linked to an employee, or a subcontractor account for its own firm, sees the RAMS they were briefed on, reads them and confirms there.
+- The briefing records the confirmation: when it was given, and whether it came from the person's account or a one-time link (with the name they typed). It only counts for the version briefed while that version is the approved one.
+- The worker's copy is the RAMS itself, set out for a phone. It leaves out the people and cards (Part F) and the sign-on sheet (Part L).
+- The briefing page shows how many people have confirmed the current version on their own phone. The printed RAMS marks them in Part F and on the sign-on sheet.
+
+### Changed
+- The briefer's record still counts as signed for anyone without a phone. Who still needs briefing is worked out the same way as before.
+
+### Security
+- /sign-rams is a public path with its own rate limit. The token is the only key, it opens one briefing, and only its sha256 is stored. The generic pages never read it.
+
 ## [6.182.0] - 2026-12-06
 
 ### Added

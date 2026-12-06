@@ -1,0 +1,56 @@
+<%#
+  My RAMS (/my-rams): the RAMS the signed-in person was briefed on, to read
+  and confirm on their own phone, and the ones already confirmed.
+  ramsSignController.getMine.
+%>
+<%
+  const _fmt = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { timeZone: 'Europe/London' }) : '');
+  const _name = (r) => (r ? r.title + (r.reference ? ` (${r.reference})` : '') : 'RAMS');
+%>
+<div class="max-w-3xl mx-auto py-8 px-4 space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-clipboard2-check text-orange-600" aria-hidden="true"></i> My RAMS</h1>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">The risk assessments and method statements you have been briefed on. Read each one and confirm you understood it.</p>
+  </div>
+
+  <% if (!linked) { %>
+    <p id="my-rams-unlinked" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">Your account isn't linked to an employee or subcontractor record, so there are no briefings to show. Ask an administrator to link it.</p>
+  <% } else { %>
+    <div id="my-rams-waiting" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+      <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">Waiting for you to confirm</h2>
+      <% if (!waiting.length) { %>
+        <p class="text-sm text-green-700 dark:text-green-400"><i class="bi bi-check-circle" aria-hidden="true"></i> Nothing waiting.</p>
+      <% } else { %>
+        <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+          <% waiting.forEach((b) => { %>
+            <li class="py-3">
+              <a href="/my-rams/<%= b.uuid %>" class="flex items-center justify-between gap-3 group">
+                <span>
+                  <span class="block text-base font-medium text-gray-900 dark:text-gray-100 group-hover:underline"><%= _name(b.ramsId) %> <span class="text-sm text-gray-500 dark:text-gray-400">v<%= b.ramsVersion || 1 %></span></span>
+                  <span class="block text-sm text-gray-500 dark:text-gray-400"><%= b.siteId && b.siteId.title ? b.siteId.title : 'Site' %> · briefed <%= _fmt(b.date) %></span>
+                </span>
+                <span class="text-sm bg-green-600 text-white px-3 py-2 rounded-lg whitespace-nowrap">Read and confirm</span>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </div>
+
+    <div id="my-rams-done" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+      <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">Confirmed</h2>
+      <% if (!done.length) { %>
+        <p class="text-sm text-gray-500 dark:text-gray-400">None yet.</p>
+      <% } else { %>
+        <ul class="text-sm divide-y divide-gray-100 dark:divide-gray-800">
+          <% done.forEach((b) => { %>
+            <li class="py-2 flex justify-between gap-3">
+              <a href="/my-rams/<%= b.uuid %>" class="text-gray-800 dark:text-gray-200 hover:underline"><%= _name(b.ramsId) %> v<%= b.ramsVersion || 1 %><%= b.ramsId && b.ramsId.status !== 'Approved' ? ` (${b.ramsId.status.toLowerCase()})` : '' %></a>
+              <span class="text-gray-500 dark:text-gray-400 whitespace-nowrap"><%= _fmt(b.confirmedAt) %></span>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </div>
+  <% } %>
+</div>
