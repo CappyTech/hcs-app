@@ -35,6 +35,10 @@ const PUBLIC_PATHS = new Set([
   // token alone opens one briefing's RAMS and records that person's
   // confirmation on it, once (ramsSignController). Rate limited.
   "/sign-rams",
+  // One-time card upload link (RAMS PR 12). No browser session; the token
+  // alone lets one subcontractor firm upload its operatives' cards, once,
+  // as unchecked training records (cardController). Rate limited.
+  "/upload-cards",
   // Machine-to-machine SSO token issuance for hcs-sync. Has no browser session;
   // it authenticates itself via the X-Sync-Api-Key header + credential check,
   // so it must bypass the session-based ensureAuthenticated guard.

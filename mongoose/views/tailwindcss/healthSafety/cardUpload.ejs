@@ -1,0 +1,56 @@
+<%#
+  The firm's card upload page (/upload-cards?t=…), signed out: one row per
+  operative's card, each with a photo. The link works once.
+%>
+<%
+  const _input = 'w-full text-base border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const _label = 'block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1';
+  const _until = new Date(expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London' });
+%>
+<div class="max-w-2xl mx-auto py-8 px-3 sm:px-6 space-y-5">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-person-vcard text-orange-600" aria-hidden="true"></i> Upload your cards</h1>
+    <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">
+      For <strong><%= firmName %></strong><%= siteTitle ? ` working on ${siteTitle}` : '' %>.
+      Add each operative's card (CSCS, CPCS, NPORS, chainsaw tickets and so on) with a clear photo of the front.
+      Send them all at once: this link works once, until <%= _until %>.
+    </p>
+  </div>
+
+  <form method="POST" action="/upload-cards" enctype="multipart/form-data" class="space-y-4">
+    <%- include('../partials/csrfHidden') %>
+    <input type="hidden" name="t" value="<%= token %>">
+    <% for (let i = 0; i < rows; i++) { %>
+      <% if (i === 3) { %><details class="space-y-4"><summary class="text-sm font-medium text-green-700 dark:text-green-400 cursor-pointer">More cards</summary><% } %>
+      <fieldset class="card-row bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 <%= i >= 3 ? 'mt-4' : '' %>">
+        <legend class="text-sm font-semibold text-gray-800 dark:text-gray-200 px-1">Card <%= i + 1 %></legend>
+        <label class="block">
+          <span class="<%= _label %>">Operative's name</span>
+          <input name="operativeName" maxlength="120" class="<%= _input %>">
+        </label>
+        <label class="block">
+          <span class="<%= _label %>">Card</span>
+          <select name="type" class="<%= _input %>">
+            <option value="">Choose…</option>
+            <% types.forEach((t) => { %><option value="<%= t %>"><%= t %></option><% }) %>
+          </select>
+        </label>
+        <label class="block">
+          <span class="<%= _label %>">Card number</span>
+          <input name="cardNumber" maxlength="60" class="<%= _input %>">
+        </label>
+        <label class="block">
+          <span class="<%= _label %>">Expiry date</span>
+          <input type="date" name="expiry" class="<%= _input %>">
+        </label>
+        <label class="block sm:col-span-2">
+          <span class="<%= _label %>">Photo of the card</span>
+          <input type="file" name="photo<%= i %>" accept="image/*" capture="environment" class="block w-full text-sm text-gray-700 dark:text-gray-300">
+        </label>
+      </fieldset>
+    <% } %>
+    <% if (rows > 3) { %></details><% } %>
+    <p class="text-xs text-gray-500 dark:text-gray-400">Photos up to <%= photoMb %> MB each. Location data is removed. The cards are kept as your firm's training records and checked by us.</p>
+    <button type="submit" class="w-full text-base bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-xl shadow-sm font-medium transition">Send the cards</button>
+  </form>
+</div>

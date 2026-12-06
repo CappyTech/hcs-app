@@ -45,6 +45,19 @@ const accidentReportSchema = new mongoose.Schema({
   immediateAction: { type: String, trim: true, maxlength: 2000 },
 
   reportedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', required: true },
+  // How it was reported: the full form, or the quick report (RAMS PR 12).
+  source: { type: String, enum: ['form', 'quick'], default: 'form' },
+  // Quick report, injuries only: what the reporter ticked of the RIDDOR
+  // prompts (riddorPromptsConfig). A hint for Health & Safety, not a decision.
+  riddorPrompts: { type: [String], default: undefined },
+  // A photo of the scene, re-encoded with no location data. Read only by
+  // the book's readers (/accidents/:uuid/photo).
+  photo: {
+    type: new mongoose.Schema({ data: Buffer, mime: String }, { _id: false }),
+    select: false,
+    default: undefined,
+  },
+  hasPhoto: { type: Boolean, default: false },
 
   // ── Investigation (Health & Safety) ─────────────────────────────────
   status: { type: String, enum: ACCIDENT_STATUSES, default: 'Open' },

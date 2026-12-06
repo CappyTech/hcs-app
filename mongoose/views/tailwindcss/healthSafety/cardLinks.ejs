@@ -1,0 +1,79 @@
+<%#
+  Card upload links (/cards/links): make a one-time link for a subcontractor
+  firm to upload its operatives' cards. A new link is shown once, as a link
+  to send and a QR code; links made before are listed with their state.
+%>
+<%
+  const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const _label = 'block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1';
+  const _day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' });
+  const _state = (l) => (l.usedAt ? `${l.recordCount} card${l.recordCount === 1 ? '' : 's'} uploaded ${_day(l.usedAt)}` : l.cancelledAt ? 'Cancelled' : l.problem ? 'Ran out' : `Waiting, works until ${_day(l.expiresAt)}`);
+%>
+<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-person-vcard text-orange-600" aria-hidden="true"></i> Card upload links</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Send a subcontractor a link to upload their operatives' cards. Each card comes in as not checked until you've looked at it.</p>
+    </div>
+    <a href="/cards/check" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">Check uploaded cards →</a>
+  </div>
+
+  <% if (shown) { %>
+    <div id="new-link" class="bg-white dark:bg-gray-900 border-2 border-green-500 rounded-2xl shadow-sm p-6 space-y-3">
+      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-link-45deg" aria-hidden="true"></i> Link for <%= shown.firmName %></h2>
+      <p class="text-sm text-gray-600 dark:text-gray-300">Send this link to the firm by text or email, or let them scan the code. It works once, for <%= linkDays %> days, and is only shown now: if it's lost, make another.</p>
+      <div class="flex flex-col sm:flex-row gap-4 items-start">
+        <img src="<%= shown.qr %>" alt="QR code for the card upload link" width="180" height="180" class="bg-white rounded">
+        <input readonly value="<%= shown.url %>" aria-label="Card upload link" class="w-full text-xs border border-gray-300 dark:border-gray-600 rounded px-2 py-2 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+      </div>
+    </div>
+  <% } %>
+
+  <% if (!firms.length) { %>
+    <p id="no-firms" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">
+      No subcontractor is assigned to <%= sitesOnly ? 'your sites' : 'an open site' %> in the last four weeks or the coming week.
+    </p>
+  <% } else { %>
+    <form method="POST" action="/cards/links" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:items-end">
+      <%- include('../partials/csrfHidden') %>
+      <label class="block">
+        <span class="<%= _label %>">Subcontractor</span>
+        <select name="firm" required class="<%= _input %>">
+          <option value="">Choose…</option>
+          <% firms.forEach((f) => { %><option value="<%= f.value %>" <%= firm === f.value ? 'selected' : '' %>><%= f.label %></option><% }) %>
+        </select>
+      </label>
+      <label class="block">
+        <span class="<%= _label %>">For site (optional)</span>
+        <select name="site" class="<%= _input %>">
+          <option value="">Any</option>
+          <% sites.forEach((s) => { %><option value="<%= s._id %>"><%= s.title %></option><% }) %>
+        </select>
+      </label>
+      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition">Make a link</button>
+    </form>
+  <% } %>
+
+  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+    <% if (!links.length) { %>
+      <p id="no-links" class="p-6 text-sm text-gray-500 dark:text-gray-400">No links made yet.</p>
+    <% } else { %>
+      <ul id="links" class="divide-y divide-gray-100 dark:divide-gray-800">
+        <% links.forEach((l) => { %>
+          <li class="link p-4 flex items-center justify-between gap-3 text-sm">
+            <div>
+              <p class="font-medium text-gray-900 dark:text-gray-100"><%= l.firmName %></p>
+              <p class="text-xs text-gray-500 dark:text-gray-400">Made <%= _day(l.createdAt) %> · <%= _state(l) %></p>
+            </div>
+            <% if (!l.problem) { %>
+              <form method="POST" action="/cards/links/<%= l.uuid %>/cancel" data-confirm="Stop this link working?">
+                <%- include('../partials/csrfHidden') %>
+                <button type="submit" class="cancel-link text-xs font-medium text-red-700 dark:text-red-400 underline">Cancel</button>
+              </form>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</div>

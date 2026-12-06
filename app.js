@@ -109,6 +109,7 @@ import __ramsSignRoutes from './mongoose/routes/ramsSignRoutes.js';
 import __siteDayRoutes from './mongoose/routes/siteDayRoutes.js';
 import __inspectionRoutes from './mongoose/routes/inspectionRoutes.js';
 import __toolboxTalkRoutes from './mongoose/routes/toolboxTalkRoutes.js';
+import __cardRoutes from './mongoose/routes/cardRoutes.js';
 import __cdmRoutes from './mongoose/routes/cdmRoutes.js';
 import __ramsTaskRoutes from './mongoose/routes/ramsTaskRoutes.js';
 import __hsStandardsRoutes from './mongoose/routes/hsStandardsRoutes.js';
@@ -882,6 +883,7 @@ const main = async () => {
     appRouter.use('/', __siteDayRoutes);
     appRouter.use('/', __inspectionRoutes);
     appRouter.use('/', __toolboxTalkRoutes);
+    appRouter.use('/', __cardRoutes);
     appRouter.use('/', __cdmRoutes);
     appRouter.use('/', __ramsTaskRoutes);
     appRouter.use('/', __hsStandardsRoutes);

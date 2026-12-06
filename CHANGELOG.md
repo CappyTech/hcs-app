@@ -2,6 +2,13 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.188.0] - 2026-12-06
+
+### Added
+- **Quick report** (/accident-report/quick). A near miss, injury, damage or dangerous occurrence in thirty seconds: one line, an optional photo (re-encoded, location removed), and the site filled in from where the reporter is planned today. For an injury it asks who was hurt and offers the RIDDOR prompts (specified injuries, over 7 days off, a member of the public taken to hospital). It goes into the accident book like the full form: Health & Safety are emailed, with a note when a RIDDOR prompt was ticked, and the site's RAMS are flagged for review. The entry shows what was ticked, the HSE deadline and the photo. Report a near miss is on each site day card.
+- **Card upload links** (/cards/links). Make a one-time link for a subcontractor firm, shown once as a link and a QR code, valid for 7 days. The firm uploads each operative's card (name, card, number, expiry, photo) without an account. The cards become the firm's training records, not checked, and whoever made the link and Health & Safety get a task.
+- **Check uploaded cards** (/cards/check). Compare each photo with what was typed, correct it and press Checked, or remove a card that isn't right.
+
 ## [6.187.0] - 2026-12-06
 
 ### Added

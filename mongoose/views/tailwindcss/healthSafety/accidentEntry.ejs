@@ -16,7 +16,7 @@
     ['Injury', e.injuryDetails], ['Part of the body', e.bodyPart],
     ['First aid', e.firstAid], ['Treatment', e.treatment],
     ['Witnesses', e.witnesses], ['Done straight away', e.immediateAction],
-    ['Reported by', e.reportedBy && e.reportedBy.username], ['Reported', _fmt(e.createdAt)],
+    ['Reported by', e.reportedBy && e.reportedBy.username], ['Reported', _fmt(e.createdAt) + (e.source === 'quick' ? ' (quick report)' : '')],
   ];
 %>
 <div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
@@ -31,6 +31,19 @@
       <dd class="sm:col-span-2 text-gray-900 dark:text-gray-100 whitespace-pre-line"><%= v %></dd>
     <% }) %>
   </dl>
+
+  <% if ((locals.riddorTicked || []).length) { %>
+    <div id="riddor-prompts" class="bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-2xl p-5 text-sm text-amber-900 dark:text-amber-200 space-y-2">
+      <p class="font-medium"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> The reporter ticked an injury that may need reporting under RIDDOR</p>
+      <ul class="list-disc pl-5"><% riddorTicked.forEach((l) => { %><li><%= l %></li><% }) %></ul>
+      <% riddorDeadlines.forEach((d) => { %><p><%= d %></p><% }) %>
+      <p class="text-xs">Decide below. Report at hse.gov.uk/riddor, then record the reference and date.</p>
+    </div>
+  <% } %>
+
+  <% if (e.hasPhoto) { %>
+    <a href="/accidents/<%= e.uuid %>/photo" class="block"><img src="/accidents/<%= e.uuid %>/photo" alt="Photo of the scene" width="360" class="rounded-xl border border-gray-200 dark:border-gray-700 max-w-full h-auto"></a>
+  <% } %>
 
   <form method="POST" action="/accidents/<%= e.uuid %>" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-4">
     <%- include('../partials/csrfHidden') %>

@@ -43,6 +43,18 @@ const trainingRecordSchema = new mongoose.Schema({
   // ── Checked ─────────────────────────────────────────────────────────
   // When someone saw the card or certificate (or checked it online).
   checkedDate: { type: Date, default: null },
+  checkedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
+
+  // ── Uploaded by the firm (RAMS PR 12) ───────────────────────────────
+  // A photo of the card, re-encoded with no location data, from a one-time
+  // card upload link. Read only on /cards (cardController).
+  photo: {
+    type: new mongoose.Schema({ data: Buffer, mime: String }, { _id: false }),
+    select: false,
+    default: undefined,
+  },
+  hasPhoto: { type: Boolean, default: false },
+  uploadLinkId: { type: mongoose.Schema.Types.ObjectId, ref: 'cardUploadLink', default: null },
 
   notes: { type: String, trim: true, maxlength: 2000 },
 }, {
