@@ -1,3 +1,4 @@
+import { flagForAccident } from '../services/ramsReviewService.js';
 import path from 'path';
 import mongoose from 'mongoose';
 import mdb from '../services/mongooseDatabaseService.js';
@@ -174,6 +175,8 @@ export const postReport = async (req, res, next) => {
     const saved = await new mdb.INTERNAL.accidentReport(doc).save();
     logger.info(`[accidentController] Accident book entry ${saved.uuid} reported by ${req.user._id}`);
     await notifyNewReport(saved);
+    // The site's RAMS are looked at again after an accident or near miss.
+    await flagForAccident(saved);
     req.flash('success', 'Thank you. Your report is in the accident book and Health & Safety have been told.');
     return res.redirect('/accident-report/mine');
   } catch (err) {

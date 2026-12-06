@@ -64,6 +64,21 @@ const ramsPlantSchema = new mongoose.Schema({
   label: { type: String, trim: true, maxlength: 200 },
 }, { _id: false });
 
+// ── Review flags (ramsReviewService) ──────────────────────────────────
+// Something happened that means the RAMS should be looked at again: a
+// library task it uses changed, an accident on the site, someone on site
+// said so, or the client asked. Cleared when it is reviewed, or replaced
+// by a new version.
+export const REVIEW_SOURCES = ['manual', 'client', 'accident', 'library'];
+const ramsReviewFlagSchema = new mongoose.Schema({
+  source: { type: String, enum: REVIEW_SOURCES, required: true },
+  reason: { type: String, trim: true, maxlength: 300, required: true },
+  // What raised it, so it is raised once: accident:<uuid>, library:<family>:<version>.
+  ref: { type: String, trim: true, maxlength: 120 },
+  at: { type: Date, default: () => new Date() },
+  by: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
+}, { _id: false });
+
 const ramsSchema = new mongoose.Schema({
   uuid: { type: String, unique: true, required: true, default: () => crypto.randomUUID() },
 
@@ -93,6 +108,14 @@ const ramsSchema = new mongoose.Schema({
   rescuePlan: { type: String, trim: true, maxlength: 2000 },
   // Set when an admin approved a RAMS they wrote.
   selfApprovalReason: { type: String, trim: true, maxlength: 500 },
+
+  // ── Review ──────────────────────────────────────────────────────────
+  reviewFlags: { type: [ramsReviewFlagSchema], default: undefined },
+  reviewedAt: { type: Date, default: null },
+  reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
+  reviewNote: { type: String, trim: true, maxlength: 500 },
+  // The version this one replaces; approving this one supersedes it.
+  supersedes: { type: mongoose.Schema.Types.ObjectId, ref: 'rams', default: null },
 
   // ── Sign-off ────────────────────────────────────────────────────────
   preparedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
@@ -127,7 +150,17 @@ ramsSchema.pre('findOneAndUpdate', async function () {
   throw err;
 });
 
+// Approving a new version, by any route, supersedes the one it replaces.
+ramsSchema.post('findOneAndUpdate', async function () {
+  const doc = await this.model.findOne(this.getQuery()).select('status supersedes').lean();
+  if (doc?.status === 'Approved' && doc.supersedes) {
+    await this.model.updateOne({ _id: doc.supersedes, status: 'Approved' }, { $set: { status: 'Superseded' } });
+  }
+});
+
 ramsSchema.index({ siteId: 1, status: 1 });
+ramsSchema.index({ 'tasks.family': 1 });
+ramsSchema.index({ supersedes: 1 });
 ramsSchema.index({ reviewDate: 1 });
 
 export default {

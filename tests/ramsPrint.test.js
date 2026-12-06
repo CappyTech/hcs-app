@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import ejs from 'ejs';
 import {
-  requiredTraining, personKey, cardState, checkCards, planPeople, unsignedPeople,
+  requiredTraining, personKey, cardState, checkCards, planPeople, unsignedPeople, versionIds,
 } from '../mongoose/services/ramsPrintService.js';
 import { canViewRams } from '../mongoose/controllers/ramsPrintController.js';
 import { fullChecklist, withRisk, highestResidual } from '../mongoose/services/ramsBuilderService.js';
@@ -189,5 +189,16 @@ describe('RAMS print page', () => {
     assert.match(html, /Sharp blades/);
     assert.doesNotMatch(html, /id="part-b"/);
     assert.match(html, /Nobody is planned on this site/);
+  });
+});
+
+describe('RAMS print: earlier versions', () => {
+  it('walks back through the versions a RAMS replaced, stopping at a loop', async () => {
+    const [a, b, c] = [oid(), oid(), oid()];
+    const docs = new Map([[String(b), { supersedes: c }], [String(c), { supersedes: b }]]);
+    const db = { INTERNAL: { rams: { findById: (id) => ({ select: () => ({ lean: async () => docs.get(String(id)) || null }) }) } } };
+    const ids = await versionIds({ _id: a, supersedes: b }, db);
+    assert.deepEqual(ids.map(String), [a, b, c].map(String));
+    assert.deepEqual((await versionIds({ _id: a }, db)).map(String), [String(a)]);
   });
 });

@@ -15,7 +15,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * `daysAhead` days:
  *  • training records (cards, tickets, certificates; phase 5a)
  *  • site inductions due again (phase 5b)
- *  • approved RAMS due for review (phase 5c; `reviewDate`, no person)
+ *  • approved RAMS due for review (phase 5c; `reviewDate`, no person), and
+ *    approved RAMS flagged for review (an accident, a library change, asked)
  *  • approved RAMS library tasks due for review (`reviewDate`, no site or person)
  *  • accident book entries marked RIDDOR-reportable but not yet reported
  *    (phase 5d): due 15 days after the incident. These go only to people who
@@ -205,6 +206,24 @@ SOURCES.push(
     advice: 'Write the plan (or get it from the principal contractor) and mark it Done in the site CDM section',
   },
 );
+
+// An approved RAMS flagged for review (ramsReviewService): an accident on
+// the site, a library task changed, or someone asked. Dated by the first
+// flag; closes once the review is recorded or a new version is approved.
+SOURCES.push({
+  model: 'rams',
+  prefix: 'rams-flag:',
+  query: () => ({ status: 'Approved', 'reviewFlags.0': { $exists: true } }),
+  keep: (rec) => (rec.reviewFlags || []).length > 0,
+  dateOf: (rec) => new Date(Math.min(...rec.reviewFlags.map((f) => new Date(f.at || rec.updatedAt || Date.now()).getTime()))),
+  appearsOn: (rec, date) => date,
+  label: (rec) => `RAMS needs review: ${rec.title}${rec.version ? ` v${rec.version}` : ''} (${rec.reviewFlags.map((f) => f.reason).join('; ').slice(0, 200)})`,
+  who: (rec, names) => names.sites.get(String(rec.siteId))?.title || 'Unknown site',
+  holder: false,
+  extraUserIds: (rec, names) => names.sites.get(String(rec.siteId))?.siteManagers || [],
+  words: { tags: ['REVIEW NEEDED', 'REVIEW NEEDED'], verbs: ['flagged on', 'flagged on'] },
+  advice: 'Look at the RAMS again: write a new version and brief it if anything must change, or record the review on the RAMS page',
+});
 
 /** The holder's own account, when it is linked and can receive email. */
 async function holderUser(User, rec) {

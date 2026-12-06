@@ -204,7 +204,7 @@ describe('RAMS review reminders', () => {
     notificationService.enqueue = mock.fn(async (n) => { emails.push(n); return {}; });
     const chain = (v) => ({ select: () => ({ lean: async () => v }), lean: async () => v });
     mdb.INTERNAL = {
-      rams: { find: (q) => { ramsQuery = q; return chain([{ _id: oid(), uuid: 'r1', title: 'Hedge cutting', version: 2, siteId, reviewDate: days(-2) }]); } },
+      rams: { find: (q) => { if (q['reviewFlags.0']) return chain([]); ramsQuery = q; return chain([{ _id: oid(), uuid: 'r1', title: 'Hedge cutting', version: 2, siteId, reviewDate: days(-2) }]); } },
       site: { find: () => chain([{ _id: siteId, title: 'Site A', siteManagers: [sm] }]) },
       user: { find: () => chain([{ _id: 'admin1', email: 'a@example.test', emailVerified: true }]), findOne: () => { throw new Error('no holder lookup for RAMS'); } },
     };
@@ -227,5 +227,22 @@ describe('RAMS review reminders', () => {
     assert.ok(ensureCalls[0].systemKey.startsWith('rams:'));
     assert.deepEqual(ensureCalls[0].userIds.map(String), ['admin1', String(sm)]);
     assert.deepEqual(emails.map((e) => e.to), ['a@example.test'], 'only the summary; RAMS has no person');
+  });
+
+  it('raises a task for an approved RAMS flagged for review, dated by its first flag', async () => {
+    const chain = (v) => ({ select: () => ({ lean: async () => v }), lean: async () => v });
+    const flagged = { _id: oid(), uuid: 'r2', title: 'Felling', version: 1, siteId, reviewDate: days(200),
+      reviewFlags: [{ source: 'library', reason: '"Felling" is now version 2', at: days(-1) }, { source: 'manual', reason: 'Bigger chipper', at: days(-3) }] };
+    let flagQuery;
+    mdb.INTERNAL.rams.find = (q) => { if (q['reviewFlags.0']) { flagQuery = q; return chain([flagged]); } return chain([]); };
+    const stats = await svc.checkExpiriesAndCreateTasks();
+    assert.equal(stats.errors, 0);
+    assert.equal(flagQuery.status, 'Approved');
+    assert.equal(ensureCalls.length, 1);
+    const t = ensureCalls[0];
+    assert.ok(t.systemKey.startsWith('rams-flag:'));
+    assert.equal(t.systemKey, `rams-flag:${flagged._id}:${days(-3).toISOString().slice(0, 10)}`);
+    assert.match(t.title, /^\[REVIEW NEEDED\] RAMS needs review: Felling v1 \("Felling" is now version 2; Bigger chipper\) – Site A$/);
+    assert.deepEqual(t.userIds.map(String), ['admin1', String(sm)]);
   });
 });

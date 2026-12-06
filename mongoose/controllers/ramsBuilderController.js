@@ -9,6 +9,8 @@ import { writeScopeFor } from './inductionController.js';
 import { LIKELIHOOD, SEVERITY } from '../services/ramsTaskService.js';
 import { assessCdm } from '../services/cdmService.js';
 import { missingEmergency } from '../services/siteEmergencyService.js';
+import { loadPeople, unsignedPeople } from '../services/ramsPrintService.js';
+import { SOURCE_LABELS, MANUAL_SOURCES, flagOutdatedTasks } from '../services/ramsReviewService.js';
 import {
   BLANK_ROWS, applyTasks, requiredPpe, requiredAssessments, needsRescuePlan, substancesOf, syncChecklistRows,
   reviewDateFor, defaultTitle, fullChecklist, parseBuilderForm, approvalProblems, withRisk, highestResidual, CHECKLIST,
@@ -227,6 +229,15 @@ export const postApprove = async (req, res, next) => {
     await mdb.INTERNAL.rams.updateOne({ _id: rams._id, status: 'Draft' }, {
       $set: { status: 'Approved', approvedBy: req.user._id, approvedDate: now, reviewDate, selfApprovalReason: self ? reason : '' },
     });
+    // A new version replaces the one before it.
+    if (rams.supersedes) {
+      await mdb.INTERNAL.rams.updateOne({ _id: rams.supersedes, status: 'Approved' }, { $set: { status: 'Superseded' } });
+    }
+    // Approved on a library task that has moved on since it was picked.
+    const families = (rams.tasks || []).map((t) => t.family);
+    if (families.length) {
+      await flagOutdatedTasks(rams, await mdb.INTERNAL.ramsTask.find({ family: { $in: families }, status: 'Approved' }).lean());
+    }
     logger.info(`[ramsBuilder] RAMS ${rams.uuid} approved by ${req.user._id}${self ? ' (own RAMS, reason given)' : ''}`);
     req.flash('success', 'RAMS approved. It can now be briefed.');
     return res.redirect(readPath(rams));
@@ -247,7 +258,29 @@ export async function readLocals(item, req) {
   const canApprove = canApproveRams(user);
   const canEdit = site ? await canEditCdm(req, site) : false;
   const tasks = item.tasks || [];
+  // The version before this one, and any written since.
+  const [previous, newer] = await Promise.all([
+    item.supersedes ? mdb.INTERNAL.rams.findById(item.supersedes).select('uuid version status').lean() : null,
+    item._id ? mdb.INTERNAL.rams.findOne({ supersedes: item._id }).sort({ version: -1 }).select('uuid version status builder').lean() : null,
+  ]);
+  let unbriefed = [];
+  if (item.status === 'Approved' && item._id) {
+    try {
+      unbriefed = unsignedPeople((await loadPeople(item)).people).map((p) => (p.kind === 'operative' ? `${p.name} (${p.firm})` : p.name));
+    } catch (err) {
+      logger.error(`[ramsBuilder] could not work out who is unbriefed on ${item.uuid}: ${err.message}`);
+    }
+  }
   return {
+    // Flags matter only while it is the version in use.
+    reviewFlags: (item.status === 'Approved' ? item.reviewFlags || [] : []).map((f) => ({ ...f, label: SOURCE_LABELS[f.source] || f.source })),
+    flagSources: MANUAL_SOURCES.map((k) => ({ key: k, label: SOURCE_LABELS[k] })),
+    canFlag: item.status === 'Approved' && (canEdit || canApprove),
+    canReview: item.status === 'Approved' && canApprove,
+    canNewVersion: item.status === 'Approved' && canEdit && !(newer && newer.status === 'Draft'),
+    previousVersion: previous,
+    newerVersion: newer,
+    unbriefed,
     site: site ? { uuid: site.uuid, title: site.title, location: site.location, startDate: site.startDate, endDate: site.endDate } : null,
     built: !!item.builder,
     hazardRows: withRisk(item.hazardRows || []),

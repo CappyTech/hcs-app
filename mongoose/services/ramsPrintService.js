@@ -122,6 +122,21 @@ export function planPeople({ assignments = [], briefings = [], records = [], ram
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/**
+ * This RAMS and the versions it replaced, newest first, so briefings on an
+ * earlier version show who needs briefing again.
+ */
+export async function versionIds(rams, db = mdb, max = 20) {
+  const ids = [rams._id];
+  let prev = rams.supersedes;
+  while (prev && ids.length < max && !ids.some((i) => String(i) === String(prev))) {
+    ids.push(prev);
+    const doc = await db.INTERNAL.rams.findById(prev).select('supersedes').lean();
+    prev = doc?.supersedes || null;
+  }
+  return ids;
+}
+
 /** People who haven't signed the current version. */
 export const unsignedPeople = (people = []) => people.filter((p) => !p.signed);
 
@@ -142,7 +157,7 @@ export async function loadPeople(rams, now = new Date(), db = mdb) {
       .populate('assignedEmployees', 'name')
       .populate({ path: 'assignedSubcontractors', select: 'Name name', model: db.REST?.supplier })
       .lean(),
-    db.INTERNAL.ramsBriefing.find({ ramsId: rams._id }).populate('employeeId', 'name').lean(),
+    versionIds(rams, db).then((ids) => db.INTERNAL.ramsBriefing.find({ ramsId: { $in: ids } }).populate('employeeId', 'name').lean()),
   ]);
   const employeeIds = uniq([
     ...assignments.flatMap((a) => (a.assignedEmployees || []).map(id)),
@@ -167,4 +182,4 @@ export async function loadPeople(rams, now = new Date(), db = mdb) {
   };
 }
 
-export default { SITE_CARDS, FIRST_AID, requiredTraining, personKey, cardState, checkCards, planPeople, unsignedPeople, loadPeople };
+export default { SITE_CARDS, FIRST_AID, requiredTraining, personKey, cardState, checkCards, planPeople, unsignedPeople, versionIds, loadPeople };
