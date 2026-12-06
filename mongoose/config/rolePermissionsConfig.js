@@ -302,6 +302,7 @@ const routeAccess = {
   '/overview/induction':      ['admin'],
   '/inductions/record':       ['admin'],
   '/overview/rams':           ['admin'],
+  '/overview/ramsTask':       ['admin'],
   '/overview/ramsBriefing':   ['admin'],
   '/rams/brief':              ['admin'],
   '/accidents':               ['admin'],

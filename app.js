@@ -106,6 +106,7 @@ import __dataCheckRoutes from './mongoose/routes/dataCheckRoutes.js';
 import __inductionRoutes from './mongoose/routes/inductionRoutes.js';
 import __ramsRoutes from './mongoose/routes/ramsRoutes.js';
 import __cdmRoutes from './mongoose/routes/cdmRoutes.js';
+import __ramsTaskRoutes from './mongoose/routes/ramsTaskRoutes.js';
 import __jobRegisterRoutes from './mongoose/routes/jobRegisterRoutes.js';
 import __accidentRoutes from './mongoose/routes/accidentRoutes.js';
 import __homeLayoutRoutes from './mongoose/routes/homeLayoutRoutes.js';
@@ -873,6 +874,7 @@ const main = async () => {
     appRouter.use('/', __inductionRoutes);
     appRouter.use('/', __ramsRoutes);
     appRouter.use('/', __cdmRoutes);
+    appRouter.use('/', __ramsTaskRoutes);
     appRouter.use('/', __jobRegisterRoutes);
     appRouter.use('/', __accidentRoutes);
     appRouter.use('/', __homeLayoutRoutes);

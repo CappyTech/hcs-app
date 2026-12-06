@@ -28,6 +28,8 @@ const denied = (config, op) => Array.isArray(config?.deny) && config.deny.includ
 export function canBulkDelete(namespace, modelName, Model, config = {}) {
   if (namespace !== 'INTERNAL') return false;
   if (denied(config, 'd')) return false;
+  // Its own routes decide deletes (e.g. ramsTask: drafts only).
+  if ((config.customRoutes || []).includes('delete')) return false;
   if (AUDIT_EXCLUDE_MODELS.includes(modelName)) return false;
   return !!Model?.schema?.path?.('uuid');
 }

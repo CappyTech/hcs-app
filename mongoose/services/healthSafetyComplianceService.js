@@ -16,6 +16,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  *  • training records (cards, tickets, certificates; phase 5a)
  *  • site inductions due again (phase 5b)
  *  • approved RAMS due for review (phase 5c; `reviewDate`, no person)
+ *  • approved RAMS library tasks due for review (`reviewDate`, no site or person)
  *  • accident book entries marked RIDDOR-reportable but not yet reported
  *    (phase 5d): due 15 days after the incident. These go only to people who
  *    can read the accident book (admins, H&S at approve), name nobody, and
@@ -121,6 +122,18 @@ const SOURCES = [
     holder: false,
     extraUserIds: (rec, names) => names.sites.get(String(rec.siteId))?.siteManagers || [],
     advice: 'Review the RAMS, issue a new version if the work has changed, and update the review date',
+  },
+  {
+    // The task library: no site, no person; H&S people only.
+    model: 'ramsTask',
+    prefix: 'ramstask:',
+    field: 'reviewDate',
+    where: { status: 'Approved' },
+    label: (rec) => `RAMS task review: ${rec.title}${rec.version ? ` v${rec.version}` : ''}`,
+    who: () => 'task library',
+    holder: false,
+    extraUserIds: () => [],
+    advice: 'Review the task, make a new version if the work or the controls have changed, and approve it with a new review date',
   },
   {
     model: 'accidentReport',

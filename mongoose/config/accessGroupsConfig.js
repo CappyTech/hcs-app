@@ -197,17 +197,17 @@ export const groups = {
     label: 'Health & Safety',
     // Phase 5 adds the records one at a time: training & cards (5a), then
     // inductions, RAMS and the accident book.
-    description: 'Training & cards, site inductions, RAMS with their briefings, and the accident book.',
+    description: 'Training & cards, site inductions, the RAMS task library, RAMS with their briefings, and the accident book.',
     departments: ['health-safety'],
     // No accidentReport: injury details are health data, so the accident
     // book isn't readable at view. It is reached only through its own routes,
     // at approve (/accidents); reporting (/accident-report) is open to anyone
     // on site.
-    models: ['trainingRecord', 'induction', 'rams', 'ramsBriefing'],
+    models: ['trainingRecord', 'induction', 'rams', 'ramsBriefing', 'ramsTask'],
     // Health surveillance outcomes are health data: approve and up only.
     approveModels: ['healthSurveillance'],
     routes: {
-      view: ['/overview/healthSafety', '/overview/trainingRecord', '/overview/induction', '/overview/rams', '/overview/ramsBriefing'],
+      view: ['/overview/healthSafety', '/overview/trainingRecord', '/overview/induction', '/overview/rams', '/overview/ramsBriefing', '/overview/ramsTask'],
       edit: ['/inductions/record', '/rams/brief'],
       approve: ['/accidents', '/overview/accidentReport', '/overview/healthSurveillance'],
     },

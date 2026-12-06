@@ -5,6 +5,7 @@ import { cisSupplierQuery } from '../../services/cisService.js';
 import { siteSafety } from '../services/siteSafetyService.js';
 import { assessCdm, cdmStarted } from '../services/cdmService.js';
 import { canEditCdm } from '../controllers/cdmController.js';
+import { readLocals as ramsTaskReadLocals } from '../controllers/ramsTaskController.js';
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 
 /**
@@ -1918,6 +1919,45 @@ export default {
       { value: 'Draft', label: 'Draft' },
       { value: 'Superseded', label: 'Superseded' },
     ],
+  },
+  ramsTask: {
+    title: 'RAMS task library',
+    pathOverride: '/ramstasks',
+    listPath: '/ramstasks',
+    description: {
+      create: 'Write a generic risk assessment and method statement for one kind of work, to reuse on site RAMS.',
+      manage: 'The task library: each task, its version, status and review date.',
+    },
+    linkField: 'title',
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'family', 'scope', 'hazards', 'steps', 'ppe', 'requiredTraining',
+      'linkedAssessments', 'plant', 'substances', 'notes', 'preparedBy', 'selfApprovalReason', 'reviewedAt', 'reviewedBy'],
+    fieldOrder: ['title', 'category', 'version', 'status', 'approvedBy', 'approvedDate', 'reviewDate'],
+    sortField: 'title',
+    sortOrder: 1,
+    labelOverrides: {
+      approvedBy: 'Approved by',
+      approvedDate: 'Approved',
+      reviewDate: 'Review due',
+    },
+    fieldTransforms: {
+      approvedBy: {
+        fromModel: 'user',
+        matchField: '_id',
+        returnField: 'username',
+      },
+    },
+    tabsby: 'status',
+    tabsValues: [
+      { value: 'Approved', label: 'Approved' },
+      { value: 'Draft', label: 'Draft' },
+      { value: 'all', label: 'All' },
+      { value: 'Superseded', label: 'Superseded' },
+      { value: 'Retired', label: 'Retired' },
+    ],
+    // Hazard rows, scores and versions: its own page; create/update are
+    // ramsTaskController's (mounted before CRUDRoutes).
+    readView: __path.join('tailwindcss', 'healthSafety', 'ramsTaskRead'),
+    readLocals: (item, req) => ramsTaskReadLocals(item, req),
   },
   ramsBriefing: {
     title: 'RAMS Briefings',

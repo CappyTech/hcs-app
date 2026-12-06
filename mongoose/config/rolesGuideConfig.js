@@ -172,7 +172,7 @@ export const jobRoles = {
   healthSafetyAdvisor: [
     { title: 'Training & cards', text: 'Keeps everyone\'s site cards, plant tickets, first aid and courses up to date, and gets a reminder 30 days before one runs out.' },
     { title: 'Inductions on every site', text: 'Records and checks site inductions on any site, and sees which are unsigned or due again.' },
-    { title: 'RAMS', text: 'Writes and approves the risk assessment and method statement for each site, keeps them under review, and sees who has been briefed.' },
+    { title: 'RAMS', text: 'Writes and approves the generic tasks in the RAMS task library and the risk assessment and method statement for each site, keeps them under review, and sees who has been briefed.' },
     { title: 'The accident book', text: 'Reads every accident, near miss and dangerous occurrence report, investigates it, and decides and records RIDDOR reports to HSE.' },
     { title: 'Health surveillance', text: 'Records HAVS, skin, hearing and lung function checks, and gets a reminder before the next is due.' },
     { title: 'Across every site', text: 'Reads attendance to see who has been on which site.' },

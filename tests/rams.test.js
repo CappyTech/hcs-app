@@ -61,7 +61,7 @@ describe('RAMS access', () => {
 
   it('is on the Health & Safety overview', () => {
     const area = overviews.getArea('healthSafety');
-    assert.deepEqual(area.children, ['trainingRecord', 'induction', 'rams', 'ramsBriefing', 'accidentReport', 'healthSurveillance']);
+    assert.deepEqual(area.children, ['trainingRecord', 'induction', 'ramsTask', 'rams', 'ramsBriefing', 'accidentReport', 'healthSurveillance']);
     assert.ok(overviews.getNode('rams') && overviews.getNode('ramsBriefing'));
     assert.deepEqual(overviews.validate(), []);
   });

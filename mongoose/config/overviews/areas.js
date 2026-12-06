@@ -114,8 +114,8 @@ export default [
     path: '/overview/healthSafety',
     label: 'Health & Safety',
     icon: 'bi-cone-striped',
-    description: 'Training and cards, site inductions, RAMS and their briefings, the accident book and health surveillance.',
-    children: ['trainingRecord', 'induction', 'rams', 'ramsBriefing', 'accidentReport', 'healthSurveillance'],
+    description: 'Training and cards, site inductions, the RAMS task library, RAMS and their briefings, the accident book and health surveillance.',
+    children: ['trainingRecord', 'induction', 'ramsTask', 'rams', 'ramsBriefing', 'accidentReport', 'healthSurveillance'],
     // Shown only to those who can open the route (rolePermissionsConfig)
     actions: [
       { label: 'Record an induction', href: '/inductions/record', route: '/inductions/record', icon: 'bi-person-check' },

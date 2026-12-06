@@ -14223,6 +14223,123 @@
     },
     {
       "method": "POST",
+      "path": "/ramstask",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsTaskRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/ramstask/:uuid",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsTaskRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/ramstask/:uuid/approve",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsTaskRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/ramstask/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsTaskRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/ramstask/:uuid/new-version",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsTaskRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/ramstask/:uuid/retire",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsTaskRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/ramstask/:uuid/reviewed",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsTaskRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/ramstask/create",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsTaskRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/ramstask/read/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/ramstask/update/:uuid",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsTaskRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/ramstasks",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "listRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/receipts/change-submission",
       "access": "roles",
       "roles": [

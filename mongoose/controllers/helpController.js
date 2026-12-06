@@ -728,6 +728,26 @@ const helpContent = [
         ],
       },
       {
+        id: 'rams-task-library',
+        title: 'RAMS Task Library',
+        badge: 'Health & Safety',
+        description: 'Generic risk assessments and method statements for each kind of work the company does, written once by a competent person and reused on site RAMS.',
+        steps: [
+          'Go to Overviews → Health & Safety → RAMS task library and click Write a task.',
+          'Name the work, then add each hazard: who is at risk, the controls, and a 1-5 likelihood and severity score before and after the controls. The risk band shows as you pick the scores.',
+          'Add the steps of the work, one per line, and tick the PPE, the cards people need and any other assessments the work needs (COSHH, lift plan, rescue plan and so on).',
+          'Save the draft. Someone with Health & Safety approval rights, other than the writer, opens it and clicks Approve. An admin who wrote it can approve it themselves by giving a reason, which is kept on the task.',
+          'To change an approved task, click Make a new version. The approved version stays in use until the new one is approved, then it is superseded.',
+          'At review time, click Reviewed, no changes if it still holds, or make a new version if it does not. Retire a task the company no longer does.',
+        ],
+        notes: [
+          'A task cannot be approved while a hazard is still Very high (20-25) after controls, or while any hazard is unscored or has no controls.',
+          'Approving sets the review date to 12 months ahead unless you pick another; a task due for review within 30 days creates a task for Health & Safety.',
+          'Only drafts can be deleted. Approved, superseded and retired versions stay on file.',
+          'Risk bands: 1-4 Low, 5-9 Medium, 10-16 High, 20-25 Very high.',
+        ],
+      },
+      {
         id: 'accident-book',
         title: 'Accident Book',
         badge: 'Everyone / Health & Safety',
