@@ -2,6 +2,10 @@ import mongoose from 'mongoose';
 import crypto from 'crypto';
 import logger from '../../../../services/loggerService.js';
 
+// Optional but unique when present: a blank is stored as no field, because a
+// sparse index still indexes null and '' (two vehicles with no VIN collide)
+const blankToUnset = (v) => (v === null || (typeof v === 'string' && v.trim() === '') ? undefined : v);
+
 const vehicleSchema = new mongoose.Schema({
     uuid: { type: String, unique: true, required: true, default: () => crypto.randomUUID() },
 
@@ -24,11 +28,11 @@ const vehicleSchema = new mongoose.Schema({
         max: [new Date().getFullYear() + 1, 'Year cannot be in the future']
     },
     vin: {
-        type: String, unique: true, sparse: true, trim: true, uppercase: true,
+        type: String, unique: true, sparse: true, trim: true, uppercase: true, set: blankToUnset,
         minlength: [17, 'VIN must be 17 characters'],
         maxlength: [17, 'VIN must be 17 characters']
     },
-    engineNumber: { type: String, unique: true, sparse: true, trim: true },
+    engineNumber: { type: String, unique: true, sparse: true, trim: true, set: blankToUnset },
 
     // ── Specification ───────────────────────────────────────────────────
     fuelType: {
@@ -53,7 +57,7 @@ const vehicleSchema = new mongoose.Schema({
 
     // ── Insurance ───────────────────────────────────────────────────────
     insuranceProvider: { type: String, trim: true },
-    insurancePolicyNumber: { type: String, unique: true, sparse: true, trim: true },
+    insurancePolicyNumber: { type: String, unique: true, sparse: true, trim: true, set: blankToUnset },
     insuranceExpiryDate: { type: Date },
     insuranceCost: { type: mongoose.Decimal128, default: 0.0 },
 
