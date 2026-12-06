@@ -142,12 +142,12 @@ describe('getCurrentMonthlyReturn', () => {
     assert.equal(end.date(), 5);
   });
 
-  it('submission deadline is 6 days after period end', () => {
+  it('submission deadline is the 19th, the HMRC CIS return deadline', () => {
     const r = getCurrentMonthlyReturn(2025, 1);
     const end = moment(r.periodEnd).tz('Europe/London').startOf('day');
     const deadline = moment(r.submissionDeadline).tz('Europe/London').startOf('day');
-    const diff = deadline.diff(end, 'days');
-    assert.equal(diff, 6);
+    assert.equal(deadline.diff(end, 'days'), 14);
+    assert.equal(deadline.format('YYYY-MM-DD'), '2025-05-19');
   });
 
   it('submission open date is 2 days after period end', () => {

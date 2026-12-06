@@ -47,7 +47,7 @@ function vatLevel(payload) {
 
 // ─── VATLevel rounding (no vatLevels list → round to nearest 5%) ────────────
 
-describe('VATLevel rounding to nearest 5% (no vatLevels provided)', () => {
+describe('VATLevel snaps to a UK rate (no vatLevels provided)', () => {
   it('20% exact  → 20', () => {
     const p = buildKashFlowPayloadFromDraft(draft({ NetAmount: 100, VATAmount: 20 }));
     assert.equal(vatLevel(p), 20);
@@ -73,9 +73,9 @@ describe('VATLevel rounding to nearest 5% (no vatLevels provided)', () => {
     assert.equal(vatLevel(p), 20);
   });
 
-  it('12.4%      → 10  (rounds down)', () => {
+  it('12.4%      → 5   (nearer 5 than 20; there is no 10% rate)', () => {
     const p = buildKashFlowPayloadFromDraft(draft({ NetAmount: 100, VATAmount: 12.4 }));
-    assert.equal(vatLevel(p), 10);
+    assert.equal(vatLevel(p), 5);
   });
 
   it('2.1%       → 0', () => {
@@ -88,14 +88,21 @@ describe('VATLevel rounding to nearest 5% (no vatLevels provided)', () => {
     assert.equal(vatLevel(p), 5);
   });
 
-  it('15% exact  → 15', () => {
+  it('15%        → 20  (never a 15% level)', () => {
     const p = buildKashFlowPayloadFromDraft(draft({ NetAmount: 100, VATAmount: 15 }));
-    assert.equal(vatLevel(p), 15);
+    assert.equal(vatLevel(p), 20);
   });
 
-  it('10% exact  → 10', () => {
+  it('10%        → 5   (never a 10% level)', () => {
     const p = buildKashFlowPayloadFromDraft(draft({ NetAmount: 100, VATAmount: 10 }));
-    assert.equal(vatLevel(p), 10);
+    assert.equal(vatLevel(p), 5);
+  });
+
+  it('only ever sends 0, 5 or 20', () => {
+    for (let vat = 0; vat <= 30; vat += 0.5) {
+      const p = buildKashFlowPayloadFromDraft(draft({ NetAmount: 100, VATAmount: vat }));
+      assert.ok([0, 5, 20].includes(vatLevel(p)), `VAT ${vat} on 100 gave ${vatLevel(p)}`);
+    }
   });
 });
 
@@ -452,48 +459,56 @@ describe('buildPurchaseDraftFromOcr: VATLevel from percent fields', () => {
     assert.equal(li.VATAmount, 40);
   });
 
-  it('19 rounds to 20, 21 rounds to 20', () => {
-    const d19 = buildPurchaseDraftFromOcr(ocr(
+  it('a whole-pound VAT amount stays money, not a percent', () => {
+    // £8 VAT on £40 is 20%. Reading the 8 as "8%" used to give level 10, £4.
+    const d8 = buildPurchaseDraftFromOcr(ocr(
       {},
       [
         { fieldName: 'Description_Line1', value: 'A' },
+        { fieldName: 'Net_Line1', value: '40' },
+        { fieldName: 'VAT_Line1', value: 8 },
+      ],
+    ));
+    assert.equal(d8.LineItems[0].VATAmount, 8);
+    assert.equal(d8.LineItems[0].VATLevel, 20);
+
+    // £19 on £100 is no UK rate: the amount is kept as read
+    const d19 = buildPurchaseDraftFromOcr(ocr(
+      {},
+      [
+        { fieldName: 'Description_Line1', value: 'B' },
         { fieldName: 'Net_Line1', value: '100' },
         { fieldName: 'VAT_Line1', value: 19 },
       ],
     ));
-    assert.equal(d19.LineItems[0].VATLevel, 20);
-
-    const d21 = buildPurchaseDraftFromOcr(ocr(
-      {},
-      [
-        { fieldName: 'Description_Line1', value: 'B' },
-        { fieldName: 'Net_Line1', value: '100' },
-        { fieldName: 'VAT_Line1', value: 21 },
-      ],
-    ));
-    assert.equal(d21.LineItems[0].VATLevel, 20);
+    assert.equal(d19.LineItems[0].VATAmount, 19);
   });
 
-  it('3 rounds to 5, 8 rounds to 10', () => {
-    const d3 = buildPurchaseDraftFromOcr(ocr(
+  it('a whole number that is a UK rate but not one as money is a percent', () => {
+    // 20 on £1000 is 2% as money, so it means 20%
+    const d = buildPurchaseDraftFromOcr(ocr(
+      {},
+      [
+        { fieldName: 'Description_Line1', value: 'A' },
+        { fieldName: 'Net_Line1', value: '1000' },
+        { fieldName: 'VAT_Line1', value: 20 },
+      ],
+    ));
+    assert.equal(d.LineItems[0].VATLevel, 20);
+    assert.equal(d.LineItems[0].VATAmount, 200);
+  });
+
+  it('a "%" value snaps to the nearest UK rate', () => {
+    const d = buildPurchaseDraftFromOcr(ocr(
       {},
       [
         { fieldName: 'Description_Line1', value: 'A' },
         { fieldName: 'Net_Line1', value: '100' },
-        { fieldName: 'VAT_Line1', value: 3 },
+        { fieldName: 'VAT_Line1', value: '17%' },
       ],
     ));
-    assert.equal(d3.LineItems[0].VATLevel, 5);
-
-    const d8 = buildPurchaseDraftFromOcr(ocr(
-      {},
-      [
-        { fieldName: 'Description_Line1', value: 'B' },
-        { fieldName: 'Net_Line1', value: '100' },
-        { fieldName: 'VAT_Line1', value: 8 },
-      ],
-    ));
-    assert.equal(d8.LineItems[0].VATLevel, 10);
+    assert.equal(d.LineItems[0].VATLevel, 20);
+    assert.equal(d.LineItems[0].VATAmount, 20);
   });
 
   it('decimal VAT "19.80" is treated as monetary, not percent', () => {

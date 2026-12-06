@@ -406,20 +406,22 @@ describe('statementParserService', () => {
     });
 
     it('does not collapse two genuinely identical same-day transactions', () => {
-      // A real risk: buy the same thing twice in one day for the same amount.
-      // Both rows carry the same hash, so the second would be discarded as a
-      // duplicate. Documented here as a known limitation of hashing rather
-      // than pretended away — the running balance distinguishes them, and the
-      // review screen is where a human resolves it.
+      // Buy the same thing twice in one day for the same amount: both rows
+      // must survive the unique (accountId, lineHash) index on import.
       const csv = `Date,Description,Paid Out,Paid In,Balance
-03/08/2026,CARD PAYMENT TO SCREWFIX,10.00,,990.00
-03/08/2026,CARD PAYMENT TO SCREWFIX,10.00,,980.00
+03/08/2026,CARD PAYMENT TO SHOP,10.00,,990.00
+03/08/2026,CARD PAYMENT TO SHOP,10.00,,980.00
 `;
       const { lines } = parseCsvStatement(csv, { accountId: ACCOUNT, mapping: MAPPING });
       assert.equal(lines.length, 2, 'the parser returns both');
-      assert.equal(lines[0].lineHash, lines[1].lineHash, 'but they collide on hash — known limitation');
-      // The chain still verifies, so the reviewer sees a consistent statement.
+      assert.notEqual(lines[0].lineHash, lines[1].lineHash, 'each gets its own hash');
+      // The first keeps the plain hash, so hashes already stored still dedupe
+      assert.equal(lines[0].lineHash, lineHash(lines[0]));
       assert.equal(validateBalanceChain(lines).ok, true);
+
+      // Importing the same statement again gives the same hashes, line for line
+      const again = parseCsvStatement(csv, { accountId: ACCOUNT, mapping: MAPPING }).lines;
+      assert.deepEqual(again.map((l) => l.lineHash), lines.map((l) => l.lineHash));
     });
   });
 });
