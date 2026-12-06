@@ -20,6 +20,7 @@ import { scopeQuery, matchesFilter } from '../../services/dataScopingService.js'
 import rbac from '../config/rolePermissionsConfig.js';
 import holidayAccrualService from '../services/holidayAccrualService.js';
 import approval from '../services/attendanceApprovalService.js';
+import siteSignIn from '../services/siteSignInService.js';
 import bulkDelete from '../services/bulkDeleteService.js';
 import __paperlessUpdateService from '../services/paperless/paperlessUpdateService.js';
 import __paperlessClient from '../services/paperless/paperlessClient.js';
@@ -422,9 +423,19 @@ export const notAttendedAttendance = async (req, res, next) => {
   }
 };
 
-/** POST /attendance/:uuid/confirm — the person confirms their own planned day once it has come. */
+/**
+ * POST /attendance/:uuid/confirm — the person confirms their own planned day
+ * once it has come. Anything for them to sign on the day's site, or missing,
+ * sends them to the sign-in page first (siteSignInController), which confirms
+ * the day as it signs.
+ */
 export const confirmAttendance = async (req, res, next) => {
   try {
+    const record = await mdb.INTERNAL.attendance.findOne({ uuid: String(req.params.uuid || '') }).lean();
+    if (record && approval.decideConfirm({ user: req.user }, record).ok
+      && siteSignIn.hasNeeds(await siteSignIn.needsFor(record))) {
+      return res.redirect(`/attendance/${record.uuid}/sign-in`);
+    }
     const result = await approval.confirmOne(req, req.params.uuid);
     if (!result.ok) {
       logger.warn(`[attendanceController] Confirm refused for ${req.params.uuid}: ${result.reason}`);
@@ -740,7 +751,7 @@ export const submitAttendance = async (req, res, next) => {
       await planned.save();
       logger.info(`[attendanceController] Planned attendance ${planned.uuid} confirmed by ${req.user.username} (${role})`);
       req.flash("success", "Confirmed your planned day. It's pending until the week is approved.");
-      return res.redirect("/daily/" + format(new Date(data.date), "yyyy-MM-dd"));
+      return res.redirect(await afterOwnDay(planned.toObject ? planned.toObject() : planned));
     }
 
     // The attendance model refuses a work or training day with nowhere to put
@@ -760,7 +771,7 @@ export const submitAttendance = async (req, res, next) => {
 
     logger.info(`[attendanceController] Self-service attendance submitted by ${req.user.username} (${role}): ${record.uuid}`);
     req.flash("success", "Attendance submitted for approval.");
-    res.redirect("/daily/" + format(new Date(data.date), "yyyy-MM-dd"));
+    res.redirect(await afterOwnDay(record.toObject()));
   } catch (err) {
     if (err.code === 11000) {
       // Duplicate key — attendance already exists for this date/location/project
@@ -780,6 +791,20 @@ export const submitAttendance = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * Where a person goes after recording their own day: the sign-in page when
+ * there is something to sign or missing on the day's site, else that day.
+ */
+async function afterOwnDay(record) {
+  const daily = "/daily/" + format(new Date(record.date), "yyyy-MM-dd");
+  try {
+    if (approval.isDue(record) && siteSignIn.hasNeeds(await siteSignIn.needsFor(record))) return `/attendance/${record.uuid}/sign-in`;
+  } catch (err) {
+    logger.warn(`[attendanceController] Sign-in check skipped for ${record.uuid}: ${err.message}`);
+  }
+  return daily;
+}
 
 // ── Statement purchase management ──────────────────────────────────────
 

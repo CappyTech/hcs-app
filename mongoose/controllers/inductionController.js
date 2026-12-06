@@ -4,10 +4,12 @@ import mdb from '../services/mongooseDatabaseService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import projectScope from '../services/projectScopeService.js';
 import logger from '../../services/loggerService.js';
-import { INDUCTION_TOPICS } from '../models/mongoose/INTERNAL/induction.js';
+import { INDUCTION_TOPICS, COMPANY_INDUCTION_TOPICS } from '../models/mongoose/INTERNAL/induction.js';
 
 /**
- * /inductions/record — record a site induction (Health & Safety, phase 5b).
+ * /inductions/record — record an induction (Health & Safety, phase 5b).
+ * ?kind=company records the once-only company induction (no site); the
+ * default is the short site induction (RAMS PR 9 split them).
  *
  * Site Managers and Supervisors hold Health & Safety at edit on their own
  * sites only. The generic CRUD pages can't check a record's site, so a
@@ -38,8 +40,13 @@ export async function writeScopeFor(req, db = mdb) {
 
 const inScope = (scope, id) => scope === null || scope.siteIds.some((c) => String(c) === String(id));
 
-/** Sites the viewer may record on, and the people assigned to them (or with days planned there) around now. */
-export async function formOptions(scope, now = new Date(), db = mdb) {
+/**
+ * Sites the viewer may record on, and the people assigned to them (or with
+ * days planned there) around now. For a company induction, admins and Health
+ * & Safety on every site can also pick any active employee (a new starter may
+ * not be on a site yet).
+ */
+export async function formOptions(scope, now = new Date(), db = mdb, { kind = 'site' } = {}) {
   const sites = await db.INTERNAL.site
     .find(scope === null ? { status: { $ne: 'Completed' } } : { _id: { $in: scope.siteIds } })
     .select('_id title').sort({ title: 1 }).lean();
@@ -81,6 +88,12 @@ export async function formOptions(scope, now = new Date(), db = mdb) {
       else if (d.subcontractorId?._id) add(d.siteId, `s:${d.subcontractorId._id}`, d.subcontractorId.Name || d.subcontractorId.name || 'Subcontractor');
     }
   }
+  if (kind === 'company' && scope === null && db.INTERNAL.employee) {
+    for (const e of await db.INTERNAL.employee.find({ status: 'active' }).select('_id name').lean()) {
+      const value = `e:${e._id}`;
+      if (!people.has(value)) people.set(value, { value, label: e.name || 'Employee', siteIds: [] });
+    }
+  }
   return { sites, people: [...people.values()].sort((a, b) => a.label.localeCompare(b.label)) };
 }
 
@@ -90,27 +103,33 @@ export async function formOptions(scope, now = new Date(), db = mdb) {
  */
 export function parseForm(body, options, user) {
   const { person, siteId } = body;
+  const company = body.inductionKind === 'company';
   const [kind, personId] = String(person || '').split(':');
   if (!['e', 's'].includes(kind) || !mongoose.Types.ObjectId.isValid(personId)) return { error: 'Choose who was inducted.' };
-  if (!mongoose.Types.ObjectId.isValid(siteId)) return { error: 'Choose the site.' };
-  if (!options.sites.some((c) => String(c._id) === String(siteId))) return { error: "That site isn't one of your sites." };
   const p = options.people.find((x) => x.value === `${kind}:${personId}`);
-  if (!p || !p.siteIds.includes(String(siteId))) return { error: "That person isn't assigned to this site in the last four weeks or the coming week." };
+  if (company) {
+    if (!p) return { error: "That person isn't on one of your sites in the last four weeks or the coming week." };
+  } else {
+    if (!mongoose.Types.ObjectId.isValid(siteId)) return { error: 'Choose the site.' };
+    if (!options.sites.some((c) => String(c._id) === String(siteId))) return { error: "That site isn't one of your sites." };
+    if (!p || !p.siteIds.includes(String(siteId))) return { error: "That person isn't assigned to this site in the last four weeks or the coming week." };
+  }
 
   const date = parseYMD(body.date);
   if (!date) return { error: 'Enter the date of the induction.' };
   let expiryDate = null;
-  if (body.expiryDate) {
+  if (body.expiryDate && !company) {
     expiryDate = parseYMD(body.expiryDate);
     if (!expiryDate) return { error: 'The re-induction date is not a valid date.' };
     if (expiryDate < date) return { error: 'The re-induction date is before the induction.' };
   }
   const picked = [].concat(body.topics || []).map(String);
-  const topics = INDUCTION_TOPICS.filter((t) => picked.includes(t));
+  const topics = (company ? COMPANY_INDUCTION_TOPICS : INDUCTION_TOPICS).filter((t) => picked.includes(t));
   if (!topics.length) return { error: 'Tick at least one topic covered.' };
 
   const doc = {
-    siteId, date, expiryDate, topics,
+    kind: company ? 'company' : 'site',
+    siteId: company ? null : siteId, date, expiryDate, topics,
     acknowledged: body.acknowledged === 'on' || body.acknowledged === 'true',
     inductedBy: user?._id || null,
   };
@@ -124,8 +143,9 @@ export function parseForm(body, options, user) {
   return { doc };
 }
 
-async function recent(scope, db = mdb) {
-  const q = scope === null ? {} : { siteId: { $in: scope.siteIds } };
+async function recent(scope, user, db = mdb) {
+  // Scoped viewers: their sites' inductions, and company inductions they gave.
+  const q = scope === null ? {} : { $or: [{ siteId: { $in: scope.siteIds } }, { kind: 'company', inductedBy: user?._id || null }] };
   const rows = await db.INTERNAL.induction.find(q).sort({ date: -1 }).limit(20)
     .populate('siteId', 'title')
     .populate('employeeId', 'name')
@@ -138,7 +158,7 @@ async function recent(scope, db = mdb) {
   return rows.map((r) => ({
     uuid: r.uuid,
     date: r.date,
-    site: r.siteId?.title || '',
+    site: r.kind === 'company' ? 'Company induction' : r.siteId?.title || '',
     who: r.employeeId?.name
       || [r.personName, subs.get(String(r.subcontractorId))].filter(Boolean).join(' — ')
       || 'Unknown',
@@ -147,16 +167,20 @@ async function recent(scope, db = mdb) {
   }));
 }
 
+const backFor = (company) => (company ? `${BACK}?kind=company` : BACK);
+
 export const getRecord = async (req, res, next) => {
   try {
+    const company = req.query?.kind === 'company';
     const scope = await writeScopeFor(req);
-    const options = await formOptions(scope);
+    const options = await formOptions(scope, new Date(), mdb, { kind: company ? 'company' : 'site' });
     res.render(view, {
-      title: 'Record an induction',
+      title: company ? 'Record a company induction' : 'Record a site induction',
       ...options,
-      topics: INDUCTION_TOPICS,
+      company,
+      topics: company ? COMPANY_INDUCTION_TOPICS : INDUCTION_TOPICS,
       sitesOnly: scope !== null,
-      recent: await recent(scope),
+      recent: await recent(scope, req.user),
       today: new Date().toISOString().slice(0, 10),
       // Pre-picked from the site day card's Induct link.
       selectedSite: String(req.query?.site || ''),
@@ -168,26 +192,28 @@ export const getRecord = async (req, res, next) => {
 };
 
 export const postRecord = async (req, res, next) => {
+  const company = req.body?.inductionKind === 'company';
+  const back = backFor(company);
   try {
     const scope = await writeScopeFor(req);
-    if (!inScope(scope, req.body.siteId)) {
+    if (!company && !inScope(scope, req.body.siteId)) {
       req.flash('error', "That site isn't one of your sites.");
-      return res.redirect(BACK);
+      return res.redirect(back);
     }
-    const options = await formOptions(scope);
+    const options = await formOptions(scope, new Date(), mdb, { kind: company ? 'company' : 'site' });
     const { doc, error } = parseForm(req.body || {}, options, req.user);
     if (error) {
       req.flash('error', error);
-      return res.redirect(BACK);
+      return res.redirect(back);
     }
     await new mdb.INTERNAL.induction(doc).save();
-    logger.info(`[inductionController] Induction recorded on site ${doc.siteId} by ${req.user?._id}`);
-    req.flash('success', 'Induction recorded.');
-    return res.redirect(BACK);
+    logger.info(`[inductionController] ${company ? 'Company induction' : `Induction on site ${doc.siteId}`} recorded by ${req.user?._id}`);
+    req.flash('success', company ? 'Company induction recorded.' : 'Site induction recorded.');
+    return res.redirect(back);
   } catch (err) {
     if (err.name === 'ValidationError' || /induction/i.test(err.message || '')) {
       req.flash('error', err.message);
-      return res.redirect(BACK);
+      return res.redirect(back);
     }
     next(err);
   }

@@ -2,6 +2,16 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.185.0] - 2026-12-06
+
+### Added
+- **Sign-in on confirm.** Confirming a planned day is now the site sign-in. When there's something for that site the person hasn't signed, Confirm opens a short page (/attendance/:uuid/sign-in) listing it: their company induction, the site induction, and each approved RAMS on the site they were briefed on but haven't signed (with a link to read it). One tick signs them all and confirms the day. Anything they can't sign themselves (no company or site induction, one out of date, or a RAMS they haven't been briefed on) is listed to ask about and doesn't stop the day being confirmed. A returning worker with everything signed and in date confirms in one tap, as before. Submitting your own day for a site shows the same page afterwards.
+- **Company inductions.** An induction is now a company induction (once per person, no site, its own topics: policy, reporting, drugs and alcohol, stopping unsafe work and so on) or a short site induction. /inductions/record has a Company induction tab; admins and Health & Safety can pick any active employee there. A worker's own signature on an induction is stamped with when and how they gave it.
+
+### Changed
+- Site Inductions is now Inductions, with an Induction column for the kind. Existing records are site inductions.
+- A site induction's re-induction date is when a returning worker is asked again; until then they aren't.
+
 ## [6.184.0] - 2026-12-06
 
 ### Added

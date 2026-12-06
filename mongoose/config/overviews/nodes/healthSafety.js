@@ -53,15 +53,16 @@ export default [
   {
     id: 'induction',
     model: 'induction',
-    label: { one: 'Induction', many: 'Site inductions' },
+    label: { one: 'Induction', many: 'Inductions' },
     icon: 'bi-person-check',
-    description: 'Who has been inducted onto which site, and when they are due again.',
+    description: 'Who has had their company induction, who has been inducted onto which site, and when they are due again.',
     parents: ['healthSafety'],
     overviewPath: '/overview/induction',
     listPath: '/inductions',
     list: {
       columns: [
         { field: 'date', label: 'Date' },
+        { field: 'kind', label: 'Induction' },
         { field: 'siteId', label: 'Site' },
         { field: 'employeeId', label: 'Employee' },
         { field: 'subcontractorId', label: 'Subcontractor' },

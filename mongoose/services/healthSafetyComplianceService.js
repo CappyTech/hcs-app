@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Scans records with an expiry date that has passed or falls within
  * `daysAhead` days:
  *  • training records (cards, tickets, certificates; phase 5a)
- *  • site inductions due again (phase 5b)
+ *  • site and company inductions due again (phase 5b)
  *  • approved RAMS due for review (phase 5c; `reviewDate`, no person), and
  *    approved RAMS flagged for review (an accident, a library change, asked)
  *  • approved RAMS library tasks due for review (`reviewDate`, no site or person)
@@ -105,6 +105,7 @@ const SOURCES = [
     model: 'induction',
     prefix: 'induction:',
     label: (rec, names) => {
+      if (rec.kind === 'company') return 'Company induction';
       const site = names.sites.get(String(rec.siteId))?.title;
       return site ? `Site induction (${site})` : 'Site induction';
     },

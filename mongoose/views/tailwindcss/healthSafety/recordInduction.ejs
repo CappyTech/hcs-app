@@ -1,34 +1,47 @@
 <%#
-  Record a site induction (/inductions/record). Site Managers and Supervisors
-  see only their own sites and the people assigned to them; the controller
-  checks both again on save.
+  Record an induction (/inductions/record): the short site induction, or with
+  ?kind=company the once-only company induction (no site). Site Managers and
+  Supervisors see only their own sites and the people assigned to them; the
+  controller checks both again on save.
 %>
 <%
   const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
   const _label = 'block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1';
   const _siteTitle = Object.fromEntries(sites.map((c) => [String(c._id), c.title]));
   const _fmt = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
+  const _company = !!locals.company;
 %>
 <div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
   <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-cone-striped text-orange-600" aria-hidden="true"></i> Record an induction</h1>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi <%= _company ? 'bi-building-check' : 'bi-cone-striped' %> text-orange-600" aria-hidden="true"></i> Record <%= _company ? 'a company' : 'a site' %> induction</h1>
       <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        <%= sitesOnly ? 'Your sites: the sites that name you as a site manager.' : 'Every open site.' %>
-        People are listed when they're assigned to a site in the last four weeks or the coming week.
+        <% if (_company) { %>
+          Once per person: the company's rules that hold on every site. The short site induction covers each site's own rules.
+        <% } else { %>
+          <%= sitesOnly ? 'Your sites: the sites that name you as a site manager.' : 'Every open site.' %>
+        <% } %>
+        <%= _company && !sitesOnly ? 'Every active employee is listed, and anyone assigned to a site in the last four weeks or the coming week.' : "People are listed when they're assigned to a site in the last four weeks or the coming week." %>
       </p>
     </div>
     <a href="/overview/healthSafety" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← Health &amp; Safety</a>
   </div>
 
-  <% if (!sites.length) { %>
+  <nav class="flex gap-2 text-sm" aria-label="Kind of induction">
+    <a id="kind-site" href="/inductions/record" class="px-3 py-2 rounded-lg font-medium <%= _company ? 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800' : 'bg-green-600 text-white' %>" <%= _company ? '' : 'aria-current=page' %>>Site induction</a>
+    <a id="kind-company" href="/inductions/record?kind=company" class="px-3 py-2 rounded-lg font-medium <%= _company ? 'bg-green-600 text-white' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800' %>" <%= _company ? 'aria-current=page' : '' %>>Company induction</a>
+  </nav>
+
+  <% if (!sites.length && !(_company && people.length)) { %>
     <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">
       <%= sitesOnly ? 'No open site names you as a site manager, so there is nowhere to record an induction.' : 'There are no open sites.' %>
     </p>
   <% } else { %>
   <form method="POST" action="/inductions/record" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-5">
     <%- include('../partials/csrfHidden') %>
+    <input type="hidden" name="inductionKind" value="<%= _company ? 'company' : 'site' %>">
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <% if (!_company) { %>
       <label class="block">
         <span class="<%= _label %>">Site</span>
         <select name="siteId" required class="<%= _input %>">
@@ -36,12 +49,13 @@
           <% sites.forEach((c) => { %><option value="<%= c._id %>" <%= String(c._id) === locals.selectedSite ? 'selected' : '' %>><%= c.title %></option><% }) %>
         </select>
       </label>
+      <% } %>
       <label class="block">
         <span class="<%= _label %>">Person</span>
         <select name="person" required class="<%= _input %>">
           <option value="">Choose who was inducted…</option>
           <% people.forEach((p) => { %>
-            <option value="<%= p.value %>" <%= p.value === locals.selectedPerson ? 'selected' : '' %>><%= p.label %><%= p.value.startsWith('s:') ? ' (subcontractor)' : '' %> — <%= p.siteIds.map((id) => _siteTitle[id]).filter(Boolean).join(', ') %></option>
+            <option value="<%= p.value %>" <%= p.value === locals.selectedPerson ? 'selected' : '' %>><%= p.label %><%= p.value.startsWith('s:') ? ' (subcontractor)' : '' %><% const _on = p.siteIds.map((id) => _siteTitle[id]).filter(Boolean).join(', '); %><%= _on ? ` — ${_on}` : '' %></option>
           <% }) %>
         </select>
       </label>
@@ -53,10 +67,12 @@
         <span class="<%= _label %>">Date of induction</span>
         <input type="date" name="date" required value="<%= today %>" class="<%= _input %>">
       </label>
+      <% if (!_company) { %>
       <label class="block">
-        <span class="<%= _label %>">Re-induction due <span class="font-normal">(optional)</span></span>
+        <span class="<%= _label %>">Re-induction due <span class="font-normal">(optional: until then they aren't asked again)</span></span>
         <input type="date" name="expiryDate" class="<%= _input %>">
       </label>
+      <% } %>
     </div>
 
     <fieldset>
@@ -74,6 +90,7 @@
       <input type="checkbox" name="acknowledged" class="rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500">
       They signed the induction sheet or confirmed they understood it
     </label>
+    <p class="text-xs text-gray-500 dark:text-gray-400 -mt-3 pl-6">Leave it unticked if they haven't: they'll be asked to sign it on their own phone when they next confirm a day.</p>
 
     <label class="block">
       <span class="<%= _label %>">Notes</span>
@@ -81,7 +98,7 @@
     </label>
 
     <div class="flex justify-end">
-      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Record induction</button>
+      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Record <%= _company ? 'company' : 'site' %> induction</button>
     </div>
   </form>
   <% } %>

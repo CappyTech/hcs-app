@@ -6,6 +6,7 @@ import flow from '../controllers/weeklyFlowController.js';
 import sheet from '../controllers/weeklySheetController.js';
 import importCtrl from '../controllers/workbookImportController.js';
 import person from '../controllers/personAttendanceController.js';
+import signIn from '../controllers/siteSignInController.js';
 
 // Permission groups (accessGroupsConfig): Site Ops view reads the daily and
 // weekly views, edit records attendance and assignments, approve signs them
@@ -201,6 +202,19 @@ router.post(
   "/attendance/:uuid/confirm",
   authService.ensureAuthenticated,
   ctrl.confirmAttendance,
+);
+// Sign-in on confirm: what the person hasn't signed for the day's site
+// (inductions, RAMS), signed in the same step as confirming the day. The
+// controller checks the day is theirs.
+router.get(
+  "/attendance/:uuid/sign-in",
+  authService.ensureAuthenticated,
+  signIn.getSignIn,
+);
+router.post(
+  "/attendance/:uuid/sign-in",
+  authService.ensureAuthenticated,
+  signIn.postSignIn,
 );
 
 // Statement purchase management — admin only

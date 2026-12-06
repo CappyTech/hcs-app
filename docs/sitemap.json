@@ -2190,6 +2190,38 @@
       "source": "attendanceRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/attendance/:uuid/sign-in",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "employee",
+        "subcontractor",
+        "director",
+        "contractsManager",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor"
+      ],
+      "source": "attendanceRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/attendance/:uuid/sign-in",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "employee",
+        "subcontractor",
+        "director",
+        "contractsManager",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor"
+      ],
+      "source": "attendanceRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/attendance/approve-all",
       "access": "roles",
