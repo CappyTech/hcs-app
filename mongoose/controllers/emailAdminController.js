@@ -10,6 +10,8 @@ import unsubscribeTokenService from '../services/unsubscribeTokenService.js';
 import unsubscribeRotationService from '../services/unsubscribeRotationService.js';
 import configService from '../../services/configService.js';
 import configStore from '../../services/configStoreService.js';
+import emailHub from '../services/emailHubService.js';
+import { formatRelative } from '../services/jobsPageService.js';
 
 const VIEW = (name) => path.join('tailwindcss', 'settings', name);
 
@@ -22,12 +24,17 @@ export const getHub = async (req, res, next) => {
   try {
     const types = await emailTypeService.list();
     const counts = { total: types.length, enabled: types.filter((t) => t.enabled).length };
-    const rotation = await unsubscribeRotationService.getState();
+    const [rotation, stats] = await Promise.all([
+      unsubscribeRotationService.getState(),
+      emailHub.hubStats({ Notification: mdb.INTERNAL.notification, EmailPreference: mdb.INTERNAL.emailPreference }),
+    ]);
     res.render(VIEW('email-hub'), {
       title: 'Email & Notifications',
       types,
       counts,
       rotation,
+      stats,
+      ago: (d) => formatRelative(d, new Date()),
       // The managed store wins over compose.env, so nothing locks this any more.
       rotationEnvLocked: false,
     });
@@ -264,15 +271,33 @@ export const postCompose = async (req, res) => {
   res.redirect('/admin/emails/compose');
 };
 
+const OUTBOX_STATUSES = ['pending', 'sent', 'failed', 'cancelled'];
+
 // ── Outbox ──────────────────────────────────────────────────────────────
 export const getOutbox = async (req, res, next) => {
   try {
-    const [notifications, failedCount] = await Promise.all([
-      mdb.INTERNAL.notification.find({})
+    // ?status= and ?type= narrow the list (the hub links to ?status=failed).
+    const status = OUTBOX_STATUSES.includes(req.query.status) ? req.query.status : '';
+    const type = /^[\w-]{1,60}$/.test(String(req.query.type || '')) ? String(req.query.type) : '';
+    const filter = {};
+    if (status) filter.status = status;
+    if (type) filter.$or = [{ typeKey: type }, { typeKey: null, category: type }];
+    const [notifications, failedCount, statusCounts, types] = await Promise.all([
+      mdb.INTERNAL.notification.find(filter)
         .sort({ createdAt: -1 }).limit(100).lean(),
       mdb.INTERNAL.notification.countDocuments({ status: 'failed' }),
+      mdb.INTERNAL.notification.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+      emailTypeService.list(),
     ]);
-    res.render(VIEW('email-outbox'), { title: 'Email Outbox', notifications, failedCount });
+    res.render(VIEW('email-outbox'), {
+      title: 'Email Outbox',
+      notifications,
+      failedCount,
+      status,
+      type,
+      statusCounts: Object.fromEntries(statusCounts.map((r) => [r._id, r.count])),
+      types,
+    });
   } catch (err) { next(err); }
 };
 
