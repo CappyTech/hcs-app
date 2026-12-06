@@ -6,6 +6,7 @@ import { siteSafety } from '../services/siteSafetyService.js';
 import { assessCdm, cdmStarted } from '../services/cdmService.js';
 import { canEditCdm } from '../controllers/cdmController.js';
 import { readLocals as ramsTaskReadLocals } from '../controllers/ramsTaskController.js';
+import { emergencyStarted, missingEmergency } from '../services/siteEmergencyService.js';
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 
 /**
@@ -248,8 +249,8 @@ export default {
       // quoteId — the originating KashFlow quote that generated this site;
       // accessible via the site detail view, not needed in the list
       'quoteId',
-      // CDM answers have their own section on the site page
-      'cdm'],
+      // CDM answers and emergency details have their own sections on the site page
+      'cdm', 'emergency'],
     // Site managers first of the plain fields: the rows layout shows only two.
     fieldOrder: ['title', 'status', 'startDate', 'endDate', 'siteManagers', 'location', 'projectId', 'locationId', 'notes'],
     sortField: 'createdAt',
@@ -315,6 +316,11 @@ export default {
           const canEdit = await canEditCdm(req, item);
           if (!canEdit && !cdmStarted(item.cdm)) return null;
           return { ...assessCdm(item.cdm || {}), started: cdmStarted(item.cdm), canEdit, f10Reference: item.cdm?.f10Reference || '' };
+        })(),
+        emergency: await (async () => {
+          const canEdit = await canEditCdm(req, item);
+          if (!canEdit && !emergencyStarted(item.emergency)) return null;
+          return { ...(item.emergency || {}), started: emergencyStarted(item.emergency), missing: missingEmergency(item.emergency), canEdit };
         })(),
         project: projectDoc ? { name: projectDoc.Name || projectDoc.name, uuid: projectDoc.uuid } : null,
         location: locationDoc ? { name: locationDoc.name, uuid: locationDoc.uuid } : null,

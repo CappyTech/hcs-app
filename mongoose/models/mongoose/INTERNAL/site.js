@@ -30,6 +30,22 @@ const cdmSchema = new mongoose.Schema({
   answeredAt: { type: Date, default: null },
 }, { _id: false });
 
+// Emergency and welfare details (siteEmergencyService), edited only on
+// /site/:uuid/emergency.
+const emergencySchema = new mongoose.Schema({
+  aeName: { type: String, trim: true, maxlength: 160 },
+  aeAddress: { type: String, trim: true, maxlength: 300 },
+  accessRoute: { type: String, trim: true, maxlength: 1000 },
+  what3words: { type: String, trim: true, maxlength: 80 },
+  gridReference: { type: String, trim: true, maxlength: 40 },
+  welfareLocation: { type: String, trim: true, maxlength: 500 },
+  firstAidLocation: { type: String, trim: true, maxlength: 300 },
+  assemblyPoint: { type: String, trim: true, maxlength: 300 },
+  notes: { type: String, trim: true, maxlength: 1000 },
+  updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
+  updatedAt: { type: Date, default: null },
+}, { _id: false });
+
 const siteSchema = new mongoose.Schema({
   uuid: { type: String, unique: true, required: true, default: () => crypto.randomUUID() },
   quoteId: {
@@ -87,6 +103,7 @@ const siteSchema = new mongoose.Schema({
   }],
 
   cdm: { type: cdmSchema, default: undefined },
+  emergency: { type: emergencySchema, default: undefined },
 
 }, {
   timestamps: true

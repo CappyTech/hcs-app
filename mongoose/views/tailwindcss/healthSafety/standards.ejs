@@ -1,0 +1,50 @@
+<%
+  const inputCls = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+  const hintCls = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
+%>
+<div class="max-w-3xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
+  <a href="/overview/healthSafety" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> Health &amp; Safety</a>
+
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Company standards</h1>
+    <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">The texts that are the same on every job. Write them once here and every RAMS prints them, so nobody types them again.</p>
+  </div>
+
+  <% if (missing.length) { %>
+    <div id="standards-missing" class="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-amber-800 dark:text-amber-300">
+      <p class="font-medium">Still blank:</p>
+      <ul class="list-disc ml-5"><% missing.forEach((m) => { %><li><%= m %></li><% }) %></ul>
+    </div>
+  <% } %>
+
+  <% if (canEdit) { %>
+    <form method="POST" action="/health-safety/standards" class="space-y-5">
+      <%- include('../partials/csrfHidden') %>
+      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-5">
+        <% standards.forEach((s) => { %>
+          <div>
+            <label for="std_<%= s.key %>" class="<%= labelCls %>"><%= s.label %></label>
+            <% if (s.multiline) { %>
+              <textarea id="std_<%= s.key %>" name="<%= s.key %>" rows="6" maxlength="<%= s.max %>" aria-describedby="std_<%= s.key %>_hint" class="<%= inputCls %>"><%= values[s.key] %></textarea>
+            <% } else { %>
+              <input id="std_<%= s.key %>" name="<%= s.key %>" value="<%= values[s.key] %>" maxlength="<%= s.max %>" aria-describedby="std_<%= s.key %>_hint" class="<%= inputCls %>">
+            <% } %>
+            <p id="std_<%= s.key %>_hint" class="<%= hintCls %>"><%= s.hint %></p>
+          </div>
+        <% }) %>
+      </div>
+      <button type="submit" id="standards-save" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save</button>
+    </form>
+  <% } else { %>
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-5">
+      <% standards.forEach((s) => { %>
+        <div>
+          <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-100"><%= s.label %></h2>
+          <p class="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line mt-1"><%= values[s.key] || 'Not written yet.' %></p>
+        </div>
+      <% }) %>
+      <p class="<%= hintCls %>">Health &amp; Safety managers can change these.</p>
+    </div>
+  <% } %>
+</div>

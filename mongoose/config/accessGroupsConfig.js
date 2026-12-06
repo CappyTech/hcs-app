@@ -207,7 +207,7 @@ export const groups = {
     // Health surveillance outcomes are health data: approve and up only.
     approveModels: ['healthSurveillance'],
     routes: {
-      view: ['/overview/healthSafety', '/overview/trainingRecord', '/overview/induction', '/overview/rams', '/overview/ramsBriefing', '/overview/ramsTask'],
+      view: ['/overview/healthSafety', '/health-safety/standards', '/overview/trainingRecord', '/overview/induction', '/overview/rams', '/overview/ramsBriefing', '/overview/ramsTask'],
       edit: ['/inductions/record', '/rams/brief'],
       approve: ['/accidents', '/overview/accidentReport', '/overview/healthSurveillance'],
     },

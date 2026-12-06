@@ -1,0 +1,44 @@
+<%
+  const inputCls = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+  const hintCls = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
+  const required = ['aeName', 'aeAddress', 'accessRoute', 'welfareLocation', 'firstAidLocation', 'assemblyPoint'];
+%>
+<div class="max-w-3xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
+  <a href="/site/read/<%= site.uuid %>" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> Back to <%= site.title %></a>
+
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Emergency and welfare</h1>
+    <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">Type these once for the site. They are shown on the site page and go on every RAMS for it, so everyone on site knows where to go and how help gets in.</p>
+  </div>
+
+  <% if (missing.length) { %>
+    <div id="emergency-missing" class="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-amber-800 dark:text-amber-300">
+      <p class="font-medium">Still to fill in:</p>
+      <ul class="list-disc ml-5"><% missing.forEach((m) => { %><li><%= m %></li><% }) %></ul>
+    </div>
+  <% } %>
+
+  <form method="POST" action="/site/<%= site.uuid %>/emergency" class="space-y-5">
+    <%- include('../partials/csrfHidden') %>
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-5">
+      <% fields.forEach((f) => { %>
+        <div>
+          <label for="em_<%= f.key %>" class="<%= labelCls %>"><%= f.label %><% if (required.includes(f.key)) { %> <span class="text-red-600" aria-hidden="true">*</span><% } %></label>
+          <% if (f.multiline) { %>
+            <textarea id="em_<%= f.key %>" name="<%= f.key %>" rows="3" maxlength="<%= f.max %>" aria-describedby="em_<%= f.key %>_hint" class="<%= inputCls %>"><%= emergency[f.key] || '' %></textarea>
+          <% } else { %>
+            <input id="em_<%= f.key %>" name="<%= f.key %>" value="<%= emergency[f.key] || '' %>" maxlength="<%= f.max %>" aria-describedby="em_<%= f.key %>_hint" class="<%= inputCls %>">
+          <% } %>
+          <p id="em_<%= f.key %>_hint" class="<%= hintCls %>"><%= f.hint %></p>
+        </div>
+      <% }) %>
+      <p class="<%= hintCls %>"><span class="text-red-600">*</span> Needed before a RAMS for this site can be approved. Saving with gaps is fine.</p>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" id="emergency-save" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save</button>
+      <a href="/site/read/<%= site.uuid %>" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">Cancel</a>
+    </div>
+  </form>
+</div>

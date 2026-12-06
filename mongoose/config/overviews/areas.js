@@ -121,6 +121,7 @@ export default [
       { label: 'Record an induction', href: '/inductions/record', route: '/inductions/record', icon: 'bi-person-check' },
       { label: 'Record a RAMS briefing', href: '/rams/brief', route: '/rams/brief', icon: 'bi-clipboard2-check' },
       { label: 'Report an accident', href: '/accident-report', icon: 'bi-bandaid' },
+      { label: 'Company standards', href: '/health-safety/standards', route: '/health-safety/standards', icon: 'bi-file-earmark-text' },
     ],
   },
   {
