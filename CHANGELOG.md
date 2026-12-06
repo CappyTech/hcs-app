@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.175.1] - 2026-12-06
+
+### Fixed
+- **A missing written statement of terms no longer closes itself after 90 days.** The HR records check only looks at people hired in the last 90 days, so once a starter passed that mark their open "[MISSING] Written statement of terms" task was closed as stale while the statement was still missing. Now the window only decides when a reminder is first raised. Once it's open, it stays open until the issued date is recorded on the employee or someone completes the task. People hired more than 90 days before the check started are still not flagged. Found with the Upcoming system tasks page.
+
+### Changed
+- On Upcoming system tasks, the "Will close themselves" note now also says an item can close because it has moved out of the check's range, not only because the record was updated or the person or vehicle is no longer active.
+
 ## [6.175.0] - 2026-12-06
 
 ### Added

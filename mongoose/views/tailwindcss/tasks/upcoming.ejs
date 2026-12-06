@@ -132,7 +132,7 @@
       <% if (area.closing.length) { %>
         <div>
           <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Will close themselves (<%= area.closing.length %>)</h3>
-          <p class="text-xs text-gray-500 dark:text-gray-400">Open now, but no longer due by <%= d(asOf) %>: the record was updated, or the person or vehicle is no longer active.</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Open now, but the check no longer raises them by <%= d(asOf) %>: the record was updated, the person or vehicle is no longer active, or the item has moved out of the check's range.</p>
           <ul class="mt-2 space-y-1 text-sm">
             <% area.closing.forEach((t) => { %>
               <li class="text-gray-700 dark:text-gray-300" data-upcoming-state="closing"><i class="bi bi-x-circle text-gray-400" aria-hidden="true"></i> <%= t.title %> <span class="text-xs text-gray-500 dark:text-gray-400">· due <%= d(t.dueDate) %></span></li>

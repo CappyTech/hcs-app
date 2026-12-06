@@ -248,6 +248,24 @@ describe('HR record reminders', () => {
     assert.ok(items.every((i) => !/Other|reason/i.test(i.title)), 'no absence reason in a title');
   });
 
+  describe('written statement past the new-starter window', () => {
+    const late = { _id: oid(), name: 'Person Three', hireDate: new Date('2026-08-01') }; // 131 days before now
+    const statementTitles = (opts) => hrCompliance.hrReminderItems({ now, employees: [late], ...opts })
+      .filter((i) => i.key.startsWith('hr:statement:')).map((i) => i.title);
+
+    it('is not raised for the first time after 90 days', () => {
+      assert.deepEqual(statementTitles({}), []);
+    });
+
+    it('stays raised once open, until the issued date is recorded', () => {
+      const raised = new Set([String(late._id)]);
+      assert.deepEqual(statementTitles({ statementRaised: raised }), ['[MISSING] Written statement of terms – Person Three']);
+      assert.deepEqual(hrCompliance.hrReminderItems({
+        now, statementRaised: raised, employees: [{ ...late, writtenStatement: { issuedDate: new Date('2026-12-01') } }],
+      }).filter((i) => i.key.startsWith('hr:statement:')), []);
+    });
+  });
+
   describe('the daily scan', () => {
     let saved; let ensureCalls; let emails; let resolved;
     beforeEach(() => {
@@ -285,6 +303,22 @@ describe('HR record reminders', () => {
       assert.equal(resolved[0][0], 'hr:');
       assert.equal(emails.length, 1);
       assert.equal(emails[0].category, 'hr');
+    });
+
+    it('keeps an open written statement reminder going past 90 days', async () => {
+      const late = { _id: oid(), name: 'Person Three', hireDate: new Date('2026-08-01') };
+      const lean = (v) => ({ select: () => ({ lean: async () => v, sort: () => ({ lean: async () => v }) }) });
+      mdb.INTERNAL.employee = { find: () => lean([late]) };
+      mdb.INTERNAL.task = {
+        find: (q) => {
+          assert.equal(q.completed, false);
+          assert.equal(q.systemKey.$regex, '^hr:statement:');
+          return lean([{ systemKey: `hr:statement:${late._id}` }]);
+        },
+      };
+      await hrCompliance.checkHrRecords({ now });
+      assert.deepEqual(ensureCalls.map((c) => c.systemKey), [`hr:statement:${late._id}`]);
+      assert.ok(resolved[0][1].has(`hr:statement:${late._id}`), 'not closed as stale');
     });
 
     it('closes nothing when a reminder fails', async () => {
