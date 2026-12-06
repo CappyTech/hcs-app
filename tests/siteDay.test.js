@@ -46,6 +46,7 @@ describe('site day: assessing a site', () => {
     const card = assessSite({
       site, planned, rams: [ramsA], day,
       inductions: [{ employeeId: emp }, { subcontractorId: firm, personName: 'Bob' }],
+      companyInductions: [{ employeeId: emp }, { subcontractorId: firm, personName: 'Bob' }],
       briefings: [
         { ramsId: ramsA._id, ramsVersion: 2, employeeId: emp },
         { ramsId: ramsA._id, ramsVersion: 2, subcontractorId: firm, personName: 'Bob' },
@@ -61,6 +62,7 @@ describe('site day: assessing a site', () => {
     const card = assessSite({
       site, planned, rams: [ramsA], day,
       inductions: [{ subcontractorId: firm, expiryDate: new Date('2026-12-01') }],
+      companyInductions: [{ subcontractorId: firm }],
       briefings: [{ ramsId: ramsA._id, ramsVersion: 1, employeeId: emp }],
       records: [{ employeeId: emp, type: 'CSCS card', checkedDate: day, expiryDate: new Date('2026-11-01') }],
     });
@@ -70,9 +72,26 @@ describe('site day: assessing a site', () => {
     assert.deepEqual(ann.flags.find((f) => f.type === 'briefing'), { type: 'briefing', text: 'Not briefed on Groundworks v2', rams: ramsA.uuid });
     assert.ok(ann.flags.some((f) => f.text === 'No CPCS card on record'));
     assert.ok(ann.flags.some((f) => /CSCS card expired/.test(f.text)));
+    assert.deepEqual(ann.flags[0], { type: 'company-induction', text: 'No company induction' });
     const firmRow = card.people.find((p) => p.kind === 'subcontractor');
+    assert.ok(!firmRow.flags.some((f) => f.type === 'company-induction'));
     assert.match(firmRow.flags[0].text, /^Re-induction was due/);
     assert.equal(card.red, 2);
+  });
+
+  it('flags a company induction out of date, and counts one from before its date', () => {
+    const card = assessSite({
+      site, day, rams: [], records: goodCards({ employeeId: emp }), inductions: [{ employeeId: emp }],
+      planned: [planned[0]],
+      companyInductions: [{ employeeId: emp, expiryDate: new Date('2026-12-06') }],
+    });
+    assert.deepEqual(card.people[0].flags.map((f) => f.text), ['Company induction out of date']);
+    const ok = assessSite({
+      site, day, rams: [], records: goodCards({ employeeId: emp }), inductions: [{ employeeId: emp }],
+      planned: [planned[0]],
+      companyInductions: [{ employeeId: emp, expiryDate: new Date('2026-12-07') }],
+    });
+    assert.deepEqual(ok.people[0].flags, []);
   });
 
   it('lists what the site needs: no RAMS, reviews due or flagged, and vehicles out of date', () => {
@@ -188,6 +207,7 @@ describe('site day: page', () => {
     assert.doesNotMatch(html, new RegExp(`name="person" value="s:${firm}"`));
     assert.match(html, new RegExp(`href="/rams/brief\\?rams=${ramsA.uuid}"`));
     assert.match(html, /href="\/inductions\/record\?site=/);
+    assert.ok(html.includes(`href="/inductions/record?kind=company&person=e:${emp}"`));
     assert.match(html, /to sort/);
   });
 });
