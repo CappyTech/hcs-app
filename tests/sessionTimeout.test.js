@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import Cookie from 'express-session/session/cookie.js';
 import router, { sessionExpiresAt, exposeSessionExpiry } from '../mongoose/routes/sessionTimeoutRoutes.js';
 
 /** Session time limit warning (WCAG 2.2.1): the page knows when the session ends and can extend it. */
@@ -25,18 +26,38 @@ describe('session expiry', () => {
     assert.equal(anon.locals.sessionExpiresAt, null);
   });
 
-  it('extending marks the session changed and returns the new expiry', async () => {
-    const later = new Date(Date.now() + 8 * 3600_000);
-    const session = {
-      cookie: { expires: new Date(Date.now() + 60_000), originalMaxAge: 8 * 3600_000 },
-      save(cb) { this.cookie.expires = later; cb(); },
-    };
+  /** Run the extend handler over a session that uses express-session's real Cookie. */
+  async function extend(cookie) {
+    const session = { cookie, save(cb) { cb(); } };
+    const before = Date.now();
     const body = await new Promise((resolve) => {
       extendHandler({ user: { _id: 1 }, session }, { status() { return this; }, json: resolve });
     });
+    return { body, session, before, after: Date.now() };
+  }
+
+  /** A session loaded from the store a while ago: one minute left of its configured lifetime. */
+  function loadedCookie(originalMaxAge) {
+    const cookie = new Cookie({ maxAge: 60_000 });
+    cookie.originalMaxAge = originalMaxAge; // express-session restores this from the store
+    return cookie;
+  }
+
+  it('extending marks the session changed and resets the cookie to its full lifetime', async () => {
+    const lifetime = 2 * 3600_000;
+    const { body, session, before, after } = await extend(loadedCookie(lifetime));
     assert.equal(body.ok, true);
-    assert.equal(body.expiresAt, later.getTime());
+    assert.ok(body.expiresAt >= before + lifetime && body.expiresAt <= after + lifetime,
+      `expected expiry about ${lifetime}ms from now, got ${body.expiresAt - before}ms`);
+    assert.equal(body.expiresAt, session.cookie.expires.getTime());
     assert.ok(session.extendedAt);
+  });
+
+  it('extending falls back to 8 hours when the cookie has no original max age', async () => {
+    const eightHours = 8 * 3600_000;
+    const { body, before, after } = await extend(loadedCookie(null));
+    assert.ok(body.expiresAt >= before + eightHours && body.expiresAt <= after + eightHours,
+      `expected expiry about 8h from now, got ${body.expiresAt - before}ms`);
   });
 
   it('refuses without a signed-in user', async () => {

@@ -185,11 +185,8 @@ describe('flashService middleware', () => {
     });
 
     it('calls original res.end with arguments', () => {
-      const { req, res } = run();
       let endArgs;
-      // Replace the original end to capture args
-      const origEnd = res.end;
-      // Re-run middleware with a custom end spy
+      // Run the middleware over a res whose end is a spy
       const req2 = mockReq();
       const res2 = mockRes();
       res2.end = function (...args) { endArgs = args; };
@@ -228,8 +225,14 @@ describe('flashService middleware', () => {
       const { res: res2 } = run(cookieValue);
       assert.deepEqual(res2.locals.flash.success, ['Once']);
 
-      // Request 3: no cookie from browser (it was cleared) → no flash
-      const { res: res3 } = run();
+      // Request 2 renders, then ends: it must clear the cookie and not re-send it
+      res2.end();
+      assert.ok(res2._cleared.includes('__flash'));
+      assert.equal(res2._cookies.__flash, undefined);
+
+      // Request 3: the browser sends back whatever cookie request 2 left
+      // (nothing, if it was cleared and not re-set) → no flash
+      const { res: res3 } = run(res2._cookies.__flash?.value);
       assert.deepEqual(res3.locals.flash, {});
     });
   });

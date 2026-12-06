@@ -52,6 +52,19 @@ function makeRes() {
   return res;
 }
 
+// A next() that records every call, so a test can tell a pass-through
+// (next()) from a refusal (next({ statusCode: 401/403 })).
+function makeNext() {
+  const next = (err) => { next.calls.push(err); };
+  next.calls = [];
+  return next;
+}
+
+function assertPassed(next) {
+  assert.equal(next.calls.length, 1, 'next should be called exactly once');
+  assert.equal(next.calls[0], undefined, `next was called with an error: ${JSON.stringify(next.calls[0])}`);
+}
+
 /* ── tests ─────────────────────────────────────────────────────────── */
 describe('authService', () => {
   beforeEach(() => {
@@ -62,23 +75,25 @@ describe('authService', () => {
   describe('ensureAuthenticated', () => {
     it('allows public paths without session', async () => {
       const req = makeReq({ originalUrl: '/user/login', session: {} });
-      let nextCalled = false;
-      await ensureAuthenticated(req, makeRes(), () => { nextCalled = true; });
-      assert.ok(nextCalled);
+      const next = makeNext();
+      await ensureAuthenticated(req, makeRes(), next);
+      assertPassed(next);
     });
 
     it('allows root path as public', async () => {
       const req = makeReq({ originalUrl: '/', session: {} });
-      let nextCalled = false;
-      await ensureAuthenticated(req, makeRes(), () => { nextCalled = true; });
-      assert.ok(nextCalled);
+      const next = makeNext();
+      await ensureAuthenticated(req, makeRes(), next);
+      assertPassed(next);
     });
 
     it('loads user on public path if session exists', async () => {
       userFindByIdResult = { _id: 'user1', role: 'admin' };
       patchMdb();
       const req = makeReq({ originalUrl: '/user/login' });
-      await ensureAuthenticated(req, makeRes(), () => {});
+      const next = makeNext();
+      await ensureAuthenticated(req, makeRes(), next);
+      assertPassed(next);
       assert.equal(req.user, userFindByIdResult);
     });
 
@@ -94,9 +109,9 @@ describe('authService', () => {
       userFindByIdResult = { _id: 'user1', role: 'admin', emailVerified: true, totpEnabled: true };
       patchMdb();
       const req = makeReq();
-      let nextCalled = false;
-      await ensureAuthenticated(req, makeRes(), () => { nextCalled = true; });
-      assert.ok(nextCalled);
+      const next = makeNext();
+      await ensureAuthenticated(req, makeRes(), next);
+      assertPassed(next);
       assert.equal(req.user.role, 'admin');
     });
 
@@ -111,21 +126,21 @@ describe('authService', () => {
     it('allows privileged role without TOTP to reach the account page', async () => {
       userFindByIdResult = { _id: 'user1', role: 'admin', emailVerified: true, totpEnabled: false };
       patchMdb();
-      let nextCalled = false;
+      const next = makeNext();
       await ensureAuthenticated(
         makeReq({ originalUrl: '/user/account' }),
         makeRes(),
-        () => { nextCalled = true; }
+        next
       );
-      assert.ok(nextCalled);
+      assertPassed(next);
     });
 
     it('does not require TOTP for non-privileged roles', async () => {
       userFindByIdResult = { _id: 'user1', role: 'employee', emailVerified: true, totpEnabled: false };
       patchMdb();
-      let nextCalled = false;
-      await ensureAuthenticated(makeReq(), makeRes(), () => { nextCalled = true; });
-      assert.ok(nextCalled);
+      const next = makeNext();
+      await ensureAuthenticated(makeReq(), makeRes(), next);
+      assertPassed(next);
     });
 
     it('REQUIRE_2FA_ROLES="" disables 2FA enforcement', async () => {
@@ -133,9 +148,9 @@ describe('authService', () => {
       try {
         userFindByIdResult = { _id: 'user1', role: 'admin', emailVerified: true, totpEnabled: false };
         patchMdb();
-        let nextCalled = false;
-        await ensureAuthenticated(makeReq(), makeRes(), () => { nextCalled = true; });
-        assert.ok(nextCalled);
+        const next = makeNext();
+        await ensureAuthenticated(makeReq(), makeRes(), next);
+        assertPassed(next);
       } finally {
         delete process.env.REQUIRE_2FA_ROLES;
       }
@@ -160,28 +175,28 @@ describe('authService', () => {
     it('allows unverified user to access verify-pending page', async () => {
       userFindByIdResult = { _id: 'u1', emailVerified: false, emailVerificationToken: 'tok' };
       patchMdb();
-      let nextCalled = false;
+      const next = makeNext();
       await ensureAuthenticated(
         makeReq({ originalUrl: '/user/verify-pending' }),
         makeRes(),
-        () => { nextCalled = true; }
+        next
       );
-      assert.ok(nextCalled);
+      assertPassed(next);
     });
 
     it('treats legacy users (emailVerified undefined) as verified', async () => {
       userFindByIdResult = { _id: 'u1' };
       patchMdb();
-      let nextCalled = false;
-      await ensureAuthenticated(makeReq(), makeRes(), () => { nextCalled = true; });
-      assert.ok(nextCalled);
+      const next = makeNext();
+      await ensureAuthenticated(makeReq(), makeRes(), next);
+      assertPassed(next);
     });
 
     it('allows resource paths without auth', async () => {
       const req = makeReq({ originalUrl: '/resources/css/style.css', session: {} });
-      let nextCalled = false;
-      await ensureAuthenticated(req, makeRes(), () => { nextCalled = true; });
-      assert.ok(nextCalled);
+      const next = makeNext();
+      await ensureAuthenticated(req, makeRes(), next);
+      assertPassed(next);
     });
 
     it('calls next with error on DB failure', async () => {
@@ -196,7 +211,7 @@ describe('authService', () => {
   describe('ensureRoles', () => {
     it('allows matching role', (_, done) => {
       const mw = ensureRoles('admin', 'accountant');
-      mw({ user: { role: 'admin', customPermissions: {} }, path: '/x' }, makeRes(), () => done());
+      mw({ user: { role: 'admin', customPermissions: {} }, path: '/x' }, makeRes(), (err) => done(err));
     });
 
     it('rejects non-matching role with 403', () => {
@@ -219,15 +234,15 @@ describe('authService', () => {
         user: { role: 'employee', customPermissions: { routes: ['/admin'] } },
         path: '/admin',
       };
-      let nextCalled = false;
-      mw(req, makeRes(), () => { nextCalled = true; });
-      assert.ok(nextCalled);
+      const next = makeNext();
+      mw(req, makeRes(), next);
+      assertPassed(next);
     });
   });
 
   describe('ensureRole', () => {
     it('public role is a passthrough', (_, done) => {
-      ensureRole('public')({}, makeRes(), () => done());
+      ensureRole('public')({}, makeRes(), (err) => done(err));
     });
 
     it('defaults to admin', () => {
@@ -240,7 +255,7 @@ describe('authService', () => {
 
   describe('ensureAnyRole', () => {
     it('allows any authenticated user', (_, done) => {
-      ensureAnyRole()({ user: { role: 'employee' } }, makeRes(), () => done());
+      ensureAnyRole()({ user: { role: 'employee' } }, makeRes(), (err) => done(err));
     });
 
     it('returns 401 when no user', () => {
@@ -254,7 +269,8 @@ describe('authService', () => {
     it('allows admin for any model', (_, done) => {
       const mw = ensureModelAccess('invoice', 'r');
       const req = { user: { role: 'admin', customPermissions: {} } };
-      mw(req, makeRes(), () => {
+      mw(req, makeRes(), (err) => {
+        if (err) return done(err);
         assert.deepStrictEqual(req.rbac, { ownOnly: false, model: 'invoice', operation: 'r' });
         done();
       });
@@ -280,7 +296,8 @@ describe('authService', () => {
   describe('ensureOwnership', () => {
     it('admin gets empty filter', (_, done) => {
       const req = { user: { role: 'admin' } };
-      ensureOwnership('attendance')(req, makeRes(), () => {
+      ensureOwnership('attendance')(req, makeRes(), (err) => {
+        if (err) return done(err);
         assert.deepStrictEqual(req.ownershipFilter, {});
         done();
       });
@@ -288,7 +305,8 @@ describe('authService', () => {
 
     it('non-ownOnly gets empty filter', (_, done) => {
       const req = { user: { role: 'accountant' }, rbac: { ownOnly: false } };
-      ensureOwnership('invoice')(req, makeRes(), () => {
+      ensureOwnership('invoice')(req, makeRes(), (err) => {
+        if (err) return done(err);
         assert.deepStrictEqual(req.ownershipFilter, {});
         done();
       });
@@ -296,7 +314,8 @@ describe('authService', () => {
 
     it('ownOnly builds filter from ownership config', (_, done) => {
       const req = { user: { role: 'employee', employeeId: 'emp1' }, rbac: { ownOnly: true } };
-      ensureOwnership('attendance')(req, makeRes(), () => {
+      ensureOwnership('attendance')(req, makeRes(), (err) => {
+        if (err) return done(err);
         assert.deepStrictEqual(req.ownershipFilter, { employeeId: 'emp1' });
         done();
       });
@@ -324,7 +343,7 @@ describe('authService', () => {
       ensureRouteAccess(
         { user: { role: 'employee', customPermissions: {} }, path: '/some-unknown-path' },
         makeRes(),
-        () => done()
+        (err) => done(err)
       );
     });
 
@@ -339,7 +358,7 @@ describe('authService', () => {
     });
 
     it('passes through when no user', (_, done) => {
-      ensureRouteAccess({ user: null, path: '/admin' }, makeRes(), () => done());
+      ensureRouteAccess({ user: null, path: '/admin' }, makeRes(), (err) => done(err));
     });
   });
 
@@ -348,7 +367,7 @@ describe('authService', () => {
       ensureDepartment('finance')(
         { user: { role: 'admin', customPermissions: {} } },
         makeRes(),
-        () => done()
+        (err) => done(err)
       );
     });
 

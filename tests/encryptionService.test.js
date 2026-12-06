@@ -93,7 +93,7 @@ describe('encryptionService', () => {
       const ctBuf = Buffer.from(parts[3], 'base64');
       ctBuf[0] ^= 0xff;
       parts[3] = ctBuf.toString('base64');
-      assert.throws(() => decrypt(parts.join(':')), /failed/i);
+      assert.throws(() => decrypt(parts.join(':')), /unable to authenticate data/);
     });
 
     it('throws when auth tag is modified', () => {
@@ -101,45 +101,51 @@ describe('encryptionService', () => {
       const tagBuf = Buffer.from(parts[2], 'base64');
       tagBuf[0] ^= 0xff;
       parts[2] = tagBuf.toString('base64');
-      assert.throws(() => decrypt(parts.join(':')), /failed/i);
+      assert.throws(() => decrypt(parts.join(':')), /unable to authenticate data/);
     });
   });
 
   describe('encrypt validation', () => {
     it('throws on empty string', () => {
-      assert.throws(() => encrypt(''), /Invalid text|failed/i);
+      assert.throws(() => encrypt(''), /Invalid text for encryption/);
     });
 
     it('throws on whitespace-only string', () => {
-      assert.throws(() => encrypt('   '), /Invalid text|failed/i);
+      assert.throws(() => encrypt('   '), /Invalid text for encryption/);
     });
 
     it('throws on non-string input', () => {
-      assert.throws(() => encrypt(123), /Invalid text|failed/i);
+      assert.throws(() => encrypt(123), /Invalid text for encryption/);
     });
 
     it('throws on null', () => {
-      assert.throws(() => encrypt(null), /Invalid text|failed/i);
+      assert.throws(() => encrypt(null), /Invalid text for encryption/);
     });
   });
 
   describe('decrypt validation', () => {
     it('throws on string without colon separator', () => {
-      assert.throws(() => decrypt('noseparator'), /Invalid|failed/i);
+      assert.throws(() => decrypt('noseparator'), /Invalid encrypted text format/);
     });
 
     it('throws on non-string input', () => {
-      assert.throws(() => decrypt(42), /Invalid|failed/i);
+      assert.throws(() => decrypt(42), /Invalid encrypted text format/);
     });
 
-    it('throws on tampered ciphertext', () => {
-      const encrypted = encrypt('secret');
-      const [iv] = encrypted.split(':');
-      assert.throws(() => decrypt(`${iv}:AAAA`), /failed/i);
+    // Tampering is covered by 'tamper detection (GCM)' above.
+    it('throws on a v2 ciphertext with parts missing', () => {
+      const [prefix, iv] = encrypt('secret').split(':');
+      assert.throws(() => decrypt(`${prefix}:${iv}`), /Invalid encrypted text format/);
     });
 
-    it('throws on invalid IV length', () => {
-      assert.throws(() => decrypt('AAAA:BBBB'), /failed/i);
+    it('throws on invalid legacy IV length', () => {
+      assert.throws(() => decrypt('AAAA:BBBB'), /Invalid initialization vector/);
+    });
+
+    it('throws on invalid v2 IV length', () => {
+      const parts = encrypt('secret').split(':');
+      parts[1] = Buffer.alloc(16).toString('base64');
+      assert.throws(() => decrypt(parts.join(':')), /Invalid initialization vector/);
     });
   });
 });

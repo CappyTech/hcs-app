@@ -14,12 +14,26 @@ function query(result) {
   return q;
 }
 
+/**
+ * Apply the parts of Mongo's query language the service uses, so a dropped
+ * filter shows up as extra tasks. A task without `completed` counts as
+ * false, as the schema defaults it.
+ */
+function matchesTaskQuery(t, q) {
+  if ('completed' in q && (t.completed ?? false) !== q.completed) return false;
+  const due = q.dueDate || {};
+  if ('$ne' in due && (t.dueDate ?? null) === due.$ne) return false;
+  // Like Mongo, a date range never matches a null date.
+  if ('$lte' in due && !(t.dueDate instanceof Date && t.dueDate <= due.$lte)) return false;
+  return true;
+}
+
 function patch() {
   enqueued = [];
   mdb.INTERNAL = {
     ...mdb.INTERNAL,
     task: {
-      find: (q) => query(() => tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= q.dueDate.$lte)),
+      find: (q) => query(() => tasks.filter((t) => matchesTaskQuery(t, q))),
     },
     user: {
       find: (q) => query(() => users.filter((u) => q._id.$in.includes(String(u._id)))),
@@ -52,6 +66,7 @@ describe('taskReminderService.queueDueReminders', () => {
       { title: 'Due soon', userId: 'u1', dueDate: hoursFrom(5) },
       { title: 'Next week', userId: 'u1', dueDate: hoursFrom(24 * 7) },
       { title: 'Finished', userId: 'u1', dueDate: hoursFrom(-1), completed: true },
+      { title: 'Undated', userId: 'u1', dueDate: null },
     ];
     const stats = await queueDueReminders(now);
     assert.deepStrictEqual(stats, { users: 1, tasks: 2 });
@@ -63,7 +78,7 @@ describe('taskReminderService.queueDueReminders', () => {
     assert.match(n.subject, /1 overdue/);
     assert.match(n.text, /Overdue since .*Late one \(high priority\)/);
     assert.match(n.text, /Due .*Due soon/);
-    assert.doesNotMatch(n.text, /Next week|Finished/);
+    assert.doesNotMatch(n.text, /Next week|Finished|Undated/);
   });
 
   it('skips users without a verified email', async () => {

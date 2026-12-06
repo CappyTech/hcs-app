@@ -99,15 +99,6 @@ describe('paperlessTagsConfig', () => {
       assert.equal(hasTag([null, {}], 'added'), false);
       assert.equal(hasTag([{ id: 9, name: 'notified' }], 'added'), false);
     });
-
-    it('supports the "only tag is added" check the send-lock depends on', () => {
-      // Preserves the original semantics: at least one tag, and every one of
-      // them is 'added'. Getting this wrong disables the duplicate-send lock.
-      const onlyAdded = (tags) => tags.length > 0 && tags.every(t => hasTag([t], 'added'));
-      assert.equal(onlyAdded([{ id: 2, name: 'added' }]), true);
-      assert.equal(onlyAdded([{ id: 2, name: 'added' }, { id: 9, name: 'notified' }]), false);
-      assert.equal(onlyAdded([]), false);
-    });
   });
 
   it('tagName returns the canonical name to write back to Paperless', () => {

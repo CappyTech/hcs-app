@@ -759,6 +759,22 @@ const fetchStatementsForWeek = async (payrollWeekStart, endDate) => {
 };
 
 /**
+ * Map purchaseUuid → statement paperlessId from fetchStatementsForWeek output,
+ * so the weekly table can link a purchase's due event to its statement.
+ */
+const buildPurchaseStatementMap = (statements) => {
+  const purchaseStatementMap = {};
+  for (const entry of statements) {
+    const pid = entry.statement?.paperlessId;
+    if (!pid) continue;
+    for (const p of entry.purchases || []) {
+      if (p.uuid) purchaseStatementMap[p.uuid] = pid;
+    }
+  }
+  return purchaseStatementMap;
+};
+
+/**
  * Fetch assignments for the week that starts on a given date (Saturday-based payroll week).
  */
 const fetchAssignmentsForWeek = async (payrollWeekStart) => {
@@ -828,9 +844,10 @@ export default {
   getAttendanceForWeek,
   groupAttendanceByPerson,
   fetchStatementsForWeek,
+  buildPurchaseStatementMap,
   fetchAssignmentsForWeek,
   fetchVehicleDeploymentsForWeek,
   getLockedRunForDate
 };
 
-export { getAttendanceForDay, resolvePayrollWeek, fetchAttendanceForWeek, getAttendanceForWeek, groupAttendanceByPerson, fetchStatementsForWeek, fetchAssignmentsForWeek, fetchVehicleDeploymentsForWeek, getLockedRunForDate };
+export { getAttendanceForDay, resolvePayrollWeek, fetchAttendanceForWeek, getAttendanceForWeek, groupAttendanceByPerson, fetchStatementsForWeek, buildPurchaseStatementMap, fetchAssignmentsForWeek, fetchVehicleDeploymentsForWeek, getLockedRunForDate };

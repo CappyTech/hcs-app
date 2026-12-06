@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.183.1] - 2026-12-06
+
+### Fixed
+- Tests that could not fail now test the real code. Each was checked by breaking the code it guards and seeing it fail.
+  - **Copied logic:** the HMRC RTI helpers and gateway response parser, the People's Pension CSV, and the purchase-to-statement map were tested as copies inside the test files. The real helpers are now exported (`parseGatewayResponse`, `toHmrcTaxYear`, `splitPayeRef`, `csvCell`/`csvRow`, `attendanceService.buildPurchaseStatementMap`) and tested; behaviour is unchanged.
+  - **Swallowed refusals:** the auth middleware's "allows" tests passed even when access was refused.
+  - **Missing or tautological assertions:** flash "only once", session extend, encryption tamper, HR/vehicle compliance "no admins", holiday accrual, policy review cleanup, shadow notification retry, bulk payment "without calling KashFlow".
+  - **Fakes that ignored the query:** task reminders, vehicle compliance, rate limiting, data check, and the week's statements now check the real filter (including a BST week).
+
 ## [6.183.0] - 2026-12-06
 
 ### Added

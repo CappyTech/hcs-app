@@ -97,6 +97,15 @@ describe('holidayAccrualService', () => {
       const result = await upsertEmployeeHolidayForDate('emp1', new Date('2025-06-01'));
       assert.ok(result);
       assert.equal(result.save.mock.callCount(), 1);
+      assert.equal(ehConstructorCalls.length, 1);
+      const seeded = ehConstructorCalls[0];
+      assert.equal(seeded.employeeId, 'emp1');
+      assert.equal(seeded.entitlementType, 'hours');
+      assert.equal(seeded.entitlementHours, 200);
+      assert.equal(seeded.entitlementDays, null);
+      assert.equal(seeded.accrualMethod, 'per-hour');
+      assert.equal(seeded.accrualPercent, 15);
+      assert.equal(seeded.bankHolidaysCounted, false);
     });
   });
 
@@ -104,7 +113,10 @@ describe('holidayAccrualService', () => {
     it('does nothing when employeeId is missing', async () => {
       patchMdb();
       await updateAccrualFromAttendance({});
-      // No calls to findOne expected
+      assert.equal(mdb.INTERNAL.employeeHoliday.findOne.mock.callCount(), 0);
+      assert.equal(mdb.INTERNAL.employee.findById.mock.callCount(), 0);
+      assert.equal(ehUpdateOneCalls.length, 0);
+      assert.equal(ehConstructorCalls.length, 0);
     });
 
     it('tracks full-day holiday taken', async () => {
@@ -216,14 +228,25 @@ describe('holidayAccrualService', () => {
         ehDoc: eh,
         employee: { holidayPolicy: { accrualMethod: 'fixed' } },
       });
+      // The service swallows errors, so a crash would also mean "no update":
+      // check it took the fixed path cleanly rather than failing.
+      const warn = mock.method(logger, 'warn');
+      const error = mock.method(logger, 'error');
+      try {
+        await updateAccrualFromAttendance({
+          employeeId: 'emp1',
+          date: new Date('2025-06-15'),
+          type: 'work',
+          hoursWorked: 8,
+        });
+        assert.equal(warn.mock.callCount(), 0, 'no error should be swallowed');
+        assert.equal(error.mock.callCount(), 0);
+      } finally {
+        warn.mock.restore();
+        error.mock.restore();
+      }
 
-      await updateAccrualFromAttendance({
-        employeeId: 'emp1',
-        date: new Date('2025-06-15'),
-        type: 'work',
-        hoursWorked: 8,
-      });
-
+      assert.equal(mdb.INTERNAL.employeeHoliday.findOne.mock.callCount(), 1);
       assert.equal(ehUpdateOneCalls.length, 0);
     });
 

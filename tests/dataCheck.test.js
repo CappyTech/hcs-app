@@ -11,12 +11,28 @@ const { runCheck, UUID_V4 } = await import('../mongoose/services/dataCheckServic
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GOOD = '3f2b8c1e-4a5d-4e6f-8a7b-1c2d3e4f5a6b';
 
+/**
+ * Apply the filter the check sends, as MongoDB would: null matches a missing
+ * field, and { $not: regex } matches anything that isn't a matching string
+ * (missing included). Anything else is unsupported, so a changed filter can't
+ * pass silently.
+ */
+function applies(doc, filter) {
+  return Object.entries(filter).every(([k, cond]) => {
+    if (cond === null) return doc[k] == null;
+    if (cond && cond.$not instanceof RegExp && Object.keys(cond).length === 1) {
+      return !(typeof doc[k] === 'string' && cond.$not.test(doc[k]));
+    }
+    throw new Error(`fake collection: unsupported filter on ${k}`);
+  });
+}
+
 function model({ docs = [], dupes = [], paths = ['uuid'], fail = false, seen = [] } = {}) {
   return {
     schema: { path: (p) => paths.includes(p) },
     collection: {
-      countDocuments: async (f, o) => { if (fail) throw new Error('timed out'); seen.push({ f, o }); return docs.length; },
-      find: (f, o) => { seen.push({ f, o }); return { toArray: async () => docs }; },
+      countDocuments: async (f, o) => { if (fail) throw new Error('timed out'); seen.push({ f, o }); return docs.filter((d) => applies(d, f)).length; },
+      find: (f, o) => { seen.push({ f, o }); return { toArray: async () => docs.filter((d) => applies(d, f)) }; },
       aggregate: () => ({ toArray: async () => dupes }),
     },
   };
@@ -24,8 +40,16 @@ function model({ docs = [], dupes = [], paths = ['uuid'], fail = false, seen = [
 
 describe('data check', () => {
   it('lists records whose id is wrong or missing, labelled readably', async () => {
-    const db = { REST: { invoice: model({ docs: [{ _id: 'a', uuid: 'odd:1', Number: 7 }, { _id: 'b', Name: 'No id' }] }) } };
+    const seen = [];
+    const docs = [
+      { _id: 'a', uuid: 'odd:1', Number: 7 },
+      { _id: 'b', Name: 'No id' },
+      { _id: 'c', uuid: GOOD, Number: 8 }, // fine: must not be listed
+    ];
+    const db = { REST: { invoice: model({ docs, seen }) } };
     const out = await runCheck(db);
+    // Both the count and the sample ask only for ids record pages can't open
+    assert.deepEqual(seen.map((q) => q.f), [{ uuid: { $not: UUID_V4 } }, { uuid: { $not: UUID_V4 } }]);
     assert.equal(out.checked, 1);
     assert.equal(out.total, 2);
     assert.deepEqual(out.problems[0].records, [{ label: '7', uuid: 'odd:1' }, { label: 'No id', uuid: null }]);
