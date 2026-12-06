@@ -127,4 +127,22 @@ export async function saveUpload(link, cards, photos, db = mdb, now = new Date()
   return cards.length;
 }
 
-export default { LINK_DAYS, MAX_ROWS, PHOTO_MB, CARD_TYPES, uploadUrl, makeToken, linkProblem, findByToken, parseUpload, checkTask, saveUpload };
+/**
+ * Once every card from a link has been checked or removed, close the link's
+ * check task for everyone it was given to. Called after Checked and Remove.
+ * @returns {Promise<number>} tasks closed
+ */
+export async function closeCheckTaskIfDone(linkId, db = mdb, now = new Date()) {
+  if (!linkId) return 0;
+  const left = await db.INTERNAL.trainingRecord.countDocuments({ uploadLinkId: linkId, checkedDate: null });
+  if (left) return 0;
+  const link = await db.INTERNAL.cardUploadLink.findOne({ _id: linkId }).select('uuid').lean();
+  if (!link?.uuid) return 0;
+  const res = await db.INTERNAL.task.updateMany(
+    { source: 'system', systemKey: `card-upload:${link.uuid}`, completed: false },
+    { $set: { completed: true, completedAt: now, completedBy: null, autoResolved: true } },
+  );
+  return res?.modifiedCount || 0;
+}
+
+export default { LINK_DAYS, MAX_ROWS, PHOTO_MB, CARD_TYPES, uploadUrl, makeToken, linkProblem, findByToken, parseUpload, checkTask, saveUpload, closeCheckTaskIfDone };
