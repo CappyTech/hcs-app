@@ -1,4 +1,4 @@
-import { describe, it, beforeEach, mock } from 'node:test';
+import { describe, it, beforeEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 import mdb from '../mongoose/services/mongooseDatabaseService.js';
@@ -34,6 +34,7 @@ function daysFromNow(days) {
 
 describe('policyReviewReminderService', () => {
   beforeEach(() => patchAll());
+  after(() => { notificationService.enqueueForRoles = origEnqueueForRoles; });
 
   it('returns early when the model is unavailable', async () => {
     const orig = mdb.INTERNAL.policyDocument;
@@ -68,8 +69,33 @@ describe('policyReviewReminderService', () => {
     assert.ok(enqueueCalls[0].payload.dedupeKey.startsWith('policy-review-'));
   });
 
-  it('restores the original enqueueForRoles (cleanup)', () => {
-    notificationService.enqueueForRoles = origEnqueueForRoles;
-    assert.equal(notificationService.enqueueForRoles, origEnqueueForRoles);
+  it('leaves out policies beyond the default 30-day warning horizon', async () => {
+    patchAll({
+      policies: [
+        { title: 'Soon Policy', reviewDate: daysFromNow(10) },
+        { title: 'Later Policy', reviewDate: daysFromNow(45) },
+      ],
+    });
+
+    const stats = await checkAndQueueReminders();
+    assert.equal(stats.due, 1);
+    assert.ok(enqueueCalls[0].payload.text.includes('Soon Policy'));
+    assert.ok(!enqueueCalls[0].payload.text.includes('Later Policy'));
+  });
+
+  it("uses a policy's own reviewWarningDays instead of the default horizon", async () => {
+    patchAll({
+      policies: [
+        // Beyond the default 30 days, but inside its own 60-day window → due
+        { title: 'Long Lead Policy', reviewDate: daysFromNow(45), reviewWarningDays: 60 },
+        // Inside the default 30 days, but outside its own 5-day window → not due
+        { title: 'Short Lead Policy', reviewDate: daysFromNow(10), reviewWarningDays: 5 },
+      ],
+    });
+
+    const stats = await checkAndQueueReminders();
+    assert.equal(stats.due, 1);
+    assert.ok(enqueueCalls[0].payload.text.includes('Long Lead Policy'));
+    assert.ok(!enqueueCalls[0].payload.text.includes('Short Lead Policy'));
   });
 });

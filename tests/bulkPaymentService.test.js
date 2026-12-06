@@ -179,9 +179,11 @@ describe('bulkPaymentService', () => {
     });
 
     it('rejects a non-positive amount without calling KashFlow', async () => {
+      kfSession.kfAxios.get.mock.resetCalls();
       const r = await bulkPay.reverify([{ number: 101, amount: 0 }]);
       assert.equal(r.lines[0].ok, false);
       assert.match(r.lines[0].problem, /greater than zero/i);
+      assert.equal(kfSession.kfAxios.get.mock.callCount(), 0);
     });
 
     it('reports mixed batches as not-all-ok with the right total', async () => {

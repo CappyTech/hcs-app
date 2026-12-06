@@ -131,3 +131,6 @@ async function submitViaAPI(run, entries) {
 }
 
 export default { generateContributionsCSV, submitViaAPI };
+
+// Pure CSV helpers, exported for unit tests.
+export { csvCell, csvRow };

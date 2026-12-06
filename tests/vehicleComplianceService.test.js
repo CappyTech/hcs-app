@@ -15,6 +15,19 @@ import logger from '../services/loggerService.js';
 let ensureCalls = [];
 let resolveCalls = [];
 
+/**
+ * Apply the parts of Mongo's query language the scan uses ($lte, $ne), so a
+ * dropped horizon or Disposed filter shows up as extra reminders. Like Mongo,
+ * a date range never matches a missing date.
+ */
+function matchesVehicleQuery(v, q) {
+  return Object.entries(q).every(([key, cond]) => {
+    if ('$lte' in cond && !(v[key] instanceof Date && v[key] <= cond.$lte)) return false;
+    if ('$ne' in cond && v[key] === cond.$ne) return false;
+    return true;
+  });
+}
+
 function patchMdb({ vehicles = [], admins = [], ensureResult = null } = {}) {
   ensureCalls = [];
   resolveCalls = [];
@@ -30,9 +43,9 @@ function patchMdb({ vehicles = [], admins = [], ensureResult = null } = {}) {
   mdb.INTERNAL = {
     ...mdb.INTERNAL,
     vehicle: {
-      // Each compliance field queries separately; only return vehicles with that field set.
+      // Each compliance field queries separately; the fake applies the query.
       find: mock.fn((q) => ({
-        lean: mock.fn(() => Promise.resolve(vehicles.filter((v) => v[Object.keys(q)[0]]))),
+        lean: mock.fn(() => Promise.resolve(vehicles.filter((v) => matchesVehicleQuery(v, q)))),
       })),
     },
     user: {
@@ -68,9 +81,14 @@ describe('vehicleComplianceService', () => {
     });
 
     it('returns early when no admin users found', async () => {
-      patchMdb({ admins: [] });
+      // An expired MOT that would otherwise raise a reminder
+      patchMdb({
+        admins: [],
+        vehicles: [{ _id: 'v0', registrationNumber: 'NO ADMIN', make: 'Ford', model: 'Transit', motExpiryDate: daysFromNow(-3) }],
+      });
       const stats = await checkComplianceAndCreateTasks();
       assert.equal(stats.created, 0);
+      assert.equal(ensureCalls.length, 0);
       assert.equal(resolveCalls.length, 0);
     });
 
@@ -114,6 +132,21 @@ describe('vehicleComplianceService', () => {
       await checkComplianceAndCreateTasks();
       assert.ok(ensureCalls[0].title.startsWith('[EXPIRING] Insurance'));
       assert.equal(ensureCalls[0].priority, 'normal');
+    });
+
+    it('ignores dates beyond the horizon and disposed vehicles', async () => {
+      patchMdb({
+        admins: [{ _id: 'admin1' }],
+        vehicles: [
+          { _id: 'v7', registrationNumber: 'IN 001', make: 'Ford', model: 'Transit', motExpiryDate: daysFromNow(-2), availabilityStatus: 'Available' },
+          { _id: 'v8', registrationNumber: 'FAR 001', make: 'Ford', model: 'Transit', motExpiryDate: daysFromNow(365), availabilityStatus: 'Available' },
+          { _id: 'v9', registrationNumber: 'GONE 001', make: 'Ford', model: 'Transit', motExpiryDate: daysFromNow(-2), availabilityStatus: 'Disposed' },
+        ],
+      });
+
+      const stats = await checkComplianceAndCreateTasks();
+      assert.equal(stats.created, 1);
+      assert.deepStrictEqual(ensureCalls.map((c) => c.systemKey.split(':')[1]), ['v7']);
     });
 
     it('passes every admin to the reminder', async () => {

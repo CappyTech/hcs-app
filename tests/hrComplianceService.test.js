@@ -62,9 +62,16 @@ describe('hrComplianceService', () => {
   });
 
   it('returns early when no admin users found', async () => {
-    patchMdb({ admins: [] });
+    // An employee with an expired contract: without the early return this
+    // would ask for a reminder (and close stale ones).
+    patchMdb({
+      admins: [],
+      employees: [{ _id: 'e0', name: 'No Admin', contract: { endDate: daysFromNow(-5) } }],
+    });
     const stats = await checkExpiriesAndCreateTasks();
     assert.equal(stats.created, 0);
+    assert.equal(ensureCalls.length, 0);
+    assert.equal(resolveCalls.length, 0);
   });
 
   it('asks for an EXPIRED reminder for an expired contract end date', async () => {

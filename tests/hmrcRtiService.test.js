@@ -1,28 +1,26 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-// ── hmrcRtiService — pure-function tests ──────────────────────────────────────
+// ── hmrcRtiService tests ──────────────────────────────────────────────────────
 //
-// The service has two DB-dependent functions (buildFPSForRun, buildEPS) and
-// one network-dependent function (submitToGateway).  We test:
-//   1. The XML helpers (xmlEscape, fmtMoney, fmtDate) via their exported
-//      observable behaviour in the generated XML strings.
-//   2. The response parser logic in submitToGateway via a mock axios.
-//   3. The newCorrelationId() format.
-//
-// DB-dependent integration (buildFPSForRun, buildEPS, submit*) is covered by
-// e2e tests when a live DB is available.
+// The pure helpers (xmlEscape, toNum, fmtMoney, fmtDate, toHmrcTaxYear,
+// splitPayeRef, parseGatewayResponse) are exported from the real service and
+// tested directly.  buildFPSForRun / buildEPS are tested further down against
+// mocked models; their XML structure is asserted on the real output.
 
-// We expose the helpers by directly extracting logic; the service itself is
-// not required here to avoid pulling in mdb before the DB is ready.
-// Instead we test the pure XML-building logic by reimplementing the helpers
-// and asserting the generated XML structure matches expectations.
+// encryptionService requires ENCRYPTION_KEY at load time
+if (!process.env.ENCRYPTION_KEY) {
+  process.env.ENCRYPTION_KEY = 'test-key-for-unit-tests-only';
+}
+// Dynamic imports so the env assignment above runs first (static imports hoist).
+const { encrypt } = await import('../services/encryptionService.js');
+const mdb = (await import('../mongoose/services/mongooseDatabaseService.js')).default;
+const {
+  buildFPSForRun, buildEPS, buildFraudHeaders,
+  xmlEscape, fmtMoney, fmtDate, toHmrcTaxYear, splitPayeRef, parseGatewayResponse,
+} = await import('../services/hmrcRtiService.js');
 
 // ── xmlEscape helper ──────────────────────────────────────────────────────────
-
-function xmlEscape(s) {
-  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
 
 describe('xmlEscape', () => {
   it('escapes ampersand', () => {
@@ -52,14 +50,6 @@ describe('xmlEscape', () => {
 });
 
 // ── fmtMoney / fmtDate ────────────────────────────────────────────────────────
-
-function toNum(v) {
-  if (v == null) return 0;
-  if (typeof v === 'object' && typeof v.toString === 'function') return Number(v.toString());
-  return Number(v) || 0;
-}
-function fmtMoney(v) { return toNum(v).toFixed(2); }
-function fmtDate(d)  { return d instanceof Date ? d.toISOString().split('T')[0] : String(d || '').split('T')[0]; }
 
 describe('fmtMoney', () => {
   it('formats integer as 2 dp', () => {
@@ -96,75 +86,47 @@ describe('fmtDate', () => {
 
 // ── Tax year format ───────────────────────────────────────────────────────────
 
-describe('HMRC tax year format', () => {
+describe('toHmrcTaxYear', () => {
   it('converts 2025/26 to 25-26', () => {
-    const taxYear = '2025/26';
-    const [fyStart, fyEnd2] = taxYear.split('/');
-    const hmrcTaxYear = `${fyStart.slice(-2)}-${fyEnd2}`;
-    assert.equal(hmrcTaxYear, '25-26');
+    assert.equal(toHmrcTaxYear('2025/26'), '25-26');
   });
 
   it('converts 2024/25 to 24-25', () => {
-    const taxYear = '2024/25';
-    const [fyStart, fyEnd2] = taxYear.split('/');
-    const hmrcTaxYear = `${fyStart.slice(-2)}-${fyEnd2}`;
-    assert.equal(hmrcTaxYear, '24-25');
+    assert.equal(toHmrcTaxYear('2024/25'), '24-25');
   });
 });
 
 // ── PAYE ref splitting ────────────────────────────────────────────────────────
 
-describe('PAYE reference splitting', () => {
+describe('splitPayeRef', () => {
   it('splits 123/A12345 into office number and suffix', () => {
-    const payeRef = '123/A12345';
-    const parts  = payeRef.split('/');
-    assert.equal(parts[0], '123');
-    assert.equal(parts.slice(1).join('/'), 'A12345');
+    assert.deepEqual(splitPayeRef('123/A12345'), { officeNo: '123', payeRef: 'A12345' });
   });
 
   it('handles refs with extra slashes in suffix', () => {
-    const payeRef = '123/A12/345';
-    const parts  = payeRef.split('/');
-    assert.equal(parts[0], '123');
-    assert.equal(parts.slice(1).join('/'), 'A12/345');
+    assert.deepEqual(splitPayeRef('123/A12/345'), { officeNo: '123', payeRef: 'A12/345' });
+  });
+
+  it('returns empty parts for a missing ref', () => {
+    assert.deepEqual(splitPayeRef(null), { officeNo: '', payeRef: '' });
   });
 });
 
 // ── GovTalk response parsing ──────────────────────────────────────────────────
 
-describe('GovTalk response parsing', () => {
-  function parseGGResponse(rawResponse) {
-    const qualMatch   = rawResponse.match(/<Qualifier[^>]*>([^<]+)<\/Qualifier>/i);
-    const qualifier   = (qualMatch?.[1] || '').trim().toLowerCase();
-    const corrMatch   = rawResponse.match(/<CorrelationID[^>]*>([^<]+)<\/CorrelationID>/i);
-    const returnedCorr = (corrMatch?.[1] || 'fallback-id').trim();
-
-    const errors = [];
-    const errRx = /<Error[^>]*>[\s\S]*?<Number[^>]*>([^<]+)<\/Number>[\s\S]*?<Text[^>]*>([^<]+)<\/Text>[\s\S]*?<\/Error>/gi;
-    let m;
-    while ((m = errRx.exec(rawResponse)) !== null) {
-      errors.push(`[${m[1]}] ${m[2]}`);
-    }
-
-    const status = qualifier === 'acknowledgement' ? 'accepted'
-                 : qualifier === 'error'           ? 'rejected'
-                 : errors.length > 0               ? 'rejected'
-                 : 'submitted';
-
-    return { status, correlationId: returnedCorr, errors };
-  }
-
+describe('parseGatewayResponse', () => {
   it('parses acknowledgement response as accepted', () => {
     const xml = `<GovTalkMessage><Qualifier>acknowledgement</Qualifier><CorrelationID>ABC-123</CorrelationID></GovTalkMessage>`;
-    const result = parseGGResponse(xml);
+    const result = parseGatewayResponse(xml, 'fallback-id');
     assert.equal(result.status, 'accepted');
     assert.equal(result.correlationId, 'ABC-123');
     assert.equal(result.errors.length, 0);
+    assert.equal(result.rawResponse, xml);
   });
 
   it('parses error qualifier as rejected', () => {
     const xml = `<GovTalkMessage><Qualifier>error</Qualifier><CorrelationID>XYZ-456</CorrelationID></GovTalkMessage>`;
-    const result = parseGGResponse(xml);
+    const result = parseGatewayResponse(xml, 'fallback-id');
     assert.equal(result.status, 'rejected');
   });
 
@@ -174,72 +136,31 @@ describe('GovTalk response parsing', () => {
       <CorrelationID>ERR-001</CorrelationID>
       <Error><Number>1046</Number><Text>PAYE reference invalid</Text></Error>
     </GovTalkMessage>`;
-    const result = parseGGResponse(xml);
-    assert.equal(result.errors.length, 1);
-    assert.ok(result.errors[0].includes('1046'));
-    assert.ok(result.errors[0].includes('PAYE reference invalid'));
+    const result = parseGatewayResponse(xml, 'fallback-id');
+    assert.deepEqual(result.errors, ['[1046] PAYE reference invalid']);
+  });
+
+  it('treats Error elements as rejected even without an error qualifier', () => {
+    const xml = `<GovTalkMessage><Qualifier>response</Qualifier>
+      <Error><Number>2000</Number><Text>Something failed</Text></Error></GovTalkMessage>`;
+    assert.equal(parseGatewayResponse(xml, 'fallback-id').status, 'rejected');
   });
 
   it('returns submitted when qualifier is unknown and no errors', () => {
     const xml = `<GovTalkMessage><Qualifier>response</Qualifier></GovTalkMessage>`;
-    const result = parseGGResponse(xml);
+    const result = parseGatewayResponse(xml, 'fallback-id');
     assert.equal(result.status, 'submitted');
   });
-});
 
-// ── FPS XML structure ─────────────────────────────────────────────────────────
-
-describe('FPS XML structure', () => {
-  it('uses the 2019/04 namespace', () => {
-    const ns = 'http://www.govtalk.gov.uk/taxation/PAYE/RTI/FullPaymentSubmission/2019/04';
-    const xml = `<FullPaymentSubmission xmlns="${ns}"></FullPaymentSubmission>`;
-    assert.ok(xml.includes(ns), 'Namespace missing from FPS XML');
-  });
-
-  it('includes EmpRefs block with OfficeNo, PayeRef, AORef', () => {
-    const officeNo = '123';
-    const payeRef  = 'A12345';
-    const aoRef    = '123PA00012345';
-    const xml = `<EmpRefs><OfficeNo>${officeNo}</OfficeNo><PayeRef>${payeRef}</PayeRef><AORef>${aoRef}</AORef></EmpRefs>`;
-    assert.ok(xml.includes('<OfficeNo>123</OfficeNo>'));
-    assert.ok(xml.includes('<PayeRef>A12345</PayeRef>'));
-    assert.ok(xml.includes('<AORef>123PA00012345</AORef>'));
-  });
-
-  it('includes RelatedTaxYear in HMRC 25-26 format', () => {
-    const hmrcTaxYear = '25-26';
-    const xml = `<RelatedTaxYear>${hmrcTaxYear}</RelatedTaxYear>`;
-    assert.ok(xml.includes('25-26'));
-  });
-});
-
-// ── EPS XML structure ─────────────────────────────────────────────────────────
-
-describe('EPS XML structure', () => {
-  it('uses the 2019/04 namespace', () => {
-    const ns = 'http://www.govtalk.gov.uk/taxation/PAYE/RTI/EmployerPaymentSummary/2019/04';
-    const xml = `<EmployerPaymentSummary xmlns="${ns}"></EmployerPaymentSummary>`;
-    assert.ok(xml.includes(ns), 'Namespace missing from EPS XML');
-  });
-
-  it('root element is EmployerPaymentSummary (not EPS)', () => {
-    const xml = `<EmployerPaymentSummary xmlns="..."></EmployerPaymentSummary>`;
-    assert.ok(xml.startsWith('<EmployerPaymentSummary'), 'Root element should be EmployerPaymentSummary');
+  it('falls back to the supplied correlation ID when the response has none', () => {
+    const xml = `<GovTalkMessage><Qualifier>response</Qualifier></GovTalkMessage>`;
+    assert.equal(parseGatewayResponse(xml, 'fallback-id').correlationId, 'fallback-id');
   });
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Real-service tests — exercise the actual hmrcRtiService with mocked models
 // ══════════════════════════════════════════════════════════════════════════════
-
-// encryptionService requires ENCRYPTION_KEY at load time
-if (!process.env.ENCRYPTION_KEY) {
-  process.env.ENCRYPTION_KEY = 'test-key-for-unit-tests-only';
-}
-// Dynamic imports so the env assignment above runs first (static imports hoist).
-const { encrypt } = await import('../services/encryptionService.js');
-const mdb = (await import('../mongoose/services/mongooseDatabaseService.js')).default;
-const { buildFPSForRun, buildEPS, buildFraudHeaders } = await import('../services/hmrcRtiService.js');
 
 // Minimal chainable model mocks matching the query shapes the service uses.
 function findOneModel(doc) {
@@ -255,7 +176,7 @@ const mockConfig = {
   accountsOfficeRef:   encrypt('123PA00012345'),
   gatewayUserId:       encrypt('testuser'),
   gatewayPassword:     encrypt('testpass'),
-  employerName: 'Heron CS Test'
+  employerName: 'Example Builders Test'
 };
 
 function setupMocks({ run, entries, runs }) {
@@ -306,6 +227,8 @@ describe('buildFPSForRun (mocked models)', () => {
     assert.ok(xml.includes('<PmtDate>2025-05-02</PmtDate>'));
     assert.ok(xml.includes('<TaxablePay_YTD>3000.00</TaxablePay_YTD>'));
     assert.ok(xml.includes('<TotalTax_YTD>358.25</TotalTax_YTD>'));
+    assert.ok(xml.includes('<FullPaymentSubmission xmlns="http://www.govtalk.gov.uk/taxation/PAYE/RTI/FullPaymentSubmission/2019/04"'),
+      'FPS root element / 2019/04 namespace missing');
   });
 
   it('XML-escapes employee names', async () => {
@@ -362,6 +285,10 @@ describe('buildEPS (mocked models)', () => {
     assert.ok(xml.includes('<TaxMonth>2</TaxMonth>'));
     assert.ok(xml.includes('<RelatedTaxYear>25-26</RelatedTaxYear>'));
     assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+    assert.ok(xml.includes('<EmployerPaymentSummary xmlns="http://www.govtalk.gov.uk/taxation/PAYE/RTI/EmployerPaymentSummary/2019/04"'),
+      'EPS root element / 2019/04 namespace missing');
+    assert.ok(xml.includes('<OfficeNo>123</OfficeNo>'));
+    assert.ok(xml.includes('<PayeRef>A12345</PayeRef>'));
   });
 });
 

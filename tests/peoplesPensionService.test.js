@@ -6,14 +6,17 @@ if (!process.env.ENCRYPTION_KEY) {
   process.env.ENCRYPTION_KEY = 'test-key-for-pension-unit-tests-x';
 }
 
-// ── peoplesPensionService — pure-function tests ───────────────────────────────
+// ── peoplesPensionService tests ───────────────────────────────────────────────
 //
-// generateContributionsCSV needs mdb (DB), so we test the observable contract
-// by inspecting the exported submitViaAPI stub and the CSV format via a
-// lightweight internal reimplementation of the helpers.
+// The CSV helpers are exported from the real service; generateContributionsCSV
+// is run against a stubbed mdb.INTERNAL.payrollConfig and its CSV asserted.
 
-// Dynamic import so the env assignment above runs first (static imports hoist).
-const pensionSvc = (await import('../services/peoplesPensionService.js')).default;
+// Dynamic imports so the env assignment above runs first (static imports hoist).
+const pensionModule = await import('../services/peoplesPensionService.js');
+const pensionSvc = pensionModule.default;
+const { csvCell, csvRow } = pensionModule;
+const { encrypt } = await import('../services/encryptionService.js');
+const mdb = (await import('../mongoose/services/mongooseDatabaseService.js')).default;
 
 // ── submitViaAPI stub ─────────────────────────────────────────────────────────
 
@@ -45,21 +48,7 @@ describe('submitViaAPI', () => {
   });
 });
 
-// ── CSV helper unit tests — reimplemented to test the contract ────────────────
-// We validate that the CSV the service would produce follows RFC 4180 and the
-// correct column order, by testing the helper functions via a thin extract.
-
-function csvCell(value) {
-  const s = String(value == null ? '' : value);
-  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
-}
-
-function csvRow(fields) {
-  return fields.map(csvCell).join(',') + '\r\n';
-}
+// ── CSV helpers (real service exports) ────────────────────────────────────────
 
 describe('CSV cell escaping (RFC 4180)', () => {
   it('leaves plain text unchanged', () => {
@@ -88,54 +77,63 @@ describe('CSV cell escaping (RFC 4180)', () => {
 });
 
 describe('CSV row formatting', () => {
-  it('joins cells with commas and ends with CRLF', () => {
-    const row = csvRow(['ABC', '001', 'John', 'Smith', 'AB123456C', '50.00', '150.00', '2025-04-30']);
-    assert.ok(row.endsWith('\r\n'), 'row should end with CRLF');
-    const cells = row.replace('\r\n', '').split(',');
-    assert.equal(cells.length, 8);
-    assert.equal(cells[0], 'ABC');
-    assert.equal(cells[4], 'AB123456C');
-  });
-
-  it('header row matches expected People\'s Pension column order', () => {
-    const expectedHeaders = [
-      'Employer Reference',
-      'Member ID',
-      'Forename',
-      'Surname',
-      'NI Number',
-      'Employee Contribution',
-      'Employer Contribution',
-      'Payment Date'
-    ];
-    const row = csvRow(expectedHeaders);
-    const cells = row.replace('\r\n', '').split(',').map(c => c.trim());
-    assert.deepEqual(cells, expectedHeaders);
+  it('joins cells with commas, escapes cells and ends with CRLF', () => {
+    assert.equal(csvRow(['ABC', 'a,b', null, '1.00']), 'ABC,"a,b",,1.00\r\n');
   });
 });
 
-describe('pension enrolled filter', () => {
-  it('only includes entries with pensionEnrolled=true or non-zero pension amounts', () => {
-    // This mirrors the filtering logic in generateContributionsCSV
-    const entries = [
-      { employeeId: { payroll: { pensionEnrolled: true,  niNumber: null }, name: 'Alice One',   uuid: 'a1' }, employeePension: 50,   employerPension: 150  },
-      { employeeId: { payroll: { pensionEnrolled: false, niNumber: null }, name: 'Bob Two',     uuid: 'b2' }, employeePension: 0,    employerPension: 0    },
-      { employeeId: { payroll: { pensionEnrolled: false, niNumber: null }, name: 'Carol Three', uuid: 'c3' }, employeePension: 10,   employerPension: 30   },
-    ];
+// ── generateContributionsCSV (stubbed payrollConfig) ──────────────────────────
 
-    const included = entries.filter(e => {
-      const payroll = e.employeeId?.payroll || {};
-      return payroll.pensionEnrolled || toNum(e.employeePension) > 0 || toNum(e.employerPension) > 0;
-    });
+describe('generateContributionsCSV', () => {
+  const run = { uuid: 'run-test-1', paymentDate: new Date('2025-04-30T00:00:00.000Z') };
 
-    assert.equal(included.length, 2, 'Should include enrolled + non-zero contribution entries');
-    assert.equal(included[0].employeeId.name, 'Alice One');
-    assert.equal(included[1].employeeId.name, 'Carol Three');
+  function entry(name, payroll, employeePension, employerPension) {
+    return { employeeId: { name, uuid: 'test-uuid-0000', payroll }, employeePension, employerPension };
+  }
+
+  async function generate(entries) {
+    const original = mdb.INTERNAL.payrollConfig;
+    mdb.INTERNAL.payrollConfig = {
+      findOne: () => ({ lean: async () => ({ pensionEmployerRef: encrypt('EMPREF-TEST') }) })
+    };
+    try {
+      const buf = await pensionSvc.generateContributionsCSV(run, entries);
+      return buf.toString('utf-8');
+    } finally {
+      mdb.INTERNAL.payrollConfig = original;
+    }
+  }
+
+  it('writes the People\'s Pension header row first', async () => {
+    const csv = await generate([]);
+    assert.equal(csv,
+      'Employer Reference,Member ID,Forename,Surname,NI Number,Employee Contribution,Employer Contribution,Payment Date\r\n');
   });
 
-  function toNum(v) {
-    if (v == null) return 0;
-    if (typeof v === 'object' && typeof v.toString === 'function') return Number(v.toString());
-    return Number(v) || 0;
-  }
+  it('writes one row per contributing employee with decrypted NI, money and date', async () => {
+    const csv = await generate([
+      entry('Alice Example', { pensionEnrolled: true, niNumber: encrypt('QQ123456C'), payrollId: 'EMP001' }, 50, 150),
+    ]);
+    const rows = csv.split('\r\n');
+    assert.equal(rows[1], 'EMPREF-TEST,EMP001,Alice,Example,QQ123456C,50.00,150.00,2025-04-30');
+  });
+
+  it('escapes a cell containing a comma or quote', async () => {
+    const csv = await generate([
+      entry('Dan "Danny" Sample, Jr', { pensionEnrolled: true, payrollId: 'EMP,9' }, 1, 2),
+    ]);
+    const rows = csv.split('\r\n');
+    assert.equal(rows[1], 'EMPREF-TEST,"EMP,9",Dan,"""Danny"" Sample, Jr",,1.00,2.00,2025-04-30');
+  });
+
+  it('only includes enrolled employees or those with non-zero contributions', async () => {
+    const csv = await generate([
+      entry('Alice One',   { pensionEnrolled: true,  payrollId: 'A1' }, 50, 150),
+      entry('Bob Two',     { pensionEnrolled: false, payrollId: 'B2' }, 0,  0),
+      entry('Carol Three', { pensionEnrolled: false, payrollId: 'C3' }, 10, 30),
+      entry('Eve Four',    { pensionEnrolled: true,  payrollId: 'E4' }, 0,  0),
+    ]);
+    const memberIds = csv.trim().split('\r\n').slice(1).map(r => r.split(',')[1]);
+    assert.deepEqual(memberIds, ['A1', 'C3', 'E4']);
+  });
 });

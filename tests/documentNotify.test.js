@@ -343,8 +343,15 @@ describe('retryFailed', () => {
   it('never retries shadow rows', async () => {
     const h = harness([invoice()]);
     await h.run('invoice', 1131);
-    h.NotificationLog.rows[0].status = 'failed';
+    // Make the shadow row look exactly like a failed live one apart from its
+    // mode, so only the live-only filter keeps it from being resent.
+    const row = h.NotificationLog.rows[0];
+    assert.equal(row.mode, 'shadow');
+    row.status = 'failed';
+    row.channels = row.channels.map((c) => ({ ...c, status: 'failed' }));
     assert.equal((await retryFailed({ deps: h.deps, now: new Date(Date.now() + 864e5) })).retried, 0);
+    assert.equal(h.sent.emails.length, 0);
+    assert.equal(h.sent.discord.length, 0);
   });
 });
 

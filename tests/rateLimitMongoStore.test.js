@@ -18,6 +18,38 @@ function makeCollection() {
   };
 }
 
+/**
+ * Back the fake collection with real buckets and apply the filters the store
+ * sends (_id, expiresAt $gt, upsert), so a dropped expiry filter would keep
+ * counting a dead window.
+ */
+function useBuckets(buckets) {
+  const matches = (doc, filter) => Object.entries(filter).every(([k, cond]) => {
+    if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
+      if ('$gt' in cond && !(doc[k] > cond.$gt)) return false;
+      return true;
+    }
+    return doc[k] === cond;
+  });
+  coll.findOneAndUpdate = mock.fn(async (filter, update) => {
+    const doc = buckets.get(filter._id);
+    if (!doc || !matches(doc, filter)) return null;
+    for (const [k, v] of Object.entries(update.$inc || {})) doc[k] = (doc[k] || 0) + v;
+    return { ...doc };
+  });
+  coll.updateOne = mock.fn(async (filter, update, opts = {}) => {
+    let doc = buckets.get(filter._id);
+    if (doc && !matches(doc, filter)) doc = null;
+    if (!doc) {
+      if (!opts.upsert) return {};
+      doc = { _id: filter._id };
+      buckets.set(filter._id, doc);
+    }
+    Object.assign(doc, update.$set || {});
+    return {};
+  });
+}
+
 function patchMdb({ connected = true } = {}) {
   coll = makeCollection();
   mdb.INTERNAL = {
@@ -41,14 +73,29 @@ describe('rateLimitMongoStore', () => {
 
   it('increments an existing live bucket', async () => {
     const resetTime = new Date(Date.now() + 30_000);
-    coll.findOneAndUpdate = mock.fn(async () => ({ hits: 7, expiresAt: resetTime }));
+    const buckets = new Map([['test:1.2.3.4', { _id: 'test:1.2.3.4', hits: 6, expiresAt: resetTime }]]);
+    useBuckets(buckets);
 
     const store = makeStore();
     const result = await store.increment('1.2.3.4');
 
     assert.equal(result.totalHits, 7);
-    assert.equal(result.resetTime, resetTime);
+    assert.equal(result.resetTime.getTime(), resetTime.getTime());
     assert.equal(coll.findOneAndUpdate.mock.calls[0].arguments[0]._id, 'test:1.2.3.4');
+    assert.equal(coll.updateOne.mock.calls.length, 0, 'a live window is not reset');
+  });
+
+  it('starts a fresh window instead of counting an expired bucket', async () => {
+    const buckets = new Map([['test:1.2.3.4', { _id: 'test:1.2.3.4', hits: 50, expiresAt: new Date(Date.now() - 1_000) }]]);
+    useBuckets(buckets);
+
+    const store = makeStore();
+    const before = Date.now();
+    const result = await store.increment('1.2.3.4');
+
+    assert.equal(result.totalHits, 1);
+    assert.ok(result.resetTime.getTime() >= before + 60_000 - 5);
+    assert.equal(buckets.get('test:1.2.3.4').hits, 1);
   });
 
   it('starts a fresh window when no live bucket exists', async () => {

@@ -314,14 +314,7 @@ export const getWeeklyAttendance = async (req, res, next) => {
     );
 
     // Map purchaseUuid → statement paperlessId so weeklyTable can link due events
-    const purchaseStatementMap = {};
-    for (const entry of statements) {
-      const pid = entry.statement?.paperlessId;
-      if (!pid) continue;
-      for (const p of entry.purchases || []) {
-        if (p.uuid) purchaseStatementMap[p.uuid] = pid;
-      }
-    }
+    const purchaseStatementMap = attendanceService.buildPurchaseStatementMap(statements);
 
     // ── Locations for inline cell editor ──────────────────────────────────
     const locations = await mdb.INTERNAL.location

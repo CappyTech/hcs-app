@@ -136,6 +136,18 @@ function safeDecrypt(enc) {
   try { return encSvc.decrypt(enc); } catch { return null; }
 }
 
+/** Tax year in HMRC format: "2025/26" → "25-26" */
+function toHmrcTaxYear(taxYear) {
+  const [fyStart, fyEnd2] = (taxYear || '').split('/');
+  return `${fyStart.slice(-2)}-${fyEnd2}`;
+}
+
+/** Split PAYE ref: "123/A12345" → { officeNo: "123", payeRef: "A12345" } */
+function splitPayeRef(payeRef) {
+  const parts = (payeRef || '/').split('/');
+  return { officeNo: parts[0] || '', payeRef: parts.slice(1).join('/') || '' };
+}
+
 /** Generate a pseudo-unique GG correlation ID */
 function newCorrelationId() {
   const hex = () => Math.floor(Math.random() * 0xFFFFFF).toString(16).padStart(6, '0');
@@ -188,14 +200,11 @@ async function buildFPSForRun(runUuid) {
   if (!config.payeRef) throw new Error('PAYE scheme reference not configured');
 
   // Tax year in HMRC format: "25-26" for 2025/26
-  const [fyStart, fyEnd2] = (run.taxYear || '').split('/');
-  const hmrcTaxYear = `${fyStart.slice(-2)}-${fyEnd2}`;
+  const hmrcTaxYear = toHmrcTaxYear(run.taxYear);
   const paymentDate = fmtDate(run.paymentDate);
 
   // Split PAYE ref: "123/A12345" → officeNo="123", payeRef="A12345"
-  const payeRefParts = (config.payeRef || '/').split('/');
-  const officeNo     = payeRefParts[0] || '';
-  const payeRefSufx  = payeRefParts.slice(1).join('/') || '';
+  const { officeNo, payeRef: payeRefSufx } = splitPayeRef(config.payeRef);
   const payFreqCode  = run.frequency === 'monthly' ? 'M1'
                      : run.frequency === 'fortnightly' ? 'F2W'
                      : run.frequency === '4-weekly' ? 'W4'
@@ -293,12 +302,9 @@ async function buildEPS(taxYear, taxMonth) {
   const config = await loadConfig();
   if (!config.payeRef) throw new Error('PAYE scheme reference not configured');
 
-  const [fyStart, fyEnd2] = (taxYear || '').split('/');
-  const hmrcTaxYear = `${fyStart.slice(-2)}-${fyEnd2}`;
+  const hmrcTaxYear = toHmrcTaxYear(taxYear);
 
-  const payeRefParts = (config.payeRef || '/').split('/');
-  const officeNo     = payeRefParts[0] || '';
-  const payeRefSufx  = payeRefParts.slice(1).join('/') || '';
+  const { officeNo, payeRef: payeRefSufx } = splitPayeRef(config.payeRef);
 
   // Aggregate all locked/submitted runs for this tax year + month
   const runs = await PayrollRun.find({
@@ -417,6 +423,17 @@ ${xmlBody}
     return { status: 'rejected', correlationId, errors: [err.message], rawResponse };
   }
 
+  return parseGatewayResponse(rawResponse, correlationId);
+}
+
+/**
+ * Parses a GovTalk gateway response.  Pure — no I/O.
+ *
+ * @param {string} rawResponse      – response body from the gateway
+ * @param {string} correlationId    – fallback when the response carries none
+ * @returns {{ status: string, correlationId: string, errors: string[], rawResponse: string }}
+ */
+function parseGatewayResponse(rawResponse, correlationId) {
   // Parse response — look for Qualifier (acknowledgement|error) and CorrelationID
   const qualMatch   = rawResponse.match(/<Qualifier[^>]*>([^<]+)<\/Qualifier>/i);
   const qualifier   = (qualMatch?.[1] || '').trim().toLowerCase();
@@ -547,3 +564,6 @@ export default {
 };
 
 export { buildFPSForRun, buildEPS, submitFPSForRun, submitEPS, buildFraudHeaders };
+
+// Pure helpers, exported for unit tests.
+export { xmlEscape, toNum, fmtMoney, fmtDate, toHmrcTaxYear, splitPayeRef, parseGatewayResponse };

@@ -48,11 +48,13 @@ function stubModels({ ocrDocs = [], purchases = [], suppliers = [] } = {}) {
 // Require the service AFTER patching mdb so it picks up our stubs
 const {
   fetchStatementsForWeek,
+  buildPurchaseStatementMap,
 } = __attendanceService;
 import attendanceController from '../mongoose/controllers/attendanceController.js';
 
 import moment from 'moment';
 import __attendanceService from '../mongoose/services/attendanceService.js';
+import { documentTypeQuery } from '../mongoose/config/paperlessTypesConfig.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -146,6 +148,43 @@ describe('fetchStatementsForWeek', () => {
       moment('2026-03-21'), moment('2026-03-27')
     );
     assert.deepEqual(result, []);
+  });
+
+  it('queries supplier statements modified within the GMT week (London time)', async () => {
+    stubModels({ ocrDocs: [] });
+    // London midnight Sat 21 Mar 2026 → Fri 27 Mar 2026 (before BST starts)
+    await fetchStatementsForWeek(
+      new Date('2026-03-21T00:00:00.000Z'), new Date('2026-03-27T00:00:00.000Z')
+    );
+    const find = mdb.PAPERLESS.OcrDocument.find;
+    assert.equal(find.mock.callCount(), 1);
+    const filter = find.mock.calls[0].arguments[0];
+    assert.deepEqual(filter.$or, documentTypeQuery('supplierStatement').$or);
+    assert.equal(filter.modified.$gte.toISOString(), '2026-03-21T00:00:00.000Z');
+    assert.equal(filter.modified.$lte.toISOString(), '2026-03-27T23:59:59.999Z');
+  });
+
+  it('uses BST day boundaries for a summer week', async () => {
+    stubModels({ ocrDocs: [] });
+    // London midnight Sat 13 Jun 2026 (BST) → Fri 19 Jun 2026
+    await fetchStatementsForWeek(
+      new Date('2026-06-12T23:00:00.000Z'), new Date('2026-06-18T23:00:00.000Z')
+    );
+    const filter = mdb.PAPERLESS.OcrDocument.find.mock.calls[0].arguments[0];
+    assert.equal(filter.modified.$gte.toISOString(), '2026-06-12T23:00:00.000Z');
+    assert.equal(filter.modified.$lte.toISOString(), '2026-06-19T22:59:59.999Z');
+  });
+
+  it('matches the supplier statement type by id or name, not other types', async () => {
+    stubModels({ ocrDocs: [] });
+    await fetchStatementsForWeek(
+      new Date('2026-03-21T00:00:00.000Z'), new Date('2026-03-27T00:00:00.000Z')
+    );
+    const { $or } = mdb.PAPERLESS.OcrDocument.find.mock.calls[0].arguments[0];
+    const names = $or.filter(c => c['documentType.name']).map(c => c['documentType.name'].$regex);
+    assert.ok(names.some(rx => rx.test('statement')), 'must match "statement"');
+    assert.ok(!names.some(rx => rx.test('invoice')), 'must not match invoices');
+    assert.ok($or.some(c => 'documentType.id' in c), 'must also match by type id');
   });
 
   it('returns empty array when no statements match the week', async () => {
@@ -300,20 +339,7 @@ describe('fetchStatementsForWeek', () => {
 
 // ── purchaseStatementMap construction ────────────────────────────────────────
 
-describe('purchaseStatementMap construction', () => {
-  // Extract the same logic used in the controller
-  function buildPurchaseStatementMap(statements) {
-    const purchaseStatementMap = {};
-    for (const entry of statements) {
-      const pid = entry.statement?.paperlessId;
-      if (!pid) continue;
-      for (const p of entry.purchases || []) {
-        if (p.uuid) purchaseStatementMap[p.uuid] = pid;
-      }
-    }
-    return purchaseStatementMap;
-  }
-
+describe('buildPurchaseStatementMap', () => {
   it('maps purchase uuids to their statement paperlessId', () => {
     const statements = [
       {
