@@ -55,6 +55,7 @@ import createSessionService from './mongoose/services/sessionService.js';
 import __csrfService from './services/csrfService.js';
 import { trustEdgeTls, securityHeaders, xssSanitize } from './services/securityService.js';
 import __flashService from './services/flashService.js';
+import { replayMiddleware as __offlineReplay } from './services/offlineReplayService.js';
 import __passwordResetDraft from './services/passwordResetDraft.js';
 import __auditContextService from './mongoose/services/auditContextService.js';
 import __logRequestDetailsService from './services/logRequestDetailsService.js';
@@ -647,6 +648,10 @@ const main = async () => {
     // body sanitiser, which must run after the body parsers.
     appRouter.use(xssSanitize);
     appRouter.use(__flashService);
+    // Offline capture: a form kept on the phone and sent later gets a JSON
+    // answer instead of a redirect (offlineReplayService). Before the auth
+    // guard, so a signed-out phone hears "sign in", not the login page.
+    appRouter.use(__offlineReplay);
     // First run: while INTERNAL.user is empty every request goes to /setup,
     // which creates the first admin and seeds the Organisation settings in the
     // database. Sits before the auth guard (there is nobody to authenticate)
@@ -671,6 +676,8 @@ const main = async () => {
       res.locals.navActive = (href) =>
         href === '/' ? req.path === '/' : req.path === href || req.path.startsWith(href + '/');
       res.locals.isAuthenticated = !!req.user;
+      // Whose forms the offline outbox may send from this page (offline-outbox.js).
+      res.locals.outboxUser = req.user ? String(req.user._id) : '';
       res.locals.role = req.user && req.user.role || null;
       res.locals.isAdmin = req.user && req.user.role === 'admin';
       // Lets list views tell the viewer's own rows apart (e.g. the Tasks list

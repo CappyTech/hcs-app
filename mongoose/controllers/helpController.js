@@ -835,6 +835,24 @@ const helpContent = [
         ],
       },
       {
+        id: 'offline',
+        title: 'No signal on site',
+        badge: 'Everyone on site',
+        description: "The site forms are kept on your phone when there's no signal, and send by themselves when it comes back.",
+        steps: [
+          'Open the page you need while you still have signal: the site day card, inspections, sign-in, your RAMS, or a report.',
+          "Fill it in as usual and press the button. If there's no signal you'll see Saved on this phone instead of an error.",
+          'Next time the app is open with signal, it sends what was saved. A bar at the bottom says what is waiting and what was sent.',
+          'If the app refused something (for example, the RAMS changed in the meantime) the bar says why. Do it again, then press Remove.',
+        ],
+        notes: [
+          'Kept: Briefed and All OK on the site day card, inspections, site sign-in, RAMS sign-off, accident reports, quick reports and toolbox talks.',
+          "Pages themselves aren't kept on the phone: a page you haven't opened with signal won't open without it.",
+          'A form is only sent for the person who filled it in. If someone else signs in on the same phone, it waits for that person.',
+          "Don't clear the browser's data while something is waiting, or it is lost.",
+        ],
+      },
+      {
         id: 'rams-task-library',
         title: 'RAMS Task Library',
         badge: 'Health & Safety',
