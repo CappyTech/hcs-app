@@ -3,6 +3,7 @@ const router = express.Router();
 import authService from '../../services/authService.js';
 import ctrl from '../controllers/ramsController.js';
 import builder from '../controllers/ramsBuilderController.js';
+import printer from '../controllers/ramsPrintController.js';
 
 // RAMS briefings (Health & Safety, phase 5c). Site Managers and Supervisors
 // hold Health & Safety at edit on their own sites; the controller offers and
@@ -22,5 +23,9 @@ router.post('/rams/build', guard, builder.postStart);
 router.get('/rams/build/:uuid', guard, builder.getEdit);
 router.post('/rams/build/:uuid/approve', authService.ensureGroup('healthSafety', 'approve'), builder.postApprove);
 router.post('/rams/build/:uuid', guard, builder.postEdit);
+
+// The printable RAMS: Health & Safety at view, or a Site Manager /
+// Supervisor on their own site (the controller checks the site).
+router.get('/rams/:uuid/print', authService.ensureGroup([{ group: 'healthSafety', level: 'view', project: true }], null, 'admin'), printer.getPrint);
 
 export default router;

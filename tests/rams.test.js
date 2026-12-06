@@ -14,7 +14,7 @@ import mdb from '../mongoose/services/mongooseDatabaseService.js';
 import taskService from '../mongoose/services/taskService.js';
 import notificationService from '../services/notificationService.js';
 import svc from '../mongoose/services/healthSafetyComplianceService.js';
-import { parseBrief } from '../mongoose/controllers/ramsController.js';
+import { parseBrief, unsignedOnSite } from '../mongoose/controllers/ramsController.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const Rams = mongoose.models.ramsTest || mongoose.model('ramsTest', ramsModel.schema.clone());
@@ -139,7 +139,7 @@ describe('briefing form', () => {
   });
 
   it('the page offers RAMS, then the people on that site', async () => {
-    const base = { title: 't', csrfToken: 'c', sites: options.sites, sitesOnly: true, today: '2026-11-08', briefed: [] };
+    const base = { title: 't', csrfToken: 'c', sites: options.sites, sitesOnly: true, today: '2026-11-08', briefed: [], firms: [], unsigned: [], explainedHow: ['Interpreter'] };
     const none = await ejs.renderFile(view, { ...base, ramsList: [], rams: null, people: [] }, { async: true });
     assert.match(none, /id="no-rams"/);
     const pick = await ejs.renderFile(view, { ...base, ramsList: [rams], rams: null, people: [] }, { async: true });
@@ -150,6 +150,45 @@ describe('briefing form', () => {
     assert.match(tick, /name="people" value="e:/);
     assert.match(tick, /name="rams" value="u"/);
     assert.match(tick, /Old Hand \(v1\)/);
+    assert.match(tick, /Everyone planned on this site has signed/);
+    assert.match(tick, /href="\/rams\/u\/print"/);
+    assert.doesNotMatch(tick, /id="operatives"/);
+    const named = await ejs.renderFile(view, { ...base, ramsList: [rams], rams, people: options.people.slice(0, 2),
+      firms: [options.people[1]], unsigned: [{ key: 'x', label: 'Not Yet Signed' }],
+      briefed: [{ subcontractorId: sub, personName: 'Op One', subName: 'Sub', ramsVersion: 2, date: days(-1), explainedHow: ['Interpreter'], explainedNote: 'Polish' }] }, { async: true });
+    assert.match(named, /id="operatives"/);
+    assert.match(named, /name="operativeName"/);
+    assert.match(named, /Not Yet Signed/);
+    assert.match(named, /Op One — Sub/);
+    assert.match(named, /Interpreter, Polish/);
+  });
+
+  it("names a subcontractor's operatives, one briefing each", () => {
+    const { docs, error } = parseBrief({
+      date: '2026-11-03', operativeFirm: [`s:${sub}`, `s:${sub}`, '', `s:${sub}`], operativeName: ['  Ann   Lee ', 'Bob', '', 'ann lee'],
+      explainedHow: ['Interpreter', 'Made up'], explainedNote: 'Polish',
+    }, rams, options, user);
+    assert.equal(error, undefined);
+    assert.deepEqual(docs.map((d) => d.personName), ['Ann Lee', 'Bob']);
+    assert.equal(String(docs[0].subcontractorId), String(sub));
+    assert.deepEqual(docs[0].explainedHow, ['Interpreter']);
+    assert.equal(docs[1].explainedNote, 'Polish');
+    assert.match(parseBrief({ date: '2026-11-03', operativeFirm: [`s:${sub}`], operativeName: [''] }, rams, options, user).error, /name of each/);
+    assert.match(parseBrief({ date: '2026-11-03', operativeFirm: [''], operativeName: ['Ann'] }, rams, options, user).error, /Choose the subcontractor Ann/);
+    assert.match(parseBrief({ date: '2026-11-03', operativeFirm: [`e:${emp}`], operativeName: ['Ann'] }, rams, options, user).error, /Choose the subcontractor/);
+    assert.match(parseBrief({ date: '2026-11-03', operativeFirm: [`s:${oid()}`], operativeName: ['Ann'] }, rams, options, user).error, /isn't assigned/);
+  });
+
+  it('lists who on the site has not signed the current version', () => {
+    const people = options.people.slice(0, 2);
+    const briefed = [
+      { employeeId: { _id: emp, name: 'Employee' }, ramsVersion: 2 },
+      { subcontractorId: sub, ramsVersion: 1 },
+      { subcontractorId: sub, personName: 'Ann Lee', subName: 'Sub', ramsVersion: 1 },
+      { subcontractorId: sub, personName: 'Bob', subName: 'Sub', ramsVersion: 2 },
+    ];
+    assert.deepEqual(unsignedOnSite(people, briefed, 2).map((u) => u.label), ['Ann Lee (Sub)', 'Sub']);
+    assert.deepEqual(unsignedOnSite(people, briefed, 1).map((u) => u.label), ['Bob (Sub)', 'Employee']);
   });
 });
 

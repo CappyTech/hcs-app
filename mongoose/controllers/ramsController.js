@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import mdb from '../services/mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
 import { writeScopeFor, formOptions, parseYMD } from './inductionController.js';
+import { EXPLAINED_HOW } from '../models/mongoose/INTERNAL/ramsBriefing.js';
+import { personKey } from '../services/ramsPrintService.js';
 
 /**
  * /rams/brief — record who was briefed on a RAMS (Health & Safety, phase 5c).
@@ -37,21 +39,65 @@ export function parseBrief(body, rams, options, user) {
   const site = String(rams.siteId);
   const date = parseYMD(body.date);
   if (!date) return { error: 'Enter the date of the briefing.' };
-  const picked = [...new Set([].concat(body.people || []).map(String))];
-  if (!picked.length) return { error: 'Tick who was briefed.' };
-  const docs = [];
-  for (const value of picked) {
-    const [kind, id] = value.split(':');
+  const notOnSite = "Someone ticked isn't assigned to this site in the last four weeks or the coming week.";
+  const onSite = (value) => {
     const p = options.people.find((x) => x.value === value);
-    if (!['e', 's'].includes(kind) || !mongoose.Types.ObjectId.isValid(id) || !p || !p.siteIds.includes(site)) {
-      return { error: "Someone ticked isn't assigned to this site in the last four weeks or the coming week." };
-    }
-    const doc = { ramsId: rams._id, siteId: rams.siteId, ramsVersion: rams.version || 1, date, briefedBy: user?._id || null };
-    if (kind === 'e') doc.employeeId = id; else doc.subcontractorId = id;
-    if (typeof body.notes === 'string' && body.notes.trim()) doc.notes = body.notes.trim().slice(0, 1000);
-    docs.push(doc);
+    return p && p.siteIds.includes(site);
+  };
+
+  // Shared by every row: how it was explained, and notes.
+  const common = { ramsId: rams._id, siteId: rams.siteId, ramsVersion: rams.version || 1, date, briefedBy: user?._id || null };
+  const how = EXPLAINED_HOW.filter((h) => [].concat(body.explainedHow || []).map(String).includes(h));
+  if (how.length) common.explainedHow = how;
+  const note = typeof body.explainedNote === 'string' ? body.explainedNote.trim().slice(0, 200) : '';
+  if (note) common.explainedNote = note;
+  if (typeof body.notes === 'string' && body.notes.trim()) common.notes = body.notes.trim().slice(0, 1000);
+
+  const docs = [];
+  for (const value of [...new Set([].concat(body.people || []).map(String))]) {
+    const [kind, id] = value.split(':');
+    if (!['e', 's'].includes(kind) || !mongoose.Types.ObjectId.isValid(id) || !onSite(value)) return { error: notOnSite };
+    docs.push({ ...common, [kind === 'e' ? 'employeeId' : 'subcontractorId']: id });
   }
+
+  // A subcontractor's operatives, named: one firm and one name per row.
+  const firms = [].concat(body.operativeFirm ?? []).map(String);
+  const names = [].concat(body.operativeName ?? []).map((n) => String(n).replace(/\s+/g, ' ').trim().slice(0, 120));
+  const seen = new Set();
+  for (let i = 0; i < Math.max(firms.length, names.length); i++) {
+    const firm = firms[i] || '';
+    const name = names[i] || '';
+    if (!name && !firm) continue;
+    if (!name) return { error: 'Give the name of each operative.' };
+    const [kind, id] = firm.split(':');
+    if (kind !== 's' || !mongoose.Types.ObjectId.isValid(id)) return { error: `Choose the subcontractor ${name} works for.` };
+    if (!onSite(firm)) return { error: `The subcontractor ${name} works for isn't assigned to this site in the last four weeks or the coming week.` };
+    const key = `${id}:${name.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    docs.push({ ...common, subcontractorId: id, personName: name });
+  }
+
+  if (!docs.length) return { error: 'Tick who was briefed, or name the operatives.' };
   return { docs };
+}
+
+/**
+ * Who on the site hasn't signed this version: the people planned there, and
+ * operatives named on an earlier briefing (`briefed` rows, newest first,
+ * subcontractor names in subName).
+ */
+export function unsignedOnSite(people, briefed, version) {
+  const signed = new Set(briefed.filter((b) => (b.ramsVersion || 1) === version).map(personKey));
+  const out = people.filter((p) => !signed.has(p.value)).map((p) => ({ key: p.value, label: p.label }));
+  const named = new Set();
+  for (const b of briefed) {
+    const key = personKey(b);
+    if (!b.personName || !b.subcontractorId || signed.has(key) || named.has(key)) continue;
+    named.add(key);
+    out.push({ key, label: `${b.personName} (${b.subName || 'subcontractor'})` });
+  }
+  return out.sort((a, b) => a.label.localeCompare(b.label));
 }
 
 async function load(req) {
@@ -70,7 +116,7 @@ export const getBrief = async (req, res, next) => {
     let briefed = [];
     if (rams) {
       briefed = await mdb.INTERNAL.ramsBriefing.find({ ramsId: rams._id })
-        .sort({ date: -1 }).limit(50)
+        .sort({ date: -1 }).limit(1000)
         .populate('employeeId', 'name')
         .lean();
       const subIds = briefed.filter((b) => b.subcontractorId).map((b) => b.subcontractorId);
@@ -80,12 +126,16 @@ export const getBrief = async (req, res, next) => {
         for (const b of briefed) if (b.subcontractorId) b.subName = names.get(String(b.subcontractorId));
       }
     }
+    const people = site ? options.people.filter((p) => p.siteIds.includes(site)) : [];
     res.render(view, {
       title: 'RAMS briefing',
       sites: options.sites,
       ramsList,
       rams,
-      people: site ? options.people.filter((p) => p.siteIds.includes(site)) : [],
+      people,
+      firms: people.filter((p) => p.value.startsWith('s:')),
+      unsigned: rams ? unsignedOnSite(people, briefed, rams.version || 1) : [],
+      explainedHow: EXPLAINED_HOW,
       briefed,
       sitesOnly: scope !== null,
       today: new Date().toISOString().slice(0, 10),
@@ -117,4 +167,4 @@ export const postBrief = async (req, res, next) => {
   }
 };
 
-export default { getBrief, postBrief, parseBrief };
+export default { getBrief, postBrief, parseBrief, unsignedOnSite };
