@@ -2027,22 +2027,23 @@ export default {
     },
   },
   induction: {
-    title: 'Site Inductions',
+    title: 'Inductions',
     listPath: '/inductions',
     filters: [{ field: 'siteId', model: 'site', label: 'site', type: 'ref' }],
     description: {
-      create: 'Record that someone was inducted onto a site.',
-      manage: 'Who has been inducted onto which site, and when a re-induction is due.',
+      create: 'Record a company induction (once per person) or a site induction.',
+      manage: 'Who has had their company induction, who has been inducted onto which site, and when a re-induction is due.',
     },
     linkField: 'date',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes', 'topics'],
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes', 'topics', 'acknowledgedAt', 'acknowledgedVia', 'acknowledgedBy'],
     fieldOrder: [
-      'date', 'siteId', 'employeeId', 'subcontractorId', 'personName',
+      'date', 'kind', 'siteId', 'employeeId', 'subcontractorId', 'personName',
       'acknowledged', 'expiryDate', 'inductedBy',
     ],
     sortField: 'date',
     sortOrder: -1,
     labelOverrides: {
+      kind: 'Induction',
       siteId: 'Site',
       employeeId: 'Employee',
       subcontractorId: 'Subcontractor',
@@ -2052,6 +2053,8 @@ export default {
       inductedBy: 'Inducted by',
     },
     fieldTransforms: {
+      // Records from before company inductions have no kind: they're site inductions.
+      kind: { emptyLabel: () => 'site' },
       siteId: {
         fromModel: 'site',
         matchField: '_id',
