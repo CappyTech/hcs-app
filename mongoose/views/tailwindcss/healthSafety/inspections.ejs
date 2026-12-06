@@ -1,0 +1,128 @@
+<%#
+  Inspections (/inspect, inspectionController): what is on each of your
+  sites to inspect, what is due, All OK in one tap, and a fail with what is
+  wrong and an optional photo. No script: the fail form opens in <details>.
+%>
+<%
+  const _ukDate = (ymd) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' });
+  const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const _state = {
+    overdue: { cls: 'text-red-700 dark:text-red-400', icon: 'bi-exclamation-octagon', text: (d) => `Overdue since ${_ukDate(d.since)}` },
+    due: { cls: 'text-amber-700 dark:text-amber-400', icon: 'bi-hourglass-split', text: () => 'Due today' },
+    'out-of-use': { cls: 'text-red-700 dark:text-red-400', icon: 'bi-slash-circle', text: () => 'Out of use' },
+    ok: { cls: 'text-green-700 dark:text-green-400', icon: 'bi-check-circle', text: (d) => `In date until ${_ukDate(d.until)}` },
+  };
+  const _typeIcon = { scaffold: 'bi-bricks', excavation: 'bi-cone-striped', ladder: 'bi-ladder', mewp: 'bi-arrow-up-square', plant: 'bi-truck' };
+%>
+<div class="max-w-3xl mx-auto py-6 px-3 sm:px-6 space-y-5">
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-clipboard2-check text-orange-600" aria-hidden="true"></i> Inspections</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><%= sitesOnly ? 'Your sites' : 'Every open site' %>: scaffolds, excavations, ladders, MEWPs and plant.</p>
+    </div>
+    <a href="/site-day" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">Site day →</a>
+  </div>
+  <% if (only) { %><p><a href="/inspect" class="text-sm text-green-700 dark:text-green-400 hover:underline">← All sites</a></p><% } %>
+
+  <% if (!allSites.length) { %>
+    <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6"><%= sitesOnly ? 'No open site names you as a site manager.' : 'There are no open sites.' %></p>
+  <% } %>
+
+  <% sites.forEach((s) => { %>
+    <section id="site-<%= s.uuid %>" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 sm:p-5 space-y-3">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100"><a href="/inspect?site=<%= s.uuid %>" class="hover:underline"><%= s.title %></a></h2>
+      <% if (!s.items.length) { %>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Nothing to inspect on this site yet.</p>
+      <% } %>
+      <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+        <% s.items.forEach((it) => { const st = _state[it.due.state]; const t = types[it.type]; %>
+          <li class="inspection-item py-3 space-y-2" data-state="<%= it.due.state %>">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-sm font-medium text-gray-900 dark:text-gray-100"><i class="bi <%= _typeIcon[it.type] || 'bi-dot' %>" aria-hidden="true"></i> <%= it.label %> <span class="text-xs font-normal text-gray-500 dark:text-gray-400">· <%= it.typeLabel %></span></p>
+                <p class="item-state text-xs <%= st.cls %>"><i class="bi <%= st.icon %>" aria-hidden="true"></i> <%= st.text(it.due) %></p>
+              </div>
+              <form method="POST" action="/inspect/<%= it.uuid %>" enctype="multipart/form-data" class="shrink-0">
+                <%- include('../partials/csrfHidden') %>
+                <input type="hidden" name="result" value="pass">
+                <input type="hidden" name="backSite" value="<%= only || '' %>">
+                <button type="submit" class="all-ok text-sm <%= it.due.state === 'ok' ? 'bg-gray-600 hover:bg-gray-700' : 'bg-green-600 hover:bg-green-700' %> text-white px-4 py-2 rounded-lg font-medium transition"><%= it.due.state === 'out-of-use' ? 'All OK: back in use' : 'All OK' %></button>
+              </form>
+            </div>
+            <div class="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+              <details class="w-full sm:w-auto">
+                <summary class="cursor-pointer text-gray-600 dark:text-gray-300 underline">What's checked</summary>
+                <ul class="mt-2 list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
+                  <% t.checklist.forEach((c) => { %><li><%= c.label %></li><% }) %>
+                </ul>
+                <p class="mt-2 text-gray-500 dark:text-gray-400"><%= t.law %></p>
+              </details>
+              <details class="fail-details w-full">
+                <summary class="cursor-pointer text-red-700 dark:text-red-400 underline">Something wrong</summary>
+                <form method="POST" action="/inspect/<%= it.uuid %>" enctype="multipart/form-data" class="mt-3 space-y-3 border border-red-200 dark:border-red-800 rounded-xl p-3">
+                  <%- include('../partials/csrfHidden') %>
+                  <input type="hidden" name="result" value="fail">
+                  <input type="hidden" name="backSite" value="<%= only || '' %>">
+                  <fieldset>
+                    <legend class="text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">What failed</legend>
+                    <% t.checklist.forEach((c) => { %>
+                      <label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300 py-1">
+                        <input type="checkbox" name="failed" value="<%= c.key %>" class="mt-0.5 rounded border-gray-300 dark:border-gray-600 text-red-600 focus:ring-red-500"> <%= c.label %>
+                      </label>
+                    <% }) %>
+                  </fieldset>
+                  <label class="block">
+                    <span class="text-xs font-medium text-gray-600 dark:text-gray-300">What's wrong, and anything done about it</span>
+                    <textarea name="notes" rows="2" maxlength="2000" required class="<%= _input %>"></textarea>
+                  </label>
+                  <label class="block">
+                    <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Photo <span class="font-normal">(optional, up to <%= photoMb %> MB)</span></span>
+                    <input type="file" name="photo" accept="image/*" capture="environment" class="block w-full text-sm text-gray-700 dark:text-gray-300">
+                  </label>
+                  <label class="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+                    <input type="checkbox" name="outOfUse" value="yes" <%= t.outOfUse ? 'checked' : '' %> class="rounded border-gray-300 dark:border-gray-600 text-red-600 focus:ring-red-500"> Take it out of use until it passes
+                  </label>
+                  <button type="submit" class="record-fail text-sm bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition">Record the fail</button>
+                </form>
+              </details>
+              <a href="/inspect/item/<%= it.uuid %>" class="text-gray-600 dark:text-gray-300 underline">History</a>
+              <form method="POST" action="/inspect/<%= it.uuid %>/remove" class="inline">
+                <%- include('../partials/csrfHidden') %>
+                <input type="hidden" name="backSite" value="<%= only || '' %>">
+                <button type="submit" class="text-gray-500 dark:text-gray-400 underline" data-confirm="Take <%= it.label %> off the list? Its inspections are kept.">Off site</button>
+              </form>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+  <% }) %>
+
+  <% if (allSites.length) { %>
+    <form method="POST" action="/inspect/items" id="add-item" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 sm:p-5 space-y-3">
+      <%- include('../partials/csrfHidden') %>
+      <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Add something to inspect</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <label class="block">
+          <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Site</span>
+          <select name="site" required class="<%= _input %>">
+            <% allSites.forEach((s) => { %><option value="<%= s.uuid %>" <%= s.uuid === only ? 'selected' : '' %>><%= s.title %></option><% }) %>
+          </select>
+        </label>
+        <label class="block">
+          <span class="text-xs font-medium text-gray-600 dark:text-gray-300">What</span>
+          <select name="type" required class="<%= _input %>">
+            <% Object.entries(types).forEach(([k, t]) => { %><option value="<%= k %>"><%= t.label %> (<%= t.everyDays === 1 ? 'daily' : `every ${t.everyDays} days` %>)</option><% }) %>
+          </select>
+        </label>
+        <label class="block">
+          <span class="text-xs font-medium text-gray-600 dark:text-gray-300">Which one</span>
+          <input name="label" required maxlength="120" placeholder="e.g. East elevation" class="<%= _input %>">
+        </label>
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition">Add</button>
+      </div>
+    </form>
+  <% } %>
+</div>

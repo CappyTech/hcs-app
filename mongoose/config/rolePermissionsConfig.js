@@ -308,6 +308,7 @@ const routeAccess = {
   '/rams/build':              ['admin'],
   '/site-day':                ['admin'],
   '/site-day/brief':          ['admin'],
+  '/inspect':             ['admin'],
   '/accidents':               ['admin'],
   '/overview/accidentReport': ['admin'],
   '/overview/healthSurveillance': ['admin'],

@@ -58,7 +58,29 @@
               <span><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <%= d.text %></span>
               <% if (d.rams) { %><a href="/rams/<%= d.rams %>" class="text-xs font-medium underline whitespace-nowrap">Review</a>
               <% } else if (d.vehicle) { %><a href="/vehicle/<%= d.vehicle %>" class="text-xs font-medium underline whitespace-nowrap">Vehicle</a>
+              <% } else if (d.item) { %><a href="/inspect?site=<%= c.site.uuid %>" class="text-xs font-medium underline whitespace-nowrap">Inspect</a>
               <% } else if (d.type === 'no-rams') { %><a href="/rams/build" class="text-xs font-medium underline whitespace-nowrap">Write one</a><% } %>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+
+      <% if ((c.inspections || []).length) { %>
+        <ul class="site-inspections space-y-2">
+          <% c.inspections.forEach((it) => { %>
+            <li class="flex items-center justify-between gap-3 text-sm rounded-lg px-3 py-2 <%= it.state === 'out-of-use' ? 'bg-red-50 dark:bg-red-900/30 text-red-900 dark:text-red-200' : 'bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-200' %>">
+              <span><i class="bi <%= it.state === 'out-of-use' ? 'bi-slash-circle' : 'bi-clipboard2-check' %>" aria-hidden="true"></i> <%= it.typeLabel %>: <%= it.label %> — <%= it.state === 'out-of-use' ? 'out of use' : 'inspection due today' %></span>
+              <% if (isToday && it.state === 'due') { %>
+                <form method="POST" action="/inspect/<%= it.uuid %>" enctype="multipart/form-data" class="shrink-0">
+                  <%- include('../partials/csrfHidden') %>
+                  <input type="hidden" name="result" value="pass">
+                  <input type="hidden" name="backSite" value="<%= c.site.uuid %>">
+                  <input type="hidden" name="from" value="site-day">
+                  <button type="submit" class="all-ok text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg font-medium transition">All OK</button>
+                </form>
+              <% } else { %>
+                <a href="/inspect?site=<%= c.site.uuid %>" class="shrink-0 text-xs font-medium underline">Inspect</a>
+              <% } %>
             </li>
           <% }) %>
         </ul>

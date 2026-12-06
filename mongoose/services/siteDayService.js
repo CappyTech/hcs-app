@@ -1,6 +1,7 @@
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import mdb from './mongooseDatabaseService.js';
 import { personKey, checkCards, requiredTraining } from './ramsPrintService.js';
+import { itemsBySite } from './inspectionService.js';
 
 /**
  * The site day card (/site-day): one screen per site per day.
@@ -11,8 +12,10 @@ import { personKey, checkCards, requiredTraining } from './ramsPrintService.js';
  * not briefed on the current version of an
  * approved RAMS there, or a card missing, expired or not checked. Then what
  * the site itself needs that day: a RAMS review due or flagged, no approved
- * RAMS at all, or a vehicle on the site with its MOT, insurance or road tax
- * run out.
+ * RAMS at all, a vehicle on the site with its MOT, insurance or road tax
+ * run out, or a weekly inspection (scaffold) missed. Inspections due today
+ * and anything out of use are listed too, with All OK a tap away; they are
+ * not counted as problems.
  *
  * A subcontractor's planned day names the firm, not who it sends, so a firm
  * counts as inducted or briefed when any of its operatives is, and its cards
@@ -62,9 +65,10 @@ const VEHICLE_DATES = [
  * @param {Array}  p.briefings    briefings on those RAMS
  * @param {Array}  p.records      training records of the planned people
  * @param {Array}  p.vehicles     vehicles deployed to the site that day
+ * @param {Array}  p.inspectionItems  the site's items to inspect, each with `due` (inspectionService.dueState)
  * @param {Date}   p.day          start of the day
  */
-export function assessSite({ site, planned = [], fromWeek = false, rams = [], inductions = [], companyInductions = [], briefings = [], records = [], vehicles = [], day = new Date() }) {
+export function assessSite({ site, planned = [], fromWeek = false, rams = [], inductions = [], companyInductions = [], briefings = [], records = [], vehicles = [], inspectionItems = [], day = new Date() }) {
   const required = requiredTraining(rams.flatMap((r) => r.tasks || []));
   const people = planned.map((p) => {
     const flags = [];
@@ -105,6 +109,16 @@ export function assessSite({ site, planned = [], fromWeek = false, rams = [], in
     }
   }
 
+  // A weekly inspection missed while people are on: they may be using it.
+  if (planned.length) {
+    for (const it of inspectionItems.filter((i) => i.due?.state === 'overdue')) {
+      due.push({ type: 'inspection', text: `${it.typeLabel} inspection overdue since ${ukDate(`${it.due.since}T12:00:00Z`)}: ${it.label}`, item: it.uuid });
+    }
+  }
+  const inspections = inspectionItems
+    .filter((i) => ['due', 'out-of-use'].includes(i.due?.state))
+    .map((i) => ({ uuid: i.uuid, label: i.label, typeLabel: i.typeLabel, state: i.due.state }));
+
   const red = people.filter((p) => p.flags.length).length;
   return {
     site: { _id: site._id, uuid: site.uuid, title: site.title },
@@ -112,6 +126,7 @@ export function assessSite({ site, planned = [], fromWeek = false, rams = [], in
     fromWeek,
     rams: rams.map((r) => ({ uuid: r.uuid, title: r.title, version: r.version || 1 })),
     due,
+    inspections,
     red,
     exceptions: red + due.length,
   };
@@ -201,6 +216,7 @@ export async function loadDay({ siteIds = null, date, db = mdb }) {
       : [],
   ]);
   const vehicleById = new Map(vehicles.map((v) => [String(v._id), v]));
+  const items = await itemsBySite(ids, date, db);
 
   return sites.map((site) => {
     const s = String(site._id);
@@ -212,6 +228,7 @@ export async function loadDay({ siteIds = null, date, db = mdb }) {
       rams: rams.filter((r) => String(r.siteId) === s),
       inductions: inductions.filter((i) => String(i.siteId) === s),
       companyInductions,
+      inspectionItems: items.get(s) || [],
       briefings,
       records,
       vehicles: uniq(vehicleDays.filter((v) => String(v.siteId) === s).map((v) => id(v.vehicleId))).map((v) => vehicleById.get(v)).filter(Boolean),

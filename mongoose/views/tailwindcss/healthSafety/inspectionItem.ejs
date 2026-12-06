@@ -1,0 +1,46 @@
+<%#
+  One inspected item's history (/inspect/item/:uuid): the inspection
+  report, newest first. Each row is where, what, when, who (name and job),
+  what was found and what was done.
+%>
+<%
+  const _when = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+  const _label = Object.fromEntries((type?.checklist || []).map((c) => [c.key, c.label]));
+  const _stateText = { ok: 'In date', due: 'Due today', overdue: 'Overdue', 'out-of-use': 'Out of use', removed: 'Off site' };
+%>
+<div class="max-w-3xl mx-auto py-6 px-3 sm:px-6 space-y-5">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= item.label %></h1>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><%= item.typeLabel %> · <%= site ? site.title : '' %> · <%= _stateText[item.due.state] || '' %></p>
+    <p class="mt-2"><a href="/inspect<%= site ? `?site=${site.uuid}` : '' %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Inspections</a></p>
+  </div>
+
+  <% if (type) { %><p class="text-xs text-gray-500 dark:text-gray-400"><%= type.law %></p><% } %>
+
+  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 sm:p-5">
+    <% if (!history.length) { %>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Not inspected yet.</p>
+    <% } else { %>
+      <ul id="history" class="divide-y divide-gray-100 dark:divide-gray-800">
+        <% history.forEach((h) => { %>
+          <li class="py-3 text-sm space-y-1">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-medium <%= h.result === 'pass' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400' %>">
+                <i class="bi <%= h.result === 'pass' ? 'bi-check-circle' : 'bi-x-circle' %>" aria-hidden="true"></i> <%= h.result === 'pass' ? 'All OK' : 'Failed' %><%= h.takenOutOfUse ? ', taken out of use' : '' %>
+              </span>
+              <span class="text-xs text-gray-500 dark:text-gray-400"><%= _when(h.inspectedAt) %></span>
+            </div>
+            <p class="text-xs text-gray-500 dark:text-gray-400">By <%= h.inspectorName || 'unknown' %><%= h.inspectorRole ? ` (${h.inspectorRole})` : '' %></p>
+            <% if ((h.failed || []).length) { %>
+              <ul class="list-disc pl-5 text-gray-700 dark:text-gray-300"><% h.failed.forEach((k) => { %><li><%= _label[k] || k %></li><% }) %></ul>
+            <% } %>
+            <% if (h.notes) { %><p class="text-gray-800 dark:text-gray-200 whitespace-pre-line"><%= h.notes %></p><% } %>
+            <% if (h.hasPhoto) { %>
+              <a href="/inspect/photo/<%= h.uuid %>" class="inline-block"><img src="/inspect/photo/<%= h.uuid %>" alt="Photo of the fault" width="240" class="rounded border border-gray-200 dark:border-gray-700 max-w-full h-auto"></a>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</div>
