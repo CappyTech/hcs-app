@@ -16,6 +16,7 @@ function parseYMDLocal(s) {
 }
 import mdb from '../services/mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
+import { returnTo } from '../../services/returnToService.js';
 import { scopeQuery, matchesFilter } from '../../services/dataScopingService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import holidayAccrualService from '../services/holidayAccrualService.js';
@@ -386,7 +387,7 @@ export const approveAttendance = async (req, res, next) => {
     if (!result.ok) {
       logger.warn(`[attendanceController] Approve refused for ${req.params.uuid}: ${result.reason}`);
       req.flash("error", result.reason);
-      return res.redirect("back");
+      return res.redirect(returnTo(req, "/daily"));
     }
     // Holiday accrual only once it's finally approved
     if (result.next === "approved") {
@@ -394,7 +395,7 @@ export const approveAttendance = async (req, res, next) => {
     }
     logger.info(`[attendanceController] Attendance ${req.params.uuid} ${result.next}`);
     req.flash("success", result.next === "approved" ? "Approved." : "Approved for the site. A contracts manager gives the final approval.");
-    res.redirect("back");
+    res.redirect(returnTo(req, "/daily"));
   } catch (err) {
     logger.error(`[attendanceController] Error approving attendance: ${err.message}`, { stack: err.stack });
     next(err);
@@ -408,15 +409,15 @@ export const notAttendedAttendance = async (req, res, next) => {
     if (!result.ok) {
       logger.warn(`[attendanceController] Not-attended refused for ${req.params.uuid}: ${result.reason}`);
       req.flash("error", result.reason);
-      return res.redirect("back");
+      return res.redirect(returnTo(req, "/daily"));
     }
     logger.info(`[attendanceController] Attendance ${req.params.uuid} marked not attended`);
     req.flash("success", "Marked not attended: the day is now Off, waiting for a contracts manager to sign off.");
-    res.redirect("back");
+    res.redirect(returnTo(req, "/daily"));
   } catch (err) {
     if (err.code === 11000) {
       req.flash("error", "This person already has an Off day recorded on this date. Remove one of the records instead.");
-      return res.redirect("back");
+      return res.redirect(returnTo(req, "/daily"));
     }
     logger.error(`[attendanceController] Error marking attendance not attended: ${err.message}`, { stack: err.stack });
     next(err);
@@ -440,11 +441,11 @@ export const confirmAttendance = async (req, res, next) => {
     if (!result.ok) {
       logger.warn(`[attendanceController] Confirm refused for ${req.params.uuid}: ${result.reason}`);
       req.flash("error", result.reason);
-      return res.redirect("back");
+      return res.redirect(returnTo(req, "/daily"));
     }
     logger.info(`[attendanceController] Attendance ${req.params.uuid} confirmed by ${req.user?._id}`);
     req.flash("success", "Confirmed. It's pending until the week is approved.");
-    res.redirect("back");
+    res.redirect(returnTo(req, "/daily"));
   } catch (err) {
     logger.error(`[attendanceController] Error confirming attendance: ${err.message}`, { stack: err.stack });
     next(err);
@@ -457,11 +458,11 @@ export const rejectAttendance = async (req, res, next) => {
     if (!result.ok) {
       logger.warn(`[attendanceController] Reject refused for ${req.params.uuid}: ${result.reason}`);
       req.flash("error", result.reason);
-      return res.redirect("back");
+      return res.redirect(returnTo(req, "/daily"));
     }
     logger.info(`[attendanceController] Attendance ${req.params.uuid} rejected`);
     req.flash("success", "Rejected.");
-    res.redirect("back");
+    res.redirect(returnTo(req, "/daily"));
   } catch (err) {
     logger.error(`[attendanceController] Error rejecting attendance: ${err.message}`, { stack: err.stack });
     next(err);
@@ -473,7 +474,7 @@ export const bulkApproveAttendance = async (req, res, next) => {
     const { weekStart, weekEnd } = req.body;
     if (!weekStart || !weekEnd) {
       logger.warn('[attendanceController] Bulk approve: missing weekStart or weekEnd');
-      return res.status(400).redirect("back");
+      return res.status(400).redirect(returnTo(req, "/weekly"));
     }
 
     const start = new Date(weekStart);
@@ -499,7 +500,7 @@ export const bulkApproveAttendance = async (req, res, next) => {
     if (counts.waiting) parts.push(`${counts.waiting} waiting for another approver`);
     req.flash("success", parts.length ? `${parts.join(", ")}.` : "Nothing for you to approve this week.");
     logger.info(`[attendanceController] Bulk approve ${weekStart} to ${weekEnd}: ${JSON.stringify(counts)}`);
-    res.redirect("back");
+    res.redirect(returnTo(req, "/weekly"));
   } catch (err) {
     logger.error(`[attendanceController] Error bulk approving attendance: ${err.message}`, { stack: err.stack });
     next(err);
@@ -857,7 +858,7 @@ export const addStatementPurchase = async (req, res, next) => {
     const purchaseNumber = String(req.body.purchaseNumber || "").trim();
     if (!purchaseNumber) {
       req.flash("error", "Purchase number is required.");
-      return res.redirect("back");
+      return res.redirect(returnTo(req, "/weekly"));
     }
 
     // Verify the purchase exists in REST
@@ -867,18 +868,18 @@ export const addStatementPurchase = async (req, res, next) => {
       .lean();
     if (!purchase) {
       req.flash("error", `Purchase #${purchaseNumber} not found.`);
-      return res.redirect("back");
+      return res.redirect(returnTo(req, "/weekly"));
     }
 
     const doc = await mdb.PAPERLESS.OcrDocument.findOne({ paperlessId }).lean();
     if (!doc || doc.documentType?.name !== "statement") {
-      return res.status(404).redirect("back");
+      return res.status(404).redirect(returnTo(req, "/weekly"));
     }
 
     const numbers = parseStatementInvoiceNumbers(doc);
     if (numbers.includes(purchaseNumber)) {
       req.flash("error", `Purchase #${purchaseNumber} is already on this statement.`);
-      return res.redirect("back");
+      return res.redirect(returnTo(req, "/weekly"));
     }
 
     numbers.push(purchaseNumber);
@@ -886,7 +887,7 @@ export const addStatementPurchase = async (req, res, next) => {
 
     logger.info(`[attendanceController] Added purchase #${purchaseNumber} to statement paperlessId=${paperlessId}`);
     req.flash("success", `Purchase #${purchaseNumber} added to statement.`);
-    res.redirect("back");
+    res.redirect(returnTo(req, "/weekly"));
   } catch (err) {
     logger.error(`[attendanceController] Error adding purchase to statement: ${err.message}`, { stack: err.stack });
     next(err);
@@ -903,26 +904,26 @@ export const removeStatementPurchase = async (req, res, next) => {
     const purchaseNumber = String(req.body.purchaseNumber || "").trim();
     if (!purchaseNumber) {
       req.flash("error", "Purchase number is required.");
-      return res.redirect("back");
+      return res.redirect(returnTo(req, "/weekly"));
     }
 
     const doc = await mdb.PAPERLESS.OcrDocument.findOne({ paperlessId }).lean();
     if (!doc || doc.documentType?.name !== "statement") {
-      return res.status(404).redirect("back");
+      return res.status(404).redirect(returnTo(req, "/weekly"));
     }
 
     const numbers = parseStatementInvoiceNumbers(doc);
     const filtered = numbers.filter((n) => n !== purchaseNumber);
     if (filtered.length === numbers.length) {
       req.flash("error", `Purchase #${purchaseNumber} is not on this statement.`);
-      return res.redirect("back");
+      return res.redirect(returnTo(req, "/weekly"));
     }
 
     await saveStatementInvoiceNumbers(paperlessId, filtered);
 
     logger.info(`[attendanceController] Removed purchase #${purchaseNumber} from statement paperlessId=${paperlessId}`);
     req.flash("success", `Purchase #${purchaseNumber} removed from statement.`);
-    res.redirect("back");
+    res.redirect(returnTo(req, "/weekly"));
   } catch (err) {
     logger.error(`[attendanceController] Error removing purchase from statement: ${err.message}`, { stack: err.stack });
     next(err);

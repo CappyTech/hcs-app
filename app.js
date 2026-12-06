@@ -682,6 +682,8 @@ const main = async () => {
     // the error page, whose layout reads these (the footer's version, the nav).
     appRouter.use((req, res, next) => {
       res.locals.currentPath = req.path;
+      // The page's own path and query, for forms that send people back to it (partials/_returnTo.ejs).
+      res.locals.currentUrl = req.originalUrl;
       res.locals.navActive = (href) =>
         href === '/' ? req.path === '/' : req.path === href || req.path.startsWith(href + '/');
       res.locals.isAuthenticated = !!req.user;

@@ -110,6 +110,7 @@
                   <% if (act && act.approve) { %>
                     <form method="POST" action="/attendance/<%= record.uuid %>/approve" class="inline">
                       <%- include('../partials/csrfHidden.ejs') %>
+                      <%- include('../partials/_returnTo') %>
                       <button type="submit" class="inline-block rounded bg-blue-600 hover:bg-blue-700 text-white p-1" title="<%= act.approveLabel %>" aria-label="<%= act.approveLabel %>">
                         <i class="bi bi-check-lg"></i>
                       </button>
@@ -118,6 +119,7 @@
                   <% if (act && act.confirm) { %>
                     <form method="POST" action="/attendance/<%= record.uuid %>/confirm" class="inline">
                       <%- include('../partials/csrfHidden.ejs') %>
+                      <%- include('../partials/_returnTo') %>
                       <button type="submit" class="inline-flex items-center gap-1 rounded bg-green-600 hover:bg-green-700 text-white px-2 py-1 text-xs" title="I was here: confirm this planned day">
                         <i class="bi bi-check2-circle" aria-hidden="true"></i> Confirm
                       </button>
@@ -126,6 +128,7 @@
                   <% if (act && act.notAttended) { %>
                     <form method="POST" action="/attendance/<%= record.uuid %>/not-attended" class="inline">
                       <%- include('../partials/csrfHidden.ejs') %>
+                      <%- include('../partials/_returnTo') %>
                       <button type="submit" class="inline-block rounded bg-amber-600 hover:bg-amber-700 text-white p-1" title="Not attended" aria-label="Not attended"
                               data-confirm="Mark this day not attended? It becomes an Off day for a contracts manager to sign off.">
                         <i class="bi bi-person-x"></i>
@@ -135,6 +138,7 @@
                   <% if (act && act.reject) { %>
                     <form method="POST" action="/attendance/<%= record.uuid %>/reject" class="inline">
                       <%- include('../partials/csrfHidden.ejs') %>
+                      <%- include('../partials/_returnTo') %>
                       <button type="submit" class="inline-block rounded bg-red-600 hover:bg-red-700 text-white p-1" title="Reject" aria-label="Reject">
                         <i class="bi bi-x-lg"></i>
                       </button>
