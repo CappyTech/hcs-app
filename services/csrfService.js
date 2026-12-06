@@ -43,6 +43,35 @@ function isExemptPath(reqPath) {
   return EXEMPT.some((p) => reqPath === p || reqPath.startsWith(p + "/"));
 }
 
+// Routes that read a multipart body with multer and then run csrfService.validate.
+// Only these defer the check. tests/csrfService.test.js counts the uses of
+// csrfService.validate, so a new upload route fails the tests until it is listed here.
+export const MULTIPART_ROUTES = [
+  /^\/accident-report\/quick$/,
+  /^\/bank\/statements\/upload$/,
+  /^\/upload-cards$/,
+  /^\/[^/]+\/upload\/[^/]+$/,
+  /^\/inspect\/[^/]+$/,
+  /^\/website\/media$/,
+  /^\/website\/media\/[^/]+\/replace$/,
+  /^\/admin\/branding\/icon$/,
+  /^\/company-docs\/letterhead$/,
+  /^\/weekly-sheet\/import$/,
+  /^\/job-register\/import$/,
+];
+
+// Pages reached by a one-time link (no sign-in): a refusal sends them back to the link.
+const PUBLIC_LINK_PAGES = ["/sign-rams", "/upload-cards"];
+
+export const isMultipartRoute = (reqPath) => MULTIPART_ROUTES.some((re) => re.test(reqPath || ""));
+
+// The media type itself, not a substring: `x="multipart/form-data"` in a
+// parameter of a urlencoded request must not count.
+export function isMultipart(req) {
+  const type = String(req.headers?.["content-type"] || "").split(";")[0].trim().toLowerCase();
+  return type === "multipart/form-data";
+}
+
 function tokensMatch(supplied, expected) {
   if (typeof supplied !== "string" || typeof expected !== "string") return false;
   if (!supplied || !expected) return false;
@@ -101,10 +130,10 @@ function csrfService(req, res, next) {
     }
 
     // Multipart requests: the body hasn't been parsed yet at this point (multer runs later
-    // in the route handler). Validation is deferred to csrfService.validate which must be
-    // placed after the multer middleware in those routes.
-    const contentType = req.headers["content-type"] || "";
-    if (contentType.includes("multipart/form-data")) {
+    // in the route handler). Validation is deferred to csrfService.validate, placed after
+    // multer — but only on the upload routes that do that. Anywhere else a multipart POST
+    // would reach its handler unchecked, so it is checked here (a header token still works).
+    if (isMultipart(req) && isMultipartRoute(req.path)) {
       return next();
     }
 
@@ -175,6 +204,13 @@ function explainCsrfRefusal(req, res) {
       flashNextPage(res, "error", text);
     } catch (_) { /* headers already sent */ }
   };
+  // The one-time link pages: the person has no account, so not the login page.
+  // Back to the same link (its token is in the form) to try again.
+  const linkToken = String(req.body?.t || req.query?.t || "");
+  if (PUBLIC_LINK_PAGES.includes(req.path) && /^[A-Za-z0-9_-]{32}$/.test(linkToken)) {
+    flash(`${message} Please try again.`);
+    return res.redirect(303, `${req.path}?t=${linkToken}`);
+  }
   if (!signedIn) {
     flash(`${message} You were signed out. Sign in and try again.`);
     const next = back.startsWith("/user/login") ? "" : `?next=${encodeURIComponent(back)}`;

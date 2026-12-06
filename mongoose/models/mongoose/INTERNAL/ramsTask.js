@@ -51,6 +51,8 @@ const ramsTaskSchema = new mongoose.Schema({
   substances: { type: String, trim: true, maxlength: 1000 },
 
   preparedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
+  // Everyone else who saved this draft: none of them may approve it either.
+  editedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'user' }],
   approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
   approvedDate: { type: Date, default: null },
   // Set when an admin approved their own task.
@@ -71,6 +73,9 @@ ramsTaskSchema.pre('validate', function (next) {
 });
 
 ramsTaskSchema.index({ family: 1, version: -1 });
+// One draft and one approved version per task, even when two clicks race.
+ramsTaskSchema.index({ family: 1 }, { unique: true, partialFilterExpression: { status: 'Draft', family: { $type: 'string' } }, name: 'one_draft_per_family' });
+ramsTaskSchema.index({ family: 1 }, { unique: true, partialFilterExpression: { status: 'Approved', family: { $type: 'string' } }, name: 'one_approved_per_family' });
 ramsTaskSchema.index({ status: 1, reviewDate: 1 });
 
 export default {

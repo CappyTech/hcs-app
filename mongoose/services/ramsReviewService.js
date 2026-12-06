@@ -164,7 +164,7 @@ export function upgradeTasks(rams, latest = []) {
 const COPY_OMIT = new Set([
   '_id', 'uuid', '__v', 'createdAt', 'updatedAt', 'status', 'version',
   'approvedBy', 'approvedDate', 'selfApprovalReason', 'reviewFlags', 'reviewedAt', 'reviewedBy', 'reviewNote',
-  'supersedes', 'preparedBy',
+  'supersedes', 'preparedBy', 'editedBy',
 ]);
 
 /**

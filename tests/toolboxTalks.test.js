@@ -42,6 +42,16 @@ describe('starter talks', () => {
     assert.ok(saved.every((d) => d.status === 'Draft' && d.createdBy === 'u1'));
     assert.ok(!saved.some((d) => d.starterKey === 'ladders'));
   });
+
+  it('a starter another click added first is skipped, not a 500', async () => {
+    const db = { INTERNAL: { toolboxTalk: Object.assign(function Talk(d) {
+      this.save = async () => { if (d.starterKey === 'ladders') throw Object.assign(new Error('E11000'), { code: 11000 }); };
+    }, { find: () => ({ select: () => ({ lean: async () => [] }) }) }) } };
+    assert.equal(await addStarters({ _id: 'u1' }, db), STARTER_TALKS.length - 1);
+    const broken = { INTERNAL: { toolboxTalk: Object.assign(function Talk() { this.save = async () => { throw new Error('down'); }; },
+      { find: () => ({ select: () => ({ lean: async () => [] }) }) }) } };
+    await assert.rejects(addStarters({ _id: 'u1' }, broken), /down/);
+  });
 });
 
 describe('toolbox talks: suggestions', () => {
@@ -135,6 +145,12 @@ describe('toolbox talks: forms', () => {
       { employeeId: String(e1), name: 'Sam' },
       { subcontractorId: String(s1), name: 'Firm Ltd', operatives: ['Al Smith'] },
     ]);
+  });
+
+  it('ignores object values the query parser makes from crafted field names', () => {
+    const { attendees } = parseAttendees({ people: [`e:${e1}`, { $ne: 'x' }], operativeFirm: [`s:${s1}`, ''], operativeName: ['Bo', { x: 'Bob' }] }, people);
+    assert.deepEqual(attendees[1].operatives, ['Bo']);
+    assert.match(parseAttendees({ operativeFirm: [`s:${s1}`], operativeName: [{ x: 'Bob' }] }, people).error, /name of each operative/);
   });
 
   it('a record needs someone who attended', async () => {

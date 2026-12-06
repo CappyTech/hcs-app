@@ -13,7 +13,7 @@ import { loadPeople, unsignedPeople } from '../services/ramsPrintService.js';
 import { SOURCE_LABELS, MANUAL_SOURCES, flagOutdatedTasks } from '../services/ramsReviewService.js';
 import {
   BLANK_ROWS, applyTasks, requiredPpe, requiredAssessments, needsRescuePlan, substancesOf, syncChecklistRows,
-  reviewDateFor, defaultTitle, fullChecklist, parseBuilderForm, approvalProblems, withRisk, highestResidual, CHECKLIST,
+  reviewDateFor, defaultTitle, fullChecklist, parseBuilderForm, approvalProblems, withRisk, highestResidual, CHECKLIST, wroteIt,
 } from '../services/ramsBuilderService.js';
 
 /**
@@ -194,7 +194,9 @@ export const postEdit = async (req, res, next) => {
       linkedAssessments: [...new Set([...requiredAssessments(finalTasks, fields.checklist), ...assessmentsChosen])],
       plant,
     };
-    await mdb.INTERNAL.rams.updateOne({ _id: rams._id, status: 'Draft' }, { $set: update }, { runValidators: true });
+    // Whoever saves a draft counts as writing it: they can't be its second-person approver.
+    const editor = String(rams.preparedBy || '') === String(req.user?._id || '') ? {} : { $addToSet: { editedBy: req.user._id } };
+    await mdb.INTERNAL.rams.updateOne({ _id: rams._id, status: 'Draft' }, { $set: update, ...editor }, { runValidators: true });
     req.flash('success', fresh.length ? `Saved, and added ${fresh.map((t) => t.title).join(', ')}.` : 'Draft saved.');
     return res.redirect(req.body?.done === '1' ? readPath(rams) : editPath(rams));
   } catch (err) {
@@ -212,6 +214,10 @@ export const postApprove = async (req, res, next) => {
     if (!rams) return refuse(status, next);
     const reason = typeof req.body?.selfApprovalReason === 'string' ? req.body.selfApprovalReason.trim().slice(0, 500) : '';
     const problems = approvalProblems(rams, site, req.user, reason);
+    // A new version can only replace the version still in use.
+    if (rams.supersedes && !(await mdb.INTERNAL.rams.exists({ _id: rams.supersedes, status: 'Approved' }))) {
+      problems.push('The version this one replaces is no longer the one in use. Start a new version from the current RAMS instead.');
+    }
     if (problems.length) {
       req.flash('error', problems.join(' '));
       return res.redirect(readPath(rams));
@@ -225,10 +231,14 @@ export const postApprove = async (req, res, next) => {
         return res.redirect(readPath(rams));
       }
     }
-    const self = String(rams.preparedBy || '') === String(req.user?._id || '');
-    await mdb.INTERNAL.rams.updateOne({ _id: rams._id, status: 'Draft' }, {
+    const self = wroteIt(rams, req.user?._id);
+    const done = await mdb.INTERNAL.rams.updateOne({ _id: rams._id, status: 'Draft' }, {
       $set: { status: 'Approved', approvedBy: req.user._id, approvedDate: now, reviewDate, selfApprovalReason: self ? reason : '' },
     });
+    if (!done.modifiedCount) {
+      req.flash('error', 'This RAMS was already approved.');
+      return res.redirect(readPath(rams));
+    }
     // A new version replaces the one before it.
     if (rams.supersedes) {
       await mdb.INTERNAL.rams.updateOne({ _id: rams.supersedes, status: 'Approved' }, { $set: { status: 'Superseded' } });
@@ -292,7 +302,7 @@ export async function readLocals(item, req) {
     canEditRams: canEdit,
     canApproveRams: canApprove,
     approvalProblems: item.builder && item.status === 'Draft' && canApprove ? approvalProblems(item, site, user, 'x') : [],
-    ownRams: String(item.preparedBy || '') === String(user?._id || ''),
+    ownRams: wroteIt(item, user?._id),
     isAdminUser: user?.role === 'admin',
     reviewDefault: site ? reviewDateFor(site) : null,
   };

@@ -119,6 +119,8 @@ const ramsSchema = new mongoose.Schema({
 
   // ── Sign-off ────────────────────────────────────────────────────────
   preparedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
+  // Everyone else who saved this draft in the builder: none of them may approve it either.
+  editedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'user' }],
   approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
   approvedDate: { type: Date, default: null },
   reviewDate: { type: Date, default: null },
@@ -161,6 +163,8 @@ ramsSchema.post('findOneAndUpdate', async function () {
 ramsSchema.index({ siteId: 1, status: 1 });
 ramsSchema.index({ 'tasks.family': 1 });
 ramsSchema.index({ supersedes: 1 });
+// One draft new version of a RAMS at a time, even when two clicks race.
+ramsSchema.index({ supersedes: 1 }, { unique: true, partialFilterExpression: { status: 'Draft', supersedes: { $type: 'objectId' } }, name: 'one_draft_per_supersedes' });
 ramsSchema.index({ reviewDate: 1 });
 
 export default {

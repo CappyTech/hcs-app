@@ -74,6 +74,12 @@ const VEHICLE_DATES = [
  */
 export function assessSite({ site, planned = [], fromWeek = false, rams = [], inductions = [], companyInductions = [], briefings = [], records = [], vehicles = [], inspectionItems = [], talks = [], talkRecords = [], day = new Date() }) {
   const required = requiredTraining(rams.flatMap((r) => r.tasks || []));
+  // Only what had happened by the end of the day shown counts (a past card, or a record dated ahead).
+  const upTo = new Date(day).getTime() + 24 * 60 * 60 * 1000;
+  const byThen = (x) => !x.date || new Date(x.date).getTime() < upTo;
+  inductions = inductions.filter(byThen);
+  companyInductions = companyInductions.filter(byThen);
+  briefings = briefings.filter(byThen);
   const people = planned.map((p) => {
     const flags = [];
     // Company induction: once per person, any site (lapses only if given a date).

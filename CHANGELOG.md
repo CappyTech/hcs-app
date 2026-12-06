@@ -2,6 +2,24 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.189.1] - 2026-12-06
+
+### Security
+- **CSRF check could be skipped by sending a request as multipart.** Any POST whose Content-Type merely contained `multipart/form-data` (even inside a parameter of an ordinary form post) skipped the token check, so body-less actions such as cancelling a card upload link or confirming a RAMS could be triggered without a token. Only the upload routes that check the token after reading the file now defer it, and only for a genuine multipart request; a test fails if an upload route is added without listing it.
+- **The site day email only goes to people who can open the site day card.** Someone still named as a site's manager after losing that access no longer gets the daily list of names and gaps.
+
+### Fixed
+- **RAMS and task library: two clicks at once could leave two versions in use.** New-version and approve now refuse a second draft or a second approved version of the same RAMS or library task (unique indexes), and a new RAMS version can't be approved once the version it replaces is no longer the one in use.
+- **Second-person approval counts everyone who saved the draft**, not only the person who started it, for both RAMS and library tasks.
+- **A built RAMS keeps at least one library hazard for each of its tasks** before it can be approved.
+- **Toolbox talks:** pressing Add starter talks twice at once no longer gives an error page; changing the words of a talk that was given and then put back to draft makes a new version, so earlier records still point at what was said; crafted form fields no longer save an operative as "[object Object]".
+- **A form sent again from the phone's outbox while the first copy is still saving runs once**, not once per copy.
+- **Inductions can't be dated in the future**, and the site day card and sign-in only count inductions and briefings dated by the day shown.
+- **CDM dates such as 30 February are refused** instead of rolling into March. **Quick reports refuse times such as 24:00 or 12:60.**
+- **Briefed on the site day card twice no longer records two briefings.**
+- **A photo that fails to decode gets the plain "not a photo this app can read" message**, not the image library's error. **A too-large inspection photo returns to the inspection page**, not the home page.
+- **A RAMS sign-off or card upload link page refused for an expired form goes back to the same link** to try again, not to the login page (those people have no account).
+
 ## [6.189.0] - 2026-12-06
 
 ### Added

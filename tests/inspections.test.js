@@ -99,6 +99,11 @@ describe('inspections: photos', () => {
     await assert.rejects(normalisePhoto(Buffer.from('not a photo')), /not a photo/);
     assert.equal(await normalisePhoto(null), null);
   });
+
+  it('a JPEG cut short gets the plain message, not the image library message', async () => {
+    const jpg = await sharp({ create: { width: 800, height: 600, channels: 3, background: '#4a7' } }).jpeg().toBuffer();
+    await assert.rejects(normalisePhoto(jpg.subarray(0, 400)), (err) => /not a photo this app can read/.test(err.message) && !/Vips/i.test(err.message));
+  });
 });
 
 describe('inspections: recording', () => {

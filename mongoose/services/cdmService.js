@@ -214,6 +214,14 @@ export function assessCdm(cdm = {}) {
 /** True once any question has been answered (the section has been started). */
 export const cdmStarted = (cdm) => Boolean(cdm && (cdm.clientType || cdm.contractors || has(cdm.durationDays) || typeof cdm.weDesign === 'boolean'));
 
+/** A yyyy-MM-dd date as UTC midnight, or null: 2026-02-30 is refused, not rolled into March. */
+function strictDate(v) {
+  const str = String(v);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+  const d = new Date(`${str}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === str ? d : null;
+}
+
 /**
  * The site's CDM answers from a submitted form, or { error }. Documents are
  * kept for every key the form sent, so a document that drops out of the list
@@ -237,8 +245,8 @@ export function parseCdmForm(body = {}, previous = {}) {
 
   let f10Date = null;
   if (has(body.f10Date)) {
-    f10Date = new Date(`${body.f10Date}T00:00:00Z`);
-    if (Number.isNaN(f10Date.getTime())) return { error: 'The F10 date is not a valid date.' };
+    f10Date = strictDate(body.f10Date);
+    if (!f10Date) return { error: 'The F10 date is not a valid date.' };
   }
 
   const contractors = pick(body.contractors, CONTRACTOR_COUNTS);
@@ -264,8 +272,8 @@ export function parseCdmForm(body = {}, previous = {}) {
     let date = null;
     const rawDate = body[`doc_${key}_date`];
     if (has(rawDate)) {
-      date = new Date(`${rawDate}T00:00:00Z`);
-      if (Number.isNaN(date.getTime())) return { error: 'A document date is not a valid date.' };
+      date = strictDate(rawDate);
+      if (!date) return { error: 'A document date is not a valid date.' };
     }
     byKey.set(key, {
       key,

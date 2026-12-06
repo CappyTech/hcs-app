@@ -101,7 +101,7 @@ export async function formOptions(scope, now = new Date(), db = mdb, { kind = 's
  * Turn the form into an induction, or return { error }. `options` are the
  * viewer's formOptions: the site and the person must both be in them.
  */
-export function parseForm(body, options, user) {
+export function parseForm(body, options, user, now = new Date()) {
   const { person, siteId } = body;
   const company = body.inductionKind === 'company';
   const [kind, personId] = String(person || '').split(':');
@@ -117,6 +117,7 @@ export function parseForm(body, options, user) {
 
   const date = parseYMD(body.date);
   if (!date) return { error: 'Enter the date of the induction.' };
+  if (date.getTime() > now.getTime()) return { error: "The induction date can't be in the future." };
   let expiryDate = null;
   if (body.expiryDate && !company) {
     expiryDate = parseYMD(body.expiryDate);

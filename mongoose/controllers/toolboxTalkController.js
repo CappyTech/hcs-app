@@ -140,8 +140,10 @@ export const postEdit = async (req, res, next) => {
       return res.redirect(`/toolbox-talks/${talk.uuid}/edit`);
     }
     // Once given, a talk's records point at the version given; changing the
-    // words of a published talk makes the next version.
-    const bump = talk.status === 'Published' && textChanged(talk, parsed.fields);
+    // words of a published talk, or of one given at this version and since
+    // put back to draft or retired, makes the next version.
+    const bump = textChanged(talk, parsed.fields) && (talk.status === 'Published'
+      || !!(await mdb.INTERNAL.toolboxTalkRecord.exists({ talkId: talk._id, talkVersion: talk.version || 1 })));
     await mdb.INTERNAL.toolboxTalk.updateOne({ _id: talk._id }, {
       $set: { ...parsed.fields, updatedBy: req.user?._id || null, ...(bump ? { version: (talk.version || 1) + 1 } : {}) },
     });

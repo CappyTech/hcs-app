@@ -1,10 +1,10 @@
-import { describe, it } from 'node:test';
+import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { replayMiddleware, isReplay } from '../services/offlineReplayService.js';
+import { replayMiddleware, isReplay, _claims } from '../services/offlineReplayService.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -14,10 +14,12 @@ function run({ headers = {}, session = {}, handler }) {
   const lower = Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
   const req = { method: 'POST', session, get: (h) => lower[h.toLowerCase()], flash: () => [] };
   const out = { status: 200, body: null, rendered: null };
+  const finish = [];
   const res = {
     statusCode: 200,
+    on(ev, fn) { if (ev === 'finish') finish.push(fn); return this; },
     status(c) { out.status = c; this.statusCode = c; return this; },
-    json(b) { out.body = b; return this; },
+    json(b) { out.body = b; finish.forEach((fn) => fn()); return this; },
     redirect() { out.body = 'real redirect'; return this; },
     render(v) { out.rendered = v; return this; },
   };
@@ -29,6 +31,16 @@ function run({ headers = {}, session = {}, handler }) {
 const replay = (id = 'abc12345-xyz') => ({ 'X-Offline-Replay': '1', 'X-Offline-Id': id });
 
 describe('offline capture: the server answer', () => {
+  beforeEach(() => _claims.clear());
+
+  it('runs the same id once when two copies arrive together; the second is told to try later', () => {
+    const first = run({ session: {}, headers: replay('race1234-a'), handler: () => {} }); // still saving
+    assert.ok(first.passed);
+    const second = run({ session: {}, headers: replay('race1234-a'), handler: (req, res) => res.redirect('/x') });
+    assert.equal(second.passed, false);
+    assert.equal(second.out.status, 503);
+  });
+
   it('leaves ordinary requests alone', () => {
     const { passed, out } = run({ headers: {}, handler: (req, res) => res.redirect('/x') });
     assert.ok(passed);

@@ -221,6 +221,18 @@ describe('RAMS builder: approval', () => {
     assert.deepEqual(approvalProblems(r, { emergency }, admin, 'Only one competent person this week'), []);
   });
 
+  it('someone who saved the draft since counts as writing it', () => {
+    const r = { ...readyRams(), editedBy: [approver._id] };
+    assert.match(approvalProblems(r, { emergency }, approver).join(' '), /Someone other than/);
+  });
+
+  it('a kept task must keep at least one of its library hazards', () => {
+    const r = readyRams();
+    r.hazardRows = r.hazardRows.filter((h) => h.source !== 'library');
+    r.hazardRows.push({ hazard: 'Hand-written', source: 'site', likelihoodBefore: 2, severityBefore: 2, likelihoodAfter: 1, severityAfter: 1, controls: 'Care' });
+    assert.match(approvalProblems(r, { emergency }, approver).join(' '), /keeps at least one of its library hazards/);
+  });
+
   it('only a draft built RAMS', () => {
     assert.match(approvalProblems({ ...readyRams(), builder: false }, { emergency }, approver).join(' '), /made with the builder/);
     assert.match(approvalProblems({ ...readyRams(), status: 'Approved' }, { emergency }, approver).join(' '), /Only a draft/);

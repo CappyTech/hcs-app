@@ -16,6 +16,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const view = path.join(root, 'mongoose/views/tailwindcss/attendance/signIn.ejs');
 const oid = () => new mongoose.Types.ObjectId();
 const day = new Date('2026-12-07T08:00:00Z');
+const past = new Date('2026-12-01T08:00:00Z');
 const site = { _id: oid(), uuid: '11111111-1111-4111-8111-111111111111', title: 'Site A' };
 const ramsA = { _id: oid(), uuid: '22222222-2222-4222-8222-222222222222', title: 'Groundworks', version: 2 };
 const u = (n) => `${String(n).repeat(8)}-${String(n).repeat(4)}-4${String(n).repeat(3)}-8${String(n).repeat(3)}-${String(n).repeat(12)}`;
@@ -112,8 +113,8 @@ const emp = oid();
 const user = { _id: oid(), employeeId: emp, role: 'employee' };
 const planned = { _id: oid(), uuid: u('a'), date: new Date(), siteId: site._id, employeeId: emp, type: 'work', status: 'planned' };
 const toSign = {
-  inductions: [{ uuid: u(3), kind: 'company', date: day, acknowledged: false }],
-  briefings: [{ _id: oid(), uuid: u(5), ramsId: ramsA._id, ramsVersion: 2, date: day, confirmedAt: null }],
+  inductions: [{ uuid: u(3), kind: 'company', date: past, acknowledged: false }],
+  briefings: [{ _id: oid(), uuid: u(5), ramsId: ramsA._id, ramsVersion: 2, date: past, confirmedAt: null }],
 };
 
 describe('sign-in on confirm: loading and signing', () => {
@@ -149,7 +150,7 @@ describe('sign-in on confirm: the pages', () => {
     await confirmAttendance(req(), res, (e) => { throw e; });
     assert.equal(res.redirected, `/attendance/${planned.uuid}/sign-in`);
 
-    const writes = use({ inductions: [{ uuid: u(3), kind: 'company', date: day, acknowledged: true }], briefings: [{ ...toSign.briefings[0], confirmedAt: day }], rams: [ramsA] });
+    const writes = use({ inductions: [{ uuid: u(3), kind: 'company', date: past, acknowledged: true }], briefings: [{ ...toSign.briefings[0], confirmedAt: day }], rams: [ramsA] });
     res = mkRes();
     // The site induction is still missing, so the page shows that too.
     await confirmAttendance(req(), res, (e) => { throw e; });
@@ -212,7 +213,7 @@ describe('company induction', () => {
     const { doc, error } = parseForm({
       inductionKind: 'company', person: `e:${e}`, date: '2026-12-07', expiryDate: '2027-12-07',
       topics: ['Drugs and alcohol', 'PPE'],
-    }, options, { _id: oid() });
+    }, options, { _id: oid() }, day);
     assert.equal(error, undefined);
     assert.equal(doc.kind, 'company');
     assert.equal(doc.siteId, null);

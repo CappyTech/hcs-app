@@ -26,6 +26,25 @@ export const ID_HEADER = 'x-offline-id';
 const REMEMBER = 100;
 const ID = /^[A-Za-z0-9_-]{8,64}$/;
 
+// Ids being run right now, or run lately, in this process: the session list
+// alone let the same id sent twice at once (two tabs, or a retry while the
+// first was still saving) run twice, since neither had finished to record it,
+// and parallel session saves overwrite each other. Key: session + id.
+const CLAIMS = new Map();
+const CLAIM_MAX = 5000;
+const CLAIM_TTL = 24 * 60 * 60 * 1000;
+
+function claim(key, now = Date.now()) {
+  const had = CLAIMS.get(key);
+  if (had && now - had.at < CLAIM_TTL) return had.state;
+  CLAIMS.set(key, { state: 'running', at: now });
+  if (CLAIMS.size > CLAIM_MAX) CLAIMS.delete(CLAIMS.keys().next().value);
+  return null;
+}
+
+/** For the tests. */
+export const _claims = CLAIMS;
+
 /** Whether this request is an outbox replay. */
 export const isReplay = (req) => req.method === 'POST' && req.get?.(REPLAY_HEADER) === '1';
 
@@ -36,6 +55,18 @@ export function replayMiddleware(req, res, next) {
 
   const seen = req.session ? (req.session.offlineReplayIds ||= []) : [];
   if (seen.includes(id)) return res.json({ ok: true, duplicate: true, message: 'Sent already.' });
+  const key = `${req.sessionID || ''}:${id}`;
+  const state = claim(key);
+  if (state === 'done') return res.json({ ok: true, duplicate: true, message: 'Sent already.' });
+  // 5xx: the outbox keeps it and tries again, by when the first has finished.
+  if (state === 'running') return res.status(503).json({ ok: false, message: 'Still being sent.' });
+  // Saved: remembered. Refused or failed: free to be sent again.
+  res.on?.('finish', () => {
+    const done = res.statusCode < 400;
+    if (done) CLAIMS.set(key, { state: 'done', at: Date.now() });
+    else CLAIMS.delete(key);
+  });
+  res.on?.('close', () => { if (CLAIMS.get(key)?.state === 'running') CLAIMS.delete(key); });
 
   const said = { success: [], error: [] };
   const flash = req.flash;

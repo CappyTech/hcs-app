@@ -94,7 +94,17 @@ export const postNewVersion = async (req, res, next) => {
       ? await mdb.INTERNAL.ramsTask.find({ family: { $in: families }, status: 'Approved' }).lean()
       : [];
     const { doc, upgraded } = newVersionOf(rams, req.user, latest);
-    const saved = await mdb.INTERNAL.rams.create(doc);
+    let saved;
+    try {
+      saved = await mdb.INTERNAL.rams.create(doc);
+    } catch (err) {
+      // Two clicks at once: the one_draft_per_supersedes index lets one through.
+      if (err?.code !== 11000) throw err;
+      const other = await mdb.INTERNAL.rams.findOne({ supersedes: rams._id, status: 'Draft' }).select('uuid builder version').lean();
+      if (!other) throw err;
+      req.flash('success', `Version ${other.version} is already being written.`);
+      return res.redirect(editPath(other));
+    }
     logger.info(`[ramsReview] RAMS ${rams.uuid} v${rams.version || 1} → draft v${saved.version} (${saved.uuid}) by ${req.user?._id}`);
     const bits = [`Version ${saved.version} drafted. Version ${rams.version || 1} stays in use until this one is approved.`];
     if (upgraded.length) bits.push(`Brought up to date from the task library: ${upgraded.map((u) => `${u.title} v${u.from} → v${u.to}`).join(', ')}.`);

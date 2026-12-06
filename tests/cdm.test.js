@@ -115,6 +115,7 @@ describe('CDM form', () => {
     assert.match(parseCdmForm({ durationDays: '2.5' }).error, /whole number/);
     assert.match(parseCdmForm({ peakWorkers: '-1' }).error, /whole number/);
     assert.match(parseCdmForm({ f10Date: 'soon' }).error, /F10 date/);
+    assert.match(parseCdmForm({ f10Date: '2026-02-30' }).error, /F10 date/, 'not rolled into March');
   });
 
   it('keeps the status of a document the form did not show', () => {
