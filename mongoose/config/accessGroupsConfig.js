@@ -77,7 +77,7 @@ export const PROJECT_SCOPE_MAX_LEVEL = 'view';
 // routeAccess key, so their ensureGroup guard decides alone.)
 // /inductions/record and /rams/brief offer and accept only the viewer's
 // sites.
-export const PROJECT_SCOPE_ROUTES = new Set(['/daily', '/attendance/person', '/attendance/bulk-approve', '/inductions/record', '/rams/brief']);
+export const PROJECT_SCOPE_ROUTES = new Set(['/daily', '/attendance/person', '/attendance/bulk-approve', '/inductions/record', '/rams/brief', '/rams/build']);
 
 // Models no group may write through the generic CRUD routes, whatever the
 // level: the REST namespace is written by the sync adapter alone, and the
@@ -208,7 +208,7 @@ export const groups = {
     approveModels: ['healthSurveillance'],
     routes: {
       view: ['/overview/healthSafety', '/health-safety/standards', '/overview/trainingRecord', '/overview/induction', '/overview/rams', '/overview/ramsBriefing', '/overview/ramsTask'],
-      edit: ['/inductions/record', '/rams/brief'],
+      edit: ['/inductions/record', '/rams/brief', '/rams/build'],
       approve: ['/accidents', '/overview/accidentReport', '/overview/healthSurveillance'],
     },
   },

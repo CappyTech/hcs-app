@@ -1,0 +1,240 @@
+<%
+  const inputCls = 'text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+  const hintCls = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
+  const card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5';
+  const h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
+  const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-GB') : '—');
+  const tasks = rams.tasks || [];
+  const chosen = new Set(tasks.map((t) => t.family));
+  const taskTitle = (family) => (tasks.find((t) => t.family === family) || {}).title || 'a task';
+  const plantIds = new Set((rams.plant || []).map((p) => String(p.vehicleId)));
+  const em = site.emergency || {};
+%>
+<div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
+  <a href="/rams/read/<%= rams.uuid %>" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> Back to the RAMS</a>
+
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= rams.title %> · draft v<%= rams.version %></h1>
+    <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">Everything from the site and the task library is filled in. What makes it this site's RAMS is below: check each task, answer the site checklist, score the site hazards, and adjust the steps.</p>
+  </div>
+
+  <!-- Part A: from the site -->
+  <div class="<%= card %> space-y-3">
+    <h2 class="<%= h2 %>">From the site</h2>
+    <div class="grid sm:grid-cols-4 gap-3 text-sm">
+      <div><div class="text-xs text-gray-500 dark:text-gray-400">Site</div><a href="/site/read/<%= site.uuid %>" class="text-green-700 dark:text-green-400 underline"><%= site.title %></a><div class="text-gray-700 dark:text-gray-300"><%= site.location %></div></div>
+      <div><div class="text-xs text-gray-500 dark:text-gray-400">Dates</div><div class="text-gray-900 dark:text-gray-100"><%= fmt(site.startDate) %> – <%= fmt(site.endDate) %></div></div>
+      <div><div class="text-xs text-gray-500 dark:text-gray-400">Our CDM role</div><div class="text-gray-900 dark:text-gray-100"><%= cdm.roleLabel %></div></div>
+      <div><div class="text-xs text-gray-500 dark:text-gray-400">Notifiable (F10)</div><div class="text-gray-900 dark:text-gray-100"><%= cdm.notifiable === null ? 'Not known yet' : cdm.notifiable ? ((site.cdm && site.cdm.f10Reference) || 'Yes, no reference yet') : 'No' %></div></div>
+    </div>
+    <% if (emergencyMissing.length) { %>
+      <p id="rams-emergency-missing" class="text-sm text-amber-700 dark:text-amber-400"><i class="bi bi-exclamation-triangle-fill mr-1"></i>The site's emergency details are missing <%= emergencyMissing.join(', ') %>. <a href="/site/<%= site.uuid %>/emergency" class="underline">Fill them in</a>; the RAMS can't be approved without them.</p>
+    <% } else { %>
+      <p class="text-sm text-gray-700 dark:text-gray-300"><i class="bi bi-hospital mr-1 text-red-500"></i>Nearest A&amp;E: <%= em.aeName %>. Assembly point: <%= em.assemblyPoint %>. <a href="/site/<%= site.uuid %>/emergency" class="text-green-700 dark:text-green-400 underline">Change</a></p>
+    <% } %>
+  </div>
+
+  <form method="POST" action="/rams/build/<%= rams.uuid %>" class="space-y-5">
+    <%- include('../partials/csrfHidden') %>
+
+    <div class="<%= card %> space-y-4">
+      <div class="grid sm:grid-cols-3 gap-4">
+        <div class="sm:col-span-2">
+          <label for="title" class="<%= labelCls %>">Title <span class="text-red-700 dark:text-red-400">*</span></label>
+          <input id="title" name="title" required minlength="3" maxlength="160" value="<%= rams.title %>" class="w-full <%= inputCls %>">
+        </div>
+        <div>
+          <label for="reference" class="<%= labelCls %>">Reference</label>
+          <input id="reference" name="reference" maxlength="60" value="<%= rams.reference || '' %>" class="w-full <%= inputCls %>">
+        </div>
+      </div>
+      <div>
+        <label for="scope" class="<%= labelCls %>">Scope of work</label>
+        <textarea id="scope" name="scope" rows="3" maxlength="4000" class="w-full <%= inputCls %>"><%= rams.scope || '' %></textarea>
+        <p class="<%= hintCls %>">Filled from the tasks' scopes. Say what is being done here, and where.</p>
+      </div>
+    </div>
+
+    <!-- Tasks -->
+    <div class="<%= card %> space-y-4">
+      <h2 class="<%= h2 %>">Tasks</h2>
+      <% tasks.forEach((t) => { %>
+        <fieldset class="border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-2">
+          <legend class="text-sm font-semibold text-gray-900 dark:text-gray-100 px-1"><%= t.title %> <span class="text-xs font-normal text-gray-500 dark:text-gray-400">library v<%= t.version %></span></legend>
+          <label class="flex items-start gap-2 text-sm text-gray-800 dark:text-gray-200"><input type="checkbox" name="task_<%= t.family %>_checked" value="1" class="mt-1" <%= t.checked ? 'checked' : '' %>> <span><strong>Checked for this site.</strong> I have read this task's hazards and steps, and they fit the work here (with the extra hazards below).</span></label>
+          <div>
+            <label for="extra_<%= t.family %>" class="<%= labelCls %>">Extra hazards here</label>
+            <textarea id="extra_<%= t.family %>" name="task_<%= t.family %>_extra" rows="2" maxlength="2000" class="w-full <%= inputCls %>"><%= t.extraHazards || '' %></textarea>
+            <p class="<%= hintCls %>">Anything about this site the library task doesn't cover. Empty is fine; add a site hazard row below for anything that needs scoring.</p>
+          </div>
+        </fieldset>
+      <% }) %>
+      <% const others = library.filter((t) => !chosen.has(t.family)); %>
+      <% if (others.length) { %>
+        <details class="text-sm">
+          <summary class="cursor-pointer text-green-700 dark:text-green-400 font-medium">Add more tasks</summary>
+          <div class="grid sm:grid-cols-2 gap-1 mt-2">
+            <% others.forEach((t) => { %>
+              <label class="flex items-center gap-2 text-gray-800 dark:text-gray-200"><input type="checkbox" name="taskFamilies" value="<%= t.family %>"> <%= t.title %> <span class="text-xs text-gray-500 dark:text-gray-400">v<%= t.version %></span></label>
+            <% }) %>
+          </div>
+        </details>
+      <% } %>
+      <% if (tasks.length) { %>
+        <details class="text-sm">
+          <summary class="cursor-pointer text-gray-600 dark:text-gray-400">Remove a task</summary>
+          <p class="<%= hintCls %>">Untick to take a task off; its library hazard rows and unchanged steps go with it.</p>
+          <div class="grid sm:grid-cols-2 gap-1 mt-2">
+            <% tasks.forEach((t) => { %>
+              <label class="flex items-center gap-2 text-gray-800 dark:text-gray-200"><input type="checkbox" name="taskFamilies" value="<%= t.family %>" checked data-keep-task> Keep <%= t.title %></label>
+            <% }) %>
+          </div>
+        </details>
+      <% } %>
+    </div>
+
+    <!-- Part B -->
+    <div class="<%= card %> space-y-3">
+      <h2 class="<%= h2 %>">Site checklist</h2>
+      <p class="text-sm text-gray-700 dark:text-gray-300">Answer each for this site. A Yes needs a note, and adds a site hazard row below for you to score.</p>
+      <div class="divide-y divide-gray-100 dark:divide-gray-800">
+        <% checklist.forEach((q) => { %>
+          <fieldset class="py-3 grid sm:grid-cols-5 gap-3 items-start">
+            <legend class="sr-only"><%= q.question %></legend>
+            <div class="sm:col-span-2 text-sm text-gray-900 dark:text-gray-100" aria-hidden="true"><%= q.question %></div>
+            <div class="flex gap-4 text-sm">
+              <label class="flex items-center gap-1"><input type="radio" name="cl_<%= q.key %>" value="yes" <%= q.answer === 'yes' ? 'checked' : '' %>> Yes</label>
+              <label class="flex items-center gap-1"><input type="radio" name="cl_<%= q.key %>" value="no" <%= q.answer === 'no' ? 'checked' : '' %>> No</label>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="cl_<%= q.key %>_note" class="sr-only">Note for: <%= q.question %></label>
+              <input id="cl_<%= q.key %>_note" name="cl_<%= q.key %>_note" maxlength="500" value="<%= q.noteText %>" placeholder="<%= q.note || 'Note (needed if Yes)' %>" class="w-full <%= inputCls %>">
+            </div>
+          </fieldset>
+        <% }) %>
+      </div>
+    </div>
+
+    <!-- Part D -->
+    <div class="<%= card %> space-y-3">
+      <h2 class="<%= h2 %>">Hazards</h2>
+      <p class="text-sm text-gray-700 dark:text-gray-300">Library rows arrive scored; change them only where this site differs. Score every site row. 1-4 Low, 5-9 Medium, 10-16 High, 20-25 Very high (can't be approved). Clear a row's hazard text to remove it.</p>
+      <div class="space-y-4">
+        <% rows.forEach((h, i) => { %>
+          <fieldset class="border <%= h.source === 'library' ? 'border-gray-200 dark:border-gray-700' : 'border-amber-200 dark:border-amber-800' %> rounded-xl p-4 space-y-3">
+            <legend class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 px-1">
+              <%= h.source === 'library' ? `From ${taskTitle(h.taskFamily)}` : h.checklistKey ? 'Site (from the checklist)' : h.hazard ? 'Site' : 'New site row (blank)' %>
+            </legend>
+            <input type="hidden" name="hazards[<%= i %>][source]" value="<%= h.source || 'site' %>">
+            <% if (h.taskFamily) { %><input type="hidden" name="hazards[<%= i %>][taskFamily]" value="<%= h.taskFamily %>"><% } %>
+            <% if (h.checklistKey) { %><input type="hidden" name="hazards[<%= i %>][checklistKey]" value="<%= h.checklistKey %>"><% } %>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label for="h<%= i %>_hazard" class="<%= labelCls %>">Hazard</label>
+                <input id="h<%= i %>_hazard" name="hazards[<%= i %>][hazard]" maxlength="300" value="<%= h.hazard || '' %>" class="w-full <%= inputCls %>">
+              </div>
+              <div>
+                <label for="h<%= i %>_who" class="<%= labelCls %>">Who is at risk, and how</label>
+                <input id="h<%= i %>_who" name="hazards[<%= i %>][whoAtRisk]" maxlength="300" value="<%= h.whoAtRisk || '' %>" class="w-full <%= inputCls %>">
+              </div>
+            </div>
+            <div>
+              <label for="h<%= i %>_controls" class="<%= labelCls %>">Controls</label>
+              <textarea id="h<%= i %>_controls" name="hazards[<%= i %>][controls]" rows="2" maxlength="2000" class="w-full <%= inputCls %>"><%= h.controls || '' %></textarea>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <% [['Before', 'likelihoodBefore', 'severityBefore', h.before], ['After controls', 'likelihoodAfter', 'severityAfter', h.after]].forEach(([when, lk, sk, r]) => { %>
+                <div x-data="riskPair" class="flex flex-wrap items-end gap-2">
+                  <div>
+                    <label for="h<%= i %>_<%= lk %>" class="<%= labelCls %>"><%= when %>: likelihood</label>
+                    <select id="h<%= i %>_<%= lk %>" name="hazards[<%= i %>][<%= lk %>]" data-risk="l" class="<%= inputCls %>">
+                      <option value="">–</option>
+                      <% options.LIKELIHOOD.forEach((label, n) => { %><option value="<%= n + 1 %>" <%= Number(h[lk]) === n + 1 ? 'selected' : '' %>><%= n + 1 %> <%= label %></option><% }) %>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="h<%= i %>_<%= sk %>" class="<%= labelCls %>">severity</label>
+                    <select id="h<%= i %>_<%= sk %>" name="hazards[<%= i %>][<%= sk %>]" data-risk="s" class="<%= inputCls %>">
+                      <option value="">–</option>
+                      <% options.SEVERITY.forEach((label, n) => { %><option value="<%= n + 1 %>" <%= Number(h[sk]) === n + 1 ? 'selected' : '' %>><%= n + 1 %> <%= label %></option><% }) %>
+                    </select>
+                  </div>
+                  <span class="text-sm font-semibold py-2" x-bind:class="cls" x-text="label" aria-live="polite"><%= r ? `${r.value} ${r.label}` : 'Not scored' %></span>
+                </div>
+              <% }) %>
+            </div>
+          </fieldset>
+        <% }) %>
+      </div>
+      <button type="submit" name="more" value="1" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">Save and add more rows</button>
+    </div>
+
+    <!-- Part H -->
+    <div class="<%= card %> space-y-3">
+      <h2 class="<%= h2 %>">Sequence of work</h2>
+      <label for="sequence" class="<%= labelCls %>">Steps, one per line, in order</label>
+      <textarea id="sequence" name="sequence" rows="12" class="w-full <%= inputCls %>"><%= (rams.sequence || []).join('\n') %></textarea>
+      <p class="<%= hintCls %>">The company's opening and closing steps, with each task's steps in between. Reorder, edit or add site steps. Numbers are added for you.</p>
+    </div>
+
+    <% if (needsRescuePlan) { %>
+    <div class="<%= card %> space-y-2">
+      <h2 class="<%= h2 %>">Rescue plan <span class="text-red-700 dark:text-red-400">*</span></h2>
+      <label for="rescuePlan" class="<%= labelCls %>">How someone is rescued from height or a confined space here</label>
+      <textarea id="rescuePlan" name="rescuePlan" rows="3" maxlength="2000" class="w-full <%= inputCls %>"><%= rams.rescuePlan || '' %></textarea>
+      <p class="<%= hintCls %>">A task here involves work at height or a confined space; the RAMS can't be approved without this. Don't rely on the emergency services alone.</p>
+    </div>
+    <% } %>
+
+    <!-- Part G, I, E -->
+    <div class="grid md:grid-cols-3 gap-5">
+      <fieldset class="<%= card %>">
+        <legend class="<%= h2 %> px-1">Plant and vehicles</legend>
+        <div class="space-y-1 mt-2">
+          <% if (!vehicles.length) { %><p class="<%= hintCls %>">No vehicles are booked onto this site.</p><% } %>
+          <% vehicles.forEach((v) => { %>
+            <label class="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200"><input type="checkbox" name="vehicleIds" value="<%= v._id %>" <%= plantIds.has(String(v._id)) ? 'checked' : '' %>> <%= v.label %></label>
+          <% }) %>
+        </div>
+        <% const libPlant = tasks.map((t) => t.plant).filter(Boolean); %>
+        <% if (libPlant.length) { %><p class="<%= hintCls %> mt-3">From the tasks: <%= libPlant.join('; ') %></p><% } %>
+        <label for="plantOther" class="<%= labelCls %> mt-3">Other plant and equipment</label>
+        <textarea id="plantOther" name="plantOther" rows="2" maxlength="1000" class="w-full <%= inputCls %>"><%= rams.plantOther || '' %></textarea>
+      </fieldset>
+
+      <fieldset class="<%= card %>">
+        <legend class="<%= h2 %> px-1">PPE</legend>
+        <div class="space-y-1 mt-2">
+          <% options.RAMS_PPE.forEach((p) => { const req = requiredPpe.includes(p); %>
+            <label class="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+              <input type="checkbox" name="ppe" value="<%= p %>" <%= req || (rams.ppe || []).includes(p) ? 'checked' : '' %> <%= req ? 'disabled' : '' %>> <%= p %><% if (req) { %> <span class="text-xs text-gray-500 dark:text-gray-400">(a task needs it)</span><% } %>
+            </label>
+          <% }) %>
+        </div>
+      </fieldset>
+
+      <fieldset class="<%= card %>">
+        <legend class="<%= h2 %> px-1">Other assessments needed</legend>
+        <div class="space-y-1 mt-2">
+          <% options.LINKED_ASSESSMENTS.forEach((a) => { const req = requiredAssessments.includes(a); %>
+            <label class="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+              <input type="checkbox" name="linkedAssessments" value="<%= a %>" <%= req || (rams.linkedAssessments || []).includes(a) ? 'checked' : '' %> <%= req ? 'disabled' : '' %>> <%= a %><% if (req) { %> <span class="text-xs text-gray-500 dark:text-gray-400">(needed)</span><% } %>
+            </label>
+          <% }) %>
+        </div>
+        <% if (substances.length) { %><p class="<%= hintCls %> mt-3">COSHH, from the tasks: <%= substances.join(', ') %></p><% } %>
+      </fieldset>
+    </div>
+
+    <div class="<%= card %>">
+      <label for="notes" class="<%= labelCls %>">Notes</label>
+      <textarea id="notes" name="notes" rows="2" maxlength="2000" class="w-full <%= inputCls %>"><%= rams.notes || '' %></textarea>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" id="rams-build-save" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save draft</button>
+      <button type="submit" name="done" value="1" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">Save and see what's left to approve</button>
+    </div>
+  </form>
+</div>

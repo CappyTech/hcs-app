@@ -13840,6 +13840,51 @@
       "source": "ramsRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/rams/build",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/rams/build",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/rams/build/:uuid",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/rams/build/:uuid",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/rams/build/:uuid/approve",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "ramsRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/rams/bulk-delete",
       "access": "signed-in",
