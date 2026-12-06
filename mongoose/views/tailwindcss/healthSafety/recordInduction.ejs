@@ -33,7 +33,7 @@
         <span class="<%= _label %>">Site</span>
         <select name="siteId" required class="<%= _input %>">
           <option value="">Choose a site…</option>
-          <% sites.forEach((c) => { %><option value="<%= c._id %>"><%= c.title %></option><% }) %>
+          <% sites.forEach((c) => { %><option value="<%= c._id %>" <%= String(c._id) === locals.selectedSite ? 'selected' : '' %>><%= c.title %></option><% }) %>
         </select>
       </label>
       <label class="block">
@@ -41,7 +41,7 @@
         <select name="person" required class="<%= _input %>">
           <option value="">Choose who was inducted…</option>
           <% people.forEach((p) => { %>
-            <option value="<%= p.value %>"><%= p.label %><%= p.value.startsWith('s:') ? ' (subcontractor)' : '' %> — <%= p.siteIds.map((id) => _siteTitle[id]).filter(Boolean).join(', ') %></option>
+            <option value="<%= p.value %>" <%= p.value === locals.selectedPerson ? 'selected' : '' %>><%= p.label %><%= p.value.startsWith('s:') ? ' (subcontractor)' : '' %> — <%= p.siteIds.map((id) => _siteTitle[id]).filter(Boolean).join(', ') %></option>
           <% }) %>
         </select>
       </label>

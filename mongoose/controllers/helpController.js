@@ -730,6 +730,24 @@ const helpContent = [
         ],
       },
       {
+        id: 'site-day',
+        title: 'Site Day Card',
+        badge: 'Site Manager / Health & Safety',
+        description: 'One screen per site per day: who is planned on, anyone in red, and what the site needs, each with the step that clears it.',
+        steps: [
+          'Open the daily attendance page and click Site day card, or go to /site-day. Each of your sites with someone planned that day has a card.',
+          "People in red have no site induction (or it is due again), haven't been briefed on the current version of a RAMS on the site, or have a card missing, expired or not checked.",
+          'Briefed it just now? Tap Briefed beside an employee to record it; a QR code appears so they can confirm on their own phone. For a subcontractor, tap Brief to name who the firm sent.',
+          'Tap Induct to open the induction form with the site and person already picked, or Cards to check their training records.',
+          'Above the people: a RAMS review due or flagged, no approved RAMS on the site, or a vehicle on site with its MOT, insurance or road tax run out.',
+        ],
+        notes: [
+          "People come from the planned days on the site. If nobody has a day planned there, the week's assignment is used instead and the card says so.",
+          "A subcontractor's planned day names the firm, so the firm counts as inducted or briefed when any of its operatives is.",
+          'From 6am, Site Managers get one email listing the problems on their sites that day, and admins and Health & Safety get every site. Nothing is sent when all is in order. Turn it off under Site day digest in your email settings.',
+        ],
+      },
+      {
         id: 'rams-task-library',
         title: 'RAMS Task Library',
         badge: 'Health & Safety',

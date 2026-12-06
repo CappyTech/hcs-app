@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.184.0] - 2026-12-06
+
+### Added
+- Site day card (`/site-day`): one phone screen per site per day showing who is planned on and anyone in red (no valid site induction, not briefed on the current version of an approved RAMS, or a card missing, expired or not checked), plus what the site needs (a RAMS review due or flagged, no approved RAMS, a vehicle on site with MOT, insurance or road tax run out). Site Managers and Supervisors see their own sites; admins and Health & Safety see every open site.
+- One tap on the day card records an employee as briefed on a RAMS and shows their QR code for confirming on their own phone. Induct opens the induction form with the site and person already picked.
+- Site day digest (`site-day` email type, `site-day-digest` job): from 6am, one email a day listing the day card's problems to each Site Manager (their sites) and each admin or Health & Safety person (every site). Nothing is sent when all is in order.
+- Links to the day card from the daily attendance page and the Health & Safety overview, and a help section.
+
 ## [6.183.2] - 2026-12-06
 
 ### Fixed

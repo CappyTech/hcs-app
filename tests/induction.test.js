@@ -172,12 +172,39 @@ describe('formOptions', () => {
       INTERNAL: {
         site: { find: () => chain([{ _id: siteId, title: 'Site A' }]) },
         assignment: { find: () => chain([{ siteId, assignedEmployees: [], assignedSubcontractors: [{ _id: subId, Name: 'Acme Ltd' }] }]) },
+        attendance: { find: () => chain([]) },
       },
       REST: { supplier },
     };
     const { people } = await ctrl.formOptions(null, new Date(), db);
     const subs = calls.find((c) => (c?.path || c) === 'assignedSubcontractors');
     assert.equal(subs?.model, supplier);
+    assert.equal(calls.find((c) => c?.path === 'subcontractorId')?.model, supplier);
     assert.deepEqual(people.map((p) => p.label), ['Acme Ltd']);
+  });
+
+  // The site day card lists people from their planned days; its Induct and
+  // Brief links must find them here even with no assignment.
+  it('offers people with a day planned on the site', async () => {
+    const chain = (result, seen) => (filter) => {
+      if (seen) seen.push(filter);
+      const q = { populate: () => q, select: () => q, sort: () => q, lean: async () => result };
+      return q;
+    };
+    const siteId = oid();
+    const empId = oid();
+    const filters = [];
+    const db = {
+      INTERNAL: {
+        site: { find: chain([{ _id: siteId, title: 'Site A' }]) },
+        assignment: { find: chain([]) },
+        attendance: { find: chain([{ siteId, employeeId: { _id: empId, name: 'Ann' } }], filters) },
+      },
+      REST: {},
+    };
+    const { people } = await ctrl.formOptions(null, new Date(), db);
+    assert.deepEqual(people, [{ value: `e:${empId}`, label: 'Ann', siteIds: [String(siteId)] }]);
+    assert.equal(filters[0].type, 'work');
+    assert.deepEqual(filters[0].status, { $ne: 'rejected' });
   });
 });

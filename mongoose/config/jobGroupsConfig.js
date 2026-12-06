@@ -61,6 +61,7 @@ export const JOB_GROUPS = [
     jobs: {
       'vehicle-compliance': 'MOT, insurance and road tax alerts',
       'training-expiry': 'Training, induction, RAMS and CDM alerts',
+      'site-day-digest': 'Site day digest',
       'cis-return-reminder': 'CIS return deadline reminder',
       'gdpr-deadlines': 'GDPR request deadline alerts',
       'policy-review-reminder': 'Policy review reminders',
