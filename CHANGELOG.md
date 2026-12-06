@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.189.0] - 2026-12-06
+
+### Added
+- **Offline capture for the site forms.** When there's no signal, Briefed and All OK on the site day card, inspections, site sign-in, RAMS sign-off, accident reports, quick reports and toolbox talks are kept on the phone instead of failing, with a Saved on this phone page. They send by themselves the next time the app is open with signal, through the normal routes and checks, and a bar shows what is waiting, what was sent and anything refused, with the reason. A kept form is only sent for the person who filled it in, and the same form is never saved twice. Pages themselves are still never stored on the phone.
+
 ## [6.188.0] - 2026-12-06
 
 ### Added
