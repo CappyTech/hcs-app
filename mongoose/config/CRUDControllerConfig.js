@@ -314,10 +314,12 @@ export default {
         fields: ['siteManagers'],
         suggest: { siteManagers: siteManagerSuggestions },
         card: path.join('tailwindcss', 'site', '_section-managers') },
-      { key: 'emergency', label: 'Emergency and welfare',
+      { key: 'emergency', label: 'Emergency and welfare', icon: 'bi-hospital',
+        card: path.join('tailwindcss', 'site', '_section-emergency'),
         editor: (item) => `/site/${item.uuid}/emergency`,
         canEdit: async (req, item) => (await import('../controllers/cdmController.js')).canEditCdm(req, item) },
-      { key: 'cdm', label: 'CDM 2015',
+      { key: 'cdm', label: 'CDM 2015', icon: 'bi-clipboard-check',
+        card: path.join('tailwindcss', 'site', '_section-cdm'),
         editor: (item) => `/site/${item.uuid}/cdm`,
         canEdit: async (req, item) => (await import('../controllers/cdmController.js')).canEditCdm(req, item) },
     ],
@@ -366,6 +368,23 @@ export default {
   employee: {
     // Rate provenance is written only by staffologyRateSyncService.
     readOnly: ['uuid', 'createdAt', 'payroll.rateSource', 'payroll.ratesSyncedAt'],
+    // The record page's cards, each edited on its own (sectionService).
+    sections: [
+      { key: 'details', label: 'Details', icon: 'bi-person',
+        fields: ['name', 'status', 'type', 'position', 'department', 'email', 'phoneNumber', 'hireDate',
+          'managerId', 'subcontractorSupplierId', 'overhead', 'ir35'] },
+      { key: 'personal', label: 'Personal', icon: 'bi-house',
+        fields: ['dateOfBirth', 'address'] }, // contactName/contactNumber are legacy and stay hidden
+      { key: 'contract', label: 'Contract', icon: 'bi-file-earmark-text',
+        fields: ['contract', 'probation', 'writtenStatement', 'leaving'] },
+      { key: 'rates', label: 'Rates', icon: 'bi-cash',
+        fields: ['hourlyRate', 'dailyRate', 'weeklyRate', 'monthlyRate', 'yearlyRate', 'definedRate'],
+        note: (item) => (item.payroll?.rateSource === 'staffology' ? 'From Staffology' : '') },
+      { key: 'holiday-policy', label: 'Holiday policy', icon: 'bi-calendar-check', fields: ['holidayPolicy'] },
+      { key: 'right-to-work', label: 'Right to work', icon: 'bi-passport', fields: ['rightToWork'] },
+      // Payroll details stay out of sight for anyone who can't change them.
+      { key: 'payroll', label: 'Payroll', icon: 'bi-bank', fields: ['payroll'], visible: 'editors' },
+    ],
     useSave: true, // use findOne+save so pre-validate rate computation hooks fire on update
     validators: {
       email: value => /\S+@\S+\.\S+/.test(value),
@@ -826,6 +845,25 @@ export default {
   vehicle: {
     // Stamped when a mileage or fuel log moves currentMileage on
     readOnly: ['uuid', 'createdAt', 'lastMileageUpdate'],
+    // The record page's cards, each edited on its own (sectionService).
+    sections: [
+      { key: 'details', label: 'Vehicle', icon: 'bi-truck',
+        fields: ['registrationNumber', 'make', 'model', 'year', 'color', 'fuelType', 'bodyType', 'transmission',
+          'engineSize', 'grossWeight', 'payload', 'vehicleUsage', 'availabilityStatus'] },
+      { key: 'use', label: 'Who has it', icon: 'bi-person-badge',
+        fields: ['employeeId', 'subcontractorId', 'projectId', 'assignedDepartment', 'currentMileage'],
+        card: path.join('tailwindcss', 'vehicle', '_section-use') },
+      { key: 'compliance', label: 'Compliance', icon: 'bi-shield-check',
+        fields: ['motExpiryDate', 'motCertificateNumber', 'insuranceProvider', 'insurancePolicyNumber',
+          'insuranceExpiryDate', 'insuranceCost', 'roadTaxExpiryDate', 'roadTaxAmount', 'breakdownProvider', 'breakdownExpiryDate'] },
+      { key: 'service', label: 'Servicing', icon: 'bi-wrench-adjustable',
+        fields: ['lastServiceDate', 'lastServiceMileage', 'nextServiceDueDate', 'nextServiceDueMileage'] },
+      { key: 'ownership', label: 'Ownership and costs', icon: 'bi-wallet2',
+        fields: ['ownershipStatus', 'purchaseDate', 'purchasePrice', 'leaseProvider', 'leaseExpiryDate', 'leaseMonthlyCost'] },
+      { key: 'identifiers', label: 'Identifiers', icon: 'bi-upc-scan', fields: ['vin', 'engineNumber'] },
+      { key: 'notes', label: 'Notes', icon: 'bi-card-text', fields: ['notes'],
+        empty: { text: 'No notes.', action: 'Add a note' } },
+    ],
     validators: {
       registrationNumber: value => typeof value === 'string' && value.trim().length > 0,
       make: value => typeof value === 'string' && value.trim().length > 0,

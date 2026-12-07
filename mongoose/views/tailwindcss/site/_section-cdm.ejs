@@ -1,0 +1,58 @@
+<%
+  // Site page, CDM 2015 section: a custom editor on its own page
+  // (/site/:uuid/cdm). Locals from the site readLocals: cdm.
+  const _cdm = typeof cdm !== 'undefined' ? cdm : null;
+  const _custom = (key, href) => (typeof section === 'function' && section(item, key)) || { key, label: key, canEdit: true, editHref: href, modal: false };
+%>
+<% if (_cdm) { %>
+<!-- CDM 2015 -->
+<div id="site-cdm" data-section-card="cdm" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="h-1.5 bg-gradient-to-r from-amber-500 to-orange-400"></div>
+  <div class="p-6 sm:p-8 space-y-4">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-clipboard-check mr-2 text-amber-500"></i>CDM 2015</h2>
+      <% if (_cdm.canEdit) { %>
+        <%- include('../partials/section/_edit-button', { s: _custom('cdm', `/site/${item.uuid}/cdm`), text: _cdm.started ? 'Edit' : 'Answer the questions', id: 'site-cdm-edit', primary: true }) %>
+      <% } %>
+    </div>
+    <% if (!_cdm.started) { %>
+      <p class="text-sm text-amber-700 dark:text-amber-400">Not answered yet. Five questions decide our role, whether HSE must be notified, and the documents due.</p>
+    <% } else { %>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Our role</div>
+          <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= _cdm.roleLabel %></div>
+        </div>
+        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Notifiable (F10)</div>
+          <div class="text-sm font-medium <%= _cdm.notifiable ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-gray-100' %>"><%= _cdm.notifiable === null ? 'Not known yet' : _cdm.notifiable ? (_cdm.f10Reference ? `Yes · ${_cdm.f10Reference}` : 'Yes · no reference yet') : 'No' %></div>
+        </div>
+        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Documents</div>
+          <% const _openDocs = _cdm.documents.filter((d) => d.open); %>
+          <div class="text-sm font-medium <%= _openDocs.length ? 'text-amber-700 dark:text-amber-400' : 'text-green-700 dark:text-green-400' %>"><%= _openDocs.length ? `${_openDocs.length} of ${_cdm.documents.length} still to do` : 'All done' %></div>
+        </div>
+      </div>
+      <% if (_cdm.missing.length) { %>
+        <p class="text-sm text-amber-700 dark:text-amber-400"><%= _cdm.missing.length %> question<%= _cdm.missing.length === 1 ? '' : 's' %> still unanswered.</p>
+      <% } %>
+      <% if (_cdm.warnings.length) { %>
+        <ul class="text-sm text-red-700 dark:text-red-400 space-y-1">
+          <% _cdm.warnings.forEach((w) => { %><li><i class="bi bi-exclamation-triangle-fill mr-1"></i><%= w %></li><% }) %>
+        </ul>
+      <% } %>
+      <% const _todo = _cdm.documents.filter((d) => d.open); %>
+      <% if (_todo.length) { %>
+        <ul class="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+          <% _todo.forEach((d) => { %>
+            <li class="py-2 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-gray-900 dark:text-gray-100"><%= d.label %></span>
+              <span class="text-gray-500 dark:text-gray-400"><%= d.status %> · <%= d.by %></span>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    <% } %>
+  </div>
+</div>
+<% } %>

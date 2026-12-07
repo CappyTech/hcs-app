@@ -1,0 +1,7 @@
+<%
+  // Employee page, policies card: documents assigned in Company Docs.
+  // Locals from the employee readLocals: employeePolicies.
+%>
+<% if (typeof employeePolicies !== 'undefined' && employeePolicies) { %>
+  <%- include('../partials/_employee-policies-card', { item, employeePolicies }) %>
+<% } %>

@@ -2,6 +2,7 @@
  * tests/readViews.test.js
  *
  * Render smoke-tests for the per-model read views (config.readView pattern).
+ * Pages drawn by the record page template are tested in recordPage.test.js.
  * Each view is rendered with EJS twice — once with representative data and
  * once with minimal/missing data — to catch template syntax errors and
  * unguarded references without needing a browser or database.
@@ -174,37 +175,6 @@ describe('per-model read views render', () => {
     assert.ok(html.includes('No sites linked'));
   });
 
-  it('employee: full data', async () => {
-    const html = await render('employee', {
-      title: 'Employee Details', basePath: 'employee', config: { handlesDocuments: true },
-      item: {
-        uuid: 'u6', _id: 'e1', name: 'Jane Doe', status: 'active', type: 'employee',
-        ir35: 'inside', position: 'Site Manager', email: 'jane@test.dev', phoneNumber: '0777',
-        hourlyRate: 18.5, dailyRate: { $numberDecimal: '150' }, hireDate: '2023-01-09',
-        createdAt: '2023-01-01', documents: []
-      },
-      relatedManager: { uuid: 'm1', name: 'Boss Person' },
-      relatedLinkedSupplier: { uuid: 's9', Name: 'Jane Siteing' },
-      relatedVehicles: [{ uuid: 'v1', registrationNumber: 'AB12 CDE', make: 'Ford', model: 'Transit', year: 2021, availabilityStatus: 'In Use' }],
-      relatedHolidayRequests: [{ uuid: 'h1', startDate: '2025-07-01', endDate: '2025-07-05', daysRequested: 5, leaveType: 'annual', status: 'approved' }],
-      relatedHolidayEntitlements: [{ uuid: 'he1', periodStart: '2025-01-01', periodEnd: '2025-12-31', entitlementDays: 28, takenDays: 5, accruedDays: 14, carryOverDays: 2 }]
-    });
-    assert.ok(html.includes('Jane Doe'));
-    assert.ok(html.includes('/employees/m1'));
-    assert.ok(html.includes('/suppliers/s9'));
-    assert.ok(html.includes('AB12 CDE'));
-    assert.ok(html.includes('£150.00'), 'Decimal128-style dailyRate should format');
-    assert.ok(!html.includes('payroll'), 'payroll settings must not leak into the employee view');
-  });
-
-  it('employee: minimal data', async () => {
-    const html = await render('employee', {
-      title: 'Employee Details', basePath: 'employee', config: {},
-      item: { uuid: 'u6', _id: 'e2', name: 'New Starter', status: 'inactive' }
-    });
-    assert.ok(html.includes('New Starter'));
-  });
-
   it('supplier: CIS subcontractor with purchases and calendars', async () => {
     const html = await render('supplier', {
       title: 'Supplier Details', basePath: 'supplier', config: {},
@@ -240,47 +210,5 @@ describe('per-model read views render', () => {
     assert.ok(html.includes('Plain Merchant'));
     assert.ok(!html.includes('CIS Calendar'));
     assert.ok(html.includes('No purchases found'));
-  });
-
-  it('vehicle: full data with logs and resolved links', async () => {
-    const html = await render('vehicle', {
-      title: 'Vehicle Details', basePath: 'vehicle', config: {},
-      item: {
-        uuid: 'u8', _id: 'v1', registrationNumber: 'AB12 CDE', make: 'Ford', model: 'Transit',
-        year: 2021, color: 'White', fuelType: 'Diesel', bodyType: 'Van', transmission: 'Manual',
-        engineSize: '2.0L', currentMileage: 48200, availabilityStatus: 'In Use',
-        vehicleUsage: 'Site', assignedDepartment: 'Maintenance', ownershipStatus: 'Owned',
-        purchaseDate: '2021-03-01', purchasePrice: 25000, insuranceProvider: 'Aviva',
-        insuranceCost: 900, insuranceExpiryDate: '2026-11-01', motExpiryDate: '2026-10-15',
-        roadTaxExpiryDate: '2026-08-01', roadTaxAmount: 320,
-        lastServiceDate: '2026-01-10', nextServiceDueDate: '2026-07-10',
-        vin: 'WF0XXX', engineNumber: 'ENG-1', motCertificateNumber: 'MOT-1',
-        insurancePolicyNumber: 'POL-1', notes: 'Roof rack fitted',
-        serviceHistory: [{ uuid: 'sv1', date: '2026-01-10', serviceType: 'MOT', provider: 'Kwik Fit', status: 'Completed', mileageAtService: 45000, totalCost: 54.85, passed: true }],
-        fuelLogs: [{ uuid: 'fl1', date: '2026-06-01', fuelType: 'Diesel', litres: 62.4, totalCost: 92.1, mileageAtFillUp: 48000, station: 'Shell', paymentMethod: 'Fuel Card' }],
-        mileageLogs: [{ uuid: 'ml1', date: '2026-06-02', tripPurpose: 'Site visit', startMileage: 48000, endMileage: 48060, distance: 60, startLocation: 'Yard', endLocation: 'Site A', claimable: true, claimAmount: 27 }]
-      },
-      relatedEmployee: { uuid: 'e1', name: 'Jane Doe' },
-      relatedProject: { uuid: 'p1', Name: 'New Build', Number: 101 }
-    });
-    assert.ok(html.includes('AB12 CDE'));
-    assert.ok(html.includes('/employees/e1'));
-    assert.ok(html.includes('/projects/p1'));
-    assert.ok(html.includes('PASS'));
-    assert.ok(html.includes('Shell'));
-    assert.ok(html.includes('Yard → Site A'));
-    assert.ok(html.includes('/vehiclefuellogs/new?vehicleId=v1'));
-    assert.ok(html.includes('Roof rack fitted'));
-  });
-
-  it('vehicle: minimal data', async () => {
-    const html = await render('vehicle', {
-      title: 'Vehicle Details', basePath: 'vehicle', config: {},
-      item: { uuid: 'u8', _id: 'v2', registrationNumber: 'XX99 YYY', availabilityStatus: 'Available' }
-    });
-    assert.ok(html.includes('XX99 YYY'));
-    assert.ok(html.includes('No service records yet'));
-    assert.ok(html.includes('No fuel logs yet'));
-    assert.ok(html.includes('No mileage logs yet'));
   });
 });
