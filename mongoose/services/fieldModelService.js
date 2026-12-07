@@ -18,6 +18,9 @@ import CRUDControllerConfig from '../config/CRUDControllerConfig.js';
 import { CUSTOM_PATH } from '../config/customiseConfig.js';
 import companyState from './companyConfigState.js';
 import { overlayConfig } from './companyConfigLayer.js';
+import { acronyms, optionLabel } from '../../services/plainWordsService.js';
+
+export { optionLabel };
 
 // Fields the app and sync services own on every model. Generic forms show
 // them read-only and never write them, whatever a model's config says.
@@ -70,12 +73,6 @@ export const forgetMergedConfigs = () => merged.clear();
 
 const denies = (config, op) => Array.isArray(config?.deny) && config.deny.includes(op);
 
-// Short forms that read in capitals wherever they appear in a label.
-const ACRONYMS = new Map(["MOT", "VAT", "CIS", "NI", "UTR", "ID", "CSCS", "CPCS", "CDM", "RAMS", "PPE", "URL", "HMRC", "DBS",
-  "PAYE", "IBAN", "BIC", "UK", "EU", "NVQ", "SSP", "SMP", "SPP", "IR35", "GDPR", "COSHH", "LOLER", "PAT", "HGV", "MPG", "WHT", "SMS", "MEWP", "TOTP", "SSO", "YTD", "OK", "KIT"]
-  .map((a) => [a.toLowerCase(), a]));
-const acronyms = (s) => s.replace(/\b[A-Za-z0-9]+\b/g, (w) => ACRONYMS.get(w.toLowerCase()) || w);
-
 /**
  * "siteManagers" → "Site Managers"; "projectId" → "Project" when it links a
  * record; a nested path reads as its own part ("rightToWork.expiryDate" →
@@ -93,19 +90,6 @@ export function defaultLabel(field, isRef) {
     .replace(/\b\w/g, (c) => c.toUpperCase()))
     // A link to a record reads as the record ("Project"), a stored id as "ID".
     .replace(/ ID$/, isRef ? "" : " ID");
-}
-
-/**
- * How one fixed choice reads: a stored slug or code ("birth-certificate",
- * "shareCode", "in_progress") as words ("Birth certificate"); a choice
- * already written for people ("In Progress", "Paid") as it is.
- */
-export function optionLabel(value) {
-  if (value === null || value === undefined) return "";
-  const s = String(value);
-  if (!/^[a-z][a-zA-Z0-9]*([-_][a-zA-Z0-9]+)*$/.test(s)) return s;
-  const words = s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").toLowerCase();
-  return acronyms(words.charAt(0).toUpperCase() + words.slice(1));
 }
 
 /** A field's choices with their labels: config.optionLabels[field] wins, then optionLabel. */

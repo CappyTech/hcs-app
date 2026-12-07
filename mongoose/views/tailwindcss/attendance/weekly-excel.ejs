@@ -190,7 +190,7 @@
                 <div class="flex flex-wrap gap-1 mb-1">
                   <% entry.purchases.forEach(p => { %>
                     <span class="inline-flex items-center gap-0.5">
-                      <a href="<%= linkTo('purchase', p.uuid) %>" class="inline-flex items-center px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-400 text-[10px] font-medium hover:underline">
+                      <a href="<%= linkTo('purchase', p) %>" class="inline-flex items-center px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-400 text-[10px] font-medium hover:underline">
                         #<%= p.Number %><% if (p.SupplierReference) { %> / <%= p.SupplierReference %><% } %>
                       </a>
                       <form action="/statement/<%= entry.statement.paperlessId %>/remove-purchase" method="POST" class="inline print:hidden">

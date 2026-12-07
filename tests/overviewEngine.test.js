@@ -207,7 +207,7 @@ describe('subcontractors (alias list + KashFlow join)', () => {
     const rates = page.breakdowns[0];
     assert.deepStrictEqual(rates.segments.map((s) => [s.label, s.href]), [['20%', '/subcontractors?tab=20'], ['30%', '/subcontractors?tab=30']]);
     const purchases = page.lists.find((l) => l.title.startsWith('Subcontractor purchases'));
-    assert.equal(purchases.rows[0].href, '/purchases/p-1');
+    assert.equal(purchases.rows[0].href, '/purchases/101');
     assert.equal(purchases.rows[0].cells[3], '£1,200.00');
     const find = calls.find((c) => c.name === 'purchase' && c.op === 'find');
     assert.deepStrictEqual(find.filter.SupplierCode, { $in: ['SUB1', 'SUB2'] });

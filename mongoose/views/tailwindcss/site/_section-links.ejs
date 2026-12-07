@@ -29,13 +29,13 @@
     <% if (_project) { %>
     <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
       <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Project</div>
-      <div class="text-sm font-medium"><a href="<%= linkTo('project', _project.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _project.name %></a></div>
+      <div class="text-sm font-medium"><a href="<%= linkTo('project', _project) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _project.name %></a></div>
     </div>
     <% } %>
     <% if (_quote) { %>
     <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
       <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Quote</div>
-      <div class="text-sm font-medium"><a href="<%= linkTo('quote', _quote.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _quote.label %></a></div>
+      <div class="text-sm font-medium"><a href="<%= linkTo('quote', _quote) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _quote.label %></a></div>
     </div>
     <% } %>
   </div>

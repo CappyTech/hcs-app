@@ -22,7 +22,7 @@
       <div class="min-w-0">
         <div class="flex items-center gap-3 flex-wrap">
           <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100 break-words"><%= _h.title %></h1>
-          <% if (_h.status) { %><span data-record-status><%- include('../_status-badge', { status: _h.status }) %></span><% } %>
+          <% if (_h.status) { %><span data-record-status><%- include('../_status-badge', { status: _h.status, label: _h.statusLabel }) %></span><% } %>
           <% (_h.badges || []).forEach((b) => { %>
             <span class="text-[11px] px-2 py-0.5 rounded-full border <%= _tone[b.tone] || _tone.gray %>"><%= b.text %></span>
           <% }) %>

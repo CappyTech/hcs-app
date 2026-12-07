@@ -1,9 +1,14 @@
 <%
   // Shared status pill. Maps a free-text status to a colour family so detail views
   // (assignment, site, …) and their child tables stay visually consistent.
-  // Locals: status (string).
+  // Locals: status (the stored value: it picks the colour), label (optional:
+  // how it reads, e.g. the field's optionLabels). Without a label a stored code
+  // reads as plain words (plainValue: "full-time" → "Full time").
   const _s = (typeof status !== 'undefined' && status != null) ? String(status) : '';
-  const _l = _s.toLowerCase();
+  const _text = (typeof label !== 'undefined' && label != null && label !== '')
+    ? String(label)
+    : (typeof plainValue === 'function' ? plainValue(_s) : _s);
+  const _l = _s.toLowerCase().replace(/[-_]+/g, ' ');
   const _cls = ['done', 'completed', 'complete', 'paid', 'active', 'approved'].includes(_l)
     ? 'bg-green-100 text-green-800 dark:bg-green-800/20 dark:text-green-400'
     : ['in progress', 'pending', 'processing', 'review'].includes(_l)
@@ -11,4 +16,4 @@
       : ['cancelled', 'canceled', 'rejected', 'failed', 'overdue'].includes(_l)
         ? 'bg-red-100 text-red-800 dark:bg-red-800/20 dark:text-red-400'
         : 'bg-gray-100 text-gray-800 dark:bg-gray-800/20 dark:text-gray-400';
-%><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold <%= _cls %>"><%= _s || '—' %></span>
+%><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold <%= _cls %>"><%= _text || '—' %></span>

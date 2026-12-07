@@ -89,6 +89,19 @@ export function forgetSlugs(model) {
 export const slugFor = (model, uuid) =>
   (uuid && slugBook.get(String(model).toLowerCase())?.get(String(uuid))) || null;
 
+/**
+ * The key a synced (REST) record is known by when its uuid can't be used:
+ * the sync service owns those records, so the app never repairs their uuid
+ * and links by this instead. Route segment → field.
+ */
+export const NATURAL_KEYS = Object.freeze({
+  supplier: 'Code', customer: 'Code', nominal: 'Code',
+  invoice: 'Number', quote: 'Number', purchase: 'Number', project: 'Number',
+});
+
+/** The natural key field for a route segment, or null. */
+export const naturalKeyFor = (model) => NATURAL_KEYS[String(model || '').toLowerCase()] || null;
+
 const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 // A stored ref that can't make a sensible address: control bytes, the
@@ -101,14 +114,17 @@ const BROKEN_REF = /[\u0000-\u001f\u007f\ufffd]/;
  * address router also finds. null when there is nothing usable; a missing
  * uuid still renders as nothing (''), as it always has.
  */
-function refFor(model, uuid, slug, id) {
+function refFor(model, uuid, slug, id, natural) {
   const known = slug || slugFor(model, uuid);
   if (known) return encode(known);
-  if (uuid === undefined || uuid === null || uuid === '') return '';
-  const s = String(uuid);
-  if (UUID_LIKE.test(s)) return encode(s);
-  if (BROKEN_REF.test(s) || s.length > 200) return id && OBJECT_ID.test(id) ? id : null;
-  return encode(s);
+  const s = uuid === undefined || uuid === null ? '' : String(uuid);
+  if (s && UUID_LIKE.test(s)) return encode(s);
+  // No usable uuid: a synced record's own key, then its _id.
+  const key = natural === undefined || natural === null ? '' : String(natural);
+  if (key && !BROKEN_REF.test(key) && key.length <= 200) return encode(key);
+  if (id && OBJECT_ID.test(id)) return id;
+  if (!s) return '';
+  return BROKEN_REF.test(s) || s.length > 200 ? null : encode(s);
 }
 
 /**
@@ -130,7 +146,8 @@ function refFor(model, uuid, slug, id) {
  * A segment with no friendly address keeps the old /<model>/<action>/<uuid>.
  *
  * @param {string|{model:string, uuid?:string, slug?:string}} target
- * @param {string} [uuid]
+ * @param {string|object} [uuid]   the uuid, or the record itself (then a synced
+ *   record with no usable uuid links by its natural key or _id)
  * @param {'read'|'create'|'update'|'delete'|'archive'|'restore'|'section'|'section-undo'} [action='read']
  * @param {{section?:string, modal?:boolean, anchor?:string, query?:object|string}} [opts]
  */
@@ -138,11 +155,20 @@ export function linkTo(target, uuid, action = 'read', opts = {}) {
   let model = target;
   let slug = null;
   let id = null;
+  let row = null;
   if (target && typeof target === 'object') {
     model = target.model || target.basePath;
     if (uuid === undefined || uuid === null) uuid = target.uuid;
     slug = target.slug || null;
     id = target._id ? String(target._id) : null;
+    row = target;
+  }
+  // The record itself in place of its uuid: linkTo('supplier', row).
+  if (uuid && typeof uuid === 'object' && !(uuid instanceof Date)) {
+    row = uuid;
+    uuid = row.uuid;
+    slug = slug || row.slug || null;
+    id = id || (row._id ? String(row._id) : null);
   }
   // Lenient on purpose: a view rendered without its basePath must still
   // render (as it did with the hardcoded links), not throw.
@@ -170,7 +196,8 @@ export function linkTo(target, uuid, action = 'read', opts = {}) {
   } else if (action === 'create') {
     path = `${base}/new`;
   } else {
-    const ref = refFor(model, uuid, slug, id);
+    const naturalKey = naturalKeyFor(model);
+    const ref = refFor(model, uuid, slug, id, naturalKey && row ? row[naturalKey] : null);
     // A record with no usable ref (a stored uuid that isn't one, and no slug
     // or id to go by) gets its list, never a broken address.
     if (ref === null) return base + queryString(opts.query);
@@ -197,5 +224,5 @@ export const sectionLink = (model, uuid, section, opts = {}) => linkTo(model, uu
 
 export default {
   linkTo, readLink, updateLink, deleteLink, createLink, sectionLink, ACTIONS,
-  setAddresses, addressFor, addresses, rememberSlug, forgetSlugs, slugFor,
+  setAddresses, addressFor, addresses, rememberSlug, forgetSlugs, slugFor, NATURAL_KEYS, naturalKeyFor,
 };

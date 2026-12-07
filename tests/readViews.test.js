@@ -50,7 +50,7 @@ describe('synced records on the record page', () => {
       relatedCustomer: { uuid: 'c1', Name: 'Acme Ltd', Code: 'ACM01' }
     });
     assert.ok(html.includes('Invoice #1234'));
-    assert.ok(html.includes('/customers/c1'));
+    assert.ok(html.includes('/customers/ACM01'));
     assert.ok(html.includes('£600.00'));
     assert.ok(html.includes('Labour'));
     assert.ok(html.includes('BACS'));
@@ -76,7 +76,7 @@ describe('synced records on the record page', () => {
       relatedSupplier: { uuid: 's1', Name: 'Subbie Ltd', Code: 'SUB01', WithholdingTaxRate: 20 }
     });
     assert.ok(html.includes('Purchase #555'));
-    assert.ok(html.includes('/suppliers/s1'));
+    assert.ok(html.includes('/suppliers/SUB01'));
     assert.ok(html.includes('CIS 20%'));
   });
 
@@ -120,9 +120,9 @@ describe('synced records on the record page', () => {
       relatedProjects: [{ uuid: 'p1', Number: 7, Name: 'Garden', Status: 'Active', StartDate: '2025-02-01' }]
     });
     assert.ok(html.includes('Acme Ltd'));
-    assert.ok(html.includes('/invoices/i1'));
-    assert.ok(html.includes('/quotes/q1'));
-    assert.ok(html.includes('/projects/p1'));
+    assert.ok(html.includes('/invoices/9'));
+    assert.ok(html.includes('/quotes/8'));
+    assert.ok(html.includes('/projects/7'));
     assert.ok(html.includes('Key account'));
   });
 
@@ -181,7 +181,7 @@ describe('synced records on the record page', () => {
     assert.ok(html.includes('CIS 20%'));
     assert.ok(html.includes('CIS Calendar — Paid'));
     assert.ok(html.includes('CIS Calendar — Issued'));
-    assert.ok(html.includes('/purchases/pp1'));
+    assert.ok(html.includes('/purchases/900'));
     assert.ok(html.includes('/CIS/Dashboard/'));
     assert.ok(html.includes('Groundworks crew'));
   });

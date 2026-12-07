@@ -43,6 +43,13 @@
   const _isPercentKey = (k) =>
     /^(withholdingtaxrate|whtrate|discountrate|vatrate|accrualPercent|taxrate)$/i.test(k);
 
+  // How a stored value reads: the column's choice label (the field model's
+  // optionLabels), else, for a status-like value, the same plain words
+  // (plainValue: "site-approved" → "Site approved"). Never the raw code.
+  const _plain = (v) => (typeof plainValue === 'function' ? plainValue(v) : String(v));
+  const _word = (h, v) => (h && h.optionLabels && h.optionLabels[v]) || v;
+  const _statusWord = (h, v) => (h && h.optionLabels && h.optionLabels[v]) || _plain(v);
+
   /** True if a field key implies a badge/pill display. */
   const _isStatusKey = (k) =>
     /^(status|type|availabilitystatus|ir35|entitlementtype|accrualmethod|ownershipstatus|fueltype|bodytype)$/.test(k.toLowerCase());
@@ -445,7 +452,7 @@
                   const links = typeof fieldLinks === 'function' ? fieldLinks(row) : fieldLinks;
                   const fieldHref = links?.[key];
                   const isOwnLink = key === _linkKey && row.uuid;
-                  const href = fieldHref || (isOwnLink ? linkTo(basePath, row.uuid) : null);
+                  const href = fieldHref || (isOwnLink ? linkTo(basePath, row) : null);
 
                   // Normalise Decimal128 to plain number so heuristics apply uniformly
                   const _rawVal = (val && val._bsontype === 'Decimal128') ? parseFloat(val.toString()) : val;
@@ -458,7 +465,7 @@
                 <td class="px-3 py-2.5 border-b border-gray-100 dark:border-gray-800<%= _rightAlign ? ' text-right tabular-nums' : '' %>">
                   <% if (href) { %>
                     <a href="<%= href %>" class="text-green-600 dark:text-green-400 hover:underline font-medium">
-                      <%= (typeof _rawVal === 'string' || _isNum) ? _rawVal
+                      <%= (typeof _rawVal === 'string' || _isNum) ? _word(h, _rawVal)
                           : _rawVal instanceof Date ? slimDateTime(_rawVal)
                           : _rawVal !== null && typeof _rawVal === 'object' ? (_rawVal?.name || _rawVal?.Name || _rawVal?.title || _rawVal?.Code || _rawVal?.Number || '[Object]')
                           : _rawVal ?? '—' %>
@@ -475,14 +482,14 @@
                     <% if (key === 'LineItems') { %>
                       <span class="inline-flex items-center gap-2">
                         <span class="px-2 py-0.5 text-xs rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"><%= _rawVal.length %> item<%= _rawVal.length !== 1 ? 's' : '' %></span>
-                        <% if (row.uuid) { %><a href="<%= linkTo(basePath, row.uuid, 'read', { section: 'LineItems' }) %>" class="text-xs text-green-600 dark:text-green-400 hover:underline">View</a><% } %>
+                        <% if (row.uuid) { %><a href="<%= linkTo(basePath, row, 'read', { section: 'LineItems' }) %>" class="text-xs text-green-600 dark:text-green-400 hover:underline">View</a><% } %>
                       </span>
                     <% } else if (key === 'PaymentLines') { %>
                       <% const totalPaid = _rawVal.reduce((s, p) => s + (Number(p?.Amount) || 0), 0); %>
                       <span class="inline-flex items-center gap-2">
                         <span class="px-2 py-0.5 text-xs rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"><%= _rawVal.length %> payment<%= _rawVal.length !== 1 ? 's' : '' %></span>
                         <span class="text-xs font-medium tabular-nums text-gray-700 dark:text-gray-300"><%= formatCurrency(totalPaid) %></span>
-                        <% if (row.uuid) { %><a href="<%= linkTo(basePath, row.uuid, 'read', { section: 'PaymentLines' }) %>" class="text-xs text-green-600 dark:text-green-400 hover:underline">View</a><% } %>
+                        <% if (row.uuid) { %><a href="<%= linkTo(basePath, row, 'read', { section: 'PaymentLines' }) %>" class="text-xs text-green-600 dark:text-green-400 hover:underline">View</a><% } %>
                       </span>
                     <% } else if (key === 'tags') { %>
                       <% const tagNames = _rawVal.map(t => t && (t.name || t.title || t.slug)).filter(Boolean); %>
@@ -501,7 +508,7 @@
                     <span class="tabular-nums text-gray-700 dark:text-gray-300"><%= _rawVal %>%</span>
                   <% } else if (_isStat) { %>
                     <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-full <%= _badgeClass(_rawVal) %>">
-                      <%= _rawVal.replace(/\b\w/g, c => c.toUpperCase()) %>
+                      <%= _statusWord(h, _rawVal) %>
                     </span>
                   <% } else if (_isNum) { %>
                     <span class="tabular-nums text-gray-700 dark:text-gray-300"><%= _rawVal %></span>
@@ -512,7 +519,7 @@
                     <% if (_str.length > 80) { %>
                       <span title="<%= _str %>" class="cursor-help text-gray-700 dark:text-gray-300"><%= _str.substring(0, 77) %>…</span>
                     <% } else { %>
-                      <span class="text-gray-700 dark:text-gray-300"><%= _rawVal %></span>
+                      <span class="text-gray-700 dark:text-gray-300"><%= _word(h, _rawVal) %></span>
                     <% } %>
                   <% } %>
                 </td>
@@ -542,7 +549,7 @@
       <% rows.forEach(row => {
         const _links = typeof fieldLinks === 'function' ? fieldLinks(row) : (fieldLinks || {});
         const _title = row.title != null ? String(row.title) : '';
-        const _tHref = row.uuid ? linkTo(basePath, row.uuid) : null;
+        const _tHref = row.uuid ? linkTo(basePath, row) : null;
         const _due = row.dueDate ? new Date(row.dueDate) : null;
         const _hasDue = _due && !isNaN(_due.getTime());
         const _completed = row.completed === true || row.completed === 'true';
@@ -660,7 +667,7 @@
         const _pv = row[_linkKey];
         const _pvStr = _pv != null ? String(_pv) : '';
         const _links = typeof fieldLinks === 'function' ? fieldLinks(row) : (fieldLinks || {});
-        const _pHref = _links?.[_linkKey] || (row.uuid ? linkTo(basePath, row.uuid) : null);
+        const _pHref = _links?.[_linkKey] || (row.uuid ? linkTo(basePath, row) : null);
         const _words = _pvStr.trim().split(/\s+/).filter(Boolean);
         const _initials = (_words.length >= 2 ? (_words[0][0] + _words[1][0]) : _pvStr.substring(0, 2)).toUpperCase() || '?';
       %>
@@ -682,7 +689,7 @@
                 <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 shrink-0"><%= v %></span>
               <% } }); %>
               <% _gBadges.forEach(h => { const v = row[h.key]; if (v != null && String(v).trim()) { %>
-                <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-full shrink-0 <%= _badgeClass(v) %>"><%= String(v).replace(/\b\w/g, c => c.toUpperCase()) %></span>
+                <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-full shrink-0 <%= _badgeClass(v) %>"><%= _statusWord(h, v) %></span>
               <% } }); %>
             </div>
 

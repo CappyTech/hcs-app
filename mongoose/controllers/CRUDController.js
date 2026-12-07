@@ -13,8 +13,13 @@ import { writableFields, filterBody, changedFields, recordLocksFor } from '../se
 import { pageSections } from '../services/sectionService.js';
 import { recordSensitiveRead } from '../services/auditPlugin.js';
 import archive, { archiveRecord, restoreRecord, archiveRecords, restoreRecords, withArchived as withArchivedQuery } from '../services/archiveService.js';
-import { linkTo } from '../../services/linkService.js';
+import { linkTo, naturalKeyFor } from '../../services/linkService.js';
+import { naturalFilter } from '../services/slugService.js';
 import { castCustomValues } from '../services/companyConfigLayer.js';
+
+// A read address holds a uuid; anything else may be a synced record's
+// natural key or its _id (findForRead).
+const READ_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** { 'customDetails.gateCode': 'text', … } for a form schema (the company's own details). */
 export const customTypesOf = (schema = {}) => Object.fromEntries(
@@ -561,6 +566,20 @@ for (const namespace of ["REST", "INTERNAL"]) {
     const archiveStateFor = (req, item, canDelete) =>
       archivable ? archiveStateOf({ req, model: modelName, Model, config: baseConfig, item, canDelete }) : null;
 
+    // The record a read address names: by uuid, else (a synced record whose
+    // uuid isn't usable; the app never rewrites those) by its natural key
+    // such as a supplier's Code, else by _id.
+    const findForRead = async (ref) => {
+      const item = await Model.findOne({ uuid: ref }).setOptions(AUDIT_INTERNAL).lean();
+      if (item || READ_UUID.test(String(ref))) return item;
+      const natural = naturalFilter(Model, naturalKeyFor(modelName), ref);
+      if (natural) {
+        const byKey = await Model.findOne(natural).setOptions(AUDIT_INTERNAL).lean();
+        if (byKey) return byKey;
+      }
+      return /^[0-9a-f]{24}$/i.test(String(ref)) ? Model.findOne({ _id: ref }).setOptions(AUDIT_INTERNAL).lean() : null;
+    };
+
     if (!denyGuard(baseConfig, "r")) {
       // READ
       crudController[`read${baseName}`] = async (req, res, next) => {
@@ -569,7 +588,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
         res.locals.customiseModel = modelName;
         try {
           if (modelName === "task" && await privateTaskHidden(req, Model, req.params.uuid)) return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to view this record.' } });
-          let item = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).lean();
+          let item = await findForRead(req.params.uuid);
           if (!item)
             return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
 
