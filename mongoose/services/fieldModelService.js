@@ -1,0 +1,185 @@
+/**
+ * The field model: one cached description per model of every field a person
+ * could see or edit, worked out once from the Mongoose schema and the model's
+ * config (listControllerConfig + CRUDControllerConfig).
+ *
+ * Each field has a label, a kind (text, longtext, number, money, date, boolean,
+ * enum, status, ref, ref-list, text-list, nested), its options and a display
+ * hint, plus the static flags the forms and the write check need (system,
+ * readOnly, hidden, subdoc, map). The generic create/update forms draw from it
+ * (formSchema); the write check (writeCheckService) decides from it which
+ * fields a save may touch. Read pages don't use it yet.
+ *
+ * Nothing here depends on the user or the record: per-user and per-record rules
+ * (roles, record locks, form hides) live in writeCheckService.
+ */
+import listControllerConfig from '../config/listControllerConfig.js';
+import CRUDControllerConfig from '../config/CRUDControllerConfig.js';
+
+// Fields the app and sync services own on every model. Generic forms show
+// them read-only and never write them, whatever a model's config says.
+export const SYSTEM_FIELDS = [
+  "_id", "__v", "uuid", "createdAt", "updatedAt",
+  // KashFlow keys and sync bookkeeping on REST records
+  "Id", "Permalink", "CreatedDate", "LastUpdatedDate", "syncedAt", "detailSyncedAt",
+];
+
+// Never shown on a form at all (as well as each config's hideFields).
+const NEVER_SHOWN = ["_id", "__v", "createdAt", "updatedAt"];
+
+/** A model's merged config: list config overlaid by its CRUD config. */
+export const mergedConfigFor = (modelName) => ({
+  ...(listControllerConfig[modelName] || {}),
+  ...(CRUDControllerConfig[modelName] || {}),
+});
+
+const denies = (config, op) => Array.isArray(config?.deny) && config.deny.includes(op);
+
+/** "siteManagers" → "Site Managers"; "projectId" → "Project" when it links a record. */
+export function defaultLabel(field, isRef) {
+  return field
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    // A link to a record reads as the record ("Project"), a stored id as "ID".
+    .replace(/ Id$/, isRef ? "" : " ID");
+}
+
+// Number fields whose name says they hold money.
+const MONEY_NAME = /(amount|price|cost|rate|pay|salary|wage|total|net|gross|vat|fee|value|balance)$/i;
+// Text fields whose name says they hold a paragraph.
+const LONGTEXT_NAME = /(notes?|description|comments?|reason|details|summary)$/i;
+// People-shaped refs: a list of them is drawn as people, not as plain links.
+const PEOPLE_REFS = new Set(["user", "employee", "supplier"]);
+
+/** What kind of field this is, and how a page should show it (pure). */
+export function kindOf(field, d, config = {}) {
+  const leaf = field.split(".").pop();
+  if (d.isMap || d.isSubdoc) return { kind: "nested", display: "table" };
+  if (d.ref && d.isArray) return { kind: "ref-list", display: PEOPLE_REFS.has(d.ref) ? "people" : "chips" };
+  if (d.ref) return { kind: "ref", display: "link" };
+  if (d.options) {
+    return /status|state|stage/i.test(leaf) ? { kind: "status", display: "badge" } : { kind: "enum", display: "text" };
+  }
+  switch (d.type) {
+    case "Boolean": return { kind: "boolean", display: "yesno" };
+    case "Date": return { kind: "date", display: "date" };
+    case "Number":
+    case "Decimal128":
+      return MONEY_NAME.test(leaf) ? { kind: "money", display: "currency" } : { kind: "number", display: "number" };
+    case "Array": return { kind: "text-list", display: "list" };
+    case "Mixed": return { kind: "nested", display: "json" };
+    default:
+      return (config.multilineFields || []).includes(field) || LONGTEXT_NAME.test(leaf)
+        ? { kind: "longtext", display: "paragraph" }
+        : { kind: "text", display: "text" };
+  }
+}
+
+/** Describe one schema path (pure apart from the referenced model's config). */
+function describe(field, path, config, configFor) {
+  const isMap = path.instance === "Map" || field.endsWith(".$*");
+  // A sub-document or list of them (bank lines, rule conditions, quotes on a
+  // job) has no single form control: forms show it read-only and the pages
+  // built for those records edit it.
+  const isSubdoc = !!(path.$isSingleNested || path.$isMongooseDocumentArray);
+  const ref =
+    path.options?.ref?.toLowerCase() ||
+    (Array.isArray(path.options?.type) && path.options.type[0]?.ref?.toLowerCase()) ||
+    null;
+  // A list of fixed choices (e.g. emailType.channels) keeps its choices on the
+  // caster, not the array path.
+  const options = path.enumValues?.length
+    ? path.enumValues
+    : path.caster?.enumValues?.length ? path.caster.enumValues : undefined;
+  const system = SYSTEM_FIELDS.includes(field);
+  const configReadOnly = !!config.readOnly?.includes?.(field);
+  const d = {
+    key: field,
+    type: path.instance,
+    isSubdoc,
+    isMap,
+    required: path.isRequired || false,
+    options,
+    formatHint: config.formatHints?.[field] || null,
+    default: path.defaultValue,
+    label: config.labelOverrides?.[field] || defaultLabel(field, !!path.options?.ref),
+    system,
+    // Read-only on every record, for everyone: system, config.readOnly, sub-documents
+    readOnly: isSubdoc || system || configReadOnly,
+    hidden: NEVER_SHOWN.includes(field) || (config.hideFields || []).includes(field),
+    ref,
+    isArray: Array.isArray(path.options?.type),
+    refDenyCreate: ref ? denies(configFor(ref), "c") : false,
+  };
+  Object.assign(d, kindOf(field, d, config));
+  return d;
+}
+
+// Model → (config object → field model). Configs are built once per model by
+// the CRUD controller, so the same object comes back on every request.
+const cache = new WeakMap();
+
+/**
+ * The field model of a Mongoose model under a config: { fields, order }, with
+ * `fields` keyed by schema path and `order` following config.fieldOrder. Cached;
+ * treat the result as read-only (formSchema hands out copies).
+ */
+export function fieldModel(Model, config = {}, { configFor = mergedConfigFor } = {}) {
+  let byConfig = cache.get(Model);
+  if (!byConfig) { byConfig = new WeakMap(); cache.set(Model, byConfig); }
+  const hit = byConfig.get(config);
+  if (hit) return hit;
+
+  const fields = {};
+  for (const [field, path] of Object.entries(Model?.schema?.paths || {})) {
+    fields[field] = Object.freeze(describe(field, path, config, configFor));
+  }
+  let order = Object.keys(fields);
+  if (Array.isArray(config.fieldOrder)) {
+    const first = config.fieldOrder.filter((k) => fields[k]);
+    order = [...first, ...order.filter((k) => !first.includes(k))];
+  }
+  const result = Object.freeze({ fields: Object.freeze(fields), order: Object.freeze(order) });
+  byConfig.set(config, result);
+  return result;
+}
+
+/** Is this field drawn on the generic form at all? */
+export const onForm = (d) => !d.hidden && !d.isMap;
+
+/**
+ * The schema the generic create/update forms render: the fields on the form,
+ * in config order (only fieldOrder's when strictOrder), each a fresh copy in
+ * the shape the views have always read. Callers may change the copy
+ * (applyRecordLocks, applyFormHide) without touching the cache.
+ */
+export function formSchema(Model, config = {}, opts) {
+  const { fields, order } = fieldModel(Model, config, opts);
+  const keys = Array.isArray(config.fieldOrder) && config.strictOrder
+    ? config.fieldOrder.filter((k) => fields[k])
+    : order;
+  const schema = {};
+  for (const key of keys) {
+    const d = fields[key];
+    if (!onForm(d)) continue;
+    schema[key] = {
+      type: d.type,
+      isSubdoc: d.isSubdoc,
+      required: d.required,
+      enum: d.options,
+      formatHint: d.formatHint,
+      default: d.default,
+      label: d.label,
+      readOnly: d.readOnly,
+      ref: d.ref,
+      isArray: d.isArray,
+      refDenyCreate: d.refDenyCreate,
+      kind: d.kind,
+      display: d.display,
+    };
+  }
+  return schema;
+}
+
+export default { SYSTEM_FIELDS, mergedConfigFor, fieldModel, formSchema, kindOf, defaultLabel, onForm };
