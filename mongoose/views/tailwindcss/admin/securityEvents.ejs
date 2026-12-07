@@ -14,10 +14,10 @@
 
   <!-- Type filter -->
   <div class="flex flex-wrap gap-2">
-    <a href="/admin/security-events"
+    <a href="/settings/system/security-events"
        class="px-3 py-1 rounded-full text-xs font-medium transition <%= !filterType ? 'bg-green-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' %>">All</a>
     <% types.forEach((t) => { %>
-      <a href="/admin/security-events?type=<%= encodeURIComponent(t) %>"
+      <a href="/settings/system/security-events?type=<%= encodeURIComponent(t) %>"
          class="px-3 py-1 rounded-full text-xs font-medium font-mono transition <%= filterType === t ? 'bg-green-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' %>"><%= t %></a>
     <% }) %>
   </div>
@@ -64,11 +64,11 @@
     <div class="flex items-center justify-center gap-2 text-sm">
       <% const qs = filterType ? `&type=${encodeURIComponent(filterType)}` : ''; %>
       <% if (page > 1) { %>
-        <a href="/admin/security-events?page=<%= page - 1 %><%= qs %>" class="px-3 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition">← Prev</a>
+        <a href="/settings/system/security-events?page=<%= page - 1 %><%= qs %>" class="px-3 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition">← Prev</a>
       <% } %>
       <span class="text-gray-500 dark:text-gray-400">Page <%= page %> of <%= totalPages %></span>
       <% if (page < totalPages) { %>
-        <a href="/admin/security-events?page=<%= page + 1 %><%= qs %>" class="px-3 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition">Next →</a>
+        <a href="/settings/system/security-events?page=<%= page + 1 %><%= qs %>" class="px-3 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition">Next →</a>
       <% } %>
     </div>
   <% } %>

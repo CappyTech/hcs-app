@@ -116,7 +116,7 @@ describe('buildJobsPage', () => {
     assert.match(html, /form="run-bank-rule-apply"/);
     assert.match(html, /id="run-ocr-orphans"[^>]*data-confirm/);
     assert.doesNotMatch(html, /id="run-licence-check-in"[^>]*data-confirm/);
-    assert.match(html, /href="\/admin\/emails\/outbox"/);
+    assert.match(html, /href="\/settings\/how-things-work\/emails\/outbox"/);
     assert.match(html, /href="\/tasks\/upcoming"/);
   });
 });

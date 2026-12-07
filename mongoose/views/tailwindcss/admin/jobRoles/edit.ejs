@@ -16,7 +16,7 @@
         <%= holders %> <%= holders === 1 ? 'person holds' : 'people hold' %> it.
       </p>
     </div>
-    <a href="/admin/job-roles" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← Job roles</a>
+    <a href="/settings/people/roles" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← Job roles</a>
   </div>
 
   <form method="POST" action="/admin/job-roles/<%= encodeURIComponent(slug) %>" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-6">
@@ -72,7 +72,7 @@
                   <select name="level[<%= a.key %>]" aria-label="<%= a.label %> level" class="<%= _input %> min-w-[9rem]">
                     <option value="">No access</option>
                     <% a.levels.forEach((l) => { %>
-                      <option value="<%= l %>" <%= g.level === l ? 'selected' : '' %>><%= _levelText[l] %> (<%= l %>)</option>
+                      <option value="<%= l %>" <%= g.level === l ? 'selected' : '' %>><%= _levelText[l] %></option>
                     <% }) %>
                   </select>
                 </td>

@@ -2,11 +2,15 @@
 const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
 // Problems from the last save, keyed by input id (field-<KEY>, or field-<KEY>-other)
 const _fe = locals.fieldErrors || {};
+// Opened from a company settings area (not System): plain words, no setting ids.
+const _plain = !!locals.settingsArea && locals.settingsArea !== 'system';
+const _envLabel = _plain ? 'Set on the server' : 'compose.env';
+const _back = locals.settingsTrail ? settingsTrail[settingsTrail.length - 1] : { href: '/settings/system/all-settings', label: 'Every stored setting' };
 const _inv = (id) => _fe[id] ? `aria-invalid="true" aria-describedby="${id}-error"` : '';
 function sourcePill(f) {
   const map = {
-    store: ['bi-database-fill-check', 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300', 'Managed here'],
-    env:   ['bi-file-earmark-lock-fill', 'bg-amber-100 dark:bg-amber-800 text-amber-800 dark:text-amber-100', 'compose.env'],
+    store: ['bi-database-fill-check', 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300', _plain ? 'Saved here' : 'Managed here'],
+    env:   ['bi-file-earmark-lock-fill', 'bg-amber-100 dark:bg-amber-800 text-amber-800 dark:text-amber-100', _envLabel],
     file:  ['bi-file-earmark-text', 'bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300', 'app-config.json'],
     default: ['bi-dash-circle', 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400', 'Not set'],
   };
@@ -27,7 +31,7 @@ function sourcePill(f) {
           </h1>
           <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><%= group.description %></p>
         </div>
-        <a href="/admin/config" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Configuration</a>
+        <a href="<%= _back.href %>" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← <%= _back.label %></a>
       </div>
 
       <div class="flex flex-wrap gap-2 mb-5">
@@ -44,7 +48,7 @@ function sourcePill(f) {
           <form method="POST" action="/admin/config/<%= group.id %>/adopt">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition">
-              <i class="bi bi-download"></i> Adopt <%= group.counts.adoptable %> from compose.env
+              <i class="bi bi-download"></i> <%= _plain ? 'Keep the server’s ' + group.counts.adoptable + ' value' + (group.counts.adoptable === 1 ? '' : 's') + ' here' : 'Adopt ' + group.counts.adoptable + ' from compose.env' %>
             </button>
           </form>
         <% } %>
@@ -74,7 +78,7 @@ function sourcePill(f) {
       <p class="text-xs text-gray-500 dark:text-gray-400 mb-5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3">
         <i class="bi bi-info-circle"></i>
         Leave a field <strong>blank</strong> to keep its current value — clearing one is <em>Revert</em>, which is deliberate and separate.
-        Saving a setting stores it in the database, where it takes priority over <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded">compose.env</code>.
+        <% if (_plain) { %>Saving a setting keeps it here, and it wins over anything set on the server.<% } else { %>Saving a setting stores it in the database, where it takes priority over <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded">compose.env</code>.<% } %>
       </p>
 
       <form method="POST" action="/admin/config/<%= group.id %>" class="space-y-5">
@@ -85,7 +89,7 @@ function sourcePill(f) {
             <div class="flex items-center justify-between mb-1 gap-2">
               <label for="field-<%= f.key %>" class="text-sm font-medium text-gray-700 dark:text-gray-300">
                 <%= f.label %>
-                <code class="ml-1 text-xs text-gray-400 dark:text-gray-500"><%= f.key %></code>
+                <% if (!_plain) { %><code class="ml-1 text-xs text-gray-400 dark:text-gray-500"><%= f.key %></code><% } %>
               </label>
               <div class="flex items-center gap-1.5 flex-shrink-0">
                 <% if (f.restart) { %>
@@ -165,15 +169,15 @@ function sourcePill(f) {
 
       <% if (group.fields.some(function (f) { return f.stored && !f.locked; })) { %>
         <div class="mt-8">
-          <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Managed here</h2>
+          <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3"><%= _plain ? 'Saved here' : 'Managed here' %></h2>
           <div class="space-y-2">
             <% group.fields.filter(function (f) { return f.stored && !f.locked; }).forEach(function (f) { %>
               <form method="POST" action="/admin/config/<%= group.id %>/revert" class="flex items-center justify-between gap-3 text-sm border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2">
                 <input type="hidden" name="_csrf" value="<%= csrf %>">
                 <input type="hidden" name="key" value="<%= f.key %>">
-                <code class="text-xs text-gray-700 dark:text-gray-300"><%= f.key %></code>
+                <% if (_plain) { %><span class="text-gray-700 dark:text-gray-300"><%= f.label %></span><% } else { %><code class="text-xs text-gray-700 dark:text-gray-300"><%= f.key %></code><% } %>
                 <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition">
-                  <i class="bi bi-arrow-counterclockwise"></i> Revert to environment
+                  <i class="bi bi-arrow-counterclockwise"></i> <%= _plain ? 'Go back to the server’s value' : 'Revert to environment' %>
                 </button>
               </form>
             <% }); %>

@@ -2,6 +2,27 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.194.0] - 2026-12-07
+
+Settings, part 1 (Phase 4a of "beyond CRUD"): the 30-odd admin and settings pages are sorted into four plain areas for company owners, plus a System area for whoever runs the hosting.
+
+### Added
+- **Settings home (`/settings`)** with one card per area, and a Settings item in every navigation style for admins and anyone with System view (a Director):
+  - **Your company**: company details, logo, colours and layout, data protection (GDPR), and the connections (KashFlow, Staffology, pensions, Paperless, sending email, Microsoft 365 email, text messages, sign in with Microsoft, OneDrive).
+  - **People and access**: users, job roles ("who can see what") and the guide to what each role means.
+  - **How things work**: parts of the app you use (module switches), health and safety standards, the reminders the app will create, emails and notifications, who gets processed documents, and what each overview shows.
+  - **Starter packs**: a placeholder until the packs exist.
+  - **System**: logs (and the KashFlow, Paperless and Staffology call logs), background jobs, data check, deleted items, security events, the audit log, sign-in protection, sessions, audit trail settings, the licence, maintenance, every stored setting, the KashFlow API reference and the UI component board.
+- Every page in an area has a one-line "what this does".
+- **The System area has its own permission: System at manage.** Only the admin role holds it (a job role can be given System at view at most), so a Director sees the four company areas but never System. The four areas show only the pages each person's own access would open.
+
+### Changed
+- **The pages moved under `/settings/<area>/…`, and every old address answers 301 to its new one**, query kept (`/admin/branding`, `/admin/config` and each of its groups, `/admin/job-roles…`, `/admin/emails…`, `/admin/overviews…`, `/admin/gdpr…`, `/logs…`, `/admin/jobs`, `/audit`, `/admin/security-events`, `/admin/maintenance`, `/admin/data-check`, `/admin/deleted-items`, `/admin/ui-guidelines`). A new address opens the old route, so the guards and pages are unchanged; forms still post to the old addresses.
+- **The licence keeps its address (`/admin/licence`)**: the read-only mode lets it through and the banner links there. It is listed under System.
+- Settings pages opened from a company area use plain words: no setting ids, "Set on the server" instead of `compose.env`. The System copies keep the ids.
+- The job role editor never shows a role's identifier (typing "Site Manager" makes one; existing ones are unchanged), and levels show as "Sees", "Works on", "Approves", "Manages" without their ids.
+- Dashboard tiles, the Admin overview's cards and links inside the admin pages point at the new addresses. The "Configuration" tile and Admin overview link are now "Settings".
+
 ## [6.193.0] - 2026-12-07
 
 Beyond CRUD, phase 5: nothing you do to an app record is permanent by accident.
