@@ -20227,60 +20227,6 @@
       "source": "indexRoutes.js"
     },
     {
-      "method": "POST",
-      "path": "/kashflowapilog/:uuid/delete",
-      "access": "signed-in",
-      "roles": [
-        "none",
-        "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
-      ],
-      "source": "CRUDRoutes.js"
-    },
-    {
-      "method": "GET",
-      "path": "/kashflowapilog/delete/:uuid",
-      "access": "signed-in",
-      "roles": [
-        "none",
-        "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
-      ],
-      "source": "CRUDRoutes.js"
-    },
-    {
       "method": "GET",
       "path": "/kashflowapilog/read/:uuid",
       "access": "signed-in",
@@ -22298,60 +22244,6 @@
         "admin"
       ],
       "source": "paperlessRoutes.js"
-    },
-    {
-      "method": "POST",
-      "path": "/paperlessapilog/:uuid/delete",
-      "access": "signed-in",
-      "roles": [
-        "none",
-        "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
-      ],
-      "source": "CRUDRoutes.js"
-    },
-    {
-      "method": "GET",
-      "path": "/paperlessapilog/delete/:uuid",
-      "access": "signed-in",
-      "roles": [
-        "none",
-        "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
-      ],
-      "source": "CRUDRoutes.js"
     },
     {
       "method": "GET",
@@ -30277,24 +30169,6 @@
     },
     {
       "method": "POST",
-      "path": "/session/:uuid/delete",
-      "access": "roles",
-      "roles": [
-        "admin"
-      ],
-      "source": "CRUDRoutes.js"
-    },
-    {
-      "method": "GET",
-      "path": "/session/delete/:uuid",
-      "access": "roles",
-      "roles": [
-        "admin"
-      ],
-      "source": "CRUDRoutes.js"
-    },
-    {
-      "method": "POST",
       "path": "/session/extend",
       "access": "signed-in",
       "roles": [
@@ -30319,59 +30193,6 @@
         "fleetManager"
       ],
       "source": "sessionTimeoutRoutes.js"
-    },
-    {
-      "method": "GET",
-      "path": "/session/read/:uuid",
-      "access": "roles",
-      "roles": [
-        "admin"
-      ],
-      "source": "CRUDRoutes.js"
-    },
-    {
-      "method": "GET",
-      "path": "/session/read/:uuid",
-      "access": "signed-in",
-      "roles": [
-        "none",
-        "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
-      ],
-      "source": "addressRoutes.js",
-      "address": {
-        "kind": "redirect",
-        "to": "/sessions/:ref"
-      }
-    },
-    {
-      "method": "GET",
-      "path": "/sessions/:ref",
-      "access": "roles",
-      "roles": [
-        "admin"
-      ],
-      "source": "addressRoutes.js",
-      "address": {
-        "kind": "rewrite",
-        "to": "/session/read/:uuid"
-      }
     },
     {
       "method": "GET",
@@ -32000,60 +31821,6 @@
         "fleetManager"
       ],
       "source": "ssoRoutes.js"
-    },
-    {
-      "method": "POST",
-      "path": "/staffologyapilog/:uuid/delete",
-      "access": "signed-in",
-      "roles": [
-        "none",
-        "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
-      ],
-      "source": "CRUDRoutes.js"
-    },
-    {
-      "method": "GET",
-      "path": "/staffologyapilog/delete/:uuid",
-      "access": "signed-in",
-      "roles": [
-        "none",
-        "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
-      ],
-      "source": "CRUDRoutes.js"
     },
     {
       "method": "GET",

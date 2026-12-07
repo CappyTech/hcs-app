@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import listConfig, { NO_UUID_SETTINGS_MODELS } from '../mongoose/config/listControllerConfig.js';
+import listConfig, { NO_UUID_SETTINGS_MODELS, LOG_ENTRY_MODELS, NO_LINK_LIST_MODELS } from '../mongoose/config/listControllerConfig.js';
 import { mergedConfigFor } from '../mongoose/services/fieldModelService.js';
 
 /**
@@ -67,5 +67,36 @@ describe('INTERNAL models without a uuid', () => {
       if (page) assert.ok(!page.startsWith('/admin/branding') && !page.startsWith('/admin/job-roles') && page !== '/admin/overviews', `${m}: ${page}`);
     }
     assert.deepEqual(listConfig.letterhead.fieldLinks({ companyName: 'A' }), { companyName: '/company-docs/letterhead' });
+  });
+
+  it('every list of one links its rows: a settings page, a log entry, or named as unlinked', () => {
+    const listable = noUuid.filter((m) => !denies(m, 'l'));
+    const unaccounted = listable.filter((m) => !NO_UUID_SETTINGS_MODELS.includes(m)
+      && !LOG_ENTRY_MODELS.includes(m) && !Object.hasOwn(NO_LINK_LIST_MODELS, m));
+    assert.deepEqual(unaccounted, [], `uuid-less list with no row links: ${unaccounted.join(', ')}`);
+    for (const [m, why] of Object.entries(NO_LINK_LIST_MODELS)) assert.ok(typeof why === 'string' && why.length > 10, `${m} says why`);
+  });
+
+  it('log rows open that one entry, read-only', () => {
+    const id = '0123456789abcdef01234567';
+    for (const m of LOG_ENTRY_MODELS) {
+      assert.ok(noUuid.includes(m), `${m} has no uuid`);
+      for (const op of ['c', 'u', 'd']) assert.ok(denies(m, op), `${m} denies ${op}`);
+      assert.ok(!denies(m, 'r'), `${m} keeps its read page`);
+      const cfg = listConfig[m];
+      const links = cfg.fieldLinks({ _id: id });
+      assert.match(links[cfg.linkField] || '', new RegExp(`/${id}$`), `${m} row links by _id`);
+      assert.deepEqual(cfg.fieldLinks({}), {}, `${m} row with no _id has no link`);
+    }
+    assert.equal(listConfig.auditLog.fieldLinks({ _id: id }).at, `/auditlogs/${id}`);
+    const open = listConfig.auditLog.page.actions[0].href;
+    const u = '9456cc8b-6256-46ff-a41a-7c4dde9e3826';
+    assert.equal(open({ collectionName: 'attendance', docUuid: u, op: 'update' }), `/attendances/${u}`);
+    assert.equal(open({ collectionName: 'attendance', docUuid: u, op: 'delete' }), null, 'a deleted record has nothing to open');
+    assert.equal(open({ collectionName: 'session', op: 'update' }), null, 'no uuid, no link');
+  });
+
+  it('sessions have no generic page at all (the _id is the session id)', () => {
+    for (const op of ['c', 'r', 'u', 'd', 'l']) assert.ok(denies('session', op), `session denies ${op}`);
   });
 });
