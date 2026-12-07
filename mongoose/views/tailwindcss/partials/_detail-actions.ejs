@@ -2,18 +2,27 @@
   // Shared Update/Delete action buttons for detail views, with permission gating.
   // Locals: basePath (string), item ({ uuid }). Falls back to isAdmin when canUpdate/
   // canDelete are not supplied. Renders nothing when the user can't update.
+  // editSection (an entry from section(key), sectionService): the button becomes
+  // "Edit details" and opens just that section (a modal, or its own page).
   const _ba = typeof basePath !== 'undefined' ? basePath : '';
   const _uuid = (typeof item !== 'undefined' && item) ? item.uuid : (typeof uuid !== 'undefined' ? uuid : '');
   const _isAdmin = typeof isAdmin !== 'undefined' ? isAdmin : false;
   const _cu = typeof canUpdate !== 'undefined' ? canUpdate : _isAdmin;
   const _cd = typeof canDelete !== 'undefined' ? canDelete : _isAdmin;
   const _auth = typeof isAuthenticated !== 'undefined' ? isAuthenticated : false;
+  const _es = typeof editSection !== 'undefined' && editSection && editSection.canEdit ? editSection : null;
 %>
-<% if (_auth && _cu) { %>
+<% if (_auth && (_cu || _es)) { %>
   <div class="flex gap-2 shrink-0">
+    <% if (_es) { %>
+    <a href="<%= _es.editHref %>" <% if (_es.modal) { %>data-section-edit="<%= _es.key %>"<% } %> class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 transition shadow-sm">
+      <i class="bi bi-pencil" aria-hidden="true"></i><span class="hidden sm:inline">Edit details</span><span class="sr-only sm:hidden">Edit details</span>
+    </a>
+    <% } else { %>
     <a href="<%= linkTo(_ba, _uuid, 'update') %>" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 transition shadow-sm">
       <i class="bi bi-arrow-clockwise"></i><span class="hidden sm:inline">Update</span>
     </a>
+    <% } %>
     <% if (_cd) { %>
     <a href="<%= linkTo(_ba, _uuid, 'delete') %>" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition shadow-sm">
       <i class="bi bi-trash-fill"></i><span class="hidden sm:inline">Delete</span>

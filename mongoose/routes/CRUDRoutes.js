@@ -4,6 +4,7 @@ import crudConfig from '../config/CRUDControllerConfig.js';
 import authService from '../../services/authService.js';
 import __listControllerConfig from '../config/listControllerConfig.js';
 import { UUID_V4 } from '../services/dataCheckService.js';
+import { sectionHandlers } from '../controllers/sectionController.js';
 
 const router = express.Router();
 
@@ -173,6 +174,14 @@ for (const [key, handler] of Object.entries(crudController)) {
     case "update":
       router.get(`${routePath}/update/:uuid`, ...resolvedMiddleware, handler); // ✅ e.g. /employee/update/:uuid
       router.post(`${uuidPath}`, ...resolvedMiddleware, handler); // e.g. /employee/:uuid
+      {
+        // One section of the record (sectionController; addresses from
+        // linkTo(…, 'section')), behind the same guards as the full update.
+        const sections = sectionHandlers(originalModel);
+        router.get(`${uuidPath}/section/:section`, ...resolvedMiddleware, sections.edit); // e.g. /site/:uuid/section/managers
+        router.post(`${uuidPath}/section/:section`, ...resolvedMiddleware, sections.save);
+        router.post(`${uuidPath}/section/:section/undo`, ...resolvedMiddleware, sections.undo);
+      }
       break;
 
     case "delete":

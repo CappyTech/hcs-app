@@ -1,0 +1,16 @@
+<%
+  // A section card's Edit button. Locals: s (an entry from section(key)),
+  // optional text, icon, id, primary. A modal section's button opens the modal
+  // (public/js/section-modals.js); without JavaScript it opens the section's own
+  // page. A custom editor's button is a plain link to its page.
+  const _s = typeof s !== 'undefined' ? s : null;
+  const _text = typeof text !== 'undefined' && text ? text : 'Edit';
+  const _icon = typeof icon !== 'undefined' && icon ? icon : 'bi-pencil';
+  const _primary = typeof primary !== 'undefined' ? primary : false;
+  const _cls = _primary
+    ? 'inline-flex items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 transition shadow-sm'
+    : 'inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition';
+%>
+<% if (_s && _s.canEdit && _s.editHref) { %>
+  <a href="<%= _s.editHref %>" <% if (typeof id !== 'undefined' && id) { %>id="<%= id %>"<% } %> <% if (_s.modal) { %>data-section-edit="<%= _s.key %>"<% } %> class="<%= _cls %>"><i class="bi <%= _icon %>" aria-hidden="true"></i> <%= _text %><span class="sr-only"> <%= _s.label %></span></a>
+<% } %>

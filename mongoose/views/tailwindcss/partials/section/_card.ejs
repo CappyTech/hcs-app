@@ -1,0 +1,21 @@
+<%
+  // A section's card when its model has no card of its own: each field's label
+  // and value, and the section's Edit button. Locals: card (section(key)),
+  // cardFields (field model entries), refs, item.
+  const _get = (obj, key) => String(key).split('.').reduce((o, k) => (o != null ? o[k] : undefined), obj);
+  const _c = card || {};
+%>
+<section id="section-<%= _c.key %>" data-section-card="<%= _c.key %>" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl p-6 sm:p-8 space-y-4">
+  <div class="flex items-center justify-between gap-3">
+    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><% if (_c.icon) { %><i class="bi <%= _c.icon %> mr-2" aria-hidden="true"></i><% } %><%= _c.label %></h2>
+    <%- include('_edit-button', { s: _c }) %>
+  </div>
+  <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <% (cardFields || []).forEach((f) => { %>
+      <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+        <dt class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><%= f.label %></dt>
+        <dd class="text-sm text-gray-900 dark:text-gray-100"><%- include('_display', { f, value: _get(item, f.key), refs: (refs || {})[f.key], canLink: typeof isAdmin !== 'undefined' && isAdmin }) %></dd>
+      </div>
+    <% }) %>
+  </dl>
+</section>

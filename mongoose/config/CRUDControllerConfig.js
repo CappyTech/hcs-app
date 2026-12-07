@@ -101,6 +101,22 @@ export function scopeAttendanceCreateToCaller(cleanedData, req) {
   return cleanedData;
 }
 
+// People to suggest as a site's managers: those holding a site job role who are
+// on the site's attendance this week (Monday to Sunday).
+export async function siteManagerSuggestions(item) {
+  const Attendance = mdb.INTERNAL?.attendance;
+  const User = mdb.INTERNAL?.user;
+  if (!item?._id || !Attendance || !User) return [];
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const end = new Date(start);
+  end.setDate(end.getDate() + 7);
+  const employeeIds = (await Attendance.distinct('employeeId', { siteId: item._id, date: { $gte: start, $lt: end } })).filter(Boolean);
+  if (!employeeIds.length) return [];
+  return User.distinct('_id', { employeeId: { $in: employeeIds }, roles: { $in: ['siteManager', 'supervisor'] } });
+}
+
 export default {
   purchase: {
     middleware: {
@@ -275,6 +291,29 @@ export default {
     },
     // Job roles can't be set on the create-user form, so + wouldn't help here.
     refNoCreate: ['siteManagers'],
+    // The site page's parts, each edited on its own (sectionService). Emergency
+    // and CDM keep their own editors and routes.
+    sections: [
+      { key: 'details', label: 'Details', icon: 'bi-info-circle',
+        fields: ['title', 'status', 'startDate', 'endDate', 'location', 'notes'],
+        // Completing a site changes what the managers card says.
+        refresh: ['managers'],
+        card: path.join('tailwindcss', 'site', '_section-details') },
+      { key: 'links', label: 'Linked records', icon: 'bi-link-45deg',
+        fields: ['locationId', 'projectId', 'quoteId'],
+        card: path.join('tailwindcss', 'site', '_section-links') },
+      { key: 'managers', label: 'Site managers / supervisors', icon: 'bi-person-badge',
+        description: 'Site managers and supervisors see this site and its records while they are named here and it is not completed.',
+        fields: ['siteManagers'],
+        suggest: { siteManagers: siteManagerSuggestions },
+        card: path.join('tailwindcss', 'site', '_section-managers') },
+      { key: 'emergency', label: 'Emergency and welfare',
+        editor: (item) => `/site/${item.uuid}/emergency`,
+        canEdit: async (req, item) => (await import('../controllers/cdmController.js')).canEditCdm(req, item) },
+      { key: 'cdm', label: 'CDM 2015',
+        editor: (item) => `/site/${item.uuid}/cdm`,
+        canEdit: async (req, item) => (await import('../controllers/cdmController.js')).canEditCdm(req, item) },
+    ],
     referenceEmpty: {
       siteManagers: {
         text: 'Nobody holds the Site Manager or Supervisor job role yet.',

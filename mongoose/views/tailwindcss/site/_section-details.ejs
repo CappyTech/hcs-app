@@ -1,0 +1,50 @@
+<%
+  // Site page, details section: name, status, address, dates and notes, with
+  // the page's Edit details / Delete actions. Also the card the section editor
+  // redraws after a save (sectionController.renderCards).
+  const _status = item.status || 'Planned';
+  const _sec = typeof section === 'function' ? section(item, 'details') : null;
+  let _durationDays = null;
+  if (item.startDate && item.endDate) {
+    const ms = new Date(item.endDate).getTime() - new Date(item.startDate).getTime();
+    if (!Number.isNaN(ms) && ms >= 0) _durationDays = Math.round(ms / 86400000) + 1;
+  }
+%>
+<div id="section-details" data-section-card="details" class="space-y-6">
+  <div class="flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <div class="flex items-center gap-3 flex-wrap">
+        <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100 break-words"><%= item.title %></h1>
+        <%- include('../partials/_status-badge', { status: _status }) %>
+      </div>
+      <% if (item.location) { %>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400"><i class="bi bi-geo-alt mr-1"></i><%= item.location %></p>
+      <% } %>
+    </div>
+    <%- include('../partials/_detail-actions', { basePath: 'site', item, editSection: _sec }) %>
+  </div>
+
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+    <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+      <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Start Date</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= item.startDate ? slimDateTime(item.startDate, ['displayFormat']) : '—' %></div>
+    </div>
+    <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+      <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">End Date</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= item.endDate ? slimDateTime(item.endDate, ['displayFormat']) : '—' %></div>
+    </div>
+    <% if (_durationDays != null) { %>
+    <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+      <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Duration</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= _durationDays %> day<%= _durationDays === 1 ? '' : 's' %></div>
+    </div>
+    <% } %>
+  </div>
+
+  <% if (item.notes && String(item.notes).trim()) { %>
+    <div>
+      <h2 class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><i class="bi bi-card-text mr-1"></i>Notes</h2>
+      <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed"><%= item.notes %></p>
+    </div>
+  <% } %>
+</div>

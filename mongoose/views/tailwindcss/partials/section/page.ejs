@@ -1,0 +1,8 @@
+<%# One section of a record on a page of its own: what the Edit button opens without JavaScript. %>
+<div class="max-w-2xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-4">
+  <a href="<%= backHref %>" class="inline-flex items-center gap-1.5 text-sm text-green-600 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to the <%= recordName.toLowerCase() %></a>
+  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+    <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+    <%- include('_form', { inModal: false }) %>
+  </div>
+</div>

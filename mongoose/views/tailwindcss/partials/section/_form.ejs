@@ -1,0 +1,35 @@
+<%
+  // A section's form: in the modal (inModal, drawn into the <dialog> by
+  // public/js/section-modals.js) or on its own page without JavaScript.
+  const _get = (obj, key) => String(key).split('.').reduce((o, k) => (o != null ? o[k] : undefined), obj);
+  const _errs = (typeof errors !== 'undefined' && errors) || [];
+%>
+<form method="POST" action="<%= action %>" class="flex flex-col min-h-0 <%= inModal ? 'max-h-[90vh]' : '' %>" data-section-form="<%= section.key %>" aria-labelledby="section-form-title">
+  <%- include('../csrfHidden') %>
+  <input type="hidden" name="_version" value="<%= version %>">
+  <input type="hidden" name="_form" value="1">
+  <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3 border-b border-gray-100 dark:border-gray-800">
+    <h2 id="section-form-title" class="text-lg font-semibold text-gray-900 dark:text-gray-100"><%= section.label %></h2>
+    <% if (inModal) { %>
+      <button type="button" data-section-close class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <% } %>
+  </div>
+  <div class="flex-1 min-h-0 px-5 py-4 space-y-4 overflow-y-auto">
+    <% if (section.description) { %><p class="text-sm text-gray-600 dark:text-gray-400"><%= section.description %></p><% } %>
+    <% if (_errs.length) { %>
+      <div role="alert" tabindex="-1" data-section-errors class="rounded-xl border px-4 py-3 text-sm <%= stale ? 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-900/20 dark:border-amber-700 dark:text-amber-200' : 'border-red-300 bg-red-50 text-red-800 dark:bg-red-900/20 dark:border-red-700 dark:text-red-200' %>">
+        <ul class="space-y-1"><% _errs.forEach((e) => { %><li><%= e %></li><% }) %></ul>
+        <% if (stale) { %>
+          <a href="<%= latestHref %>" data-section-reload class="mt-2 inline-flex items-center gap-1.5 font-medium underline"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Load the latest version</a>
+        <% } %>
+      </div>
+    <% } %>
+    <% fields.forEach((f) => { %>
+      <%- include('_field', { f, value: _get(values, f.key), referenceData, suggestions, config, fieldErrors }) %>
+    <% }) %>
+  </div>
+  <div class="flex items-center justify-end gap-2 px-5 py-4 border-t border-gray-100 dark:border-gray-800">
+    <a href="<%= backHref %>" data-section-close class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800">Cancel</a>
+    <button type="submit" data-submit-once class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" <%= stale ? 'disabled' : '' %>><i class="bi bi-check-lg" aria-hidden="true"></i> Save</button>
+  </div>
+</form>

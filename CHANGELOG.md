@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.191.0] - 2026-12-07
+
+### Added
+- **Edit one part of a record at a time.** A record's page can now be split into sections, each with its own Edit button that opens a small form for just that part, instead of one Update form for the whole record. The site page is the first: Details, Linked records and Site managers each have their own Edit, the header's Update is now "Edit details", and the amber "Nobody named" warning has a "Name a site manager" button. Emergency and welfare and CDM keep their own editors.
+- The form opens as a pop-up (a sheet from the bottom on phones). Esc, a click outside, Cancel or Back close it, and it asks first only if you typed something. Saving redraws the card in place, so the warning goes away as soon as someone is named, and "Saved · Undo" shows for a few seconds. Without JavaScript the Edit button opens the same form on a page of its own.
+- Picking people works with chips: × to remove someone, a search to add someone, and one-click suggestions (for site managers: people with a site job role who are on the site's attendance this week).
+- Sections are set in each model's config (`sections`): their fields, who may edit them, cards to redraw after a save, suggestions, or a custom editor. A model without sections gets one section with every field its form shows.
+- One section endpoint for every model: `/<model>/<uuid>/section/<key>` (built by `linkTo(…, 'section')`). It saves only what the write check allows for that section, refuses a save made to an older copy of the record ("Someone changed this since you opened it") instead of overwriting, and offers Undo from the audit trail (your own change, for 30 minutes, only while nobody has changed it since). The pop-up gets the redrawn card, `Accept: application/json` gets JSON, and a plain browser gets a page and a redirect back.
+
 ## [6.190.0] - 2026-12-07
 
 ### Added

@@ -9,6 +9,7 @@ import rbac from '../config/rolePermissionsConfig.js';
 import bulkDelete from '../services/bulkDeleteService.js';
 import { SYSTEM_FIELDS, formSchema, mergedConfigFor } from '../services/fieldModelService.js';
 import { writableFields, filterBody, changedFields, recordLocksFor } from '../services/writeCheckService.js';
+import { pageSections } from '../services/sectionService.js';
 const denyGuard = (config, op) =>
   Array.isArray(config.deny) && config.deny.includes(op);
 const crudController = {};
@@ -209,10 +210,10 @@ export function refModelFor(ref, db = mdb) {
   return typeof db[ref]?.find === "function" ? db[ref] : null;
 }
 
-// Fetch reference data (for fields with .ref)
+// Fetch reference data (for fields with .ref); also used by the section editors
 // skipFilters: when true, ignore referenceFilters (used by read/delete views to resolve any referenced item)
 // keep: the record being edited, whose current references stay in the pickers
-const fetchReferenceData = async (
+export const fetchReferenceData = async (
   schema,
   config = {},
   { skipFilters = false, keep = null } = {},
@@ -429,6 +430,62 @@ function cleanBodyForUpdate(obj) {
   }
   return result;
 }
+
+/**
+ * Turn a posted update body into what the save writes: blank fields dropped,
+ * plain lists split, only the writable paths kept (access from writableFields),
+ * a reference posted as a uuid swapped for its _id, and clear-when-blank applied
+ * to the writable fields. Shared by the full update form and the section editors.
+ */
+export async function prepareUpdateBody(Model, schema, body, access, modelName = "") {
+  const { body: preClean, dropped } = filterBody(
+    splitListFields(Model, cleanBodyForUpdate({ ...(body || {}) })),
+    access.fields,
+  );
+  logDropped(modelName, "update", dropped);
+  const cleaned = {};
+  for (const [key, val] of Object.entries(preClean)) {
+    // Nested objects (e.g., site, holidayPolicy) pass through directly
+    if (typeof val === "object" && val !== null && !Array.isArray(val)) {
+      cleaned[key] = val;
+      continue;
+    }
+    // A reference posted as a uuid rather than an ObjectId: look it up
+    const refModel = refModelFor(schema[key]?.ref);
+    if (refModel && schema[key]?.ref && typeof val === "string" && !mongoose.Types.ObjectId.isValid(val)) {
+      const candidate = await refModel.findOne({ uuid: val }).select("_id").lean();
+      if (candidate) {
+        cleaned[key] = candidate._id;
+        continue;
+      }
+    }
+    cleaned[key] = val;
+  }
+  // Blank clears only the fields this save may write
+  applyClearWhenBlank(cleaned, { clearWhenBlank: access.clearWhenBlank });
+  return cleaned;
+}
+
+/**
+ * What runs after any generic update is saved: attendance holiday accruals,
+ * the parent vehicle of a log, and the model's own afterUpdate hook (told which
+ * of `fields` changed). The hook is non-fatal: the record is already saved.
+ */
+export async function afterUpdateHooks(modelName, config, { previous, updated, req, fields }) {
+  if (!updated) return;
+  if (modelName === "attendance") await holidayAccrualService.updateAccrualFromAttendance(updated);
+  await syncVehicleFromSubModel(modelName, updated);
+  if (typeof config?.afterUpdate === "function") {
+    try {
+      const changed = changedFields(previous, updated, fields);
+      await config.afterUpdate(updated, req, { previous, changed });
+    } catch (hookErr) {
+      logger.error(`[CRUDController] afterUpdate hook failed for ${modelName}: ${hookErr.message}`);
+    }
+  }
+}
+
+export { isValidationError, logDropped };
 
 // Register handlers for both REST and INTERNAL namespaces.
 //
@@ -702,6 +759,15 @@ for (const namespace of ["REST", "INTERNAL"]) {
             }
           }
 
+          // The record's sections (sectionService): each card's Edit button
+          // and the `section(key)` helper the page draws them with.
+          let sectionLocals = { pageSections: {}, section: () => null };
+          try {
+            sectionLocals = await pageSections({ req, model: modelName, basePath: modelName, Model, config, item });
+          } catch (e) {
+            logger.warn(`sections for ${modelName} failed: ${e.message}`);
+          }
+
           res.render(viewPath, {
             title: `${singularTitle(config.title || humanName(baseName))} details`,
             listPath: listPathFor(modelName),
@@ -713,6 +779,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             actions: config.actions || [],
             canUpdate,
             canDelete,
+            ...sectionLocals,
             ...extraLocals,
           });
         } catch (err) {
@@ -958,49 +1025,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to change this record.' } });
           }
           // 3) clean + map (supports nested objects from bracket-notation form fields)
-          const { body: preClean, dropped } = filterBody(
-            splitListFields(Model, cleanBodyForUpdate({ ...req.body })),
-            access.fields,
-          );
-          logDropped(modelName, "update", dropped);
-          const cleaned = {};
-          for (const [key, val] of Object.entries(preClean)) {
-            // Nested objects (e.g., site, holidayPolicy) pass through directly
-            if (
-              typeof val === "object" &&
-              val !== null &&
-              !Array.isArray(val)
-            ) {
-              cleaned[key] = val;
-              continue;
-            }
-
-            // if this field is a ref, and it's not already a valid ObjectId…
-            // Try both namespaces for refModel
-            const refModel = refModelFor(schema[key]?.ref);
-            if (
-              refModel &&
-              schema[key]?.ref &&
-              typeof val === "string" &&
-              !mongoose.Types.ObjectId.isValid(val)
-            ) {
-              // try to find the doc by UUID
-              const candidate = await refModel
-                .findOne({ uuid: val })
-                .select("_id")
-                .lean();
-              if (candidate) {
-                cleaned[key] = candidate._id;
-                continue;
-              }
-            }
-
-            // otherwise just use it as-is
-            cleaned[key] = val;
-          }
-
-          // Blank clears only the fields this save may write
-          applyClearWhenBlank(cleaned, { clearWhenBlank: access.clearWhenBlank });
+          const cleaned = await prepareUpdateBody(Model, schema, req.body, access, modelName);
 
           // 4) actually update, dropping any undefined keys
           let updated;
@@ -1018,22 +1043,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
               { new: true, runValidators: true, omitUndefined: true },
             );
           }
-          // Hook: update holiday accruals when updating attendance for an employee
-          if (modelName === "attendance" && updated) {
-            await holidayAccrualService.updateAccrualFromAttendance(updated);
-          }
-          // Hook: sync parent vehicle when updating sub-model records
-          if (updated) await syncVehicleFromSubModel(modelName, updated);
-          // Generic per-model post-update hook (non-fatal: the record is saved)
-          if (updated && typeof config.afterUpdate === "function") {
-            try {
-              // changed: the writable fields this save actually changed
-              const changed = changedFields(previous, updated, access.fields);
-              await config.afterUpdate(updated, req, { previous, changed });
-            } catch (hookErr) {
-              logger.error(`[CRUDController] afterUpdate hook failed for ${modelName}: ${hookErr.message}`);
-            }
-          }
+          if (updated) await afterUpdateHooks(modelName, config, { previous, updated, req, fields: access.fields });
           req.flash('success', `${baseName} updated successfully.`);
           res.redirect(listPathFor(modelName));
         } catch (err) {

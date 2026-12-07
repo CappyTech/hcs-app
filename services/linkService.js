@@ -11,12 +11,14 @@
  *   update  /<model>/update/<uuid>
  *   delete  /<model>/delete/<uuid>
  *   create  /<model>/create
+ *   section       /<model>/<uuid>/section/<key>       (edit one section: GET form, POST save)
+ *   section-undo  /<model>/<uuid>/section/<key>/undo  (POST: put a section save back)
  *
  * `model` is the route segment (e.g. 'site', 'employee', 'ramstask'), not the
  * Mongoose model name.
  */
 
-export const ACTIONS = Object.freeze(['read', 'create', 'update', 'delete']);
+export const ACTIONS = Object.freeze(['read', 'create', 'update', 'delete', 'section', 'section-undo']);
 
 // A missing uuid renders as nothing, exactly as `<%= undefined %>` did in the
 // hardcoded links, rather than the word "undefined".
@@ -40,10 +42,12 @@ function queryString(query) {
  *   linkTo('site', null, 'create', { query: { siteId } }) → /site/create?siteId=…
  *   linkTo('site', uuid, 'read', { section: 'rams' })     → /site/read/<uuid>#rams
  *   linkTo({ model: 'site', uuid })            → /site/read/<uuid>
+ *   linkTo('site', uuid, 'section', { section: 'managers' })      → /site/<uuid>/section/managers
+ *   linkTo('site', uuid, 'section-undo', { section: 'managers' }) → /site/<uuid>/section/managers/undo
  *
  * @param {string|{model:string, uuid?:string}} target  route segment, or an object carrying it
  * @param {string} [uuid]
- * @param {'read'|'create'|'update'|'delete'} [action='read']
+ * @param {'read'|'create'|'update'|'delete'|'section'|'section-undo'} [action='read']
  * @param {{section?:string, query?:object|string}} [opts]
  */
 export function linkTo(target, uuid, action = 'read', opts = {}) {
@@ -57,6 +61,12 @@ export function linkTo(target, uuid, action = 'read', opts = {}) {
   model = model === undefined || model === null ? '' : String(model);
   if (!ACTIONS.includes(action)) throw new TypeError(`linkTo: unknown action "${action}"`);
 
+  if (action === 'section' || action === 'section-undo') {
+    // A section's own edit address: the section is part of the path, not an anchor.
+    if (!opts.section) throw new TypeError(`linkTo: "${action}" needs a section`);
+    const base = `/${model}/${encode(uuid)}/section/${encode(opts.section)}`;
+    return (action === 'section-undo' ? `${base}/undo` : base) + queryString(opts.query);
+  }
   let path = action === 'create' ? `/${model}/create` : `/${model}/${action}/${encode(uuid)}`;
   path += queryString(opts.query);
   if (opts.section) path += `#${opts.section}`;
@@ -68,5 +78,6 @@ export const readLink = (model, uuid, opts) => linkTo(model, uuid, 'read', opts)
 export const updateLink = (model, uuid, opts) => linkTo(model, uuid, 'update', opts);
 export const deleteLink = (model, uuid, opts) => linkTo(model, uuid, 'delete', opts);
 export const createLink = (model, opts) => linkTo(model, null, 'create', opts);
+export const sectionLink = (model, uuid, section, opts = {}) => linkTo(model, uuid, 'section', { ...opts, section });
 
-export default { linkTo, readLink, updateLink, deleteLink, createLink, ACTIONS };
+export default { linkTo, readLink, updateLink, deleteLink, createLink, sectionLink, ACTIONS };
