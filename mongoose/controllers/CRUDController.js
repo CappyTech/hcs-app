@@ -8,6 +8,7 @@ import { scopeQuery, matchesFilter, privateTaskHidden } from '../../services/dat
 import rbac from '../config/rolePermissionsConfig.js';
 import bulkDelete from '../services/bulkDeleteService.js';
 import { SYSTEM_FIELDS, formSchema, mergedConfigFor } from '../services/fieldModelService.js';
+import { PAGE_VIEW, usesRecordPage, recordPageLocals, archiveStateOf } from '../services/recordPageService.js';
 import { writableFields, filterBody, changedFields, recordLocksFor } from '../services/writeCheckService.js';
 import { pageSections } from '../services/sectionService.js';
 import { recordSensitiveRead } from '../services/auditPlugin.js';
@@ -544,36 +545,8 @@ for (const namespace of ["REST", "INTERNAL"]) {
 
     const archivable = archive.isArchivable(namespace, modelName, Model, config);
     // What the read page needs to draw Archive / Restore / Delete permanently.
-    const archiveStateFor = async (req, item, canDelete) => {
-      if (!archivable || !item) return null;
-      const archived = Boolean(item.archivedAt);
-      let archivedByName = '';
-      if (archived && item.archivedBy && mdb.INTERNAL?.user) {
-        try {
-          const by = await mdb.INTERNAL.user.findById(item.archivedBy).select('username firstName lastName').setOptions(AUDIT_INTERNAL).lean();
-          archivedByName = by ? ([by.firstName, by.lastName].filter(Boolean).join(' ') || by.username || '') : '';
-        } catch (_) { /* name is optional */ }
-      }
-      let canRestore = false;
-      if (archived && canDelete) {
-        try {
-          const check = await writableFields({ user: req.user, model: modelName, item, context: { op: "update", req, Model, config } });
-          canRestore = check.allowed;
-        } catch (_) { canRestore = false; }
-      }
-      return {
-        archivable: true,
-        archived,
-        archivedAt: item.archivedAt || null,
-        archivedByName,
-        canArchive: Boolean(canDelete) && !archived && !(modelName === "user" && String(req.user?.uuid) === String(item.uuid)),
-        canRestore,
-        canPurge: archived && req.user?.role === "admin",
-        archiveUrl: linkTo(modelName, item.uuid, 'archive'),
-        restoreUrl: linkTo(modelName, item.uuid, 'restore'),
-        purgeUrl: linkTo(modelName, item.uuid, 'delete'),
-      };
-    };
+    const archiveStateFor = (req, item, canDelete) =>
+      archivable ? archiveStateOf({ req, model: modelName, Model, config, item, canDelete }) : null;
 
     if (!denyGuard(config, "r")) {
       // READ
@@ -816,10 +789,9 @@ for (const namespace of ["REST", "INTERNAL"]) {
           const archiveState = await archiveStateFor(req, item, canDelete);
           if (archiveState?.archived) res.locals.archivedRecord = archiveState;
 
-          // Allow per-model custom read view + extra locals
-          const viewPath =
-            config.readView ||
-            path.join("tailwindcss", "partials", "form-read");
+          // A model with its own read view keeps it; every other model gets the
+          // record page (recordPageService), drawn from its config.
+          const viewPath = config.readView || PAGE_VIEW;
           let extraLocals = {};
           if (typeof config.readLocals === "function") {
             try {
@@ -838,8 +810,25 @@ for (const namespace of ["REST", "INTERNAL"]) {
             logger.warn(`sections for ${modelName} failed: ${e.message}`);
           }
 
+          let recordPage = null;
+          if (usesRecordPage(config)) {
+            try {
+              recordPage = await recordPageLocals({
+                req, model: modelName, Model, config, item, schema,
+                entries: sectionLocals.pageSections,
+                locals: { ...res.locals, ...extraLocals, canUpdate, canDelete },
+                archive: archiveState,
+                singular: singularTitle(config.title || humanName(baseName)),
+              });
+            } catch (e) {
+              logger.error(`record page for ${modelName} failed: ${e.message}`);
+              throw e;
+            }
+          }
+
           res.render(viewPath, {
-            title: `${singularTitle(config.title || humanName(baseName))} details`,
+            title: recordPage?.header?.title || `${singularTitle(config.title || humanName(baseName))} details`,
+            recordPage,
             listPath: listPathFor(modelName),
             item,
             schema,

@@ -51,6 +51,8 @@ export function defaultLabel(field, isRef) {
 
 // Number fields whose name says they hold money.
 const MONEY_NAME = /(amount|price|cost|rate|pay|salary|wage|total|net|gross|vat|fee|value|balance)$/i;
+// …except counts that only end like money (a holiday entitlement in days).
+const NOT_MONEY_NAME = /entitlementValue$/i;
 // Text fields whose name says they hold a paragraph.
 const LONGTEXT_NAME = /(notes?|description|comments?|reason|details|summary)$/i;
 // People-shaped refs: a list of them is drawn as people, not as plain links.
@@ -70,7 +72,7 @@ export function kindOf(field, d, config = {}) {
     case "Date": return { kind: "date", display: "date" };
     case "Number":
     case "Decimal128":
-      return MONEY_NAME.test(leaf) ? { kind: "money", display: "currency" } : { kind: "number", display: "number" };
+      return MONEY_NAME.test(leaf) && !NOT_MONEY_NAME.test(leaf) ? { kind: "money", display: "currency" } : { kind: "number", display: "number" };
     case "Array": return { kind: "text-list", display: "list" };
     case "Mixed": return { kind: "nested", display: "json" };
     default:

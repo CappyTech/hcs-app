@@ -1,0 +1,65 @@
+<%
+  // The record page's header (recordPageService.buildHeader): name, status,
+  // badges, subtitle, the next step and the actions. It is also redrawn after a
+  // section save or undo (data-section-card="_header"), so the status and the
+  // next step stay current.
+  const _h = typeof header !== 'undefined' && header ? header : {};
+  const _tone = {
+    blue: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700',
+    gray: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700',
+    violet: 'bg-violet-100 text-violet-800 border-violet-200 dark:bg-violet-900/40 dark:text-violet-300 dark:border-violet-700',
+    amber: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700',
+    red: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700',
+    green: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/40 dark:text-green-300 dark:border-green-700',
+  };
+  const _btn = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition shadow-sm';
+  const _secondary = `${_btn} border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800`;
+%>
+<div id="record-header" data-section-card="_header" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+  <div class="p-6 sm:p-8 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <div class="min-w-0">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100 break-words"><%= _h.title %></h1>
+          <% if (_h.status) { %><span data-record-status><%- include('../_status-badge', { status: _h.status }) %></span><% } %>
+          <% (_h.badges || []).forEach((b) => { %>
+            <span class="text-[11px] px-2 py-0.5 rounded-full border <%= _tone[b.tone] || _tone.gray %>"><%= b.text %></span>
+          <% }) %>
+        </div>
+        <% if ((_h.subtitle || []).length) { %>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-3 gap-y-1">
+            <% _h.subtitle.forEach((s) => { %>
+              <span><% if (s.icon) { %><i class="bi <%= s.icon %> mr-1" aria-hidden="true"></i><% } %><% if (s.href) { %><a href="<%= s.href %>" class="text-green-700 dark:text-green-400 hover:underline"><%= s.text %></a><% } else { %><%= s.text %><% } %></span>
+            <% }) %>
+          </p>
+        <% } %>
+      </div>
+
+      <div class="flex flex-wrap gap-2 shrink-0">
+        <% if (_h.next) { %>
+          <form method="post" action="<%= _h.next.action %>" data-section-quick="<%= _h.next.section %>" class="contents">
+            <%- include('../csrfHidden') %>
+            <input type="hidden" name="_version" value="<%= _h.next.version %>">
+            <input type="hidden" name="<%= _h.next.field %>" value="<%= _h.next.value %>">
+            <button type="submit" id="record-next-step" class="<%= _btn %> bg-green-600 hover:bg-green-700 text-white"><i class="bi bi-arrow-right-circle" aria-hidden="true"></i> <%= _h.next.label %></button>
+          </form>
+        <% } %>
+        <% (_h.actions || []).forEach((a) => { %>
+          <a href="<%= a.href %>" <% if (a.id) { %>id="<%= a.id %>"<% } %> class="<%= a.primary ? `${_btn} bg-blue-600 hover:bg-blue-700 text-white` : _secondary %>"><% if (a.icon) { %><i class="bi <%= a.icon %>" aria-hidden="true"></i><% } %> <%= a.label %></a>
+        <% }) %>
+        <% if (_h.fullEdit && _h.fullEdit.prominent) { %>
+          <a href="<%= _h.fullEdit.href %>" class="<%= _btn %> bg-green-600 hover:bg-green-700 text-white"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Update</a>
+        <% } %>
+        <% if (_h.archive) { %>
+          <%- include('../_archive-actions', { archive: _h.archive }) %>
+        <% } else if (_h.deleteHref) { %>
+          <a href="<%= _h.deleteHref %>" class="<%= _btn %> bg-red-600 hover:bg-red-700 text-white"><i class="bi bi-trash-fill" aria-hidden="true"></i><span class="sr-only sm:not-sr-only">Delete</span></a>
+        <% } %>
+      </div>
+    </div>
+    <% if (_h.description) { %>
+      <p class="text-sm text-gray-500 dark:text-gray-400"><%= _h.description %></p>
+    <% } %>
+  </div>
+</div>
