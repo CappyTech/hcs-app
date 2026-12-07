@@ -727,7 +727,38 @@ export default {
 
       return { roleDetails, allRoles, jobRoleOptions, canSeeValues, valuesFlagRoles, signInSecurity };
     },
-    readView: path.join('tailwindcss', 'user', 'read'),
+    // The record page (recordPageService): the sign-in details are a section
+    // with its own Edit; role, job roles and linked records are changed on the
+    // full edit page (Update), which previews what a role grants.
+    sections: [
+      { key: 'account', label: 'Sign-in details', icon: 'bi-person-badge', fields: ['username', 'email', 'phoneNumber'] },
+    ],
+    page: {
+      title: 'username',
+      status: false,
+      badges: (item, locals) => {
+        const p = locals.permissions || {};
+        return [
+          p.role === 'none' || !p.role
+            ? { text: 'Pending Role', tone: 'amber' }
+            : { text: p.role.charAt(0).toUpperCase() + p.role.slice(1), tone: 'green' },
+          ...(p.jobRoles || []).map((label) => ({ text: label, tone: 'blue' })),
+          item.totpEnabled ? { text: '2FA', tone: 'green' } : { text: 'No 2FA', tone: 'amber' },
+          item.emailVerified ? { text: 'Verified', tone: 'green' } : { text: 'Unverified', tone: 'amber' },
+        ];
+      },
+      subtitle: (item, locals) => [
+        item.email && { icon: 'bi-envelope', text: item.email },
+        item.createdAt && { icon: 'bi-calendar-plus', text: `Created ${new Date(item.createdAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/London' })}` },
+        { icon: 'bi-clock-history', text: `Last login ${locals.lastLoginTime ? new Date(locals.lastLoginTime).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/London' }) : 'never'}` },
+      ].filter(Boolean),
+      cards: [
+        'account',
+        { key: 'linked', label: 'Linked record', view: path.join('tailwindcss', 'user', '_card-linked') },
+        { key: 'permissions', label: 'Permissions', view: path.join('tailwindcss', 'user', '_card-permissions') },
+      ],
+      other: false,
+    },
     readLocals: async (item, req) => {
 
       const employee = item.employeeId ? await mdb.INTERNAL.employee.findById(item.employeeId).lean() : null;
@@ -774,7 +805,7 @@ export default {
         }
       } catch (_) { /* ignore */ }
 
-      return { user: item, employee, subcontractor, client, permissions, lastLoginTime };
+      return { user: item, employee, subcontractor, client, permissions, lastLoginTime, isAdminView: true };
     },
   },
   employeeHoliday: {
