@@ -25,6 +25,11 @@ describe('systemTaskPreview.classify', () => {
     assert.equal(classify(item, tasks).state, 'handled');
   });
 
+  it('not handled when the system closed it itself: it is raised again', () => {
+    const tasks = [{ userId: 'a', title: item.title, completed: true, autoResolved: true }];
+    assert.deepEqual(classify(item, tasks), { state: 'new', missing: 2 });
+  });
+
   it('open when everyone has it with the same wording', () => {
     const tasks = [{ userId: 'a', title: item.title }, { userId: 'b', title: item.title }];
     assert.deepEqual(classify(item, tasks), { state: 'open', missing: 0 });

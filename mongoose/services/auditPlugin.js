@@ -98,6 +98,16 @@ export function redactEntry(entry, fields) {
 const INTERNAL_OPT = { _auditInternal: true };
 const isInternal = (query) => !!query.getOptions()._auditInternal;
 
+/**
+ * Log a single-record read of a sensitive model, for code that loads the
+ * record as internal (so a refused read, or the extra loads behind a form,
+ * aren't logged as reads) and logs it here once access is confirmed.
+ */
+export async function recordSensitiveRead(modelName, doc) {
+  if (!doc || !SENSITIVE_READ_MODELS.includes(modelName)) return;
+  await record({ collectionName: modelName, op: 'read', docId: doc._id, docUuid: doc.uuid });
+}
+
 export default function auditPlugin(schema, options) {
   const modelName = (options && options.modelName) || 'unknown';
   const redact = new Set(schema.get('auditRedact') || []);

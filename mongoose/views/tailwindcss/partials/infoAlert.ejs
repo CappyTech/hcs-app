@@ -1,0 +1,26 @@
+<%# Info and warning flashes ('info', 'warning', 'warn'): the layout used to show only success and error, so these were dropped. They stay until dismissed. %>
+<% const _notes = [].concat((flash.info || []).map(m => ['info', m]), (flash.warning || []).concat(flash.warn || []).map(m => ['warning', m])); %>
+<% if (_notes.length) { %>
+<div class="fixed bottom-36 right-4 flex flex-col gap-3 max-w-xs z-[60]">
+<% _notes.forEach(function(note, index) { const warn = note[0] === 'warning'; %>
+  <div
+    id="infoToast<%= index %>"
+    class="p-4 text-white rounded-xl shadow-lg flex items-center space-x-4 <%= warn ? 'bg-amber-600 dark:bg-amber-700' : 'bg-blue-600 dark:bg-blue-700' %>"
+    role="status" aria-live="polite" aria-atomic="true"
+  >
+    <i class="bi <%= warn ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill' %>" aria-hidden="true"></i>
+    <div class="flex-1"><%= note[1] %></div>
+    <button
+      type="button"
+      aria-label="Dismiss message"
+      class="rounded text-white hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      data-dismiss-target="infoToast<%= index %>"
+    >
+      <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+  </div>
+<% }); %>
+</div>
+<% } %>

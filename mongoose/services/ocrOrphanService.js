@@ -35,13 +35,21 @@ export function isHeld(doc, now = new Date()) {
 
 /**
  * The surviving purchase a stale link should move to: same supplier and gross
- * amount, and the same supplier reference or the same issue date. It must not
- * be linked to another document. Exactly one candidate, or null.
+ * amount, and the same supplier reference or the same issue date. Two
+ * different references are two invoices, whatever their dates: the date only
+ * counts when one of them has no reference. It must not be linked to another
+ * document. Exactly one candidate, or null.
  *
  * @param {object} gone - the deleted purchase (as REST still holds it)
  * @param {object[]} candidates - active purchases
  * @param {Set<number>} taken - purchase Ids already linked to a document
  */
+function sameInvoice(ref, day, c) {
+  const theirs = normRef(c.SupplierReference);
+  if (ref && theirs) return ref === theirs;
+  return Boolean(day && dayOf(c.IssuedDate) === day);
+}
+
 export function pickReplacement(gone, candidates, taken = new Set()) {
   if (!gone?.SupplierCode || cents(gone.GrossAmount) == null) return null;
   const ref = normRef(gone.SupplierReference);
@@ -50,7 +58,7 @@ export function pickReplacement(gone, candidates, taken = new Set()) {
     c.Id !== gone.Id
     && c.SupplierCode === gone.SupplierCode
     && cents(c.GrossAmount) === cents(gone.GrossAmount)
-    && ((ref && normRef(c.SupplierReference) === ref) || (day && dayOf(c.IssuedDate) === day)));
+    && sameInvoice(ref, day, c));
   if (matches.length !== 1) return null;
   return taken.has(matches[0].Id) ? null : matches[0];
 }
@@ -112,7 +120,7 @@ export async function planOrphans({ OcrDocument, Purchase }, { includeHeld = fal
  * @param {object} [opts] - actor: who asked (history); deps for tests
  * @returns {{ checked: number, relinked: number, cleared: number, errors: number }}
  */
-async function detectAndClearOrphans({
+async function sweepOrphans({
   actor = null,
   now = new Date(),
   models = { OcrDocument: mdb.PAPERLESS?.OcrDocument, Purchase: mdb.REST?.purchase },
@@ -135,7 +143,7 @@ async function detectAndClearOrphans({
     const fromNumber = doc.kashflowPurchaseNumber ?? gone?.Number ?? null;
     try {
       if (replacement) {
-        await OcrDocument.updateOne(
+        const moved = await OcrDocument.updateOne(
           { paperlessId: doc.paperlessId, kashflowPurchaseId: doc.kashflowPurchaseId },
           {
             $set: {
@@ -149,13 +157,15 @@ async function detectAndClearOrphans({
             } },
           },
         );
+        // Re-linked by someone else while this ran: leave it, and Paperless, alone.
+        if (!moved?.matchedCount) continue;
         stats.relinked++;
         await writeFields(doc.paperlessId, replacement, doc.lastSendStatus ?? 200).catch((e) => {
           logger.warn(`[ocrOrphanService] Paperless fields not updated for ${doc.paperlessId}: ${e.message}`);
         });
         logger.info(`[ocrOrphanService] Re-linked paperlessId=${doc.paperlessId} from deleted purchase #${fromNumber} to #${replacement.Number}`);
       } else {
-        await OcrDocument.updateOne(
+        const cleared = await OcrDocument.updateOne(
           { paperlessId: doc.paperlessId, kashflowPurchaseId: doc.kashflowPurchaseId },
           {
             $set: { kashflowPurchaseId: null, kashflowPurchaseNumber: null, kashflowPermalink: null },
@@ -163,6 +173,7 @@ async function detectAndClearOrphans({
             $pull: { customFields: { fieldName: { $regex: /^kashflow /i } } },
           },
         );
+        if (!cleared?.matchedCount) continue;
         stats.cleared++;
         await clearFields(doc.paperlessId).catch((e) => {
           logger.warn(`[ocrOrphanService] Paperless fields not cleared for ${doc.paperlessId}: ${e.message}`);
@@ -179,6 +190,22 @@ async function detectAndClearOrphans({
     logger.warn(`[ocrOrphanService] Stale KashFlow links: ${stats.relinked} re-linked, ${stats.cleared} cleared, ${stats.errors} failed (${stats.checked} found).`);
   }
   return stats;
+}
+
+// One sweep at a time, whether from Fix Now or the jobs page's Run: two at
+// once would each move or clear the same documents and write Paperless twice.
+let sweeping = false;
+async function detectAndClearOrphans(opts = {}) {
+  if (sweeping) {
+    logger.warn('[ocrOrphanService] A sweep is already running — skipping.');
+    return { checked: 0, relinked: 0, cleared: 0, errors: 0, alreadyRunning: true };
+  }
+  sweeping = true;
+  try {
+    return await sweepOrphans(opts);
+  } finally {
+    sweeping = false;
+  }
 }
 
 export default { detectAndClearOrphans, planOrphans, pickReplacement, isHeld, HOLD_MS };

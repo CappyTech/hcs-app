@@ -341,6 +341,8 @@ export const postCancelOldFailed = async (req, res) => {
     const result = await mdb.INTERNAL.notification.updateMany(
       emailHub.failedFilter('old', new Date()),
       { status: 'cancelled' },
+      // Keep updatedAt (when it gave up), so Resend still knows it is old.
+      { timestamps: false },
     );
     const n = result.modifiedCount || 0;
     req.flash(
@@ -357,11 +359,12 @@ export const postCancelOldFailed = async (req, res) => {
 
 export const postResend = async (req, res) => {
   try {
-    await mdb.INTERNAL.notification.updateOne(
-      { uuid: req.params.uuid },
+    const r = await mdb.INTERNAL.notification.updateOne(
+      { uuid: String(req.params.uuid) },
       { status: 'pending', attempts: 0, nextAttemptAt: new Date(), lastError: null },
     );
-    req.flash('success', 'Notification re-queued for delivery.');
+    if (r.matchedCount) req.flash('success', 'Notification re-queued for delivery.');
+    else req.flash('error', 'That email is no longer in the outbox.');
   } catch (err) {
     req.flash('error', `Could not resend: ${err.message}`);
   }
@@ -370,11 +373,12 @@ export const postResend = async (req, res) => {
 
 export const postCancel = async (req, res) => {
   try {
-    await mdb.INTERNAL.notification.updateOne(
-      { uuid: req.params.uuid, status: 'pending' },
+    const r = await mdb.INTERNAL.notification.updateOne(
+      { uuid: String(req.params.uuid), status: 'pending' },
       { status: 'cancelled' },
     );
-    req.flash('success', 'Pending notification cancelled.');
+    if (r.matchedCount) req.flash('success', 'Pending notification cancelled.');
+    else req.flash('error', 'That email is no longer waiting to be sent, so there was nothing to cancel.');
   } catch (err) {
     req.flash('error', `Could not cancel: ${err.message}`);
   }

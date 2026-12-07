@@ -75,7 +75,8 @@ export function fromSyncRow(r) {
     url: r.query ? `${r.path}?${r.query}` : r.path,
     status: r.status ?? null,
     durationMs: r.durationMs ?? null,
-    errorMessage: r.error || null,
+    // hcs-sync stores a string; anything else (a stray object) must not break the page.
+    errorMessage: r.error == null ? null : (typeof r.error === 'string' ? r.error : JSON.stringify(r.error)),
     createdAt: r.at,
     details: { runId: r.runId, trigger: r.requestedBy, attempt: r.attempt, retrying: Boolean(r.retrying) },
   };

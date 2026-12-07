@@ -326,6 +326,8 @@ async function scanSource(source, ctx) {
         dueDate: item.dueDate,
         priority: item.priority,
         userIds: item.userIds,
+        // Health checks: only people still entitled keep a copy.
+        dropOthers: source.prefix === 'surveillance:',
       });
       stats.created += r.created;
       stats.skipped += r.skipped;

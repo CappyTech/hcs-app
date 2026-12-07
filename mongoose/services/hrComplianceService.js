@@ -239,7 +239,10 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], s
   for (const a of absences) {
     if (!active(a.employeeId)) continue;
     const name = names.get(String(a.employeeId));
-    if (!a.endDate && needsFitNote(a, now)) {
+    // Over 7 days so far, whether or not an expected end date is recorded: a
+    // spell with a future end date used to never ask for a fit note.
+    const soFar = { ...a, endDate: a.endDate && new Date(a.endDate) < now ? a.endDate : null };
+    if (needsFitNote(soFar, now)) {
       items.push({
         key: `${HR_PREFIX}fitnote:${a._id}`,
         title: `[ACTION] Fit note needed – ${name}`,
@@ -340,6 +343,7 @@ async function checkHrRecords({ now = new Date() } = {}) {
       const r = await taskService.ensureSystemTask({
         systemKey: item.key, title: item.title, description: item.description,
         dueDate: item.dueDate, priority: item.priority, userIds: item.userIds,
+        dropOthers: true, // only people who still hold HR approve keep a copy
       });
       stats.created += r.created;
       stats.skipped += r.skipped;

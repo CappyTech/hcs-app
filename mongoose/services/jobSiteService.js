@@ -103,12 +103,21 @@ async function link(job, siteId) {
  */
 async function ensure(given) {
   const job = (await mdb.INTERNAL.jobRegister.findOne({ uuid: String(given?.uuid || '') }).lean()) || given;
-  if (!job?.uuid || job.cancelled || job.projectNumber == null) return { result: 'none' };
+  // A completed job needs no site: numbering one after it finished (the
+  // project number added late) used to make a new Planned site.
+  if (!job?.uuid || job.cancelled || job.completed || job.projectNumber == null) return { result: 'none' };
   const ids = await kashflowIds(job);
 
   if (job.siteId) {
-    await fillLinks(idOf(job.siteId), ids);
-    return { result: 'none' };
+    // A deleted site leaves the job pointing at nothing: unlink it, so the
+    // job gets a site again instead of "every open job already has its site".
+    const there = await mdb.INTERNAL.site.exists({ _id: idOf(job.siteId) });
+    if (there) {
+      await fillLinks(idOf(job.siteId), ids);
+      return { result: 'none' };
+    }
+    await mdb.INTERNAL.jobRegister.updateOne({ uuid: String(job.uuid), siteId: job.siteId }, { $set: { siteId: null } });
+    job.siteId = null;
   }
 
   if (ids.projectId) {
@@ -151,8 +160,14 @@ export async function ensureSite(given) {
  * { checked, made, linked, failed }.
  */
 export async function makeMissingSites() {
-  const jobs = await mdb.INTERNAL.jobRegister.find({ ...OPEN_JOB_FILTER, siteId: { $in: [null] } })
-    .select('uuid projectNumber').sort({ projectNumber: 1 }).lean();
+  const open = await mdb.INTERNAL.jobRegister.find(OPEN_JOB_FILTER)
+    .select('uuid projectNumber siteId').sort({ projectNumber: 1 }).lean();
+  // No site, or a site that has since been deleted.
+  const linkedIds = [...new Set(open.filter((j) => j.siteId).map((j) => String(idOf(j.siteId))))];
+  const alive = new Set(linkedIds.length
+    ? (await mdb.INTERNAL.site.find({ _id: { $in: linkedIds } }).select('_id').lean()).map((s) => String(s._id))
+    : []);
+  const jobs = open.filter((j) => !j.siteId || !alive.has(String(idOf(j.siteId))));
   const out = { checked: jobs.length, made: 0, linked: 0, failed: 0 };
   for (const job of jobs) {
     try {

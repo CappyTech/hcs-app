@@ -28,7 +28,7 @@ async function loadModel(ns, file) {
   const conn = mdb[ns].connection || mongoose.createConnection();
   const { modelName, schema } = (await import(pathToFileURL(path.join(root, 'mongoose/models/mongoose', ns, file)).href)).default;
   const Model = conn.model(modelName, schema);
-  Model.findOne = () => ({ lean: async () => null }); // record not found
+  Model.findOne = () => { const q = { setOptions: () => q, lean: async () => null }; return q; }; // record not found
   mdb[ns][modelName] = Model;
   mdb[ns].connection = conn;
 }

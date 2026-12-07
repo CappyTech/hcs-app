@@ -199,7 +199,7 @@ export const getKashflowApiLogsData = async (req, res) => {
   try {
     const model = mdb.INTERNAL?.kashflowApiLog;
     if (!model) return res.json({ entries: [] });
-    const limit = Math.min(parseInt(req.query.limit, 10) || 200, 500);
+    const limit = Math.max(1, Math.min(parseInt(req.query.limit, 10) || 200, 500));
     const direction = req.query.direction;
     const filter = direction ? { direction } : {};
     const entries = await model.find(filter).sort({ createdAt: -1 }).limit(limit).lean();
@@ -214,7 +214,7 @@ export const getPaperlessApiLogsData = async (req, res) => {
   try {
     const model = mdb.INTERNAL?.paperlessApiLog;
     if (!model) return res.json({ entries: [] });
-    const limit = Math.min(parseInt(req.query.limit, 10) || 200, 500);
+    const limit = Math.max(1, Math.min(parseInt(req.query.limit, 10) || 200, 500));
     const direction = req.query.direction;
     const filter = direction ? { direction } : {};
     const entries = await model.find(filter).sort({ createdAt: -1 }).limit(limit).lean();
@@ -247,7 +247,7 @@ export const getStaffologyApiLogs = async (req, res) => {
 /* ── GET /logs/staffology/data  (JSON) ── */
 export const getStaffologyApiLogsData = async (req, res) => {
   try {
-    const limit = Math.min(parseInt(req.query.limit, 10) || 200, 500);
+    const limit = Math.max(1, Math.min(parseInt(req.query.limit, 10) || 200, 500));
     const entries = await staffologyApiLog.recentEntries({ limit, direction: req.query.direction });
     res.json({ entries });
   } catch (err) {

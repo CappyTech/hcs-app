@@ -84,6 +84,14 @@ describe('family leave', () => {
     await assert.rejects(() => new FamilyLeave({ ...base, type: 'Maternity', kitDaysUsed: 11 }).validate(), /up to 10/);
     await assert.rejects(() => new FamilyLeave({ ...base, type: "Carer's", kitDaysUsed: 1 }).validate(), /no keeping-in-touch/);
   });
+
+  it('counts both ends, and uses the expected return when there is no end date', async () => {
+    const base = { employeeId: oid(), type: 'Paternity', startDate: new Date('2027-01-04') };
+    await new FamilyLeave({ ...base, endDate: new Date('2027-01-17') }).validate(); // 14 days
+    await assert.rejects(() => new FamilyLeave({ ...base, endDate: new Date('2027-01-18') }).validate(), /at most 2 weeks/);
+    await new FamilyLeave({ ...base, expectedReturnDate: new Date('2027-01-18') }).validate();
+    await assert.rejects(() => new FamilyLeave({ ...base, expectedReturnDate: new Date('2027-01-19') }).validate(), /at most 2 weeks/);
+  });
 });
 
 describe('disciplinary and grievance cases', () => {
@@ -120,6 +128,17 @@ describe('reviews', () => {
       assert.deepEqual(calls[1][1], { $set: { 'probation.outcome': 'passed' } });
       await syncProbationFromReview({ type: 'Annual appraisal', outcome: 'Completed', employeeId });
       assert.equal(calls.length, 2);
+    });
+
+    it('copies the latest review by date, not an older one entered afterwards', async () => {
+      const employeeId = oid();
+      const later = { type: 'Probation', outcome: 'Passed', employeeId, reviewDate: days(-1) };
+      const older = { type: 'Probation', outcome: 'Extended', employeeId, reviewDate: days(-60), nextReviewDate: days(-30) };
+      let sortedBy;
+      mdb.INTERNAL.employeeReview = { findOne: () => ({ sort(s) { sortedBy = s; return this; }, lean: async () => later }) };
+      await syncProbationFromReview(older);
+      assert.deepEqual(sortedBy, { reviewDate: -1, createdAt: -1 });
+      assert.deepEqual(calls[0][1], { $set: { 'probation.outcome': 'passed' } });
     });
   });
 });
@@ -199,7 +218,11 @@ describe('HR records access', () => {
   it('has CRUD, list and overview config, with health reads logged', () => {
     for (const m of ['absenceRecord', 'familyLeave', 'hrCase', 'employeeReview', 'employeeChecklist', 'healthSurveillance']) {
       assert.ok(crudConfig[m], `crud ${m}`);
-      assert.equal(crudConfig[m].middleware, undefined, `${m} is decided by the RBAC matrix`);
+      // Records employees read their own of open the list route to employees
+      // (scoped to their own); create, edit and delete stay with the RBAC matrix.
+      const selfRead = ['absenceRecord', 'familyLeave', 'employeeReview', 'healthSurveillance'].includes(m);
+      assert.deepEqual(crudConfig[m].middleware, selfRead ? { read: ['ensureRoles:admin,employee'] } : undefined, m);
+      assert.equal(crudConfig[m].useSave, true, `${m} runs its own checks on edit`);
       assert.ok(listConfig[m]?.listPath, `list ${m}`);
       assert.ok(EMPLOYEE_HR_RECORDS.some((d) => d.model === m), `employee page card ${m}`);
     }
@@ -246,6 +269,15 @@ describe('HR record reminders', () => {
     ]);
     assert.ok(items.every((i) => i.key.startsWith('hr:')));
     assert.ok(items.every((i) => !/Other|reason/i.test(i.title)), 'no absence reason in a title');
+  });
+
+  it('asks for a fit note when an expected end date is recorded, or once a long spell has ended', () => {
+    const fit = (absence) => hrCompliance.hrReminderItems({ now, employees: [e2], absences: [{ _id: 'x', employeeId: e2._id, ...absence }] })
+      .filter((i) => i.key.startsWith('hr:fitnote:')).length;
+    assert.equal(fit({ startDate: new Date('2026-11-26'), endDate: new Date('2026-12-17') }), 1, 'off 15 days so far, back next week');
+    assert.equal(fit({ startDate: new Date('2026-12-08'), endDate: new Date('2026-12-30') }), 0, '3 days so far');
+    assert.equal(fit({ startDate: new Date('2026-11-01'), endDate: new Date('2026-11-12') }), 1, '12 days, back, never recorded');
+    assert.equal(fit({ startDate: new Date('2026-11-26'), endDate: new Date('2026-12-17'), fitNote: { receivedDate: new Date('2026-12-04') } }), 0);
   });
 
   describe('written statement past the new-starter window', () => {

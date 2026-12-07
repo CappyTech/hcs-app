@@ -28,10 +28,17 @@ test('splitListFields leaves fixed-choice lists, refs and arrays alone', () => {
   assert.deepEqual(out.tags, ['a, b']);
 });
 
+test('splitListFields drops the empty tick-box marker, so unticking all saves no choices', () => {
+  assert.deepEqual(splitListFields(Model, { channels: [''] }).channels, []);
+  assert.deepEqual(splitListFields(Model, { channels: ['', 'inApp'] }).channels, ['inApp']);
+  assert.deepEqual(splitListFields(Model, { tags: ['', 'a'] }).tags, ['', 'a'], 'only fixed-choice lists');
+});
+
 test('the form field partial renders tick boxes for a list of fixed choices', () => {
   const src = fs.readFileSync(new URL('../mongoose/views/tailwindcss/partials/_formField.ejs', import.meta.url), 'utf8');
   assert.match(src, /field\.enum && field\.isArray/);
   assert.match(src, /type="checkbox" name="<%= fieldName %>\[\]"/);
+  assert.match(src, /type="hidden" name="<%= fieldName %>\[\]" value=""/, 'empty marker before the boxes');
 });
 
 test('a list without a title column links its first column to the record', () => {

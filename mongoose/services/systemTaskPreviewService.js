@@ -18,7 +18,8 @@ import healthSafetyCompliance from './healthSafetyComplianceService.js';
  *  • partial   open for some people; the job adds it for the rest
  *  • reworded  open, but the wording changes (EXPIRING → EXPIRED)
  *  • open      open already, nothing changes
- *  • handled   someone completed it: the job never raises it again
+ *  • handled   someone completed it: the job never raises it again (one the
+ *              system closed itself is raised again when it applies again)
  *
  * plus the open reminders the job would close because they no longer apply.
  * "If nothing changes": records edited before then change the answer.
@@ -79,7 +80,9 @@ const SKIPPED = {
  * its key (any users, open or completed). Pure.
  */
 export function classify(item, tasks = []) {
-  if (tasks.some((t) => t.completed)) return { state: 'handled', missing: 0 };
+  // Only a person completing it counts. Copies the system closed itself open
+  // again (ensureSystemTask), so they count as missing here: it appears again.
+  if (tasks.some((t) => t.completed && !t.autoResolved)) return { state: 'handled', missing: 0 };
   const open = tasks.filter((t) => !t.completed);
   const have = new Set(open.map((t) => String(t.userId)));
   const missing = (item.userIds || []).filter((id) => !have.has(String(id))).length;
@@ -149,7 +152,7 @@ export async function preview({ asOf = new Date(), now = new Date() } = {}) {
 
     const keys = items.map((i) => i.key);
     const existing = Task && keys.length
-      ? await Task.find({ systemKey: { $in: keys } }).select('systemKey userId title completed').lean()
+      ? await Task.find({ systemKey: { $in: keys } }).select('systemKey userId title completed autoResolved').lean()
       : [];
     const byKey = new Map();
     for (const t of existing) {

@@ -2,6 +2,40 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.192.1] - 2026-12-07
+
+Found by attacking 6.168–6.175 (HR records, sites, Fix Now, the email hub, jobs and upcoming tasks pages) on the local Docker test.
+
+### Security
+- **HR and health reminders are only seen by the people they are for.** Anyone who could see every task (an Office Manager, with HR at edit) could list, open and edit other people's "Fit note needed", "Return-to-work conversation" and health check reminders, which name the person and say they are off sick. Tasks under `hr:` and `surveillance:` now show only to their own holder (and admins) on the task list, the record page and the edit and delete pages.
+- **People who lose HR approve (or Health & Safety) stop holding those reminders.** The HR and health surveillance reminders now close the copies of anyone no longer entitled to them, and open them again if they are.
+- **The HR Records card no longer shows another person's counts.** Someone with an employee role and a job role could see how many sickness, family leave and health surveillance records a colleague had. The card now only shows rows the viewer can list for that person.
+- **The email hub hides every address in failure reasons.** Unicode addresses, ones without a dotted domain, IP literals, `%40` in a URL, quoted local parts and characters such as `'` or `#` came through, and a display name before `<address>` was kept. All of them now show as `<address>`.
+- **The audit trail also hides a case's outcome and who sat on it, and a family leave's type and due date.**
+
+### Fixed
+- **HR records keep their own rules on edit.** Edits skipped the checks that create runs (end after start, statutory leave lengths, keeping-in-touch days, a written warning's expiry, a probation extension's next review), and a checklist ticked off on edit never marked itself complete. They now save the same way as create.
+- **Employees can list their own sickness absence, family leave, reviews and health surveillance.** The lists answered 403, so every link on their own HR Records card was a dead end. Each list shows only their own records.
+- **The probation outcome comes from the latest review by date.** Entering an older review afterwards overwrote a later "Passed".
+- **A sickness spell with an expected end date counts as off sick and asks for a fit note** once it passes 7 days, and so does a long spell that has ended with no fit note recorded.
+- **Family leave length counts both ends** (2 weeks' paternity leave let a 15th day through), and is checked against the expected return when there is no end date.
+- **A refused read is no longer logged as a read** of a sensitive record, and opening an edit form logs one read, not several.
+- **A reminder that closed itself comes back when it applies again.** A renewed MOT or a recorded fit note closes its reminder; if the date was then put back or cleared, the reminder never returned, and Upcoming system tasks said "Completed; not raised again". Only a person completing a reminder now stops it.
+- **Fix Now never moves a stale link to a different invoice.** Two purchases with different supplier references are two invoices, even on the same day with the same supplier and total. The date only counts when one of them has no reference. Fix Now also leaves a document, and Paperless, alone if it was re-linked while the sweep ran, and only one sweep runs at a time, whether started from the Documents overview or the jobs page.
+- **A completed job no longer gets a new Planned site** when its project number is added afterwards.
+- **A job whose site was deleted gets a site again** from Make missing sites or its next save, instead of "every open job already has its site".
+- **A pinned "sites without assignments" panel survives the rename**, and the rename of stored settings runs once only: it was renaming every `contract` value in overview overrides at each start-up, including ones meaning an employee's contract. Migrated custom routes are de-duplicated.
+- **Old links in any case**, such as `/Contracts`, and `/overview/contracts`, reach the site pages.
+- **VIN, engine and policy numbers, costs, load and service mileage and notes can be entered on a vehicle again**, as can a service's notes and references, fuel and mileage log notes and an assignment's description. Hiding a field from a list also took it off the forms and dropped it on save; such fields now use `listOnlyHideFields`, which hides them from the list only.
+- **Unticking every tick box saves no choices.** It kept the old ones.
+- **Info and warning messages show.** Messages such as "No emails gave up in the last 7 days" were dropped because the layout only showed success and error.
+- **A confirm on a form asks once**, not twice (Rotate now, Try again, Cancel old ones, an old email's Resend).
+- **An email cancelled by Cancel old ones still asks before it is resent**, and keeps the date it gave up. A failed email with no date counts as old, so the Try again count and what it re-sends agree.
+- **Resend and Cancel on an email that is gone say so**, instead of reporting success.
+- **Run on a job whose module is off says so**, instead of "already running".
+- **A malformed hcs-sync row no longer breaks the Staffology log page**, and a negative `limit` on the log JSON returns rows.
+- **An error page shown while the database is down no longer fails in the footer.**
+
 ## [6.192.0] - 2026-12-07
 
 ### Added

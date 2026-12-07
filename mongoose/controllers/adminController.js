@@ -324,7 +324,9 @@ export const runJob = async (req, res) => {
   const name = req.params.name;
   try {
     const outcome = await jobScheduler.runNow(name);
-    if (outcome.skipped) {
+    if (outcome.skipped && outcome.reason === "module-off") {
+      req.flash("error", `Job "${name}" did not run: its module is switched off in Configuration → Modules.`);
+    } else if (outcome.skipped) {
       req.flash("error", `Job "${name}" is already running — manual run skipped.`);
     } else if (outcome.ok) {
       req.flash("success", `Job "${name}" completed.`);

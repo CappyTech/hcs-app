@@ -28,12 +28,13 @@ export default [
     },
     actions: [{ label: 'Record sickness', href: linkTo('absenceRecord', null, 'create'), op: 'c' }],
     figures: {
-      off: { label: 'Off sick now', severity: 'warning', where: { endDate: { $set: false } } },
+      // Off now: started, and no end date or one still to come.
+      off: { label: 'Off sick now', severity: 'warning', where: { startDate: { $beforeNow: true }, $or: [{ endDate: null }, { endDate: { $afterNow: true } }] } },
       fitNoteNeeded: {
         label: 'Fit note needed',
         hint: 'Off more than 7 days with no fit note recorded',
         severity: 'critical',
-        where: { endDate: { $set: false }, startDate: { $notAfterDays: -7 }, 'fitNote.receivedDate': { $set: false } },
+        where: { $or: [{ endDate: null }, { endDate: { $afterNow: true } }], startDate: { $notAfterDays: -7 }, 'fitNote.receivedDate': { $set: false } },
       },
       rtwMissing: {
         label: 'Return-to-work not recorded',

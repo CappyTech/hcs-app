@@ -4,12 +4,18 @@ import mdb from '../services/mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
 import listControllerConfig from '../config/listControllerConfig.js';
 import CRUDControllerConfig from '../config/CRUDControllerConfig.js';
-import { scopeQuery, matchesFilter } from '../../services/dataScopingService.js';
+import { scopeQuery, matchesFilter, privateTaskHidden } from '../../services/dataScopingService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import bulkDelete from '../services/bulkDeleteService.js';
 import { SYSTEM_FIELDS, formSchema, mergedConfigFor } from '../services/fieldModelService.js';
 import { writableFields, filterBody, changedFields, recordLocksFor } from '../services/writeCheckService.js';
 import { pageSections } from '../services/sectionService.js';
+import { recordSensitiveRead } from '../services/auditPlugin.js';
+
+// Records are loaded as internal (not logged as reads by the audit plugin):
+// a refused read isn't a read, and an edit loads the record several times.
+// The read is logged once, after the access checks (recordSensitiveRead).
+const AUDIT_INTERNAL = { _auditInternal: true };
 const denyGuard = (config, op) =>
   Array.isArray(config.deny) && config.deny.includes(op);
 const crudController = {};
@@ -406,6 +412,14 @@ function cleanBodyForCreate(obj) {
 export function splitListFields(Model, data) {
   if (!data || typeof data !== "object") return data;
   for (const [key, val] of Object.entries(data)) {
+    // Tick boxes for fixed choices send an empty marker first, so unticking
+    // them all still sends the field (as no choices) instead of nothing,
+    // which an update read as "leave it as it was".
+    if (Array.isArray(val) && val.includes("")) {
+      const p = Model?.schema?.path?.(key);
+      if (p?.instance === "Array" && p.caster?.enumValues?.length) data[key] = val.filter((v) => v !== "");
+      continue;
+    }
     if (typeof val !== "string") continue;
     const p = Model?.schema?.path?.(key);
     if (!p || p.instance !== "Array" || p.$isMongooseDocumentArray) continue;
@@ -517,7 +531,8 @@ for (const namespace of ["REST", "INTERNAL"]) {
       // READ
       crudController[`read${baseName}`] = async (req, res, next) => {
         try {
-          let item = await Model.findOne({ uuid: req.params.uuid }).lean();
+          if (modelName === "task" && await privateTaskHidden(req, Model, req.params.uuid)) return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to view this record.' } });
+          let item = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).lean();
           if (!item)
             return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
 
@@ -540,6 +555,8 @@ for (const namespace of ["REST", "INTERNAL"]) {
                 return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to view this record.' } });
             }
           }
+
+          await recordSensitiveRead(modelName, item);
 
           // Flatten nested data objects (e.g., when hcs-sync stores { number, data: {...}, syncedAt })
           if (config.flattenField) {
@@ -939,10 +956,13 @@ for (const namespace of ["REST", "INTERNAL"]) {
     if (!denyGuard(config, "u")) {
       // UPDATE
       crudController[`update${baseName}`] = async (req, res, next) => {
+        // Someone else's HR or health reminder: not theirs to open or change.
+        if (modelName === "task" && await privateTaskHidden(req, Model, req.params.uuid)) return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to view this record.' } });
         if (req.method === "GET") {
           try {
-            const item = await Model.findOne({ uuid: req.params.uuid }).lean();
+            const item = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).lean();
             if (!item) return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
+            await recordSensitiveRead(modelName, item); // the edit form shows the record
 
             const schema = applyRecordLocks(extractSchema(Model, config), await recordLocksFor(config, item, req));
             const referenceData = await fetchReferenceData(schema, config, { keep: item });
@@ -987,7 +1007,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             const xorErrors = formErrors(config, req.body);
             if (xorErrors.length > 0) {
               const schema = extractSchema(Model, config);
-              const current = await Model.findOne({ uuid: req.params.uuid }).lean();
+              const current = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).lean();
               const referenceData = await fetchReferenceData(schema, config, { keep: current });
 
               return res
@@ -1010,7 +1030,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
 
           // The record as stored: for its locks, and to tell afterUpdate
           // hooks what changed.
-          const previous = await Model.findOne({ uuid: req.params.uuid }).lean();
+          const previous = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).lean();
           if (!previous) return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
 
           // 2) keep only what this user may write on this record
@@ -1031,7 +1051,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           let updated;
           if (config.useSave) {
             // Use findOne + save so document middleware (pre-validate hooks) fires
-            const doc = await Model.findOne({ uuid: req.params.uuid });
+            const doc = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL);
             if (!doc) return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
             doc.set(cleaned);
             await validateForForm(doc);
@@ -1051,7 +1071,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             // Re-show the form with what was typed and each problem beside its
             // field, rather than the error page (which loses the person's input).
             try {
-              const current = await Model.findOne({ uuid: req.params.uuid }).lean();
+              const current = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).lean();
               const schema = applyRecordLocks(extractSchema(Model, config), await recordLocksFor(config, current, req));
               const { errors, fieldErrors } = describeValidationError(err, schema);
               const referenceData = await fetchReferenceData(schema, config, { keep: current });
@@ -1082,9 +1102,10 @@ for (const namespace of ["REST", "INTERNAL"]) {
     if (!denyGuard(config, "d")) {
       // DELETE
       crudController[`delete${baseName}`] = async (req, res, next) => {
+        if (modelName === "task" && await privateTaskHidden(req, Model, req.params.uuid)) return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to view this record.' } });
         if (req.method === "GET") {
           try {
-            const item = await Model.findOne({ uuid: req.params.uuid }).lean();
+            const item = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).lean();
             if (!item)
               return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
 

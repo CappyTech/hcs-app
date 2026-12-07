@@ -8,9 +8,12 @@
 
 /** Where an old path lives now, or null when it hasn't moved. Pure. */
 export function movedPath(url) {
-  const m = String(url || '').match(/^\/(overview\/)?contract(s?)(\/[^?]*)?(\?.*)?$/);
+  // Any case (Express routes ignore it, so /Contracts was a 404 while /Sites
+  // worked); the overview is /overview/site, so /overview/contracts goes there.
+  const m = String(url || '').match(/^\/(overview\/)?contract(s?)(\/[^?]*)?(\?.*)?$/i);
   if (!m) return null;
-  return `/${m[1] || ''}site${m[2]}${m[3] || ''}${m[4] || ''}`;
+  const overview = m[1] ? 'overview/' : '';
+  return `/${overview}site${overview ? '' : m[2].toLowerCase()}${m[3] || ''}${m[4] || ''}`;
 }
 
 export default function legacyPathRedirect(req, res, next) {

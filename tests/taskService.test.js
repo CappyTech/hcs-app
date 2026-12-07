@@ -387,6 +387,39 @@ describe('taskService', () => {
       assert.equal(store.find((d) => d.title === 'new date').completed, false);
       assert.equal(store.find((d) => d.title === 'hr').completed, false); // other prefix untouched
     });
+
+    it('opens a reminder the system closed again when it applies again', async () => {
+      // MOT renewed by mistake (reminder closes itself), then the date put back.
+      const k = 'vehicle:v1:mot:2026-11-01';
+      await ensureSystemTask({ systemKey: k, title: '[EXPIRING] MOT', userIds: ['u1', 'u2'] });
+      await resolveStaleSystemTasks('vehicle:', new Set());
+      const r = await ensureSystemTask({ systemKey: k, title: '[EXPIRED] MOT', userIds: ['u1', 'u2'] });
+      assert.equal(r.handled, false);
+      assert.equal(r.reopened, 2);
+      assert.equal(r.created, 0);
+      assert.equal(store.length, 2);
+      assert.ok(store.every((d) => !d.completed && !d.autoResolved && d.title === '[EXPIRED] MOT'));
+    });
+
+    it('with dropOthers, closes the copies of people no longer given it, and reopens them if they are again', async () => {
+      const k = 'hr:fitnote:a1';
+      await ensureSystemTask({ systemKey: k, title: 'T', userIds: ['u1', 'u2'] });
+      const r = await ensureSystemTask({ systemKey: k, title: 'T', userIds: ['u1'], dropOthers: true });
+      assert.equal(r.dropped, 1);
+      assert.deepEqual(store.filter((d) => !d.completed).map((d) => d.userId), ['u1']);
+      await ensureSystemTask({ systemKey: k, title: 'T', userIds: ['u1', 'u2'], dropOthers: true });
+      assert.equal(store.filter((d) => !d.completed).length, 2);
+      assert.equal(store.length, 2, 'reopened, not duplicated');
+    });
+
+    it('still never raises again one a person completed', async () => {
+      const k = 'vehicle:v1:mot:2026-11-01';
+      await ensureSystemTask({ systemKey: k, title: 'T', userIds: ['u1'] });
+      store[0].completed = true; store[0].completedBy = 'u1';
+      const r = await ensureSystemTask({ systemKey: k, title: 'T', userIds: ['u1', 'u2'] });
+      assert.equal(r.handled, true);
+      assert.equal(store.length, 1);
+    });
   });
 
   describe('getPendingTasksForUser', () => {

@@ -20,6 +20,7 @@ describe('Renaming a stored token', () => {
     assert.equal(renameToken('contract.overdue'), 'site.overdue');
     assert.equal(renameToken('contract:list:0'), 'site:list:0');
     assert.equal(renameToken('contract:panel:x'), 'site:panel:x');
+    assert.equal(renameToken('contract:panel:contractsWithoutAssignments'), 'site:panel:sitesWithoutAssignments');
     assert.equal(renameToken('contractsWithoutAssignments'), 'sitesWithoutAssignments');
     assert.equal(renameToken('/contracts'), '/sites');
     assert.equal(renameToken('/contracts?tab=open'), '/sites?tab=open');
@@ -48,6 +49,8 @@ describe('The old page addresses', () => {
     assert.equal(movedPath('/contract/read/123e4567'), '/site/read/123e4567');
     assert.equal(movedPath('/contract/update/abc'), '/site/update/abc');
     assert.equal(movedPath('/overview/contract'), '/overview/site');
+    assert.equal(movedPath('/overview/contracts'), '/overview/site', 'there is no /overview/sites');
+    assert.equal(movedPath('/Contracts'), '/sites', 'any case, as Express routes are');
   });
 
   it("don't catch anything else", () => {
@@ -118,12 +121,16 @@ function fakeModel(modelName, paths, coll) {
 
 function fakeDb({ contracts = 2, sites = 0 } = {}) {
   const collections = { contracts: Array.from({ length: contracts }, (_, i) => ({ _id: `c${i}` })), sites: sites ? [{ _id: 's0' }] : null };
+  const marks = {};
   const native = {
     renamed: false,
+    marks,
     listCollections: () => ({ toArray: async () => Object.entries(collections).filter(([, v]) => v).map(([name]) => ({ name })) }),
     collection: (name) => ({
       countDocuments: async () => (collections[name] || []).length,
       rename: async (to) => { collections[to] = collections[name]; collections[name] = null; native.renamed = true; },
+      findOne: async ({ _id }) => marks[_id] || null,
+      updateOne: async ({ _id }, u) => { marks[_id] = { _id, ...u.$set }; },
     }),
   };
   const attColl = fakeCollection(
@@ -186,6 +193,14 @@ describe('The start-up migration', () => {
     await migrateContractsToSites(f.db);
     const again = await migrateContractsToSites(f.db);
     assert.deepEqual(again, { collection: false, fields: 0, settings: 0 });
+  });
+
+  it('renames stored settings once only, so later ones meaning an employee contract stay', async () => {
+    const f = fakeDb();
+    await migrateContractsToSites(f.db);
+    f.ovColl.docs.push({ _id: 'o3', kind: 'node', key: 'employee', override: { columns: [{ field: 'contract' }] } });
+    await migrateContractsToSites(f.db);
+    assert.deepEqual(f.ovColl.docs[2].override.columns, [{ field: 'contract' }]);
   });
 
   it('leaves contracts alone when sites already holds records', async () => {

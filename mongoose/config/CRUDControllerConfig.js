@@ -17,17 +17,24 @@ import attendanceRates from '../services/attendanceRateService.js';
 import { linkTo } from '../../services/linkService.js';
 
 /**
- * Copy a probation review's outcome onto the employee (probation.outcome);
- * an extension also moves probation.endDate to the next review. Other review
- * types leave the employee alone.
+ * Copy the latest probation review's outcome onto the employee
+ * (probation.outcome); an extension also moves probation.endDate to the next
+ * review. Latest by review date, not the one just saved: entering an older
+ * review afterwards used to overwrite a later "Passed". Other review types
+ * leave the employee alone.
  */
+const PROBATION_OUTCOMES = { Passed: 'passed', Extended: 'extended', Failed: 'failed' };
 export async function syncProbationFromReview(doc) {
-  if (!doc || doc.type !== 'Probation') return;
-  const map = { Passed: 'passed', Extended: 'extended', Failed: 'failed' };
-  const outcome = map[doc.outcome];
+  if (!doc || doc.type !== 'Probation' || !doc.employeeId) return;
+  const Review = mdb.INTERNAL?.employeeReview;
+  const latest = Review
+    ? await Review.findOne({ employeeId: doc.employeeId, type: 'Probation', outcome: { $in: Object.keys(PROBATION_OUTCOMES) } })
+      .sort({ reviewDate: -1, createdAt: -1 }).lean()
+    : doc;
+  const outcome = PROBATION_OUTCOMES[latest?.outcome];
   if (!outcome) return;
   const set = { 'probation.outcome': outcome };
-  if (outcome === 'extended' && doc.nextReviewDate) set['probation.endDate'] = doc.nextReviewDate;
+  if (outcome === 'extended' && latest.nextReviewDate) set['probation.endDate'] = latest.nextReviewDate;
   await mdb.INTERNAL?.employee?.updateOne({ _id: doc.employeeId }, { $set: set });
 }
 
@@ -1041,6 +1048,10 @@ export default {
   // ordinary HR models. Employees read their own absence, leave and reviews.
   absenceRecord: {
     readOnly: ['uuid', 'createdAt'],
+    useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
+    // Employees list their own (the list is scoped to them); without this the
+    // list route was admin-only and the HR Records card's links answered 403.
+    middleware: { read: ['ensureRoles:admin,employee'] },
     validators: {
       'startDate': value => !value || !isNaN(Date.parse(value)),
       'endDate': value => !value || !isNaN(Date.parse(value)),
@@ -1053,6 +1064,10 @@ export default {
   },
   familyLeave: {
     readOnly: ['uuid', 'createdAt'],
+    useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
+    // Employees list their own (the list is scoped to them); without this the
+    // list route was admin-only and the HR Records card's links answered 403.
+    middleware: { read: ['ensureRoles:admin,employee'] },
     validators: {
       'dueDate': value => !value || !isNaN(Date.parse(value)),
       'noticeReceivedDate': value => !value || !isNaN(Date.parse(value)),
@@ -1065,6 +1080,7 @@ export default {
   },
   hrCase: {
     readOnly: ['uuid', 'createdAt', 'closedDate'],
+    useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
     validators: {
       'raisedDate': value => !value || !isNaN(Date.parse(value)),
       'hearingDate': value => !value || !isNaN(Date.parse(value)),
@@ -1076,6 +1092,10 @@ export default {
   },
   employeeReview: {
     readOnly: ['uuid', 'createdAt'],
+    useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
+    // Employees list their own (the list is scoped to them); without this the
+    // list route was admin-only and the HR Records card's links answered 403.
+    middleware: { read: ['ensureRoles:admin,employee'] },
     validators: {
       'reviewDate': value => !value || !isNaN(Date.parse(value)),
       'nextReviewDate': value => !value || !isNaN(Date.parse(value)),
@@ -1089,6 +1109,7 @@ export default {
   },
   employeeChecklist: {
     readOnly: ['uuid', 'createdAt', 'completedDate'],
+    useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
     validators: {
       dueDate: value => !value || !isNaN(Date.parse(value)),
     },
@@ -1096,6 +1117,10 @@ export default {
   },
   healthSurveillance: {
     readOnly: ['uuid', 'createdAt'],
+    useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
+    // Employees list their own (the list is scoped to them); without this the
+    // list route was admin-only and the HR Records card's links answered 403.
+    middleware: { read: ['ensureRoles:admin,employee'] },
     validators: {
       'checkDate': value => !value || !isNaN(Date.parse(value)),
       'nextDueDate': value => !value || !isNaN(Date.parse(value)),

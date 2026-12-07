@@ -20,6 +20,24 @@ describe('errorGroup', () => {
     assert.equal(hub.errorGroup('Invalid login: 535 for x@y.com'), 'Invalid login: 535 for <address>');
     assert.equal(hub.errorGroup(null), 'Unknown error');
   });
+
+  it('hides every address and display name, whatever its form', () => {
+    const cases = [
+      '550 Recipient üñî@bücher.test does not exist',
+      'rejected user@localhost',
+      'GET https://x.test/u?to=bob%40example.test failed',
+      'bad "bob smith"@example.test',
+      'bad bob@[192.168.1.1]',
+      "bad o'brien@x.test",
+      'bad bob#x@x.test',
+      'bad "Bob Smith" <bob@x.test>',
+    ];
+    for (const m of cases) {
+      const g = hub.errorGroup(m);
+      assert.doesNotMatch(g, /@|%40|bob|brien|smith|üñî/i, g);
+      assert.match(g, /<address>/, g);
+    }
+  });
 });
 
 describe('summarise', () => {
@@ -125,7 +143,7 @@ describe('old failures (stale reminders)', () => {
   it('splits failed emails at the cut-off', () => {
     const cutoff = hub.staleCutoff(now);
     assert.equal(hub.STALE_DAYS, 7);
-    assert.deepEqual(hub.failedFilter('old', now), { status: 'failed', updatedAt: { $lt: cutoff } });
+    assert.deepEqual(hub.failedFilter('old', now), { status: 'failed', $or: [{ updatedAt: { $lt: cutoff } }, { updatedAt: { $exists: false } }, { updatedAt: null }] });
     assert.deepEqual(hub.failedFilter('recent', now), { status: 'failed', updatedAt: { $gte: cutoff } });
   });
 
@@ -133,6 +151,9 @@ describe('old failures (stale reminders)', () => {
     assert.equal(hub.staleAge({ status: 'failed', updatedAt: new Date('2026-09-07T12:00:00Z') }, now), 90);
     assert.equal(hub.staleAge({ status: 'failed', updatedAt: new Date('2026-12-04T12:00:00Z') }, now), null);
     assert.equal(hub.staleAge({ status: 'sent', updatedAt: new Date('2026-01-01') }, now), null);
+    // Cancelled by Cancel old ones: still old, so Resend still asks first.
+    assert.equal(hub.staleAge({ status: 'cancelled', updatedAt: new Date('2026-09-07T12:00:00Z') }, now), 90);
+    assert.equal(hub.staleAge({ status: 'failed', createdAt: new Date('2026-09-07T12:00:00Z') }, now), 90);
   });
 
   const types = [{ key: 'cis', label: 'CIS return reminders', senderType: 'system', subscribable: true, enabled: true }];
@@ -190,18 +211,19 @@ describe('retry and cancel routes', async () => {
     const { flashes, to } = await call(ctrl.postRetryAllFailed, { back: 'hub' });
     assert.ok(calls[0][0].updatedAt.$gte instanceof Date, 'retries recent only');
     assert.equal(calls[0][1].status, 'pending');
-    assert.ok(calls[1][0].updatedAt.$lt instanceof Date);
+    assert.ok(calls[1][0].$or[0].updatedAt.$lt instanceof Date);
     assert.match(flashes[0][1], /Trying 2 emails again\. 16 older than 7 days were left alone\./);
     assert.equal(to, '/admin/emails');
   });
 
   it('Cancel old ones cancels failures past the cut-off', async () => {
     let seen;
-    mdb.INTERNAL = { notification: { updateMany: async (q, u) => { seen = [q, u]; return { modifiedCount: 18 }; } } };
+    mdb.INTERNAL = { notification: { updateMany: async (q, u, o) => { seen = [q, u, o]; return { modifiedCount: 18 }; } } };
     const { flashes, to } = await call(ctrl.postCancelOldFailed);
-    assert.ok(seen[0].updatedAt.$lt instanceof Date);
+    assert.ok(seen[0].$or[0].updatedAt.$lt instanceof Date);
     assert.equal(seen[0].status, 'failed');
     assert.deepEqual(seen[1], { status: 'cancelled' });
+    assert.deepEqual(seen[2], { timestamps: false }, 'keeps when it gave up, so Resend still knows it is old');
     assert.match(flashes[0][1], /Cancelled 18 old emails/);
     assert.equal(to, '/admin/emails/outbox');
   });
