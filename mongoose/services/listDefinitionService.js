@@ -1,5 +1,7 @@
 import registry from '../config/overviews/index.js';
 import listControllerConfig from '../config/listControllerConfig.js';
+import companyState from './companyConfigState.js';
+import { fieldGuard } from '../config/customiseConfig.js';
 
 /**
  * A list page's settings: the older listControllerConfig entry, with the
@@ -17,10 +19,35 @@ import listControllerConfig from '../config/listControllerConfig.js';
 const ALL_TAB = { value: 'all', label: 'All' };
 
 /** Apply a node's list definition to a listControllerConfig entry. */
+/**
+ * The company's names and hidden details (Customise mode) on a list: its
+ * heading, column names, and columns for details it has hidden. Guarded
+ * details (CIS, CDM, the accident book…) are never hidden.
+ */
+function withCompanyNames(config, listName) {
+  const layer = listName ? companyState.modelLayer(listName) : null;
+  if (!layer) return config;
+  const out = { ...config };
+  if (layer.many || layer.one) out.title = layer.many || `${layer.one}s`;
+  const labels = { ...(config.labelOverrides || {}) };
+  const hidden = new Set(config.hideFields || []);
+  const companyLabels = {};
+  const companyHidden = [];
+  for (const [k, v] of Object.entries(layer.fields || {})) {
+    if (v?.label) { labels[k] = v.label; companyLabels[k] = v.label; }
+    if (v?.hidden && !fieldGuard(listName, k)) { hidden.add(k); companyHidden.push(k); }
+  }
+  out.labelOverrides = labels;
+  out.hideFields = [...hidden];
+  out.companyLabels = companyLabels;
+  out.companyHidden = companyHidden;
+  return out;
+}
+
 function withListControls(config = {}, listName) {
   const list = listName ? registry.getNodeForList(listName)?.list : null;
-  if (!list) return config;
-  const out = { ...config };
+  if (!list) return withCompanyNames(config, listName);
+  const out = withCompanyNames({ ...config }, listName);
   if (list.sort && typeof list.sort === 'object') {
     const [entry] = Object.entries(list.sort);
     if (entry) { out.sortField = entry[0]; out.sortOrder = entry[1]; }

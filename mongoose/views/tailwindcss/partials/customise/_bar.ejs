@@ -1,0 +1,54 @@
+<%#
+  Customise mode's bar, drawn by the layout on record and list pages
+  (res.locals.customiseModel) for the company owner (canCustomise).
+
+  Off: one "Customise this page" button. On: a bar saying changes apply for
+  everyone, Undo, Done, and a tray public/js/customise.js fills with the
+  parts and details hidden on this page so they can be shown again.
+  Both buttons are plain forms, so they work without JavaScript.
+%>
+<% const _cm = typeof customiseModel !== 'undefined' ? customiseModel : null; %>
+<% if (_cm && typeof canCustomise !== 'undefined' && canCustomise) { %>
+  <% const _csrf = typeof csrfToken !== 'undefined' ? csrfToken : ''; %>
+  <% const _here = typeof currentUrl !== 'undefined' && currentUrl ? currentUrl : '/'; %>
+  <% if (!(typeof customiseMode !== 'undefined' && customiseMode)) { %>
+    <div class="max-w-7xl mx-auto mb-2 flex justify-end print:hidden" data-customise-toggle>
+      <form method="POST" action="/customise/mode">
+        <input type="hidden" name="_csrf" value="<%= _csrf %>">
+        <input type="hidden" name="on" value="1">
+        <input type="hidden" name="returnTo" value="<%= _here %>">
+        <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium transition shadow-sm">
+          <i class="bi bi-brush"></i> Customise this page
+        </button>
+      </form>
+    </div>
+  <% } else { %>
+    <% const _nav = typeof nav !== 'undefined' && nav && nav.active ? nav.active : null; %>
+    <div class="max-w-7xl mx-auto mb-4 rounded-xl border border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 px-4 py-3 print:hidden sticky top-2 z-30"
+         data-customise-page data-model="<%= _cm %>"
+         data-nav-slug="<%= _nav ? _nav.slug : '' %>" data-nav-label="<%= _nav ? _nav.label : '' %>">
+      <div class="flex flex-wrap items-center gap-3">
+        <i class="bi bi-brush text-green-600"></i>
+        <p class="text-sm text-green-900 dark:text-green-100 flex-grow">
+          <strong>Customising this page.</strong> Click a name to rename it, hide or show parts, drag them into order, or add a detail. Changes apply for everyone, and you can undo them.
+        </p>
+        <form method="POST" action="/customise/undo">
+          <input type="hidden" name="_csrf" value="<%= _csrf %>">
+          <input type="hidden" name="returnTo" value="<%= _here %>">
+          <button type="submit" class="text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 shadow-sm" data-customise-undo>
+            <i class="bi bi-arrow-counterclockwise"></i> Undo last change
+          </button>
+        </form>
+        <a href="/settings/customise" class="text-xs text-green-800 dark:text-green-200 underline">Every change</a>
+        <form method="POST" action="/customise/mode">
+          <input type="hidden" name="_csrf" value="<%= _csrf %>">
+          <input type="hidden" name="on" value="0">
+          <input type="hidden" name="returnTo" value="<%= _here %>">
+          <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium" data-customise-done>Done</button>
+        </form>
+      </div>
+      <div class="mt-2 hidden flex flex-wrap items-center gap-2 text-xs" data-customise-tray></div>
+      <noscript><p class="mt-2 text-xs text-green-900 dark:text-green-100">Renaming and hiding on the page needs JavaScript. You can still rename things on <a class="underline" href="/settings/customise">Customise the app</a>.</p></noscript>
+    </div>
+  <% } %>
+<% } %>

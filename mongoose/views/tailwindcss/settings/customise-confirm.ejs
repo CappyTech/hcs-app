@@ -1,0 +1,35 @@
+<%
+  // The change, carried as hidden inputs to the Save form (change[op], change[reminder][day], change[order][]…)
+  const hidden = [];
+  (function walk(v, name) {
+    if (Array.isArray(v)) { v.forEach((x) => walk(x, name + '[]')); return; }
+    if (v && typeof v === 'object') { Object.entries(v).forEach(([k, x]) => walk(x, name + '[' + k + ']')); return; }
+    if (v === undefined || v === null) return;
+    hidden.push([name, String(v)]);
+  })(change, 'change');
+%>
+<div class="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+  <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100"><%= preview.blocked ? 'This can’t be changed' : 'Check before you save' %></h1>
+
+  <% if (preview.blocked) { %>
+    <div class="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 text-sm text-gray-800 dark:text-gray-200" data-customise-blocked>
+      <i class="bi bi-shield-lock text-amber-600"></i> <%= preview.blocked %>
+    </div>
+    <a href="<%= returnTo %>" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 text-sm font-medium shadow-sm">Back</a>
+  <% } else { %>
+    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 space-y-2">
+      <p class="font-medium text-gray-900 dark:text-gray-100"><%= preview.summary %></p>
+      <ul class="list-disc pl-5 text-sm text-gray-700 dark:text-gray-300 space-y-1" data-customise-effects>
+        <% preview.effects.forEach(function (e) { %><li><%= e %></li><% }); %>
+      </ul>
+      <p class="text-xs text-gray-500 dark:text-gray-400">You can undo this afterwards, or go back to any earlier version.</p>
+    </div>
+    <form method="POST" action="/customise/change" class="flex gap-3">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+      <input type="hidden" name="returnTo" value="<%= returnTo %>">
+      <% hidden.forEach(function ([n, v]) { %><input type="hidden" name="<%= n %>" value="<%= v %>"><% }); %>
+      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save</button>
+      <a href="<%= returnTo %>" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 text-sm font-medium shadow-sm">Cancel</a>
+    </form>
+  <% } %>
+</div>

@@ -14,6 +14,12 @@ import { pageSections } from '../services/sectionService.js';
 import { recordSensitiveRead } from '../services/auditPlugin.js';
 import archive, { archiveRecord, restoreRecord, archiveRecords, restoreRecords, withArchived as withArchivedQuery } from '../services/archiveService.js';
 import { linkTo } from '../../services/linkService.js';
+import { castCustomValues } from '../services/companyConfigLayer.js';
+
+/** { 'customDetails.gateCode': 'text', … } for a form schema (the company's own details). */
+export const customTypesOf = (schema = {}) => Object.fromEntries(
+  Object.entries(schema).filter(([, d]) => d?.custom).map(([k, d]) => [k, d.customType]),
+);
 
 // Records are loaded as internal (not logged as reads by the audit plugin):
 // a refused read isn't a read, and an edit loads the record several times.
@@ -491,6 +497,9 @@ export async function prepareUpdateBody(Model, schema, body, access, modelName =
     }
     cleaned[key] = val;
   }
+  // The company's own details: typed values, one dot path each (before the
+  // blank-clearing below, which names them by dot path)
+  castCustomValues(cleaned, customTypesOf(schema), { flat: true });
   // Blank clears only the fields this save may write
   applyClearWhenBlank(cleaned, { clearWhenBlank: access.clearWhenBlank });
   return cleaned;
@@ -541,16 +550,22 @@ for (const namespace of ["REST", "INTERNAL"]) {
 
     const Model = model;
     const baseName = capitalize(modelName);
-    const config = getMergedConfig(modelName);
+    // Which handlers exist is decided once, from the code config; what they
+    // show is read per request (mergedConfigFor), so a company's Customise
+    // mode changes apply at once, with no restart.
+    const baseConfig = getMergedConfig(modelName);
 
-    const archivable = archive.isArchivable(namespace, modelName, Model, config);
+    const archivable = archive.isArchivable(namespace, modelName, Model, baseConfig);
     // What the read page needs to draw Archive / Restore / Delete permanently.
     const archiveStateFor = (req, item, canDelete) =>
-      archivable ? archiveStateOf({ req, model: modelName, Model, config, item, canDelete }) : null;
+      archivable ? archiveStateOf({ req, model: modelName, Model, config: baseConfig, item, canDelete }) : null;
 
-    if (!denyGuard(config, "r")) {
+    if (!denyGuard(baseConfig, "r")) {
       // READ
       crudController[`read${baseName}`] = async (req, res, next) => {
+        const config = getMergedConfig(modelName);
+        // Customise mode can work on this page (the bar and the in-page editor)
+        res.locals.customiseModel = modelName;
         try {
           if (modelName === "task" && await privateTaskHidden(req, Model, req.params.uuid)) return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to view this record.' } });
           let item = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).lean();
@@ -848,9 +863,10 @@ for (const namespace of ["REST", "INTERNAL"]) {
         }
       };
     }
-    if (!denyGuard(config, "c")) {
+    if (!denyGuard(baseConfig, "c")) {
       // CREATE
       crudController[`create${baseName}`] = async (req, res, next) => {
+        const config = getMergedConfig(modelName);
         if (req.method === "GET") {
           const schema = applyFormHide(extractSchema(Model, config), config, req);
           const referenceData = await fetchReferenceData(schema, config);
@@ -945,6 +961,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             access.fields,
           );
           logDropped(modelName, "create", dropped);
+          castCustomValues(cleanedData, customTypesOf(formSchema(Model, config)), { flat: false });
 
           // Allow per-model pre-processing before document creation
           if (typeof config.beforeCreate === "function") {
@@ -996,9 +1013,10 @@ for (const namespace of ["REST", "INTERNAL"]) {
         }
       };
     }
-    if (!denyGuard(config, "u")) {
+    if (!denyGuard(baseConfig, "u")) {
       // UPDATE
       crudController[`update${baseName}`] = async (req, res, next) => {
+        const config = getMergedConfig(modelName);
         // Someone else's HR or health reminder: not theirs to open or change.
         if (modelName === "task" && await privateTaskHidden(req, Model, req.params.uuid)) return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to view this record.' } });
         if (req.method === "GET") {
@@ -1142,6 +1160,8 @@ for (const namespace of ["REST", "INTERNAL"]) {
         }
       };
     }
+    // Delete and bulk delete name the thing as the code does.
+    const config = baseConfig;
     if (!denyGuard(config, "d")) {
       // DELETE. On an archivable model (archiveService.isArchivable) this is
       // Archive: GET shows the record with an Archive button (or, for an admin

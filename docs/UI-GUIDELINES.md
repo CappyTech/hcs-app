@@ -13,6 +13,7 @@ Helmet enforces a strict CSP. This means:
 - All interactivity must be **HTML forms** — `<form method="GET">` for filtering/search, `<form method="POST">` for mutations.
 - The one legitimate exception is Alpine.js, which is loaded globally via a CSP-approved `src=""` attribute. You may use `x-data`, `x-show`, `x-bind`, `x-on` etc. for purely presentational toggles (collapse, tab switching) that require no server round-trip. Do **not** use Alpine to make network requests.
 - The one script that does use `fetch()` is `public/js/section-modals.js`, the section editor. It only opens section forms and saves them, sending the CSRF token in `X-CSRF-Token`, and every Edit button it handles is also a plain link to the section's own page, so pages work without it. To make part of a record's page editable, give the model `sections` in its CRUD config and use `partials/section/_edit-button`; don't write new fetch code.
+- The other is `public/js/customise.js`, Customise mode's in-page editor. It is loaded only while the company owner has Customise mode on, previews and saves changes through `/customise/*` (CSRF in `X-CSRF-Token`), and works from markers: `data-customise-thing` on a page title, `data-section-card` on a part, `data-customise-field="<key>"` on a detail's name. Put those markers on new record and list pages so they can be customised; don't add fetch code of your own.
 
 ### CSRF
 Every POST/PUT/DELETE form must include a CSRF token. Use the partial:

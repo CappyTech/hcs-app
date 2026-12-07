@@ -4,6 +4,7 @@ import modules from '../../services/moduleService.js';
 import vehicleCompliance from './vehicleComplianceService.js';
 import hrCompliance from './hrComplianceService.js';
 import healthSafetyCompliance from './healthSafetyComplianceService.js';
+import companyReminders from './companyReminderService.js';
 
 /**
  * Upcoming system tasks — what the compliance jobs would do, without doing it.
@@ -66,6 +67,16 @@ const AREAS = [
     collect: async (opts) => {
       const r = await healthSafetyCompliance.collectReminders(opts);
       return { skipped: r.skipped, groups: r.sources };
+    },
+  },
+  {
+    id: 'companyReminders',
+    label: 'Your own reminders (Settings → How things work → Your own reminders)',
+    job: 'company-reminders',
+    prefixes: [companyReminders.KEY_PREFIX],
+    collect: async (opts) => {
+      const r = await companyReminders.collectReminders(opts);
+      return { skipped: r.skipped, groups: [{ prefix: companyReminders.KEY_PREFIX, items: r.items }] };
     },
   },
 ];

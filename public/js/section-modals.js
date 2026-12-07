@@ -203,6 +203,14 @@
       var current = document.querySelector('[data-section-card="' + key + '"]');
       if (current) current.replaceWith(cards[i]);
     }
+    // The company's own details drawn below a card of its own (Customise mode).
+    var extras = tpl.content.querySelectorAll('[data-custom-details]');
+    for (var j = 0; j < extras.length; j++) {
+      var was = document.querySelector('[data-custom-details="' + extras[j].getAttribute('data-custom-details') + '"]');
+      if (was) was.replaceWith(extras[j]);
+    }
+    // Customise mode (customise.js) puts its controls back on the new cards.
+    if (cards.length) document.dispatchEvent(new CustomEvent('section:redrawn'));
   }
 
   var toastEl = null;

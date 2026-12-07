@@ -39,7 +39,7 @@
           </div>
         <% } else { %>
           <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl <%= f.display === 'paragraph' ? 'sm:col-span-2' : '' %>">
-            <dt class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><%= f.label %></dt>
+            <dt class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><span data-customise-field="<%= f.key %>"><%= f.label %></span></dt>
             <dd class="text-sm text-gray-900 dark:text-gray-100 break-words"><%- include('_display', { f, value: v, refs: _refs[f.key], canLink: typeof isAdmin !== 'undefined' && isAdmin }) %></dd>
           </div>
         <% } %>
@@ -47,7 +47,7 @@
     </dl>
     <% if (_empty.length) { %>
       <p class="text-xs text-gray-500 dark:text-gray-400" data-section-blank>
-        Not filled in: <%= _empty.map(({ f }) => f.label).join(', ') %>.
+        Not filled in: <% _empty.forEach(({ f }, i) => { %><span data-customise-field="<%= f.key %>"><%= f.label %></span><%= i < _empty.length - 1 ? ', ' : '.' %><% }) %>
         <% if (_canEdit) { %><a href="<%= _c.editHref %>" <% if (_c.modal) { %>data-section-edit="<%= _c.key %>"<% } %> class="text-green-700 dark:text-green-400 hover:underline font-medium">Fill in<span class="sr-only"> <%= _c.label %></span></a><% } %>
       </p>
     <% } %>

@@ -9,6 +9,15 @@ import auditPlugin from './auditPlugin.js';
 import { slugPlugin } from './slugService.js';
 import { archivePlugin } from './archiveService.js';
 import { SLUG_SOURCES } from '../config/addressConfig.js';
+import { CUSTOM_PATH } from '../config/customiseConfig.js';
+
+// INTERNAL models that never get the company's own details: logs, sessions,
+// settings stores and other machinery nobody reads as a "thing".
+const CUSTOM_EXCLUDE = new Set([
+  'auditLog', 'session', 'appConfig', 'appIcon', 'companyConfigVersion', 'overviewConfig', 'jobRoleConfig',
+  'inAppNotification', 'notification', 'securityEvent', 'kashflowApiLog', 'paperlessApiLog', 'staffologyApiLog',
+  'meta', 'workbookImport', 'navPreference', 'layoutPreference', 'homeLayout', 'emailPreference', 'payrollTaxRates',
+]);
 import __dotenv from 'dotenv';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname as _esmDirname } from 'node:path';
@@ -104,6 +113,11 @@ async function createNamespace(ns, connection) {
     const slugSource = ns === 'INTERNAL' ? SLUG_SOURCES[String(modelName).toLowerCase()] : null;
     if (slugSource && !schema.path('slug')) {
       schema.plugin(slugPlugin, { model: String(modelName).toLowerCase(), source: slugSource });
+    }
+    // The company's own details (Customise mode) live in one sub-document, so
+    // adding "Gate code" never adds a column to the schema.
+    if (ns === 'INTERNAL' && !CUSTOM_EXCLUDE.has(modelName) && !schema.path(CUSTOM_PATH)) {
+      schema.add({ [CUSTOM_PATH]: { type: mongoose.Schema.Types.Mixed, default: undefined } });
     }
     connection.model(modelName, schema);
     mdb[ns][modelName] = connection.model(modelName);

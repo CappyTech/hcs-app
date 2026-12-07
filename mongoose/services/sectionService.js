@@ -54,7 +54,7 @@ export function sectionsOf(Model, config = {}) {
   const known = Object.keys(fields);
   const declared = Array.isArray(config.sections) && config.sections.length ? config.sections : null;
   const list = [];
-  for (const raw of declared || [{ key: IMPLIED_KEY, label: 'Details', implied: true }]) {
+  for (const raw of declared || [{ key: IMPLIED_KEY, label: config.impliedSectionLabel || 'Details', implied: true }]) {
     if (!raw || !KEY_RE.test(String(raw.key || ''))) {
       logger.warn(`[sections] skipped a section with a bad key: ${JSON.stringify(raw?.key)}`);
       continue;
@@ -85,6 +85,9 @@ export function sectionsOf(Model, config = {}) {
       // A line under the card's heading worked out from the record ("From Staffology").
       note: typeof raw.note === 'function' ? raw.note : null,
       implied: !!raw.implied,
+      // Hidden by the company (Customise mode): not drawn and not editable,
+      // but kept here so Customise mode can show it to bring it back.
+      hidden: !!raw.companyHidden,
     }));
   }
   const result = Object.freeze(list);
@@ -127,6 +130,7 @@ export function versionOf(item) {
 export async function canEditSection({ req, user = req?.user, model, Model, config, item, section, canUse }) {
   const no = (reason) => ({ allowed: false, reason, access: null });
   if (!section) return no('unknown section');
+  if (section.hidden) return no('this part of the page is hidden');
   if (!user) return no('not signed in');
   if (section.roles && user.role !== 'admin') {
     const mine = rbac.rolesOf ? rbac.rolesOf(user) : [user.role];
@@ -185,6 +189,7 @@ export async function pageSections({ req, model, basePath = model, Model, config
         // The fields of this section this person may change (the next-step button needs it).
         writable: Object.freeze(allowed && access ? sectionFieldKeys(Model, config, s, access.fields) : []),
         implied: s.implied,
+        hidden: s.hidden,
       });
     }
   }
