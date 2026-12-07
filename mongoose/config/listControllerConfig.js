@@ -1043,6 +1043,13 @@ export default {
     labelOverrides: {
       Number: 'KashFlow Number',
       PaymentLines: 'Payments',
+      NetAmount: 'Net',
+      VATAmount: 'VAT',
+      GrossAmount: 'Gross',
+      TotalPaidAmount: 'Paid',
+      IssuedDate: 'Issued',
+      DueDate: 'Due',
+      PaidDate: 'Paid Date',
       SupplierId: 'Supplier',
       syncedAt: 'Last Synced',
       detailSyncedAt: 'Detail Last Synced',
@@ -1055,7 +1062,38 @@ export default {
         linkTo: (matched) => linkTo('supplier', matched.uuid)
       }
     },
-    readView: __path.join('tailwindcss', 'purchase', 'read'),
+    // The record page (recordPageService): synced from KashFlow, so no Edit.
+    sections: [
+      { key: 'amounts', label: 'Amounts', icon: 'bi-cash-stack', fields: ['NetAmount', 'VATAmount', 'GrossAmount', 'TotalPaidAmount'] },
+      { key: 'dates', label: 'Dates', icon: 'bi-calendar3', fields: ['IssuedDate', 'DueDate', 'PaidDate', 'DueAmount'] },
+    ],
+    page: {
+      title: (item) => `Purchase #${item.Number}`,
+      status: 'Status',
+      badges: (item, locals) => {
+        const rate = locals.relatedSupplier?.WithholdingTaxRate;
+        return rate != null && Number(rate) >= 0 ? [{ text: `CIS ${rate}%`, tone: 'green' }] : [];
+      },
+      subtitle: (item, locals) => [
+        locals.relatedSupplier
+          ? { icon: 'bi-box-seam', text: locals.relatedSupplier.Name, href: linkTo('supplier', locals.relatedSupplier.uuid) }
+          : { icon: 'bi-box-seam', text: item.SupplierName || '—' },
+        item.SupplierReference && { icon: 'bi-tag', text: `Ref ${item.SupplierReference}` },
+      ].filter(Boolean),
+      actions: [
+        {
+          label: 'View Document', icon: 'bi-file-earmark-text',
+          show: (ctx) => !!ctx.locals.paperlessDoc,
+          href: (item, ctx) => `/paperless/ocr/${encodeURIComponent(ctx.locals.paperlessDoc.paperlessId)}`,
+        },
+        {
+          label: 'Open in KashFlow', icon: 'bi-box-arrow-up-right', external: true,
+          href: (item) => `https://app.kashflow.com/#purchases/${encodeURIComponent(item.Number)}`,
+        },
+      ],
+      cards: ['amounts', 'dates', { key: 'lineitems', label: 'Items', view: __path.join('tailwindcss', 'partials', 'record', '_card-lineitems') }, { key: 'payments', label: 'Payments', view: __path.join('tailwindcss', 'partials', 'record', '_card-payments') }],
+      other: false,
+    },
     readLocals: async (item, req) => {
       const supplier = item.SupplierId && mdb.REST?.supplier
         ? await mdb.REST.supplier.findOne({ Id: item.SupplierId }).select('uuid Name Code WithholdingTaxRate').lean()
