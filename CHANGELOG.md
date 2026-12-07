@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.199.3] - 2026-12-07
+
+### Fixed
+- **Hidden parts of the weekly attendance sheet stay hidden.** The CSP blocks inline `style` attributes, so `style="display:none"` hid nothing. On the weekly sheet, each assignment's edit row and the "add" rows showed from the start, and their toggle buttons worked backwards (the first click hid them). The empty error lines showed too. They now use the `hidden` class and the scripts toggle it. Help's "no results" notice uses `x-cloak` instead.
+- New test `tests/inlineDisplayStyle.test.js` fails if a view hides something with an inline `style="display:..."`.
+
 ## [6.199.2] - 2026-12-07
 
 ### Fixed

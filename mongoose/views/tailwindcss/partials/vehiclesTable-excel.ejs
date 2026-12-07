@@ -210,7 +210,7 @@
         class="w-28 text-sm px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:ring-1 focus:ring-green-500 focus:outline-none">
     </div>
 
-    <p id="vdep-err" class="text-xs text-red-600 dark:text-red-400" style="display:none"></p>
+    <p id="vdep-err" class="hidden text-xs text-red-600 dark:text-red-400"></p>
 
     <div class="flex items-center gap-2 pt-1">
       <button type="submit" id="vdep-submit" class="px-4 py-1.5 rounded text-xs font-medium bg-green-600 hover:bg-green-700 text-white transition-colors">Save</button>
@@ -248,7 +248,7 @@
       document.getElementById('vdep-end-mi').value     = d.endMileage   || '';
       document.getElementById('vdep-modal-title').textContent =
         (d.isNew === 'true' ? 'Add Deployment' : 'Edit Deployment') + ' ' + d.date;
-      errEl.style.display = 'none';
+      errEl.classList.add('hidden');
       submitBtn.disabled = false; submitBtn.textContent = 'Save';
       modal.showModal();
     });
@@ -257,7 +257,7 @@
   document.getElementById('vdep-form').addEventListener('submit', function (e) {
     e.preventDefault();
     submitBtn.disabled = true; submitBtn.textContent = '…';
-    errEl.style.display = 'none';
+    errEl.classList.add('hidden');
     var isNew  = document.getElementById('vdep-is-new').value === 'true';
     var uuid   = document.getElementById('vdep-uuid').value;
     var drRef  = (document.getElementById('vdep-driver-ref').value || '').trim();
@@ -284,11 +284,11 @@
       .then(function (data) {
         if (data.success) { closeModal(); window.location.reload(); return; }
         submitBtn.disabled = false; submitBtn.textContent = 'Save';
-        errEl.textContent = data.error || 'Save failed.'; errEl.style.display = '';
+        errEl.textContent = data.error || 'Save failed.'; errEl.classList.remove('hidden');
       })
       .catch(function () {
         submitBtn.disabled = false; submitBtn.textContent = 'Save';
-        errEl.textContent = 'Network error.'; errEl.style.display = '';
+        errEl.textContent = 'Network error.'; errEl.classList.remove('hidden');
       });
   });
 })();
