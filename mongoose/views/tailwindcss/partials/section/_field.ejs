@@ -95,7 +95,7 @@
     <select id="<%= _id %>" name="<%= _name %>" <%= _req %> <%- _a11y %> class="<%= _input %>">
       <% if (!f.required) { %><option value="">—</option><% } %>
       <% (f.options || []).filter((o) => o !== null && o !== '').forEach((o) => { %>
-        <option value="<%= o %>" <%= String(value) === String(o) ? 'selected' : '' %>><%= o %></option>
+        <option value="<%= o %>" <%= String(value) === String(o) ? 'selected' : '' %>><%= (f.optionLabels && f.optionLabels[o]) || o %></option>
       <% }) %>
     </select>
   <% } else if (f.kind === 'ref') { const _cur = _strs(value)[0] || ''; %>

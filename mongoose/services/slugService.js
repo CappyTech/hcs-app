@@ -17,6 +17,7 @@ import { rememberSlug, forgetSlugs } from '../../services/linkService.js';
 import logger from '../../services/loggerService.js';
 
 const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
 // Slugs are [a-z0-9-] only, so nothing in one needs escaping in a pattern
 const isSuffixOf = (slug, base) => slug === base || (slug.startsWith(`${base}-`) && /^\d+$/.test(slug.slice(base.length + 1)));
 
@@ -119,6 +120,11 @@ export async function findByRef(Model, ref) {
   if (UUID_LIKE.test(ref)) {
     const item = await Model.findOne({ uuid: ref.toLowerCase() }, select).lean();
     if (item) return { item, via: 'uuid' };
+  }
+  // A record whose stored uuid isn't one is linked by its _id (linkTo).
+  if (OBJECT_ID.test(ref)) {
+    const item = await withArchived(Model.findOne({ _id: ref }, select)).lean();
+    if (item) return { item, via: 'id' };
   }
   if (!slugged) return null;
   const slug = ref.toLowerCase();

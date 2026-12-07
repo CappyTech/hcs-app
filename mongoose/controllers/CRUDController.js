@@ -34,6 +34,7 @@ import e from 'express';
 import holidayAccrualService from '../services/holidayAccrualService.js';
 import __fs from 'fs';
 import sanitize from 'sanitize-filename';
+import fileStorage from '../../services/fileStorage.js';
 import { fileURLToPath } from 'node:url';
 import { dirname as _esmDirname } from 'node:path';
 const __filename = fileURLToPath(import.meta.url);
@@ -765,19 +766,15 @@ for (const namespace of ["REST", "INTERNAL"]) {
             }
           }
 
-          // 🔽 Inject documents if the model config says it handles them
+          // 🔽 Inject documents if the model config says it handles them.
+          // They live in the file store (services/fileStorage.js), where the
+          // upload route puts them, not under public/. A record with nothing
+          // uploaded has no folder yet: that is normal, not worth a warning.
           if (config.handlesDocuments) {
             const fs = __fs.promises;
-            const dirName = sanitize(item.uuid.toString());
-            const dirPath = path.join(
-              __dirname,
-              "../../public",
-              modelName,
-              dirName,
-            );
-
+            const dirName = sanitize(String(item.uuid || ""));
             try {
-              const allFiles = await fs.readdir(dirPath);
+              const allFiles = dirName ? await fs.readdir(fileStorage.getRecordDir(modelName, dirName)) : [];
               item.documents = allFiles
                 .filter((name) => !name.startsWith("."))
                 .map((name) => ({
@@ -785,7 +782,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
                   url: `/${modelName}/${encodeURIComponent(item.uuid)}/view/${encodeURIComponent(name)}`,
                 }));
             } catch (err) {
-              logger.warn(`[CRUDController] No documents found for ${modelName}/${dirName}`);
+              if (err.code !== "ENOENT") logger.warn(`[CRUDController] Could not list documents for ${modelName}/${dirName}: ${err.message}`);
               item.documents = [];
             }
           }

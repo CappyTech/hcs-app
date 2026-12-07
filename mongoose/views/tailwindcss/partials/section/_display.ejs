@@ -28,11 +28,13 @@
 <% } else if (f.display === 'currency') { %>
   £<%= Number(value).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
 <% } else if (f.display === 'list') { %>
-  <%= (Array.isArray(value) ? value : [value]).join(', ') %>
+  <%= (Array.isArray(value) ? value : [value]).map((v) => (f.optionLabels && f.optionLabels[v]) || v).join(', ') %>
 <% } else if (f.display === 'paragraph') { %>
   <span class="whitespace-pre-line"><%= value %></span>
 <% } else if (typeof value === 'object') { %>
   <span class="text-gray-400">(<%= Array.isArray(value) ? `${value.length} items` : 'details' %>)</span>
+<% } else if (f.optionLabels && f.optionLabels[value]) { %>
+  <%= f.optionLabels[value] %>
 <% } else { %>
   <%= value %>
 <% } %>

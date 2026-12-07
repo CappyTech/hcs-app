@@ -2,6 +2,16 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.199.1] - 2026-12-07
+
+### Fixed
+- **Plain labels in section pop-ups, cards and forms.** A nested field reads as its own part ("Expiry Date", not "Right To Work.Expiry Date"), common short forms read in capitals ("MOT Certificate Number", "VAT", "NI", "PAYE"), and fixed choices stored as codes read as words ("Birth certificate", "Share code", "Zero hours"). A config can name its choices with the new `optionLabels` key; the employee's Right to work section uses "Document type", "Date checked" and "Expiry date". Stored values are unchanged.
+- **Records whose stored uuid isn't a uuid** no longer get broken links or "Route not found" pages. `linkTo` goes by the record's slug, then its `_id`, else to the list, and never builds an address from control characters. The address router also finds a record by `_id` and encodes the uuid it hands on.
+- **A record's uploaded documents now show on its page.** The page listed them from the old `public/` folder, but uploads have gone to the file store (`FILE_STORAGE_DIR`) since documents were moved out of public view. A record with nothing uploaded no longer logs a warning.
+
+### Migration
+- At startup, any app record whose `uuid` is missing or isn't a valid uuid gets a fresh one. The old value is logged next to the new one, and a document folder under the old value moves with it. It is idempotent and does nothing once the data is clean. Synced (REST) records are left to the sync service.
+
 ## [6.199.0] - 2026-12-07
 
 Beyond CRUD, phase 2b: every record is drawn by the one record page template.

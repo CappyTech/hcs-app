@@ -588,6 +588,15 @@ const main = async () => {
       logger.error('[migration] Removing empty vehicle VINs failed', { error: migrationErr.message });
     }
 
+    // Records whose uuid isn't a uuid (typed or imported by hand) get a fresh
+    // one, the old value logged, before the slug book below reads them. Idempotent
+    try {
+      const { repairBadUuids } = await import('./mongoose/services/uuidRepairService.js');
+      await repairBadUuids(mdb.INTERNAL);
+    } catch (migrationErr) {
+      logger.error('[migration] Repairing record uuids failed', { error: migrationErr.message });
+    }
+
     // Readable addresses (6.192.0): sites, employees and vehicles without a
     // slug get one, and the slug book linkTo reads is filled. Idempotent
     try {
