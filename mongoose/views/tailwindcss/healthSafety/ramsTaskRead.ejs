@@ -34,7 +34,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
           <% if (_canEdit && item.status === 'Draft') { %>
-            <a id="task-edit" href="/ramstask/update/<%= item.uuid %>" class="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 transition shadow-sm"><i class="bi bi-pencil"></i> Edit draft</a>
+            <a id="task-edit" href="<%= linkTo('ramstask', item.uuid, 'update') %>" class="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 transition shadow-sm"><i class="bi bi-pencil"></i> Edit draft</a>
             <form method="POST" action="/ramstask/<%= item.uuid %>/delete">
               <%- include('../partials/csrfHidden') %>
               <button type="submit" class="<%= btnOutline %>"><i class="bi bi-trash"></i> Delete draft</button>
@@ -193,7 +193,7 @@
       <ul class="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
         <% _versions.forEach((v) => { %>
           <li class="py-2 flex flex-wrap items-center justify-between gap-2">
-            <% if (v.uuid === item.uuid) { %><span class="font-medium text-gray-900 dark:text-gray-100">Version <%= v.version %> (this one)</span><% } else { %><a href="/ramstask/read/<%= v.uuid %>" class="text-green-700 dark:text-green-400 hover:underline font-medium">Version <%= v.version %></a><% } %>
+            <% if (v.uuid === item.uuid) { %><span class="font-medium text-gray-900 dark:text-gray-100">Version <%= v.version %> (this one)</span><% } else { %><a href="<%= linkTo('ramstask', v.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline font-medium">Version <%= v.version %></a><% } %>
             <span class="text-gray-500 dark:text-gray-400"><%= v.status %><% if (v.approvedDate) { %> · approved <%= fmt(v.approvedDate) %><% } %></span>
           </li>
         <% }) %>

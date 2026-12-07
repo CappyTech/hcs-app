@@ -26,7 +26,7 @@
           <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
             <i class="bi bi-building mr-1"></i>
             <% if (_customer) { %>
-              <a href="/customer/read/<%= _customer.uuid %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _customer.Name %></a>
+              <a href="<%= linkTo('customer', _customer.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _customer.Name %></a>
             <% } else { %>
               <%= item.CustomerName || '—' %>
             <% } %>

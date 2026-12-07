@@ -37,7 +37,9 @@ if (files.length === 0) {
 // alive. There isn't one here: without it the suite exits 0 on its own in
 // ~1.6s. If a hang ever appears, find the open handle rather than reinstating
 // this — the cure hid 5% of the suite.
-const result = spawnSync(process.execPath, ['--test', '--experimental-test-module-mocks', ...files], {
+// tests/helpers/viewLocals.js gives views rendered straight from disk the
+// app-wide locals app.js sets on app.locals (linkTo).
+const result = spawnSync(process.execPath, ['--test', '--experimental-test-module-mocks', '--import', './tests/helpers/viewLocals.js', ...files], {
   cwd: path.join(__dirname, '..'),
   stdio: 'inherit',
   env: { ...process.env, NODE_ENV: 'test' },

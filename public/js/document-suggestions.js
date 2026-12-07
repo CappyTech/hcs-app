@@ -516,7 +516,7 @@ function renderInsights(ins) {
   for (const p of ins.duplicates?.kashflow || []) {
     const label = `purchase ${p.number}`;
     notes.push(['danger', el('span', {}, `Invoice ${p.reference} from ${p.supplier || supplier || 'this supplier'} is already in KashFlow as `,
-      p.uuid ? el('a', { href: `/purchase/read/${encodeURIComponent(p.uuid)}`, className: 'underline', textContent: label }) : label,
+      p.href ? el('a', { href: p.href, className: 'underline', textContent: label }) : label,
       `${p.date ? ` (${fmtDate(p.date)})` : ''}${p.gross != null ? `, ${money(p.gross)}` : ''}.`)]);
   }
   for (const d of ins.duplicates?.documents || []) {

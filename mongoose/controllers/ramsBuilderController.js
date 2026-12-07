@@ -15,6 +15,7 @@ import {
   BLANK_ROWS, applyTasks, requiredPpe, requiredAssessments, needsRescuePlan, substancesOf, syncChecklistRows,
   reviewDateFor, defaultTitle, fullChecklist, parseBuilderForm, approvalProblems, withRisk, highestResidual, CHECKLIST, wroteIt,
 } from '../services/ramsBuilderService.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * The RAMS builder (Health & Safety):
@@ -34,7 +35,7 @@ const views = {
   edit: path.join('tailwindcss', 'healthSafety', 'ramsBuild'),
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const readPath = (r) => `/rams/read/${r.uuid}`;
+const readPath = (r) => linkTo('rams', r.uuid);
 const editPath = (r) => `/rams/build/${r.uuid}`;
 
 export const canApproveRams = (user) => rbac.hasGroup(user, 'healthSafety', 'approve');

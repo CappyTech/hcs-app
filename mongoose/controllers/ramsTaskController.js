@@ -10,6 +10,7 @@ import {
   BLANK_ROWS, LIKELIHOOD, SEVERITY, withRisk, highestResidual, approvalProblems,
   defaultReviewDate, parseTaskForm, nextVersionOf, wroteIt,
 } from '../services/ramsTaskService.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * RAMS task library pages (Health & Safety). The generic create, update and
@@ -28,7 +29,7 @@ import {
 
 const formView = path.join('tailwindcss', 'healthSafety', 'ramsTaskForm');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const readPath = (t) => `/ramstask/read/${t.uuid}`;
+const readPath = (t) => linkTo('ramstask', t.uuid);
 
 const Model = () => mdb.INTERNAL.ramsTask;
 
@@ -65,16 +66,16 @@ export const postCreate = async (req, res, next) => {
     const { task, error } = parseTaskForm(req.body || {});
     if (error) {
       req.flash('error', error);
-      return res.redirect('/ramstask/create');
+      return res.redirect(linkTo('ramstask', null, 'create'));
     }
     const doc = await Model().create({ ...task, status: 'Draft', version: 1, preparedBy: req.user?._id || null });
     logger.info(`[ramsTaskController] task ${doc.uuid} created by ${req.user?._id}`);
     req.flash('success', 'Draft saved.');
-    return res.redirect(req.body?.more === '1' ? `/ramstask/update/${doc.uuid}` : readPath(doc));
+    return res.redirect(req.body?.more === '1' ? linkTo('ramstask', doc.uuid, 'update') : readPath(doc));
   } catch (err) {
     if (err.name === 'ValidationError') {
       req.flash('error', err.message);
-      return res.redirect('/ramstask/create');
+      return res.redirect(linkTo('ramstask', null, 'create'));
     }
     next(err);
   }
@@ -107,17 +108,17 @@ export const postUpdate = async (req, res, next) => {
     const { task: fields, error } = parseTaskForm(req.body || {});
     if (error) {
       req.flash('error', error);
-      return res.redirect(`/ramstask/update/${task.uuid}`);
+      return res.redirect(linkTo('ramstask', task.uuid, 'update'));
     }
     // Whoever saves a draft counts as writing it: they can't be its second-person approver.
     const editor = String(task.preparedBy || '') === String(req.user?._id || '') ? {} : { $addToSet: { editedBy: req.user._id } };
     await Model().updateOne({ _id: task._id, status: 'Draft' }, { $set: fields, ...editor }, { runValidators: true });
     req.flash('success', 'Draft saved.');
-    return res.redirect(req.body?.more === '1' ? `/ramstask/update/${task.uuid}` : readPath(task));
+    return res.redirect(req.body?.more === '1' ? linkTo('ramstask', task.uuid, 'update') : readPath(task));
   } catch (err) {
     if (err.name === 'ValidationError') {
       req.flash('error', err.message);
-      return res.redirect(`/ramstask/update/${req.params.uuid}`);
+      return res.redirect(linkTo('ramstask', req.params.uuid, 'update'));
     }
     next(err);
   }
@@ -185,7 +186,7 @@ export const postNewVersion = async (req, res, next) => {
     const draft = await Model().findOne({ family, status: 'Draft' }).lean();
     if (draft) {
       req.flash('success', `Version ${draft.version} is already being drafted.`);
-      return res.redirect(`/ramstask/update/${draft.uuid}`);
+      return res.redirect(linkTo('ramstask', draft.uuid, 'update'));
     }
     const latest = await Model().findOne({ family }).sort({ version: -1 }).select('version').lean();
     const fields = nextVersionOf({ ...task, version: Math.max(task.version || 1, latest?.version || 1) }, req.user);
@@ -198,10 +199,10 @@ export const postNewVersion = async (req, res, next) => {
       const other = await Model().findOne({ family, status: 'Draft' }).lean();
       if (!other) throw err;
       req.flash('success', `Version ${other.version} is already being drafted.`);
-      return res.redirect(`/ramstask/update/${other.uuid}`);
+      return res.redirect(linkTo('ramstask', other.uuid, 'update'));
     }
     req.flash('success', `Version ${doc.version} drafted. The approved version stays in use until this one is approved.`);
-    return res.redirect(`/ramstask/update/${doc.uuid}`);
+    return res.redirect(linkTo('ramstask', doc.uuid, 'update'));
   } catch (err) {
     next(err);
   }

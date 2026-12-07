@@ -1,3 +1,4 @@
+import { linkTo } from '../../../../services/linkService.js';
 export default {
   id: 'task',
   model: 'task',
@@ -23,7 +24,7 @@ export default {
     ],
   },
   actions: [
-    { label: 'New task', href: '/task/create', op: 'c' },
+    { label: 'New task', href: linkTo('task', null, 'create'), op: 'c' },
     { label: 'Upcoming system tasks', href: '/tasks/upcoming', route: '/tasks/upcoming', icon: 'bi-calendar-check' },
   ],
 

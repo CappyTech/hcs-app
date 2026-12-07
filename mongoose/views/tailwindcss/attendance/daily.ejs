@@ -46,11 +46,11 @@
                   <% if (record.jobRegisterId && typeof record.jobRegisterId === 'object' && record.jobRegisterId.site !== undefined) { const job = record.jobRegisterId; %>
                     <span title="Job Register job"><span class="font-mono text-xs"><%= job.projectNumber %></span> <%= job.site %></span>
                   <% } else if (record.locationId && typeof record.locationId === 'object') { %>
-                    <a href="/location/read/<%= record.locationId.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">
+                    <a href="<%= linkTo('location', record.locationId.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">
                       <%= record.locationId.name || [record.locationId.address, record.locationId.city, record.locationId.postalCode].filter(Boolean).join(', ') %>
                     </a>
                   <% } else if (record.projectId && typeof record.projectId === 'object') { %>
-                    <a href="/project/read/<%= record.projectId.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">
+                    <a href="<%= linkTo('project', record.projectId.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">
                       <%= record.projectId.Name || record.projectId.name || 'Project' %>
                     </a>
                   <% } else { %>
@@ -59,11 +59,11 @@
                 </td>
                 <td class="px-4 py-2 border-r border-gray-200 dark:border-gray-700">
                   <% if (record.employeeId && typeof record.employeeId === 'object') { %>
-                    <a href="/employee/read/<%= record.employeeId.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">
+                    <a href="<%= linkTo('employee', record.employeeId.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">
                       <%= record.employeeId.name %>
                     </a>
                   <% } else if (record.subcontractorId && typeof record.subcontractorId === 'object') { %>
-                    <a href="/supplier/read/<%= record.subcontractorId.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">
+                    <a href="<%= linkTo('supplier', record.subcontractorId.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">
                       <%= record.subcontractorId.Name || record.subcontractorId.name %>
                     </a>
                   <% } else { %>
@@ -98,11 +98,11 @@
                   <%= record.notes ? record.notes.substring(0, 50) + (record.notes.length > 50 ? '…' : '') : '' %>
                 </td>
                 <td class="px-4 py-2 text-center space-x-1">
-                  <a href="/attendance/read/<%= record.uuid %>" class="inline-block rounded bg-green-600 hover:bg-green-700 text-white p-1" title="View">
+                  <a href="<%= linkTo('attendance', record.uuid) %>" class="inline-block rounded bg-green-600 hover:bg-green-700 text-white p-1" title="View">
                     <i class="bi bi-eye"></i>
                   </a>
                   <% if (!sitesOnly) { %>
-                  <a href="/attendance/update/<%= record.uuid %>" class="inline-block rounded bg-gray-600 hover:bg-gray-700 text-white p-1" title="Edit">
+                  <a href="<%= linkTo('attendance', record.uuid, 'update') %>" class="inline-block rounded bg-gray-600 hover:bg-gray-700 text-white p-1" title="Edit">
                     <i class="bi bi-pencil-square"></i>
                   </a>
                   <% } %>
@@ -155,7 +155,7 @@
           <% if (!sitesOnly) { %>
           <tr class="font-light">
             <td class="px-4 py-2">
-              <a href="/attendance/create?date=<%= date %>" aria-label="Add attendance record" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm transition">
+              <a href="<%= linkTo('attendance', null, 'create', { query: { date } }) %>" aria-label="Add attendance record" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm transition">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
               </a>
             </td>

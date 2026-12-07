@@ -69,7 +69,7 @@
 <% if (!worker) { %>
 <div class="max-w-5xl mx-auto py-4 px-4 sm:px-6 lg:px-8 print:hidden">
   <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <a href="/rams/read/<%= rams.uuid %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← <%= rams.title %></a>
+    <a href="<%= linkTo('rams', rams.uuid) %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← <%= rams.title %></a>
     <div x-data="printPage" class="flex items-center gap-3">
       <% if (!approved) { %><span class="text-sm text-amber-700 dark:text-amber-400">Draft: prints marked not for use.</span><% } %>
       <button id="rams-print-btn" type="button" @click="print" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition shadow-sm">

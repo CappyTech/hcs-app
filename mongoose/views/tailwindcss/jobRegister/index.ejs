@@ -319,15 +319,15 @@
         Add them so the two agree.
       </p>
       <div class="grid md:grid-cols-2 gap-4 text-sm">
-        <% [['Quotes', unregistered.quotes, (r) => [r.Number, fmt(r.Date), r.CustomerName, money(r.NetAmount)], unregistered.quoteCount, '/quote/read/'],
-            ['Projects', unregistered.projects, (r) => [r.Number, fmt(r.StartDate), r.Name, r.CustomerName], unregistered.projectCount, '/project/read/']]
-            .forEach(([heading, list, cells, total, href]) => { if (!list.length) return; %>
+        <% [['Quotes', unregistered.quotes, (r) => [r.Number, fmt(r.Date), r.CustomerName, money(r.NetAmount)], unregistered.quoteCount, 'quote'],
+            ['Projects', unregistered.projects, (r) => [r.Number, fmt(r.StartDate), r.Name, r.CustomerName], unregistered.projectCount, 'project']]
+            .forEach(([heading, list, cells, total, model]) => { if (!list.length) return; %>
           <div>
             <h3 class="font-medium text-gray-900 dark:text-gray-100 mb-1"><%= heading %></h3>
             <ul class="divide-y divide-amber-200 dark:divide-amber-800">
               <% list.forEach((r) => { const c = cells(r); %>
                 <li class="py-1 flex gap-3">
-                  <a href="<%= href %><%= r.uuid %>" class="font-mono text-xs text-green-700 dark:text-green-400 hover:underline"><%= c[0] %></a>
+                  <a href="<%= linkTo(model, r.uuid) %>" class="font-mono text-xs text-green-700 dark:text-green-400 hover:underline"><%= c[0] %></a>
                   <span class="text-gray-500 dark:text-gray-400"><%= c[1] %></span>
                   <span class="flex-1 min-w-0 truncate text-gray-700 dark:text-gray-300"><%= c[2] %></span>
                   <span class="text-gray-500 dark:text-gray-400"><%= c[3] || '' %></span>

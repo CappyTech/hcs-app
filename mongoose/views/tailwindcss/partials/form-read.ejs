@@ -26,14 +26,14 @@
               <% }) %>
             <% } else { %>
               <% if (!config?.deny?.includes('u') && (typeof canUpdate !== 'undefined' ? canUpdate : isAdmin)) { %>
-                <a href="/<%= basePath %>/update/<%= item.uuid %>"
+                <a href="<%= linkTo(basePath, item.uuid, 'update') %>"
                   class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-green-600 hover:bg-green-700 px-4 py-2 text-sm font-medium text-white transition shadow-sm">
                   <i class="bi bi-pencil"></i>
                   <span class="hidden sm:inline">Update</span>
                 </a>
               <% } %>
               <% if (!config?.deny?.includes('d') && (typeof canDelete !== 'undefined' ? canDelete : isAdmin)) { %>
-                <a href="/<%= basePath %>/delete/<%= item.uuid %>"
+                <a href="<%= linkTo(basePath, item.uuid, 'delete') %>"
                   class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 hover:bg-red-700 px-4 py-2 text-sm font-medium text-white transition shadow-sm">
                   <i class="bi bi-trash-fill"></i>
                   <span class="hidden sm:inline">Delete</span>

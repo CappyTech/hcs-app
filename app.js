@@ -70,6 +70,7 @@ import __navigationService from './services/navigationService.js';
 import __navPreferenceService from './mongoose/services/navPreferenceService.js';
 import __layoutPreferenceService from './mongoose/services/layoutPreferenceService.js';
 import __dateService from './services/dateService.js';
+import { linkTo as __linkTo } from './services/linkService.js';
 import __currencyService from './services/currencyService.js';
 import holidayController from './mongoose/controllers/holidayController.js';
 import __userRoutes from './mongoose/routes/userRoutes.js';
@@ -166,6 +167,10 @@ const main = async () => {
   // "Internal Server Error" while MongoDB is still coming up.
 
   const app = express();
+
+  // One link builder for every record address (services/linkService.js), so
+  // views never hardcode /<model>/read/<uuid>. app.locals reaches every render.
+  app.locals.linkTo = __linkTo;
 
   // Behind reverse proxies (Caddy/FRP): trust loopback and the Docker bridge
   // range only. Trusting the full private-IP space would let any LAN host spoof

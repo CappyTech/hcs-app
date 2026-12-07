@@ -26,7 +26,7 @@
           <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
             <% if (_customer) { %>
               <i class="bi bi-building mr-1"></i>
-              <a href="/customer/read/<%= _customer.uuid %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _customer.Name %></a>
+              <a href="<%= linkTo('customer', _customer.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _customer.Name %></a>
             <% } else if (item.CustomerName) { %>
               <i class="bi bi-building mr-1"></i><%= item.CustomerName %>
             <% } %>
@@ -93,7 +93,7 @@
           <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
             <% _sites.forEach(c => { %>
               <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                <td class="px-4 py-3"><a href="/site/read/<%= c.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= c.title || '—' %></a></td>
+                <td class="px-4 py-3"><a href="<%= linkTo('site', c.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= c.title || '—' %></a></td>
                 <td class="px-4 py-3"><%- include('../partials/_status-badge', { status: c.status }) %></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= _date(c.startDate) || '—' %></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= _date(c.endDate) || '—' %></td>

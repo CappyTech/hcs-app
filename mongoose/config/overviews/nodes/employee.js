@@ -1,3 +1,4 @@
+import { linkTo } from '../../../../services/linkService.js';
 // Employees — the most-referenced model in INTERNAL (see docs/OVERVIEW-HIERARCHY.md §5).
 export default {
   id: 'employee',
@@ -8,7 +9,7 @@ export default {
   parents: ['human'],
   overviewPath: '/overview/employee',
   listPath: '/employees',
-  actions: [{ label: 'Add employee', href: '/employee/create', op: 'c' }],
+  actions: [{ label: 'Add employee', href: linkTo('employee', null, 'create'), op: 'c' }],
   // The list page's columns (depth 3), in order. Only these show.
   list: {
     columns: [

@@ -19,6 +19,7 @@ import mdb from './mongooseDatabaseService.js';
 import attendanceService from './attendanceService.js';
 import { stripSubcontractorPay } from '../models/mongoose/INTERNAL/attendance.js';
 import { HMRC_VERIFICATION_REGEX } from '../../services/cisService.js';
+import { linkTo } from '../../services/linkService.js';
 
 const OPEN_STATUSES = ['Planned', 'In Progress'];
 const id = (x) => (x == null ? null : String(x._id || x));
@@ -202,14 +203,14 @@ function buildWeekFlow({ days, sites, projectsById, assignments, attendance, emp
       severity: 'warning',
       label: 'Sites without a KashFlow project',
       hint: 'Their costs and income can\'t be matched to a job in KashFlow.',
-      items: siteRows.filter((r) => !r.project).map((r) => ({ label: r.site.title, href: `/site/update/${r.site.uuid}` })),
+      items: siteRows.filter((r) => !r.project).map((r) => ({ label: r.site.title, href: linkTo('site', r.site.uuid, 'update') })),
     },
     {
       key: 'noAssignment',
       severity: 'warning',
       label: 'Sites running with nobody assigned this week',
       hint: 'Assign people, or mark the site Completed if the job has finished.',
-      items: siteRows.filter((r) => !r.assignments.some((a) => a.members.length)).map((r) => ({ label: r.site.title, href: `/site/update/${r.site.uuid}` })),
+      items: siteRows.filter((r) => !r.assignments.some((a) => a.members.length)).map((r) => ({ label: r.site.title, href: linkTo('site', r.site.uuid, 'update') })),
     },
     {
       key: 'assignedNoAttendance',
@@ -241,7 +242,7 @@ function buildWeekFlow({ days, sites, projectsById, assignments, attendance, emp
       severity: 'warning',
       label: 'Work recorded without a job or site',
       hint: "Pick the job on the weekly sheet so the day is costed to it. If none of this person's work is for a job, tick Overhead on their record.",
-      items: recordsWithoutSite.map(({ person: p, day }) => ({ label: `${p.name}, ${day}`, href: p.kind === 'employee' && p.uuid ? `/employee/update/${p.uuid}` : undefined })),
+      items: recordsWithoutSite.map(({ person: p, day }) => ({ label: `${p.name}, ${day}`, href: p.kind === 'employee' && p.uuid ? linkTo('employee', p.uuid, 'update') : undefined })),
     },
     {
       // Shown for information only, so it never holds up the week
@@ -256,7 +257,7 @@ function buildWeekFlow({ days, sites, projectsById, assignments, attendance, emp
       severity: 'warning',
       label: 'Assignments on sites not running this week',
       hint: 'The site is completed, or its dates are outside this week.',
-      items: assignmentRows.filter((r) => !runningIds.has(id(r.assignment.siteId))).map((r) => ({ label: `${r.assignment.title} (${r.site?.title || 'removed site'})`, href: `/assignment/update/${r.assignment.uuid}` })),
+      items: assignmentRows.filter((r) => !runningIds.has(id(r.assignment.siteId))).map((r) => ({ label: `${r.assignment.title} (${r.site?.title || 'removed site'})`, href: linkTo('assignment', r.assignment.uuid, 'update') })),
     },
   ];
 

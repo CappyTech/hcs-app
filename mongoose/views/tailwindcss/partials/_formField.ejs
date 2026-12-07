@@ -403,7 +403,7 @@
           : `Create new ${(field.label || key).replace(/ Id$/i, '')}`;
         const _createHref = _isSubcontractorRef
           ? '/subcontractor/assign'
-          : `/${field.ref}/create`;
+          : linkTo(field.ref, null, 'create');
       %>
       <% if (field.isArray) { %>
         <!-- Searchable checkbox list for multi-ref fields -->

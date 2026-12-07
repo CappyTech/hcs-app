@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import mdb from './mongooseDatabaseService.js';
 import { scopeQuery } from '../../services/dataScopingService.js';
 import { jobLabel } from './jobRegisterService.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * One person's attendance across weeks: an employee or a subcontractor, every
@@ -20,8 +21,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
 export const KINDS = Object.freeze({
-  employee: { field: 'employeeId', label: 'Employee', recordPath: '/employee/read/' },
-  subcontractor: { field: 'subcontractorId', label: 'Subcontractor', recordPath: '/supplier/read/' },
+  employee: { field: 'employeeId', label: 'Employee', recordModel: 'employee' },
+  subcontractor: { field: 'subcontractorId', label: 'Subcontractor', recordModel: 'supplier' },
 });
 
 export const TYPE_LABELS = Object.freeze({
@@ -167,7 +168,7 @@ export async function personHistory(req, kind, uuid, range) {
     addTo(totals, day);
   }
   const weeks = [...byWeek.values()].sort((a, b) => (a.monday < b.monday ? 1 : -1));
-  return { person, kind, label: k.label, recordHref: `${k.recordPath}${person.uuid}`, weeks, totals, showHours: kind === 'employee' };
+  return { person, kind, label: k.label, recordHref: linkTo(k.recordModel, person.uuid), weeks, totals, showHours: kind === 'employee' };
 }
 
 /**

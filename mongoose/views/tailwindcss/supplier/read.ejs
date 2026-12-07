@@ -186,7 +186,7 @@
                     <%= p.Number %> <i class="bi bi-box-arrow-up-right text-xs"></i>
                   </a>
                 </td>
-                <td class="px-4 py-3"><a class="text-green-700 dark:text-green-400 hover:underline" href="/purchase/read/<%= p.uuid %>"><%= p.SupplierReference || '—' %></a></td>
+                <td class="px-4 py-3"><a class="text-green-700 dark:text-green-400 hover:underline" href="<%= linkTo('purchase', p.uuid) %>"><%= p.SupplierReference || '—' %></a></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= _date(p.IssuedDate) || '—' %></td>
                 <td class="px-4 py-3"><%- include('../partials/_status-badge', { status: p.Status }) %></td>
                 <td class="px-4 py-3 text-right text-gray-700 dark:text-gray-300"><%= _money(p.NetAmount) || '' %></td>

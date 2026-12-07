@@ -11,7 +11,7 @@
             <div class="flex items-center gap-2 flex-wrap">
               <%# The task detail page is guarded (admin by default); everyone else just sees the title. %>
               <% if (typeof linkTasks !== 'undefined' ? linkTasks : (typeof isAdmin !== 'undefined' && isAdmin)) { %>
-                <a href="/task/read/<%= t.uuid %>" class="font-semibold text-green-700 dark:text-green-400 hover:underline">
+                <a href="<%= linkTo('task', t.uuid) %>" class="font-semibold text-green-700 dark:text-green-400 hover:underline">
                   <%= t.title %>
                 </a>
               <% } else { %>

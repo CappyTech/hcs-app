@@ -14,6 +14,7 @@ import __taskService from '../services/taskService.js';
 import __holidayRequestService from '../services/holidayRequestService.js';
 import staffologyRates from '../services/staffologyRateSyncService.js';
 import attendanceRates from '../services/attendanceRateService.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * Copy a probation review's outcome onto the employee (probation.outcome);
@@ -234,20 +235,20 @@ export default {
     },
     fieldTransforms: {
       projectId: {
-        linkTo: (matched) => `/project/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('project', matched.uuid)
       },
       employeeId: {
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorId: {
-        linkTo: (matched) => `/supplier/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('supplier', matched.uuid)
       },
       locationId: {
-        linkTo: (matched) => `/location/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('location', matched.uuid)
       },
       siteAssignmentId: {
         // The field's ref is 'assignment'; there is no siteAssignment model or route.
-        linkTo: (matched) => `/assignment/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('assignment', matched.uuid)
       }
     }
   },

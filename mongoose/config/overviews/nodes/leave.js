@@ -1,3 +1,4 @@
+import { linkTo } from '../../../../services/linkService.js';
 // Holiday: a group node with its own generated overview (/overview/holiday),
 // built from the holiday-request figures plus two custom panels (balances,
 // upcoming holidays) that need arithmetic or merge two models. The models
@@ -19,7 +20,7 @@ export default [
     description: 'Entitlement, requests and approvals.',
     parents: ['human'],
     overviewPath: '/overview/holiday',
-    actions: [{ label: 'New holiday record', href: '/employeeHoliday/create', op: 'c', model: 'employeeHoliday' }],
+    actions: [{ label: 'New holiday record', href: linkTo('employeeHoliday', null, 'create'), op: 'c', model: 'employeeHoliday' }],
     summary: ['holidayRequest.pending', 'holidayRequest.onLeaveToday', 'holidayRequest.upcoming'],
     overview: {
       figures: ['holidayRequest.pending', 'holidayRequest.onLeaveToday', 'holidayRequest.upcoming', 'holidayRequest.decided30'],

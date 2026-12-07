@@ -104,7 +104,7 @@
         <div class="flex items-center gap-3">
           <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= title || 'Data Table' %></h1>
           <% if (typeof canModel === 'function' && typeof modelName !== 'undefined' && canModel(modelName, 'c') && (typeof canCreate === 'undefined' || canCreate)) { %>
-            <a href="/<%= modelName %>/create" class="inline-flex items-center gap-1.5 text-white text-sm px-3 py-1.5 rounded-lg shadow-sm bg-green-600 hover:bg-green-700 transition">
+            <a href="<%= linkTo(modelName, null, 'create') %>" class="inline-flex items-center gap-1.5 text-white text-sm px-3 py-1.5 rounded-lg shadow-sm bg-green-600 hover:bg-green-700 transition">
               <i class="bi bi-plus-circle"></i> New
             </a>
           <% } %>
@@ -405,7 +405,7 @@
                   const links = typeof fieldLinks === 'function' ? fieldLinks(row) : fieldLinks;
                   const fieldHref = links?.[key];
                   const isOwnLink = key === _linkKey && row.uuid;
-                  const href = fieldHref || (isOwnLink ? `/${basePath}/read/${row.uuid}` : null);
+                  const href = fieldHref || (isOwnLink ? linkTo(basePath, row.uuid) : null);
 
                   // Normalise Decimal128 to plain number so heuristics apply uniformly
                   const _rawVal = (val && val._bsontype === 'Decimal128') ? parseFloat(val.toString()) : val;
@@ -435,14 +435,14 @@
                     <% if (key === 'LineItems') { %>
                       <span class="inline-flex items-center gap-2">
                         <span class="px-2 py-0.5 text-xs rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"><%= _rawVal.length %> item<%= _rawVal.length !== 1 ? 's' : '' %></span>
-                        <% if (row.uuid) { %><a href="/<%= basePath %>/read/<%= row.uuid %>#LineItems" class="text-xs text-green-600 dark:text-green-400 hover:underline">View</a><% } %>
+                        <% if (row.uuid) { %><a href="<%= linkTo(basePath, row.uuid, 'read', { section: 'LineItems' }) %>" class="text-xs text-green-600 dark:text-green-400 hover:underline">View</a><% } %>
                       </span>
                     <% } else if (key === 'PaymentLines') { %>
                       <% const totalPaid = _rawVal.reduce((s, p) => s + (Number(p?.Amount) || 0), 0); %>
                       <span class="inline-flex items-center gap-2">
                         <span class="px-2 py-0.5 text-xs rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"><%= _rawVal.length %> payment<%= _rawVal.length !== 1 ? 's' : '' %></span>
                         <span class="text-xs font-medium tabular-nums text-gray-700 dark:text-gray-300"><%= formatCurrency(totalPaid) %></span>
-                        <% if (row.uuid) { %><a href="/<%= basePath %>/read/<%= row.uuid %>#PaymentLines" class="text-xs text-green-600 dark:text-green-400 hover:underline">View</a><% } %>
+                        <% if (row.uuid) { %><a href="<%= linkTo(basePath, row.uuid, 'read', { section: 'PaymentLines' }) %>" class="text-xs text-green-600 dark:text-green-400 hover:underline">View</a><% } %>
                       </span>
                     <% } else if (key === 'tags') { %>
                       <% const tagNames = _rawVal.map(t => t && (t.name || t.title || t.slug)).filter(Boolean); %>
@@ -502,7 +502,7 @@
       <% rows.forEach(row => {
         const _links = typeof fieldLinks === 'function' ? fieldLinks(row) : (fieldLinks || {});
         const _title = row.title != null ? String(row.title) : '';
-        const _tHref = row.uuid ? `/${basePath}/read/${row.uuid}` : null;
+        const _tHref = row.uuid ? linkTo(basePath, row.uuid) : null;
         const _due = row.dueDate ? new Date(row.dueDate) : null;
         const _hasDue = _due && !isNaN(_due.getTime());
         const _completed = row.completed === true || row.completed === 'true';
@@ -620,7 +620,7 @@
         const _pv = row[_linkKey];
         const _pvStr = _pv != null ? String(_pv) : '';
         const _links = typeof fieldLinks === 'function' ? fieldLinks(row) : (fieldLinks || {});
-        const _pHref = _links?.[_linkKey] || (row.uuid ? `/${basePath}/read/${row.uuid}` : null);
+        const _pHref = _links?.[_linkKey] || (row.uuid ? linkTo(basePath, row.uuid) : null);
         const _words = _pvStr.trim().split(/\s+/).filter(Boolean);
         const _initials = (_words.length >= 2 ? (_words[0][0] + _words[1][0]) : _pvStr.substring(0, 2)).toUpperCase() || '?';
       %>

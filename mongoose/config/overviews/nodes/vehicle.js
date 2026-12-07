@@ -1,3 +1,4 @@
+import { linkTo } from '../../../../services/linkService.js';
 // Vehicles: the fleet itself. Compliance dates match vehicleComplianceService
 // (MOT, insurance, road tax); disposed vehicles are left out everywhere.
 const IN_FLEET = { availabilityStatus: { $ne: 'Disposed' } };
@@ -41,7 +42,7 @@ export default {
       { field: 'nextServiceDueDate', label: 'Next Service Due' },
     ],
   },
-  actions: [{ label: 'Add vehicle', href: '/vehicle/create', op: 'c' }],
+  actions: [{ label: 'Add vehicle', href: linkTo('vehicle', null, 'create'), op: 'c' }],
 
   figures: {
     inFleet: { label: 'Vehicles in the fleet', where: IN_FLEET },

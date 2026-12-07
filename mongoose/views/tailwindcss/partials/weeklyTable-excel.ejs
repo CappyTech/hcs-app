@@ -58,11 +58,11 @@
       <tr class="font-light border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 <%= _hasPending ? 'ring-2 ring-inset ring-amber-300 dark:ring-amber-600' : '' %>">
         <td class="border border-gray-300 dark:border-gray-700 px-3 py-2 whitespace-nowrap">
           <% if (details.employeeId) { %>
-            <a href="/employee/read/<%= details.employeeId %>" class="text-green-900 dark:text-green-400 hover:underline">
+            <a href="<%= linkTo('employee', details.employeeId) %>" class="text-green-900 dark:text-green-400 hover:underline">
               <%= details.name || 'Unnamed Employee' %>
             </a>
           <% } else { %>
-            <a href="/supplier/read/<%= details.subcontractorId %>" class="text-green-900 dark:text-green-400 hover:underline">
+            <a href="<%= linkTo('supplier', details.subcontractorId) %>" class="text-green-900 dark:text-green-400 hover:underline">
               <%= details.name || 'Unnamed Subcontractor' %>
             </a>
           <% } %>
@@ -106,14 +106,14 @@
                   ? `#statement-${_psMap[record.purchaseUuid]}`
                   : null; %>
                 <% const href = isPurchase
-                  ? (_stmtAnchor || `/purchase/read/${record.purchaseUuid}`)
-                  : `/attendance/read/${record.uuid}`; %>
+                  ? (_stmtAnchor || linkTo('purchase', record.purchaseUuid))
+                  : linkTo('attendance', record.uuid); %>
 
                 <%# Pending record — click to edit via shared dialog %>
                 <% if (!isPurchase && record.status === 'pending') { %>
                   <div class="mb-1">
                     <% if (record.siteAssignmentId && record.siteAssignmentId.title && record.siteAssignmentId.uuid) { %>
-                      <a href="/assignment/read/<%= record.siteAssignmentId.uuid %>" class="text-green-600 dark:text-green-400 text-xs font-semibold hover:underline block">
+                      <a href="<%= linkTo('assignment', record.siteAssignmentId.uuid) %>" class="text-green-600 dark:text-green-400 text-xs font-semibold hover:underline block">
                         <%= record.siteAssignmentId.title %>
                       </a>
                     <% } %>
@@ -162,7 +162,7 @@
 
                   <% if (record.siteAssignmentId?.title && record.siteAssignmentId?.uuid) { %>
                     <a
-                      href="/assignment/read/<%= record.siteAssignmentId.uuid %>"
+                      href="<%= linkTo('assignment', record.siteAssignmentId.uuid) %>"
                       class="text-green-600 dark:text-green-400 text-xs font-semibold hover:underline block">
                       <%= record.siteAssignmentId.title %>
                     </a>

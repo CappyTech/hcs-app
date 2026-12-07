@@ -1,3 +1,4 @@
+import { linkTo } from '../../../../services/linkService.js';
 // Health & Safety records (phase 5). Training & cards: who holds what, and
 // what has run out or is about to. Inductions: who was inducted onto which
 // site. RAMS: each site's risk assessments and who has been briefed on them.
@@ -29,7 +30,7 @@ export default [
         { field: 'checkedDate', label: 'Checked' },
       ],
     },
-    actions: [{ label: 'Add training or a card', href: '/trainingRecord/create', op: 'c' }],
+    actions: [{ label: 'Add training or a card', href: linkTo('trainingRecord', null, 'create'), op: 'c' }],
     figures: {
       all: { label: 'Training records', where: {} },
       expired: { label: 'Expired', severity: 'critical', where: { expiryDate: { $beforeNow: true } } },
@@ -111,7 +112,7 @@ export default [
         { field: 'reviewDate', label: 'Review due' },
       ],
     },
-    actions: [{ label: 'Write a task', href: '/ramstask/create', op: 'c' }],
+    actions: [{ label: 'Write a task', href: linkTo('ramstask', null, 'create'), op: 'c' }],
     figures: {
       approved: { label: 'Approved tasks', where: { status: 'Approved' } },
       drafts: { label: 'Drafts', where: { status: 'Draft' } },
@@ -259,7 +260,7 @@ export default [
         { field: 'nextDueDate', label: 'Next due' },
       ],
     },
-    actions: [{ label: 'Record a check', href: '/healthSurveillance/create', op: 'c' }],
+    actions: [{ label: 'Record a check', href: linkTo('healthSurveillance', null, 'create'), op: 'c' }],
     figures: {
       all: { label: 'Checks recorded', where: {} },
       overdue: { label: 'Next check overdue', severity: 'critical', where: { nextDueDate: { $beforeNow: true } } },

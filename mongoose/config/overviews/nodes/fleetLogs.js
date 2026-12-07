@@ -1,3 +1,4 @@
+import { linkTo } from '../../../../services/linkService.js';
 // Fleet records: services, fuel and mileage. Each is its own model with an
 // overview; totals (spend, litres, miles) are sum figures over the same rows
 // the figure's link opens.
@@ -31,7 +32,7 @@ export default [
         { field: 'nextServiceDueMileage', label: 'Next Due Miles' },
       ],
     },
-    actions: [{ label: 'Log a service', href: '/vehicleService/create', op: 'c' }],
+    actions: [{ label: 'Log a service', href: linkTo('vehicleService', null, 'create'), op: 'c' }],
     figures: {
       scheduled: { label: 'Services booked', where: { status: 'Scheduled' } },
       inProgress: { label: 'In progress', where: { status: 'In Progress' } },
@@ -81,7 +82,7 @@ export default [
         { field: 'receiptReference', label: 'Receipt Ref' },
       ],
     },
-    actions: [{ label: 'Log fuel', href: '/vehicleFuelLog/create', op: 'c' }],
+    actions: [{ label: 'Log fuel', href: linkTo('vehicleFuelLog', null, 'create'), op: 'c' }],
     figures: {
       spend30: { label: 'Fuel spend, last 30 days', sum: 'totalCost', format: 'money', where: { date: { $withinPastDays: 30 } } },
       litres30: { label: 'Litres, last 30 days', sum: 'litres', unit: 'L', where: { date: { $withinPastDays: 30 } } },
@@ -132,7 +133,7 @@ export default [
         { field: 'claimAmount', label: 'Claim (£)' },
       ],
     },
-    actions: [{ label: 'Log a journey', href: '/vehicleMileageLog/create', op: 'c' }],
+    actions: [{ label: 'Log a journey', href: linkTo('vehicleMileageLog', null, 'create'), op: 'c' }],
     figures: {
       trips30: { label: 'Journeys, last 30 days', where: { date: { $withinPastDays: 30 } } },
       miles30: { label: 'Miles, last 30 days', sum: 'distance', unit: 'mi', where: { date: { $withinPastDays: 30 } } },

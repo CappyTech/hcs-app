@@ -3,6 +3,7 @@ import logger from '../../services/loggerService.js';
 import { canEditCdm } from './cdmController.js';
 import { canApproveRams } from './ramsBuilderController.js';
 import { parseFlagForm, parseReviewedForm, newVersionOf } from '../services/ramsReviewService.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * RAMS review actions, from the RAMS page:
@@ -17,7 +18,7 @@ import { parseFlagForm, parseReviewedForm, newVersionOf } from '../services/rams
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const readPath = (r) => `/rams/read/${r.uuid}`;
+const readPath = (r) => linkTo('rams', r.uuid);
 const fail = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 
 async function load(req) {
@@ -83,7 +84,7 @@ export const postNewVersion = async (req, res, next) => {
       req.flash('error', 'Only an approved RAMS gets a new version.');
       return res.redirect(readPath(rams));
     }
-    const editPath = (r) => (r.builder ? `/rams/build/${r.uuid}` : `/rams/update/${r.uuid}`);
+    const editPath = (r) => (r.builder ? `/rams/build/${r.uuid}` : linkTo('rams', r.uuid, 'update'));
     const draft = await mdb.INTERNAL.rams.findOne({ supersedes: rams._id, status: 'Draft' }).select('uuid builder version').lean();
     if (draft) {
       req.flash('success', `Version ${draft.version} is already being written.`);

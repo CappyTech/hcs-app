@@ -118,7 +118,7 @@
           <a href="/tasks" class="inline-block py-1 -my-1 text-xs text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 hover:underline">View all</a>
           <% } %>
           <% if (_tl.create) { %>
-          <a href="/task/create" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 transition"><i class="bi bi-plus-lg"></i> New Task</a>
+          <a href="<%= linkTo('task', null, 'create') %>" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 transition"><i class="bi bi-plus-lg"></i> New Task</a>
           <% } %>
         </div>
       </div>

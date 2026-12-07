@@ -66,7 +66,7 @@
   <% if (!hasLocations) { %>
     <div class="rounded-2xl border p-3 mb-4 text-sm border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20 text-gray-700 dark:text-gray-300">
       <i class="bi bi-info-circle" aria-hidden="true"></i>
-      There are no saved locations, so Office isn't a choice yet. <a href="/location/create" class="text-green-700 dark:text-green-400 hover:underline">Add an Office location</a>.
+      There are no saved locations, so Office isn't a choice yet. <a href="<%= linkTo('location', null, 'create') %>" class="text-green-700 dark:text-green-400 hover:underline">Add an Office location</a>.
     </div>
   <% } %>
 
@@ -203,7 +203,7 @@
           <% running.forEach((c) => { %>
             <li class="py-1.5 flex gap-3">
               <span class="font-mono text-xs text-gray-500 dark:text-gray-400 w-12"><%= c.project?.Number || '' %></span>
-              <a href="/site/read/<%= c.uuid %>" class="flex-1 min-w-0 truncate text-green-700 dark:text-green-400 hover:underline"><%= c.title %></a>
+              <a href="<%= linkTo('site', c.uuid) %>" class="flex-1 min-w-0 truncate text-green-700 dark:text-green-400 hover:underline"><%= c.title %></a>
               <span class="text-xs text-gray-500 dark:text-gray-400 truncate"><%= c.location %></span>
             </li>
           <% }) %>
@@ -245,7 +245,7 @@
           <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
             <% vehicles.forEach((v) => { %>
               <tr>
-                <td class="px-2 py-1.5 font-mono text-xs"><a href="/vehicle/read/<%= v.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= v.registrationNumber %></a></td>
+                <td class="px-2 py-1.5 font-mono text-xs"><a href="<%= linkTo('vehicle', v.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= v.registrationNumber %></a></td>
                 <td class="px-2 py-1.5 text-gray-700 dark:text-gray-300"><%= v.bodyType || [v.make, v.model].filter(Boolean).join(' ') %></td>
                 <% [['tax', v.roadTaxExpiryDate, ''], ['mot', v.motExpiryDate, ''], ['insurance', v.insuranceExpiryDate, v.insuranceProvider], ['breakdown', v.breakdownExpiryDate, v.breakdownProvider]].forEach(([k, date, provider]) => { %>
                   <td class="px-2 py-1.5 whitespace-nowrap <%= dueClass[v.due[k]] || 'text-gray-400' %>">
