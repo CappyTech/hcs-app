@@ -136,7 +136,8 @@ async function ensureAuthenticated(req, res, next) {
     if (req.session?.user) {
       try {
         const user = await mdb.INTERNAL.user.findById(req.session.user.id);
-        if (user) req.user = user;
+        // An archived account is signed out, as a deleted one was.
+        if (user && !user.archivedAt) req.user = user;
         else delete req.session.user;
       } catch (_) {
         /* swallow — public page still works */
@@ -154,7 +155,8 @@ async function ensureAuthenticated(req, res, next) {
 
   try {
     const user = await mdb.INTERNAL.user.findById(req.session.user.id);
-    if (user) {
+    // An archived account is signed out, as a deleted one was.
+    if (user && !user.archivedAt) {
       req.user = user;
     } else {
       delete req.session.user;

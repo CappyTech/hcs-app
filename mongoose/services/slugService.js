@@ -38,12 +38,16 @@ export const slugMatchesBase = (slug, base) =>
  * A slug another record used to have is taken too, so its old links can't
  * start pointing somewhere else.
  */
+// Archived records keep their slug and their address (archiveService), so
+// every slug query here sees them (a no-op on stand-ins without setOptions).
+const withArchived = (q) => (q && typeof q.setOptions === 'function' ? q.setOptions({ withArchived: true }) : q);
+
 export async function uniqueSlug(Model, base, selfId = null) {
   for (let n = 1; n < 1000; n++) {
     const candidate = n === 1 ? base : `${base}-${n}`;
     const filter = { $or: [{ slug: candidate }, { oldSlugs: candidate }] };
     if (selfId) filter._id = { $ne: selfId };
-    if (!(await Model.exists(filter))) return candidate;
+    if (!(await withArchived(Model.exists(filter)))) return candidate;
   }
   return `${base}-${Date.now().toString(36)}`;
 }
@@ -118,9 +122,9 @@ export async function findByRef(Model, ref) {
   }
   if (!slugged) return null;
   const slug = ref.toLowerCase();
-  let item = await Model.findOne({ slug }, select).lean();
+  let item = await withArchived(Model.findOne({ slug }, select)).lean();
   if (item) return { item, via: 'slug' };
-  item = await Model.findOne({ oldSlugs: slug }, select).lean();
+  item = await withArchived(Model.findOne({ oldSlugs: slug }, select)).lean();
   return item ? { item, via: 'old' } : null;
 }
 
@@ -140,8 +144,8 @@ export async function backfillSlugs(namespace) {
       logger.warn(`[migration] ${model} slug indexes: ${err.message}`);
     }
     let added = 0;
-    const missing = await Model.find({ $or: [{ slug: { $exists: false } }, { slug: null }, { slug: '' }] })
-      .sort({ createdAt: 1, _id: 1 }).lean();
+    const missing = await withArchived(Model.find({ $or: [{ slug: { $exists: false } }, { slug: null }, { slug: '' }] })
+      .sort({ createdAt: 1, _id: 1 })).lean();
     for (const doc of missing) {
       const next = await nextSlug(Model, source, doc);
       if (!next) continue;
@@ -149,7 +153,7 @@ export async function backfillSlugs(namespace) {
       added++;
     }
     forgetSlugs(model);
-    for (const doc of await Model.find({ slug: { $type: 'string' } }, { uuid: 1, slug: 1 }).lean()) {
+    for (const doc of await withArchived(Model.find({ slug: { $type: 'string' } }, { uuid: 1, slug: 1 })).lean()) {
       rememberSlug(model, doc.uuid, doc.slug);
     }
     counts[model] = added;

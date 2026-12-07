@@ -11,7 +11,9 @@
  *   read     /sites/<ref>
  *   create   /sites/new
  *   update   /sites/<ref>/edit            (…/edit/<section> with `section`)
- *   delete   /site/delete/<uuid>          (unchanged; a later phase brings Archive)
+ *   delete   /site/delete/<uuid>          (Archive page; Delete permanently for an archived record)
+ *   archive  /site/<uuid>/archive         (POST; archiveService)
+ *   restore  /site/<uuid>/restore         (POST; archiveService)
  *   section       /site/<uuid>/section/<key>       (the section endpoint: GET form, POST save)
  *   section-undo  /site/<uuid>/section/<key>/undo  (POST: put a section save back)
  *
@@ -29,7 +31,7 @@
  * Mongoose model name. Case doesn't matter.
  */
 
-export const ACTIONS = Object.freeze(['read', 'create', 'update', 'delete', 'section', 'section-undo']);
+export const ACTIONS = Object.freeze(['read', 'create', 'update', 'delete', 'archive', 'restore', 'section', 'section-undo']);
 
 // A missing uuid renders as nothing, exactly as `<%= undefined %>` did in the
 // hardcoded links, rather than the word "undefined".
@@ -107,7 +109,7 @@ export const slugFor = (model, uuid) =>
  *
  * @param {string|{model:string, uuid?:string, slug?:string}} target
  * @param {string} [uuid]
- * @param {'read'|'create'|'update'|'delete'|'section'|'section-undo'} [action='read']
+ * @param {'read'|'create'|'update'|'delete'|'archive'|'restore'|'section'|'section-undo'} [action='read']
  * @param {{section?:string, modal?:boolean, anchor?:string, query?:object|string}} [opts]
  */
 export function linkTo(target, uuid, action = 'read', opts = {}) {
@@ -128,6 +130,11 @@ export function linkTo(target, uuid, action = 'read', opts = {}) {
     if (!opts.section) throw new TypeError(`linkTo: "${action}" needs a section`);
     const base = `/${model}/${encode(uuid)}/section/${encode(opts.section)}`;
     return (action === 'section-undo' ? `${base}/undo` : base) + queryString(opts.query);
+  }
+
+  if (action === 'archive' || action === 'restore') {
+    // POST-only actions on the internal path, like the section endpoint.
+    return `/${model}/${encode(uuid)}/${action}` + queryString(opts.query);
   }
 
   const base = action === 'delete' ? null : addressFor(model);

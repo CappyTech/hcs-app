@@ -12,7 +12,7 @@
 
       <% if (skippedSelf) { %>
         <div id="bulk-delete-self-note" class="mb-4 border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 rounded-xl px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
-          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Your own account was ticked. It has been left out and won't be deleted.
+          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Your own account was ticked. It has been left out and won't be <%= typeof mode !== 'undefined' && mode === 'archive' ? 'archived' : 'deleted' %>.
         </div>
       <% } %>
       <% if (missingCount > 0) { %>
@@ -21,7 +21,7 @@
         </div>
       <% } %>
 
-      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Records to delete</h2>
+      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Records to <%= typeof mode !== 'undefined' && mode === 'archive' ? 'archive' : 'delete' %></h2>
       <ul id="bulk-delete-records" class="divide-y divide-gray-100 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-xl mb-6 max-h-96 overflow-y-auto">
         <% records.forEach((r) => { %>
           <li class="px-4 py-2 text-sm text-gray-700 dark:text-gray-300">
@@ -32,19 +32,33 @@
       </ul>
 
       <!-- Confirmation panel -->
+      <% const _archiveMode = typeof mode !== 'undefined' && mode === 'archive'; %>
+      <% if (_archiveMode) { %>
+      <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5">
+        <p class="text-gray-700 dark:text-gray-200 mb-4 font-medium">
+          This will archive <strong><%= records.length %></strong> record<%= records.length === 1 ? '' : 's' %>. They drop out of lists and search but nothing is lost: open the list's Archived view to restore them.
+        </p>
+      <% } else { %>
       <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-5">
         <p class="text-red-700 dark:text-red-300 mb-4 font-medium">
           This will permanently delete <strong><%= records.length %></strong> record<%= records.length === 1 ? '' : 's' %>. This action cannot be undone.
         </p>
+      <% } %>
         <form action="<%= formAction %>" method="POST" class="flex gap-3">
           <%- include('./csrfHidden.ejs') %>
           <input type="hidden" name="count" value="<%= records.length %>">
           <% records.forEach((r) => { %>
             <input type="hidden" name="uuids" value="<%= r.uuid %>">
           <% }) %>
+          <% if (_archiveMode) { %>
+          <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-medium bg-gray-700 text-white hover:bg-gray-800 transition shadow-sm">
+            <i class="bi bi-archive"></i> Archive <%= records.length %> record<%= records.length === 1 ? '' : 's' %>
+          </button>
+          <% } else { %>
           <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition shadow-sm">
             <i class="bi bi-trash"></i> Delete <%= records.length %> record<%= records.length === 1 ? '' : 's' %>
           </button>
+          <% } %>
           <a href="<%= cancelUrl %>" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-medium bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition shadow-sm">
             Cancel
           </a>

@@ -103,7 +103,12 @@ async function compute(tile) {
   if (provider) return provider();
   if (tile.model) {
     const M = resolveModel(tile.model);
-    if (M) return { value: await M.estimatedDocumentCount(), attention: 0 };
+    if (M) {
+      // Archived records don't count (archiveService): models with the
+      // archive plugin are counted through it; the rest keep the fast estimate.
+      const value = M.schema?.path?.('archivedAt') ? await M.countDocuments({}) : await M.estimatedDocumentCount();
+      return { value, attention: 0 };
+    }
   }
   return null;
 }
