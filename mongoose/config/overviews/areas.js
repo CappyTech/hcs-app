@@ -140,7 +140,7 @@ export default [
     // The cards carry the tools; the header keeps the dashboard and settings. Shown only to those who can open the route (rolePermissionsConfig)
     actions: [
       { label: 'Admin dashboard', href: '/admin', route: '/admin', icon: 'bi-shield-lock' },
-      { label: 'Configuration', href: '/admin/config', route: '/admin/config', icon: 'bi-sliders' },
+      { label: 'Settings', href: '/settings', route: '/admin/config', icon: 'bi-gear' },
     ],
   },
 ];

@@ -13,7 +13,7 @@ export default [
     icon: 'bi-shield-exclamation',
     description: 'Failed sign-ins, lockouts and changes to roles and two-factor sign-in.',
     parents: ['admin'],
-    listPath: '/admin/security-events',
+    listPath: '/settings/system/security-events',
     listRoute: '/admin/security-events',
     figures: {
       failed7: { label: 'Failed sign-ins, last 7 days', severity: 'warning', where: { type: 'login_failed', createdAt: { $withinPastDays: 7 } } },
@@ -30,7 +30,7 @@ export default [
     icon: 'bi-gear-wide-connected',
     description: 'Scheduled tasks and whether their last run worked.',
     parents: ['admin'],
-    listPath: '/admin/jobs',
+    listPath: '/settings/system/jobs',
     listRoute: '/admin/jobs',
     figures: {
       all: { label: 'Jobs', where: {} },
@@ -46,7 +46,7 @@ export default [
     icon: 'bi-envelope',
     description: 'The email and notification outbox: what is waiting, sent and given up on.',
     parents: ['admin'],
-    listPath: '/admin/emails/outbox',
+    listPath: '/settings/how-things-work/emails/outbox',
     listRoute: '/admin/emails',
     figures: {
       failed: { label: 'Given up on', hint: 'Out of retries; can be re-sent from the outbox', severity: 'critical', where: { status: 'failed' } },
@@ -63,7 +63,7 @@ export default [
     icon: 'bi-journal-check',
     description: 'Every record change and sensitive read, and who made it.',
     parents: ['admin'],
-    listPath: '/audit',
+    listPath: '/settings/system/audit',
     listRoute: '/audit',
     figures: {
       changes1: { label: 'Changes, last 24 hours', where: { ...CHANGES, at: { $withinPastDays: 1 } } },

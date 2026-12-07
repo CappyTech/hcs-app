@@ -24,19 +24,19 @@
 
   <!-- Pages -->
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-    <a href="/admin/emails/types" class="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 hover:border-blue-400 dark:hover:border-blue-500 transition">
+    <a href="/settings/how-things-work/emails/types" class="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 hover:border-blue-400 dark:hover:border-blue-500 transition">
       <i class="bi bi-list-check text-xl text-blue-600 dark:text-blue-400"></i>
       <span class="min-w-0"><span class="block font-medium text-sm text-gray-900 dark:text-gray-100">Email types</span><span class="block text-xs text-gray-500 dark:text-gray-400 truncate">Add, edit, turn on or off</span></span>
     </a>
-    <a href="/admin/emails/branding" class="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 hover:border-blue-400 dark:hover:border-blue-500 transition">
+    <a href="/settings/how-things-work/emails/look" class="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 hover:border-blue-400 dark:hover:border-blue-500 transition">
       <i class="bi bi-window-sidebar text-xl text-blue-600 dark:text-blue-400"></i>
       <span class="min-w-0"><span class="block font-medium text-sm text-gray-900 dark:text-gray-100">Header &amp; footer</span><span class="block text-xs text-gray-500 dark:text-gray-400 truncate">Wrapped around every email</span></span>
     </a>
-    <a href="/admin/emails/compose" class="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 hover:border-blue-400 dark:hover:border-blue-500 transition">
+    <a href="/settings/how-things-work/emails/compose" class="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 hover:border-blue-400 dark:hover:border-blue-500 transition">
       <i class="bi bi-pencil-square text-xl text-blue-600 dark:text-blue-400"></i>
       <span class="min-w-0"><span class="block font-medium text-sm text-gray-900 dark:text-gray-100">Compose &amp; send</span><span class="block text-xs text-gray-500 dark:text-gray-400 truncate">One person or a whole role</span></span>
     </a>
-    <a href="/admin/emails/outbox" class="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 hover:border-blue-400 dark:hover:border-blue-500 transition">
+    <a href="/settings/how-things-work/emails/outbox" class="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 hover:border-blue-400 dark:hover:border-blue-500 transition">
       <i class="bi bi-inboxes text-xl text-blue-600 dark:text-blue-400"></i>
       <span class="min-w-0"><span class="block font-medium text-sm text-gray-900 dark:text-gray-100">Outbox</span><span class="block text-xs text-gray-500 dark:text-gray-400 truncate">Every email, resend or cancel</span></span>
     </a>
@@ -46,7 +46,7 @@
   <div class="bg-white dark:bg-gray-900 border <%= s.outbox.failed ? 'border-amber-300 dark:border-amber-700' : 'border-gray-200 dark:border-gray-700' %> rounded-2xl shadow-sm p-4">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Delivery</h2>
     <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-      <a href="/admin/emails/outbox?status=pending" class="block hover:underline">
+      <a href="/settings/how-things-work/emails/outbox?status=pending" class="block hover:underline">
         <dt class="text-xs text-gray-500 dark:text-gray-400">Waiting to send</dt>
         <dd class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= fmt(s.outbox.pending) %></dd>
       </a>
@@ -54,11 +54,11 @@
         <dt class="text-xs text-gray-500 dark:text-gray-400">Sent, last 24 h</dt>
         <dd class="text-2xl font-bold text-green-700 dark:text-green-400"><%= fmt(s.outbox.sent24h) %></dd>
       </div>
-      <a href="/admin/emails/outbox?status=sent" class="block hover:underline">
+      <a href="/settings/how-things-work/emails/outbox?status=sent" class="block hover:underline">
         <dt class="text-xs text-gray-500 dark:text-gray-400">Sent, last 7 days</dt>
         <dd class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= fmt(s.outbox.sent7d) %></dd>
       </a>
-      <a href="/admin/emails/outbox?status=failed" class="block hover:underline">
+      <a href="/settings/how-things-work/emails/outbox?status=failed" class="block hover:underline">
         <dt class="text-xs text-gray-500 dark:text-gray-400">Gave up</dt>
         <dd class="text-2xl font-bold <%= s.outbox.failed ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100' %>"><%= fmt(s.outbox.failed) %></dd>
         <% if (old) { %><dd class="text-xs text-gray-500 dark:text-gray-400"><%= fmt(old) %> older than <%= days %> days</dd><% } %>
@@ -73,7 +73,7 @@
             <%= fmt(s.outbox.failed) %> email<%= s.outbox.failed === 1 ? '' : 's' %> ran out of retries and were never delivered. Most common reasons:
           </p>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <a href="/admin/emails/outbox?status=failed" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">See them</a>
+            <a href="/settings/how-things-work/emails/outbox?status=failed" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">See them</a>
             <%- include('emailFailedActions.ejs', { recent, old, days, back: 'hub' }) %>
           </div>
         </div>
@@ -102,7 +102,7 @@
   <div class="overflow-hidden border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
     <div class="flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-800">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Email types</h2>
-      <a href="/admin/emails/types" class="text-xs text-green-700 dark:text-green-400 hover:underline">Manage types →</a>
+      <a href="/settings/how-things-work/emails/types" class="text-xs text-green-700 dark:text-green-400 hover:underline">Manage types →</a>
     </div>
     <div class="overflow-x-auto">
       <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
@@ -127,11 +127,11 @@
               </span>
             </td>
             <td class="px-4 py-2.5 text-right tabular-nums">
-              <% if (st.sent30) { %><a href="/admin/emails/outbox?status=sent&amp;type=<%= encodeURIComponent(t.key) %>" class="text-gray-900 dark:text-gray-100 hover:underline"><%= fmt(st.sent30) %></a><% } else { %><span class="text-gray-400 dark:text-gray-500">0</span><% } %>
+              <% if (st.sent30) { %><a href="/settings/how-things-work/emails/outbox?status=sent&amp;type=<%= encodeURIComponent(t.key) %>" class="text-gray-900 dark:text-gray-100 hover:underline"><%= fmt(st.sent30) %></a><% } else { %><span class="text-gray-400 dark:text-gray-500">0</span><% } %>
             </td>
             <td class="px-4 py-2.5 text-xs text-gray-600 dark:text-gray-400" title="<%= st.lastSentAt ? new Date(st.lastSentAt).toLocaleString('en-GB') : '' %>"><%= st.lastSentAt ? rel(st.lastSentAt) : '—' %></td>
             <td class="px-4 py-2.5 text-right tabular-nums">
-              <% if (st.failed) { %><a href="/admin/emails/outbox?status=failed&amp;type=<%= encodeURIComponent(t.key) %>" class="font-semibold text-red-600 dark:text-red-400 hover:underline"><%= fmt(st.failed) %></a><% } else { %><span class="text-gray-400 dark:text-gray-500">0</span><% } %>
+              <% if (st.failed) { %><a href="/settings/how-things-work/emails/outbox?status=failed&amp;type=<%= encodeURIComponent(t.key) %>" class="font-semibold text-red-600 dark:text-red-400 hover:underline"><%= fmt(st.failed) %></a><% } else { %><span class="text-gray-400 dark:text-gray-500">0</span><% } %>
             </td>
             <td class="px-4 py-2.5 text-right tabular-nums text-gray-600 dark:text-gray-400">
               <%= t.subscribable ? fmt(st.optedOut) : '—' %>
@@ -144,7 +144,7 @@
               <% } %>
             </td>
             <td class="px-4 py-2.5 text-right whitespace-nowrap text-xs">
-              <a href="/admin/emails/types?edit=<%= encodeURIComponent(t.key) %>#type-<%= encodeURIComponent(t.key) %>" class="text-blue-600 dark:text-blue-400 hover:underline mr-3"><i class="bi bi-pencil"></i> Edit</a>
+              <a href="/settings/how-things-work/emails/types?edit=<%= encodeURIComponent(t.key) %>#type-<%= encodeURIComponent(t.key) %>" class="text-blue-600 dark:text-blue-400 hover:underline mr-3"><i class="bi bi-pencil"></i> Edit</a>
               <a href="/admin/emails/types/<%= encodeURIComponent(t.key) %>/preview" target="_blank" rel="noopener" class="text-gray-500 dark:text-gray-400 hover:underline"><i class="bi bi-eye"></i> Preview</a>
             </td>
           </tr>

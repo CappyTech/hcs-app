@@ -23,7 +23,7 @@ function statusBadge(s) {
                const oldN = typeof failedOld !== 'undefined' ? failedOld : 0; %>
             <%- include('emailFailedActions.ejs', { recent: Math.max(0, failedCount - oldN), old: oldN, days: typeof staleDays !== 'undefined' ? staleDays : 7, back: '' }) %>
           <% } %>
-          <a href="/admin/emails" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Email hub</a>
+          <a href="/settings/how-things-work/emails" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Email hub</a>
         </div>
       </div>
 
@@ -55,7 +55,7 @@ function statusBadge(s) {
             <% }) %>
           </select>
           <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">Show</button>
-          <% if (curStatus || curType) { %><a href="/admin/emails/outbox" class="text-xs text-gray-500 dark:text-gray-400 hover:underline">Clear</a><% } %>
+          <% if (curStatus || curType) { %><a href="/settings/how-things-work/emails/outbox" class="text-xs text-gray-500 dark:text-gray-400 hover:underline">Clear</a><% } %>
         </div>
       </form>
 

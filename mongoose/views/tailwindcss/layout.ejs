@@ -135,7 +135,7 @@
           <p class="text-sm text-amber-800 dark:text-amber-200 flex-grow">
             <strong>Maintenance mode is ON</strong> — non-admin users currently see the maintenance page.
           </p>
-          <a href="/admin/maintenance" class="text-sm text-amber-700 dark:text-amber-300 underline whitespace-nowrap">Manage</a>
+          <a href="/settings/system/maintenance" class="text-sm text-amber-700 dark:text-amber-300 underline whitespace-nowrap">Manage</a>
         </div>
         <% } else if (typeof maintenanceNotice !== 'undefined' && maintenanceNotice && isAuthenticated) { %>
         <!-- Pre-announcement banner for an upcoming maintenance window -->
@@ -143,6 +143,10 @@
           <i class="bi bi-info-circle-fill text-blue-500"></i>
           <p class="text-sm text-blue-800 dark:text-blue-200"><%= maintenanceNotice %></p>
         </div>
+        <% } %>
+        <% if (locals.settingsTrail) { %>
+        <!-- A settings page moved under /settings: where it sits (settingsAreaRoutes) -->
+        <div class="max-w-7xl mx-auto"><%- include('./partials/breadcrumbs.ejs', { crumbs: settingsTrail, current: locals.settingsCurrent }) %></div>
         <% } %>
         <%- include('./partials/successAlert.ejs') %>
         <%- include('./partials/errorAlert.ejs') %>

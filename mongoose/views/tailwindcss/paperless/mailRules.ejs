@@ -33,7 +33,7 @@ const problems = (overview.warnings || []).length;
       <p class="text-sm text-amber-700 dark:text-amber-400">
         <i class="bi bi-exclamation-triangle"></i>
         <%= problems %> problem<%= problems === 1 ? '' : 's' %> with the mail rules hcs-app relies on.
-        <a href="/admin/config/paperless" class="underline">See the Paperless settings</a>.
+        <a href="/settings/company/connections/paperless" class="underline">See the Paperless settings</a>.
       </p>
     </div>
   <% } %>

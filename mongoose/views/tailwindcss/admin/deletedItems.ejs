@@ -19,7 +19,7 @@
     <!-- Per-model summary cards -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">
       <% summary.forEach(s => { %>
-        <a href="/admin/deleted-items?model=<%= s.modelName %>"
+        <a href="/settings/system/deleted-items?model=<%= s.modelName %>"
            class="rounded-xl border' %>
                   bg-white dark:bg-gray-900 p-4 shadow-sm hover:border-red-400 transition">
           <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1"><%= s.modelName %></div>
@@ -38,7 +38,7 @@
         </a>
       <% }) %>
       <% if (filterModel) { %>
-        <a href="/admin/deleted-items"
+        <a href="/settings/system/deleted-items"
            class="rounded-xl border border-dashed border-gray-300 dark:border-gray-600
                   bg-white dark:bg-gray-900 p-4 shadow-sm hover:border-gray-400 transition
                   flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">

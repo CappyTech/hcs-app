@@ -17,63 +17,63 @@ export default {
     DeletedItems: {
         title: 'Deleted Items',
         description: 'Browse and recover soft-deleted records.',
-        link: '/admin/deleted-items',
+        link: '/settings/system/deleted-items',
         department: ['admin'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
     DataCheck: {
         title: 'Data Check',
         description: 'Find records that are listed but whose page won\'t open.',
-        link: '/admin/data-check',
+        link: '/settings/system/data-check',
         department: ['admin'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
     LogViewer: {
         title: 'System Logs',
         description: 'View and monitor real-time application logs.',
-        link: '/logs',
+        link: '/settings/system/logs',
         department: ['admin'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
     OverviewSettings: {
         title: 'Overview Settings',
         description: 'Choose what each overview and area shows, add figures, and create new areas.',
-        link: '/admin/overviews',
+        link: '/settings/how-things-work/overviews',
         department: ['admin'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
     JobRoles: {
         title: 'Job Roles',
         description: 'Change what each job role opens, add your own job roles, or turn one off.',
-        link: '/admin/job-roles',
+        link: '/settings/people/roles',
         department: ['admin'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
     BackgroundJobs: {
         title: 'Background Jobs',
         description: 'Monitor scheduled tasks, notification outbox, and trigger jobs manually.',
-        link: '/admin/jobs',
+        link: '/settings/system/jobs',
         department: ['admin'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
     SecurityEvents: {
         title: 'Security Events',
         description: 'Audit trail of logins, lockouts, password and 2FA changes.',
-        link: '/admin/security-events',
+        link: '/settings/system/security-events',
         department: ['admin'],
         buttonClass: 'bg-red-700 hover:bg-red-800'
     },
     AuditLog: {
         title: 'Audit Log',
         description: 'Database audit trail of all record changes and sensitive reads, with actor attribution.',
-        link: '/audit',
+        link: '/settings/system/audit',
         department: ['admin'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
     MaintenanceMode: {
         title: 'Maintenance Mode',
         description: 'Take the app offline for non-admins or announce a maintenance window.',
-        link: '/admin/maintenance',
+        link: '/settings/system/maintenance',
         department: ['admin'],
         buttonClass: 'bg-amber-700 hover:bg-amber-800'
     },
@@ -82,9 +82,9 @@ export default {
     // password is a personal setting, and it is already one tile away under
     // User — putting it beside Maintenance Mode implied it was an admin tool.
     ConnectionSettings: {
-        title: 'Configuration',
-        description: 'Every managed setting — connections, security, sessions and audit — editable without a redeploy.',
-        link: '/admin/config',
+        title: 'Settings',
+        description: 'Your company, people and access, how things work, starter packs and the System area.',
+        link: '/settings',
         department: ['admin'],
         buttonClass: 'bg-indigo-700 hover:bg-indigo-800'
     },
@@ -98,14 +98,14 @@ export default {
     Branding: {
         title: 'Branding',
         description: 'The app icon and brand colour people see on every page, in the browser tab and on an installed app.',
-        link: '/admin/branding',
+        link: '/settings/company/logo',
         department: ['admin'],
         buttonClass: 'bg-green-700 hover:bg-green-800'
     },
     EmailDashboard: {
         title: 'Email & Notifications',
         description: 'Manage notification types, compose emails to users, and view the delivery outbox.',
-        link: '/admin/emails',
+        link: '/settings/how-things-work/emails',
         department: ['admin'],
         buttonClass: 'bg-blue-700 hover:bg-blue-800'
     },
@@ -119,14 +119,14 @@ export default {
     UiGuidelines: {
         title: 'UI Component Board',
         description: 'Living reference for every UI pattern, component, colour, and layout used in this application.',
-        link: '/admin/ui-guidelines',
+        link: '/settings/system/ui-guidelines',
         department: ['admin'],
         buttonClass: 'bg-slate-700 hover:bg-slate-800'
     },
     GdprCompliance: {
         title: 'GDPR Compliance',
         description: 'Open RoPA, DPIA template, incident response playbook, and GDPR evidence links.',
-        link: '/admin/gdpr',
+        link: '/settings/company/data-protection',
         department: ['admin'],
         buttonClass: 'bg-emerald-700 hover:bg-emerald-800'
     },

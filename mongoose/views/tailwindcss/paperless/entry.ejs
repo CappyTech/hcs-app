@@ -342,7 +342,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
       <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4" data-notifications>
         <h2 class="<%= railHead %>">Notifications</h2>
         <% if ((locals.notifyMode || 'shadow') === 'shadow') { %>
-          <p class="text-xs text-gray-400 mb-2">Shadow mode: hcs-app records what it would send, and Paperless still does the sending.<% if (locals.isAdmin) { %> <a href="/admin/config/document-notifications" class="underline hover:no-underline">Configure</a><% } %></p>
+          <p class="text-xs text-gray-400 mb-2">Shadow mode: hcs-app records what it would send, and Paperless still does the sending.<% if (locals.isAdmin) { %> <a href="/settings/how-things-work/document-emails" class="underline hover:no-underline">Configure</a><% } %></p>
         <% } %>
         <% if (!notifyList.length) { %>
           <p class="text-xs text-gray-400">None yet.</p>

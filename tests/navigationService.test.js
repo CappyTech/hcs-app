@@ -34,10 +34,13 @@ describe('navigation items', () => {
       ...Object.entries(departmentsConfig)
         .filter(([slug, d]) => d.showInNav !== false && rbac.canAccessDepartment('admin', slug, {}) && !(d.navArea && areaIds.has(d.navArea)))
         .map(([slug]) => slug),
+      'settings', // Settings (/settings), for System view: settingsAreaRoutes
     ];
     assert.deepEqual(built.items.map((i) => i.slug), expected);
     for (const item of built.items) {
-      if (item.area) {
+      if (item.slug === 'settings') {
+        assert.equal(item.href, '/settings');
+      } else if (item.area) {
         const area = registry.getArea(item.area);
         assert.equal(item.href, area.path);
         assert.equal(item.label, area.navLabel || area.label);

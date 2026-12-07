@@ -194,7 +194,7 @@ describe('editor form and pages', () => {
   it('index and edit pages render', async () => {
     const roles = [{ slug: 'director', label: 'Director', description: 'd', custom: false, changed: true, disabled: false, holders: 2, areas: ['Finance (manage)'] }];
     const index = await ejs.renderFile(view('index'), { title: 't', csrfToken: 'c', roles }, { async: true });
-    assert.match(index, /href="\/admin\/job-roles\/director"/);
+    assert.match(index, /href="\/settings\/people\/roles\/director"/);
     assert.match(index, /Changed/);
     assert.match(index, /action="\/admin\/job-roles"/);
 

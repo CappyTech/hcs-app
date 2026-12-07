@@ -147,6 +147,11 @@ export function build({ path = '/', user = null, pinned = null } = {}) {
     return { ...item, active, replaces: replaced.map(([slug]) => slug) };
   });
   const items = [...areaItems, ...kept.map(([slug, dept]) => toItem(slug, dept, path))];
+  // Settings (/settings): the four company areas and System, for whoever holds
+  // System view (admin, a Director). settingsAreaRoutes decides what each sees.
+  if (user && rbac.hasGroup(user, 'system', 'view')) {
+    items.push({ slug: 'settings', label: 'Settings', title: 'Settings', icon: 'bi-gear', href: '/settings', group: 'system', special: null, active: isActive(path, '/settings') });
+  }
 
   const home = { slug: 'home', label: 'Home', icon: 'bi-house', href: '/', active: isActive(path, '/') };
   const help = { slug: 'help', label: 'Help', icon: 'bi-question-circle', href: '/help', active: isActive(path, '/help') };

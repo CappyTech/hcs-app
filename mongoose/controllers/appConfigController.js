@@ -20,6 +20,7 @@ import configStore from '../../services/configStoreService.js';
 import registry from '../../services/configRegistry.js';
 import mdb from '../services/mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
+import { configGroupHref } from '../config/settingsAreasConfig.js';
 
 const MASK = '••••••••';
 
@@ -95,7 +96,8 @@ export const getHub = (req, res, next) => {
         : (configService.get(key, '') || '—'),
     }));
     res.render(path.join('tailwindcss', 'admin', 'configHub'), {
-      title: 'Configuration',
+      title: 'Every stored setting',
+      groupHref: configGroupHref,
       groups,
       bootstrap,
       pending: configStore.pendingEnvKeys(),

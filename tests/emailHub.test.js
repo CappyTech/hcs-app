@@ -106,7 +106,7 @@ describe('views', () => {
     });
     assert.match(html, /18 emails ran out of retries/);
     assert.match(html, /Connection timeout/);
-    assert.match(html, /href="\/admin\/emails\/outbox\?status=failed&amp;type=cis"/);
+    assert.match(html, /href="\/settings\/how-things-work\/emails\/outbox\?status=failed&amp;type=cis"/);
     assert.match(html, /action="\/admin\/emails\/rotate-now"\s+data-confirm=/);
     assert.doesNotMatch(html, /onsubmit=/);
     assert.match(html, /cannot be turned off/);

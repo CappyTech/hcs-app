@@ -1732,6 +1732,19 @@
       "source": "adminRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/admin/branding",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/logo"
+      }
+    },
+    {
       "method": "POST",
       "path": "/admin/branding/icon",
       "access": "roles",
@@ -1748,6 +1761,19 @@
         "admin"
       ],
       "source": "adminRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/all-settings"
+      }
     },
     {
       "method": "GET",
@@ -1793,6 +1819,253 @@
         "admin"
       ],
       "source": "settingsRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/appearance",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/appearance"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/audit",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/audit-settings"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/document-notifications",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/document-emails"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/graph",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/connections/microsoft-365-email"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/health-safety-standards",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/health-safety"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/kashflow",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/connections/kashflow"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/licence",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/licence-setting"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/maintenance",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/maintenance-settings"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/microsoft-sso",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/connections/microsoft-sign-in"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/modules",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/modules"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/onedrive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/connections/onedrive"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/organisation",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/details"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/paperless",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/connections/paperless"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/pensions",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/connections/pensions"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/security",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/sign-in-protection"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/sms",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/connections/text-messages"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/smtp",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/connections/email"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/sso",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/sessions"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/staffology",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/connections/staffology"
+      }
     },
     {
       "method": "GET",
@@ -1895,6 +2168,19 @@
     },
     {
       "method": "GET",
+      "path": "/admin/data-check",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/data-check"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/admin/db",
       "access": "public",
       "roles": [],
@@ -1952,7 +2238,42 @@
     },
     {
       "method": "GET",
+      "path": "/admin/deleted-items",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/deleted-items"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/admin/emails",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "emailRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/emails",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/emails"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/emails/branding",
       "access": "roles",
       "roles": [
         "admin"
@@ -1966,7 +2287,11 @@
       "roles": [
         "admin"
       ],
-      "source": "emailRoutes.js"
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/emails/look"
+      }
     },
     {
       "method": "POST",
@@ -1985,6 +2310,19 @@
         "admin"
       ],
       "source": "emailRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/emails/compose",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/emails/compose"
+      }
     },
     {
       "method": "POST",
@@ -2003,6 +2341,19 @@
         "admin"
       ],
       "source": "emailRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/emails/outbox",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/emails/outbox"
+      }
     },
     {
       "method": "POST",
@@ -2068,6 +2419,19 @@
       "source": "emailRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/admin/emails/types",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/emails/types"
+      }
+    },
+    {
       "method": "POST",
       "path": "/admin/emails/types",
       "access": "roles",
@@ -2104,6 +2468,19 @@
       "source": "emailRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/admin/emails/types/:key/preview",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/emails/types/:key/preview"
+      }
+    },
+    {
       "method": "POST",
       "path": "/admin/emails/types/:key/toggle",
       "access": "roles",
@@ -2123,7 +2500,42 @@
     },
     {
       "method": "GET",
+      "path": "/admin/gdpr",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/data-protection"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/admin/gdpr/dpia-template",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "adminRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/gdpr/dpia-template",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/data-protection/dpia-template"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/gdpr/incident-response",
       "access": "roles",
       "roles": [
         "admin"
@@ -2137,7 +2549,11 @@
       "roles": [
         "admin"
       ],
-      "source": "adminRoutes.js"
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/data-protection/incident-response"
+      }
     },
     {
       "method": "GET",
@@ -2168,12 +2584,38 @@
     },
     {
       "method": "GET",
+      "path": "/admin/gdpr/ropa",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/company/data-protection/ropa"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/admin/job-roles",
       "access": "roles",
       "roles": [
         "admin"
       ],
       "source": "jobRoleEditorRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/job-roles",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/people/roles"
+      }
     },
     {
       "method": "POST",
@@ -2192,6 +2634,19 @@
         "admin"
       ],
       "source": "jobRoleEditorRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/job-roles/:slug",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/people/roles/:slug"
+      }
     },
     {
       "method": "POST",
@@ -2219,6 +2674,19 @@
         "admin"
       ],
       "source": "adminRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/jobs",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/jobs"
+      }
     },
     {
       "method": "POST",
@@ -2266,6 +2734,19 @@
       "source": "adminRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/admin/maintenance",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/maintenance"
+      }
+    },
+    {
       "method": "POST",
       "path": "/admin/maintenance",
       "access": "roles",
@@ -2293,6 +2774,19 @@
       "source": "overviewEditorRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/admin/overviews",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/overviews"
+      }
+    },
+    {
       "method": "POST",
       "path": "/admin/overviews/area",
       "access": "roles",
@@ -2309,6 +2803,19 @@
         "admin"
       ],
       "source": "overviewEditorRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/overviews/area/:key",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/overviews/area/:key"
+      }
     },
     {
       "method": "POST",
@@ -2374,6 +2881,19 @@
       "source": "overviewEditorRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/admin/overviews/node/:key",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/how-things-work/overviews/node/:key"
+      }
+    },
+    {
       "method": "POST",
       "path": "/admin/overviews/node/:key",
       "access": "roles",
@@ -2402,12 +2922,39 @@
     },
     {
       "method": "GET",
+      "path": "/admin/security-events",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/security-events"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/admin/ui-guidelines",
       "access": "roles",
       "roles": [
         "admin"
       ],
       "source": "adminRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/ui-guidelines",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/ui-guidelines"
+      }
     },
     {
       "method": "POST",
@@ -4060,6 +4607,20 @@
         "admin"
       ],
       "source": "auditRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/audit",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/audit"
+      }
     },
     {
       "method": "GET",
@@ -23016,6 +23577,19 @@
     },
     {
       "method": "GET",
+      "path": "/logs",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/logs"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/logs/api",
       "access": "roles",
       "roles": [
@@ -23052,6 +23626,19 @@
     },
     {
       "method": "GET",
+      "path": "/logs/kashflow",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/logs/kashflow"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/logs/kashflow/data",
       "access": "roles",
       "roles": [
@@ -23070,6 +23657,19 @@
     },
     {
       "method": "GET",
+      "path": "/logs/paperless",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/logs/paperless"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/logs/paperless/data",
       "access": "roles",
       "roles": [
@@ -23085,6 +23685,19 @@
         "admin"
       ],
       "source": "loggerRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/logs/staffology",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/logs/staffology"
+      }
     },
     {
       "method": "GET",
@@ -32976,6 +33589,649 @@
     },
     {
       "method": "GET",
+      "path": "/settings",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/appearance",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/appearance"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/connections/email",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/smtp"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/connections/kashflow",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/kashflow"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/connections/microsoft-365-email",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/graph"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/connections/microsoft-sign-in",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/microsoft-sso"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/connections/onedrive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/onedrive"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/connections/paperless",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/paperless"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/connections/pensions",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/pensions"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/connections/staffology",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/staffology"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/connections/text-messages",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/sms"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/data-protection",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/gdpr"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/data-protection/dpia-template",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/gdpr/dpia-template"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/data-protection/incident-response",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/gdpr/incident-response"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/data-protection/ropa",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/gdpr/ropa"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/details",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/organisation"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/company/logo",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/branding"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/document-emails",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/document-notifications"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/emails",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/emails"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/emails/compose",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/emails/compose"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/emails/look",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/emails/branding"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/emails/outbox",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/emails/outbox"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/emails/types",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/emails/types"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/emails/types/:key/preview",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/emails/types/:key/preview"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/health-safety",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/health-safety-standards"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/modules",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/modules"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/overviews",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/overviews"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/overviews/area/:key",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/overviews/area/:key"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/how-things-work/overviews/node/:key",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/overviews/node/:key"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/settings/payroll",
       "access": "roles",
       "roles": [
@@ -33018,6 +34274,370 @@
         "admin"
       ],
       "source": "payrollRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/settings/people",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/settings/people/roles",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/job-roles"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/people/roles/:slug",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/job-roles/:slug"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/starter-packs",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/all-settings",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/audit",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/audit"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/audit-settings",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/audit"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/data-check",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/data-check"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/deleted-items",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/deleted-items"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/jobs",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/jobs"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/licence-setting",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/licence"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/logs",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/logs"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/logs/kashflow",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/logs/kashflow"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/logs/paperless",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/logs/paperless"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/logs/staffology",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/logs/staffology"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/maintenance",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/maintenance"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/maintenance-settings",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/maintenance"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/security-events",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/security-events"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/sessions",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/sso"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/sign-in-protection",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/security"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/ui-guidelines",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/ui-guidelines"
+      }
     },
     {
       "method": "GET",

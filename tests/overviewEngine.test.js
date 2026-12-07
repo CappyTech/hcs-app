@@ -467,7 +467,7 @@ describe('payroll, policies and admin', () => {
   it('links Admin to the admin dashboard and its most-used tools, for admins only', async () => {
     const area = await engine.buildArea(admin, 'admin');
     assert.deepStrictEqual(area.actions.map((a) => a.href),
-      ['/admin', '/admin/config']);
+      ['/admin', '/settings']);
     assert.deepStrictEqual((await engine.buildArea(accountant, 'admin')).actions, []);
   });
 
@@ -476,10 +476,10 @@ describe('payroll, policies and admin', () => {
     const area = await engine.buildArea(admin, 'admin');
     assert.deepStrictEqual(area.cards.map((c) => [c.id, c.href]), [
       ['user', '/overview/user'],
-      ['securityEvent', '/admin/security-events'],
-      ['jobState', '/admin/jobs'],
-      ['notification', '/admin/emails/outbox'],
-      ['auditLog', '/audit'],
+      ['securityEvent', '/settings/system/security-events'],
+      ['jobState', '/settings/system/jobs'],
+      ['notification', '/settings/how-things-work/emails/outbox'],
+      ['auditLog', '/settings/system/audit'],
       ['gdprRequest', '/admin/gdpr/requests'],
     ]);
     const jobs = area.cards.find((c) => c.id === 'jobState');

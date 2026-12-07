@@ -234,7 +234,11 @@ export const groups = {
   },
   system: {
     label: 'System',
-    description: 'Users, settings, integrations, logs and security. Held in full only by the System Administrator (the admin role).',
+    // Settings (/settings): System view opens the settings home and the four
+    // company areas (each page still behind its own guard); System manage opens
+    // the System area, and job roles stop at view (jobRoleConfigService), so
+    // only the admin role holds it.
+    description: 'Users, settings, integrations, logs and security. Sees the settings home, the audit log and security events; the System area of Settings stays with the System Administrator (the admin role).',
     departments: [],
     models: [],
     routes: { view: ['/audit', '/admin/security-events'] },

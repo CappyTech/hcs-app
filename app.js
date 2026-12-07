@@ -81,6 +81,7 @@ import __adminRoutes from './mongoose/routes/adminRoutes.js';
 import __loggerRoutes from './mongoose/routes/loggerRoutes.js';
 import __returnsRoutes from './mongoose/routes/returnsRoutes.js';
 import __settingsRoutes from './mongoose/routes/settingsRoutes.js';
+import __settingsAreaRoutes from './mongoose/routes/settingsAreaRoutes.js';
 import __emailRoutes from './mongoose/routes/emailRoutes.js';
 import __inAppNotificationRoutes from './mongoose/routes/inAppNotificationRoutes.js';
 import __inAppNotificationService from './mongoose/services/inAppNotificationService.js';
@@ -886,6 +887,9 @@ const main = async () => {
     const __addressRoutes = (await import('./mongoose/routes/addressRoutes.js')).default;
 
     appRouter.use('/', __addressRoutes);
+    // Settings areas (/settings/…): the admin pages' new addresses and the 301s
+    // from the old ones. Before the routers that own the old addresses.
+    appRouter.use('/', __settingsAreaRoutes);
 
     appRouter.use('/', __userRoutes);
     appRouter.use('/', __microsoftSsoRoutes);
