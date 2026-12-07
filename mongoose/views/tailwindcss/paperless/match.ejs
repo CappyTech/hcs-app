@@ -84,7 +84,7 @@
             <div class="flex gap-2"><span class="w-28 shrink-0 font-medium text-green-700 dark:text-green-400">Ref</span><span class="font-mono text-xs"><%= currentPurchase.SupplierReference %></span></div>
             <% } %>
             <div class="flex gap-2"><span class="w-28 shrink-0 font-medium text-green-700 dark:text-green-400">Date</span><span><%= currentPurchase.IssuedDate ? new Date(currentPurchase.IssuedDate).toLocaleDateString('en-GB') : '—' %></span></div>
-            <div class="flex gap-2"><span class="w-28 shrink-0 font-medium text-green-700 dark:text-green-400">Gross</span><span>£<%= (currentPurchase.GrossAmount ?? 0).toFixed(2) %></span></div>
+            <div class="flex gap-2"><span class="w-28 shrink-0 font-medium text-green-700 dark:text-green-400">Gross</span><span><%= formatCurrency(Number((currentPurchase.GrossAmount ?? 0))) %></span></div>
             <div class="flex gap-2"><span class="w-28 shrink-0 font-medium text-green-700 dark:text-green-400">Status</span><span><%= currentPurchase.Status || '—' %></span></div>
           </div>
           <div class="mt-3 pt-3 border-t border-green-200 dark:border-green-800">
@@ -175,9 +175,9 @@
                   </div>
                   <div class="flex gap-4 text-xs text-gray-500 dark:text-gray-400 flex-wrap">
                     <% if (p.IssuedDate) { %><span><%= new Date(p.IssuedDate).toLocaleDateString('en-GB') %></span><% } %>
-                    <% if (p.GrossAmount != null) { %><span>£<%= p.GrossAmount.toFixed(2) %> gross</span><% } %>
-                    <% if (p.NetAmount != null) { %><span>£<%= p.NetAmount.toFixed(2) %> net</span><% } %>
-                    <% if (p.VATAmount != null && p.VATAmount !== 0) { %><span>£<%= p.VATAmount.toFixed(2) %> VAT</span><% } %>
+                    <% if (p.GrossAmount != null) { %><span><%= formatCurrency(Number(p.GrossAmount)) %> gross</span><% } %>
+                    <% if (p.NetAmount != null) { %><span><%= formatCurrency(Number(p.NetAmount)) %> net</span><% } %>
+                    <% if (p.VATAmount != null && p.VATAmount !== 0) { %><span><%= formatCurrency(Number(p.VATAmount)) %> VAT</span><% } %>
                     <% if (p.Status) { %><span class="capitalize"><%= p.Status.toLowerCase() %></span><% } %>
                     <% if (p.SupplierReference) { %><span class="font-mono">Ref: <%= p.SupplierReference %></span><% } %>
                   </div>

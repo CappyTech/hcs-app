@@ -222,7 +222,13 @@ export const deleteLink = (model, uuid, opts) => linkTo(model, uuid, 'delete', o
 export const createLink = (model, opts) => linkTo(model, null, 'create', opts);
 export const sectionLink = (model, uuid, section, opts = {}) => linkTo(model, uuid, 'section', { ...opts, section });
 
+/**
+ * A model's list, optionally filtered: linkToList('invoice', { f_customer: code })
+ * → /invoices?f_customer=…  (the "View all" of a related-records table).
+ */
+export const linkToList = (model, query) => (addressFor(model) || `/${String(model || '').toLowerCase()}`) + queryString(query);
+
 export default {
-  linkTo, readLink, updateLink, deleteLink, createLink, sectionLink, ACTIONS,
+  linkTo, linkToList, readLink, updateLink, deleteLink, createLink, sectionLink, ACTIONS,
   setAddresses, addressFor, addresses, rememberSlug, forgetSlugs, slugFor, NATURAL_KEYS, naturalKeyFor,
 };

@@ -6,6 +6,7 @@ import { whtRateLabel } from '../../services/cisService.js';
 import { formatInTimeZone } from 'date-fns-tz';
 import org from '../../services/organisationService.js';
 import { linkTo } from '../../services/linkService.js';
+import { formatCurrency as gbp } from '../../services/currencyService.js';
 
 // Tax months run April(1) → March(12)
 const TAX_MONTH_NAMES = ["April", "May", "June", "July", "August", "September",
@@ -241,7 +242,7 @@ export const renderMonthlyReturns = async (req, res, next) => {
     const monthName = taxMonthName(month);
 
     const slimDateTimeM = fmtLondonDate;
-    const formatCurrencyM = (n) => `£${Number(n || 0).toFixed(2)}`;
+    const formatCurrencyM = (n) => gbp(Number(n || 0));
 
     const nextYearShortM = (Number(year) + 1).toString().slice(-2);
     const dynamicTitleM = `${supplier.Name} | ${org.companyName()} | ${year}-${nextYearShortM} CIS Returns — ${monthName}`;
@@ -370,7 +371,7 @@ export const renderYearlyReturns = async (req, res, next) => {
 
     // Provide helpers for formatting if not globally defined
     const slimDateTime = fmtLondonDate;
-    const formatCurrency = (n) => `£${Number(n || 0).toFixed(2)}`;
+    const formatCurrency = (n) => gbp(Number(n || 0));
 
     const nextYearShort = (Number(year) + 1).toString().slice(-2);
     const dynamicTitle = `${supplier.Name} | ${org.companyName()} | ${year}-${nextYearShort} CIS Returns`;
@@ -481,7 +482,7 @@ export const renderYearlyReturnsForAll = async (req, res, next) => {
     if (!year) return res.status(400).send("Year required");
 
     const slimDateTime = fmtLondonDate;
-    const formatCurrency = (n) => `£${Number(n || 0).toFixed(2)}`;
+    const formatCurrency = (n) => gbp(Number(n || 0));
 
     const taxYearRange = taxService.getTaxYearStartEnd(+year);
 
@@ -535,7 +536,7 @@ export const renderMonthlyReturnsForAll = async (req, res, next) => {
     if (!year || !month) return res.status(400).send("Year and Month required");
 
     const slimDateTime = fmtLondonDate;
-    const formatCurrency = (n) => `£${Number(n || 0).toFixed(2)}`;
+    const formatCurrency = (n) => gbp(Number(n || 0));
 
     const taxMonthRange = taxService.getCurrentMonthlyReturn(+year, +month);
 

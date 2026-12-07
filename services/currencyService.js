@@ -1,5 +1,8 @@
 import logger from './loggerService.js';
 
+// en-GB money: £1,234.50, -£50.10.
+const GBP = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 /**
  * Formats a given amount as a currency string in GBP (£).
  *
@@ -14,7 +17,7 @@ function formatCurrency(amount) {
     logger.error(errorMessage);
     throw new Error(errorMessage);
   }
-  return "£" + amount.toFixed(2);
+  return GBP.format(amount);
 }
 
 /**

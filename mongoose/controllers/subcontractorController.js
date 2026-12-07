@@ -1,6 +1,9 @@
 import path from 'path';
 import mdb from '../services/mongooseDatabaseService.js';
 import ukTaxId from '../../services/ukTaxIdService.js';
+import { linkTo } from '../../services/linkService.js';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Format checks per HMRC reference name used on the CIS edit form
 const REF_VALIDATORS = {
@@ -53,9 +56,15 @@ export const renderAssignForm = async (req, res, next) => {
       .select("uuid Name Code WithholdingTaxRate")
       .lean();
 
+    // Opened from a supplier's page (?supplier=<uuid>): that supplier is
+    // already picked.
+    const wanted = typeof req.query?.supplier === "string" && UUID.test(req.query.supplier) ? req.query.supplier.toLowerCase() : null;
+    const selectedSupplier = wanted && suppliers.some((s) => s.uuid === wanted) ? wanted : null;
+
     res.render(path.join("tailwindcss", "supplier", "assignSubcontractor"), {
       title: "Edit CIS Details",
       suppliers,
+      selectedSupplier,
     });
   } catch (error) {
     next(error);
@@ -150,7 +159,8 @@ export const changeSupplier = async (req, res, next) => {
     );
     if (handBack) req.flash("success", "CIS details will come from the accounting system again at the next sync.");
 
-    return res.redirect("/suppliers");
+    // Back to the supplier's own page, where the change shows.
+    return res.redirect(linkTo("supplier", { uuid: req.params.uuid }));
   } catch (error) {
     next(error);
   }

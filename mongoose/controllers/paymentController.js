@@ -4,6 +4,7 @@ import { getClientIp } from '../../services/ipService.js';
 import logger from '../../services/loggerService.js';
 import bulkPay from '../services/bulkPaymentService.js';
 import sod from '../services/separationOfDutiesService.js';
+import { formatCurrency as gbp } from '../../services/currencyService.js';
 
 /**
  * HTTP layer for bulk supplier payments. Thin: parse and validate, delegate to
@@ -252,7 +253,7 @@ export const postConfirm = async (req, res, next) => {
       logger.warn('[bulkPay] post-payment refetch failed: ' + e.message));
 
     const ref = result.bulkPaymentNumber != null ? ` (bulk payment #${result.bulkPaymentNumber})` : '';
-    req.flash('success', `Paid ${payable.length} invoice(s), £${verification.total.toFixed(2)}${ref}.`);
+    req.flash('success', `Paid ${payable.length} invoice(s), ${gbp(verification.total)}${ref}.`);
     res.redirect('/payments/bulk');
   } catch (err) { next(err); }
 };

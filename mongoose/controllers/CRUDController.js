@@ -591,6 +591,10 @@ for (const namespace of ["REST", "INTERNAL"]) {
           let item = await findForRead(req.params.uuid);
           if (!item)
             return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
+          // A model whose stored values need reading first (a project's
+          // numeric Status → its words) shapes the record for the page, as
+          // its list does. A copy: nothing is written.
+          if (typeof config.displayRow === "function") item = config.displayRow(item);
 
           // ── Ownership check: non-admin own-only roles must own this record ──
           if (req.user && req.user.role !== "admin") {
@@ -640,7 +644,11 @@ for (const namespace of ["REST", "INTERNAL"]) {
               const filterKey = pFlatten
                 ? `${pFlatten}.SupplierId`
                 : "SupplierId";
-              const filter = { [filterKey]: item.Id };
+              // By Id or by Code: KashFlow stopped sending SupplierId on
+              // purchases in 2026, so newer ones carry only the code.
+              const filter = pFlatten || !item.Code
+                ? { [filterKey]: item.Id }
+                : { $or: [{ SupplierId: item.Id }, { SupplierCode: item.Code }] };
 
               // Optional filters from query string
               // ?status=Paid|Unpaid|All

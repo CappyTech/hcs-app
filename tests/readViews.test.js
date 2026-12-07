@@ -220,7 +220,7 @@ describe('synced records: read only, with their own actions', () => {
   it('gives a CIS subcontractor Attendance and Edit CIS Details, and a plain supplier neither', async () => {
     const cis = await render('supplier', { item: { uuid: 'u7', Name: 'Subbie Ltd', WithholdingTaxRate: 0, purchases: [] } });
     assert.match(cis, /\/attendance\/person\/subcontractor\/u7/);
-    assert.match(cis, /href="\/subcontractor\/assign"/);
+    assert.match(cis, /href="\/subcontractor\/assign\?supplier=[^"]+"/);
     const plain = await render('supplier', { item: { uuid: 'u8', Name: 'Plain Merchant', purchases: [] } });
     assert.doesNotMatch(plain, /subcontractor\/assign|attendance\/person/);
   });

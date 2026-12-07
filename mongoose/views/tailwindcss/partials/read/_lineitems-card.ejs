@@ -39,8 +39,8 @@
                 <% if (li.ProjectNumber || li.NominalCode) { %>
                   <span class="block text-[11px] text-gray-400 mt-0.5">
                     <% if (li.ProjectNumber) { %>
-                      <% if (_proj && _proj.uuid) { %>
-                        <a href="<%= linkTo('project', _proj) %>" class="text-green-600 dark:text-green-400 hover:underline">#<%= li.ProjectNumber %> <%= _proj.name || '' %></a>
+                      <% if (_proj && (_proj.href || _proj.uuid)) { %>
+                        <a href="<%= _proj.href || linkTo('project', _proj) %>" class="text-green-600 dark:text-green-400 hover:underline">#<%= li.ProjectNumber %> <%= _proj.name || '' %></a>
                       <% } else if (_proj) { %>#<%= li.ProjectNumber %> <%= _proj.name || '' %>
                       <% } else { %>Project #<%= li.ProjectNumber %><% } %>
                     <% } %>

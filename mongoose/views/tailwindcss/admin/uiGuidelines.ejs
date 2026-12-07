@@ -294,7 +294,7 @@
               <td class="px-4 py-3">
                 <span class="text-[11px] px-2 py-0.5 rounded-full border <%= row.statusCls %>"><%= row.status %></span>
               </td>
-              <td class="px-4 py-3 text-gray-700 dark:text-gray-300">£<%= row.amount.toFixed(2) %></td>
+              <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= formatCurrency(Number(row.amount)) %></td>
               <td class="px-4 py-3">
                 <a href="#" class="text-xs text-green-700 dark:text-green-400 hover:underline">View</a>
               </td>
@@ -327,7 +327,7 @@
               </div>
               <div class="flex gap-4 text-xs text-gray-500 dark:text-gray-400 flex-wrap">
                 <span><%= p.date %></span>
-                <span>£<%= p.gross.toFixed(2) %> gross</span>
+                <span><%= formatCurrency(Number(p.gross)) %> gross</span>
                 <span class="font-mono">Ref: <%= p.ref %></span>
               </div>
             </div>

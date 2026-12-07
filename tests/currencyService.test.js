@@ -6,7 +6,7 @@ import { formatCurrency, rounding } from '../services/currencyService.js';
 
 describe('formatCurrency', () => {
   it('formats positive amount with £ and 2 decimals', () => {
-    assert.equal(formatCurrency(1234.5), '£1234.50');
+    assert.equal(formatCurrency(1234.5), '£1,234.50');
   });
 
   it('formats zero', () => {
@@ -14,7 +14,7 @@ describe('formatCurrency', () => {
   });
 
   it('formats negative amount', () => {
-    assert.equal(formatCurrency(-50.1), '£-50.10');
+    assert.equal(formatCurrency(-50.1), '-£50.10');
   });
 
   it('formats integer to 2 decimal places', () => {
@@ -26,7 +26,7 @@ describe('formatCurrency', () => {
   });
 
   it('handles very large numbers', () => {
-    assert.equal(formatCurrency(1000000), '£1000000.00');
+    assert.equal(formatCurrency(1000000), '£1,000,000.00');
   });
 
   it('throws for string input', () => {

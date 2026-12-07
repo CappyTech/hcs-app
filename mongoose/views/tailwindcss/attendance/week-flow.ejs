@@ -27,7 +27,7 @@
   const recordLabel = (r) => {
     const hours = num(r.hoursWorked);
     const rate = num(r.dayRate);
-    return r.type + (hours ? ` ${hours}h` : '') + (rate ? ` £${rate.toFixed(2)}` : '');
+    return r.type + (hours ? ` ${hours}h` : '') + (rate ? ` ${formatCurrency(Number(rate))}` : '');
   };
 %>
 <div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">

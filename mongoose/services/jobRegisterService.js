@@ -32,6 +32,7 @@ import kfSession from '../../services/kashflowSessionService.js';
 import lifecycle from './jobRegisterLifecycleService.js';
 import jobLabour from './jobLabourService.js';
 import { QUOTE_STATUSES, jobProblem } from '../models/mongoose/INTERNAL/jobRegister.js';
+import { formatCurrency as gbp } from '../../services/currencyService.js';
 
 export { QUOTE_STATUSES };
 export const STAGES = ['toQuote', 'quoted', 'won', 'completed', 'invoiced', 'cancelled'];
@@ -131,7 +132,7 @@ export function jobTitle(job) {
 }
 
 const differsBy = (a, b) => a != null && b != null && Math.abs(Number(a) - Number(b)) > VALUE_TOLERANCE;
-const money2 = (v) => `£${Number(v).toFixed(2)}`;
+const money2 = (v) => gbp(Number(v));
 
 /**
  * The projects a KashFlow quote or invoice is on: its header's ProjectNumber,

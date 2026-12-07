@@ -29,6 +29,8 @@ const KNOWN_LIST_KEYS = new Set([
   'sortField', 'sortOrder', 'deny', 'department',
   'filters', 'fieldTransforms', 'referenceFilters',
   'tabsby', 'tabsValues', 'tabsDynamic',
+  'tabMatch', // (tabValue, Model) => query: tab values not stored as-is (a project's numeric Status)
+  'displayRow', // (row) => row: how a stored row reads, in the list and on its record page
   'headerActions', 'baseFilter', 'aliasOf',
   'readView', 'readLocals', 'searchFields', 'handlesDocuments',
   'pathOverride', 'basePath', 'listPath', // listPath: the tile link (indexController)
