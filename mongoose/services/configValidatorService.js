@@ -32,6 +32,7 @@ const KNOWN_LIST_KEYS = new Set([
   'headerActions', 'baseFilter', 'aliasOf',
   'readView', 'readLocals', 'searchFields', 'handlesDocuments',
   'pathOverride', 'basePath', 'listPath', // listPath: the tile link (indexController)
+  'displayHints', // how a field reads on the record page (fieldModelService.kindOf)
 ]);
 
 // Options honoured by CRUDController.
@@ -42,6 +43,7 @@ const KNOWN_CRUD_KEYS = new Set([
   'labelOverrides', 'hideFields', 'fieldOrder', 'strictOrder', 'fieldTransforms',
   'beforeCreate', 'afterCreate', 'afterUpdate', 'useSave',
   'readView', 'readLocals', 'updateView', 'updateLocals', 'recordLocks',
+  'displayHints',
 ]);
 
 // Config keys that are intentionally NOT model names (special/fallback blocks).

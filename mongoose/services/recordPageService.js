@@ -20,7 +20,11 @@
  *     statusFlow: { steps: ['Planned', 'In Progress', 'Completed'],
  *                   labels: { 'In Progress': 'Start work' } },   // the next-step button
  *     badges: (item, locals) => [{ text, tone }],                 // tone: blue|gray|violet|amber|red|green
- *     actions: [{ label, icon, href: (item, ctx) => url, show: (ctx) => bool, primary }],
+ *     actions: [{ label, icon, href: (item, ctx) => url, show: (ctx) => bool, primary,
+ *                 post: true,            // a button that POSTs (with the CSRF token)
+ *                 external: true }],     // opens in a new tab (KashFlow)
+ *     archive: (ctx) => bool,                   // may Archive / Delete show in the header? (default yes)
+ *     fullEdit: false | (ctx) => bool,          // the "Edit every field" page (default: whenever allowed)
  *     cards: ['details', { key: 'safety', view: 'tailwindcss/site/_card-safety', label }],
  *     related: [{ key, label, icon, rows: (item, locals) => [...], columns: [...],
  *                 empty, hideWhenEmpty, viewAll: (item) => url, add: { label, href, show } }],
@@ -29,7 +33,7 @@
  *   }
  *
  * Columns: { label, value: (row) => v, format: 'date'|'money'|'number'|'days',
- *            href: (row) => url, align: 'right', mono, badge: (row) => status,
+ *            href: (row) => url, external, align: 'right', mono, badge: (row) => status,
  *            pill: (row) => ({ text, tone }) | null }.
  */
 import mdb from './mongooseDatabaseService.js';
@@ -184,7 +188,7 @@ export function buildHeader({ req, model, Model, config = {}, item, locals = {},
   for (const a of p.actions || []) {
     if (a.show && !call(a.show, [ctx], `show ${a.label}`, false)) continue;
     const href = typeof a.href === 'function' ? call(a.href, [item, ctx], `href ${a.label}`, null) : a.href;
-    if (href) actions.push({ label: a.label, icon: a.icon || null, href, primary: !!a.primary, id: a.id || null });
+    if (href) actions.push({ label: a.label, icon: a.icon || null, href, primary: !!a.primary, id: a.id || null, post: !!a.post, external: !!a.external });
   }
   // The old generic page's config.actions (per-model buttons) still show.
   for (const a of Array.isArray(config.actions) ? config.actions : []) {
@@ -198,9 +202,12 @@ export function buildHeader({ req, model, Model, config = {}, item, locals = {},
 
   const deny = config.deny || [];
   const covered = sectionsCoverForm(Model, config);
-  const fullEdit = canUpdate && !deny.includes('u') && item?.uuid
+  const gate = (v, what) => (v === undefined ? true : typeof v === 'function' ? !!call(v, [ctx], what, false) : !!v);
+  const fullEdit = canUpdate && !deny.includes('u') && item?.uuid && gate(p.fullEdit, 'fullEdit')
     ? { href: linkTo(model, item.uuid, 'update'), prominent: !covered }
     : null;
+  // Some records may only be archived in some states (a RAMS once briefed).
+  const mayRemove = gate(p.archive, 'archive');
 
   return {
     title: titleOf(item, config, locals, singular),
@@ -211,8 +218,8 @@ export function buildHeader({ req, model, Model, config = {}, item, locals = {},
     actions,
     fullEdit,
     // An archivable record gets Archive / Restore instead of Delete.
-    archive,
-    deleteHref: !archive && canDelete && !deny.includes('d') && item?.uuid ? linkTo(model, item.uuid, 'delete') : null,
+    archive: mayRemove ? archive : null,
+    deleteHref: mayRemove && !archive && canDelete && !deny.includes('d') && item?.uuid ? linkTo(model, item.uuid, 'delete') : null,
     // The list's blurb, as the old generic page showed it; pages designed for
     // their record (a page config) leave it out unless they set their own.
     description: config.page
@@ -361,6 +368,7 @@ export function buildRelated({ config = {}, item, locals = {}, ctx = {} }) {
           cell.pill = pl && pl.text ? { text: String(pl.text), tone: tone(pl.tone) } : null;
         } else cell.value = call(c.value, [row], `${r.key}.${c.label}`, null);
         cell.href = c.href ? call(c.href, [row], `${r.key}.${c.label} link`, null) : null;
+        cell.external = !!(cell.href && c.external);
         return cell;
       })),
     });
