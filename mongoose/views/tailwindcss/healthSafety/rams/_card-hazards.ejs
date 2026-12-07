@@ -1,0 +1,33 @@
+<%
+  // RAMS record page, hazards card (built RAMS): each hazard, who is at risk, the score before and after controls. Locals: hazardRows.
+  const v = ramsView;
+  const _built = typeof built !== 'undefined' && built;
+  const _canEdit = typeof canEditRams !== 'undefined' && canEditRams;
+  const _rows = typeof hazardRows !== 'undefined' ? hazardRows : [];
+  const taskTitle = (family) => ((item.tasks || []).find((t) => t.family === family) || {}).title || 'library';
+%>
+<% if (_built) { %>
+    <!-- Hazards -->
+    <div id="rams-hazards" class="<%= v.cls.card %> space-y-3">
+      <h2 class="<%= v.cls.h2 %>">Hazards (<%= _rows.length %>)</h2>
+      <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+          <thead class="bg-gray-50 dark:bg-gray-800">
+            <tr><% ['Hazard', 'Who is at risk', 'Before', 'Controls', 'After', 'Source'].forEach((c) => { %><th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><%= c %></th><% }) %></tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
+            <% _rows.forEach((h) => { %>
+              <tr>
+                <td class="px-4 py-3 align-top font-medium text-gray-900 dark:text-white"><%= h.hazard %></td>
+                <td class="px-4 py-3 align-top text-gray-700 dark:text-gray-300"><%= h.whoAtRisk || '—' %></td>
+                <td class="px-4 py-3 align-top whitespace-nowrap font-semibold <%= v.toneCls(h.before) %>"><%= v.band(h.before) %></td>
+                <td class="px-4 py-3 align-top text-gray-700 dark:text-gray-300 whitespace-pre-line"><%= h.controls || '—' %></td>
+                <td class="px-4 py-3 align-top whitespace-nowrap font-semibold <%= v.toneCls(h.after) %>"><%= v.band(h.after) %></td>
+                <td class="px-4 py-3 align-top text-gray-500 dark:text-gray-400 whitespace-nowrap"><%= h.source === 'library' ? taskTitle(h.taskFamily) : 'Site' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+<% } %>

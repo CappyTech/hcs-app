@@ -1,0 +1,70 @@
+<%
+  // RAMS record page, review card: flags raised against an approved RAMS, who
+  // is planned on the site but not briefed, and the forms to write a new
+  // version, record a review or flag it. Locals from the RAMS readLocals.
+  const v = ramsView;
+  const _built = typeof built !== 'undefined' && built;
+  const _canEdit = typeof canEditRams !== 'undefined' && canEditRams;
+  const _flags = typeof reviewFlags !== 'undefined' && item.status === 'Approved' ? reviewFlags : [];
+  const _flagSources = typeof flagSources !== 'undefined' ? flagSources : [];
+  const _canFlag = typeof canFlag !== 'undefined' && canFlag;
+  const _canReview = typeof canReview !== 'undefined' && canReview;
+  const _canNewVersion = typeof canNewVersion !== 'undefined' && canNewVersion;
+  const _unbriefed = typeof unbriefed !== 'undefined' ? unbriefed : [];
+%>
+  <% if (_flags.length || _unbriefed.length || _canFlag || _canReview || _canNewVersion) { %>
+  <div id="rams-review" class="rounded-2xl border p-5 space-y-4 <%= _flags.length ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900' %>">
+    <h2 class="<%= v.cls.h2 %>"><%= _flags.length ? 'Review needed' : 'Review' %></h2>
+    <% if (_flags.length) { %>
+      <ul id="rams-review-flags" class="text-sm space-y-1">
+        <% _flags.forEach((f) => { %>
+          <li class="text-gray-800 dark:text-gray-200"><i class="bi bi-flag-fill text-amber-600 mr-1" aria-hidden="true"></i><span class="font-medium"><%= f.label %>:</span> <%= f.reason %> <span class="text-xs text-gray-500 dark:text-gray-400">· flagged <%= v.fmt(f.at) %></span></li>
+        <% }) %>
+      </ul>
+      <p class="text-sm text-gray-700 dark:text-gray-300">Look at the RAMS again. If anything needs to change, write a new version and brief it again; if not, record the review.</p>
+    <% } else if (item.reviewedAt) { %>
+      <p class="text-sm text-gray-700 dark:text-gray-300">Last reviewed <%= v.fmt(item.reviewedAt) %>, no change: <%= item.reviewNote %></p>
+    <% } %>
+    <% if (_unbriefed.length) { %>
+      <div id="rams-unbriefed" class="text-sm">
+        <p class="text-amber-800 dark:text-amber-300"><i class="bi bi-people-fill mr-1" aria-hidden="true"></i>Planned on this site but not briefed on this version: <%= _unbriefed.join(', ') %>.</p>
+        <% if (_canEdit) { %><a href="/rams/brief?rams=<%= item.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">Record a briefing</a><% } %>
+      </div>
+    <% } %>
+    <div class="grid md:grid-cols-2 gap-4">
+      <% if (_canNewVersion) { %>
+        <form method="POST" action="/rams/<%= item.uuid %>/new-version" class="space-y-2">
+          <%- include('../../partials/csrfHidden') %>
+          <p class="text-sm text-gray-700 dark:text-gray-300">Something has changed: write version <%= (item.version || 1) + 1 %>.<%= _built ? ' Library tasks are brought up to date.' : '' %> This one stays in use until the new one is approved.</p>
+          <button id="rams-new-version" type="submit" class="<%= v.cls.btnPrimary %>"><i class="bi bi-files"></i> New version</button>
+        </form>
+      <% } %>
+      <% if (_canReview) { %>
+        <form method="POST" action="/rams/<%= item.uuid %>/reviewed" class="space-y-2">
+          <%- include('../../partials/csrfHidden') %>
+          <label for="reviewNote" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Reviewed, no change needed <span class="text-red-700 dark:text-red-400">*</span></label>
+          <textarea id="reviewNote" name="reviewNote" rows="2" maxlength="500" required placeholder="What you checked, and why it still holds" class="w-full <%= v.cls.input %>"></textarea>
+          <div class="flex flex-wrap items-end gap-2">
+            <div>
+              <label for="nextReviewDate" class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Next review date (optional)</label>
+              <input id="nextReviewDate" name="reviewDate" type="date" class="<%= v.cls.input %>">
+            </div>
+            <button id="rams-reviewed" type="submit" class="<%= v.cls.btnOutline %>"><i class="bi bi-check2-circle"></i> Record review</button>
+          </div>
+        </form>
+      <% } %>
+      <% if (_canFlag) { %>
+        <form method="POST" action="/rams/<%= item.uuid %>/review-needed" class="space-y-2">
+          <%- include('../../partials/csrfHidden') %>
+          <label for="flagReason" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Flag it for review</label>
+          <select name="source" aria-label="Why" class="w-full <%= v.cls.input %>">
+            <% _flagSources.forEach((f) => { %><option value="<%= f.key %>"><%= f.label %></option><% }) %>
+          </select>
+          <input id="flagReason" name="reason" maxlength="300" required placeholder="What changed? e.g. a bigger chipper, a new gang, flooding" class="w-full <%= v.cls.input %>">
+          <button id="rams-flag" type="submit" class="<%= v.cls.btnOutline %>"><i class="bi bi-flag"></i> Review needed</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+

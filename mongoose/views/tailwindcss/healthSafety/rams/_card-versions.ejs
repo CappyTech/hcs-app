@@ -1,0 +1,12 @@
+<%
+  // RAMS record page, versions card: the version this replaces and the one
+  // that replaces it (or is being written). Locals: previousVersion, newerVersion.
+  const _prev = typeof previousVersion !== 'undefined' ? previousVersion : null;
+  const _newer = typeof newerVersion !== 'undefined' ? newerVersion : null;
+%>
+<% if (_prev || _newer) { %>
+<p id="rams-versions" class="text-sm text-gray-700 dark:text-gray-300">
+  <% if (_newer) { %><i class="bi bi-info-circle text-blue-600" aria-hidden="true"></i> <% if (_newer.status === 'Draft') { %>Version <%= _newer.version %> is being written: <a href="<%= _newer.builder ? `/rams/build/${_newer.uuid}` : linkTo('rams', _newer.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">open it</a>. This version stays in use until it is approved.<% } else { %>Replaced by <a href="<%= linkTo('rams', _newer.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">version <%= _newer.version %></a> (<%= _newer.status.toLowerCase() %>).<% } %><% } %>
+  <% if (_prev) { %> Replaces <a href="<%= linkTo('rams', _prev.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">version <%= _prev.version %></a><%= item.status === 'Draft' ? ', which stays in use until this one is approved' : '' %>.<% } %>
+</p>
+<% } %>
