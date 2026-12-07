@@ -264,8 +264,7 @@ Each phase is its own PR, merged before the next one starts (hcs-app is rebase-m
    - editing attendance inside a locked payroll period, and the weekly
      flow's "record as admin" path;
    - bank auto-confirm and reversing a sign-off;
-   - the company mailbox (`/mail`), the live log feed, logs, settings,
-     integrations, users and the signed-in sessions panel;
+   - the live log feed, logs, settings, integrations, users and the signed-in sessions panel;
    - handling other people's GDPR requests;
    - the Paperless audit timeline on a document.
 

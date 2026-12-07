@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.202.0] - 2026-12-07
+
+### Removed
+- The inbound mail filtering log (/mail), its dashboard tile, help entry and permission. Company email moved to Microsoft 365 and the collector that fed the page has been retired.
+- The read-only mailsiem mount from docker-compose.yml and MAILSIEM_EVENTS_DIR / MAILSIEM_HOST_DIR from the env examples and README.
+
+### Changed
+- Records of processing: dropped the inbound mail filtering activity and its filtering processor, since that processing no longer happens.
+
 ## [6.201.2] - 2026-12-07
 
 ### Fixed

@@ -124,7 +124,7 @@ describe('compiled job roles', () => {
   });
 
   it('no job role reaches the user admin; only Director reaches bank and payments', () => {
-    for (const key of ['/mail', '/admin/config', '/logs']) {
+    for (const key of ['/admin/config', '/logs']) {
       const allowed = rbac.routeAccess[key];
       for (const slug of accessGroups.JOB_ROLE_SLUGS) {
         assert.ok(!(Array.isArray(allowed) && allowed.includes(slug)), `${slug} on ${key}`);

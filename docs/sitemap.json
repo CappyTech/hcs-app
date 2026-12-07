@@ -20857,24 +20857,6 @@
     },
     {
       "method": "GET",
-      "path": "/mail",
-      "access": "roles",
-      "roles": [
-        "admin"
-      ],
-      "source": "mailRoutes.js"
-    },
-    {
-      "method": "GET",
-      "path": "/mail/message/:id",
-      "access": "roles",
-      "roles": [
-        "admin"
-      ],
-      "source": "mailRoutes.js"
-    },
-    {
-      "method": "GET",
       "path": "/mailrulesnapshots",
       "access": "roles",
       "roles": [
