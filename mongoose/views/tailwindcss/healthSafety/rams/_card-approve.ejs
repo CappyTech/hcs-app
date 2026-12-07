@@ -1,0 +1,43 @@
+<%
+  // RAMS record page, approval card (built RAMS in draft, for whoever may
+  // approve): what is missing, or the approve form. Locals from the RAMS readLocals.
+  const v = ramsView;
+  const _built = typeof built !== 'undefined' && built;
+  const _canEdit = typeof canEditRams !== 'undefined' && canEditRams;
+  const _canApprove = typeof canApproveRams !== 'undefined' && canApproveRams;
+  const _problems = typeof approvalProblems !== 'undefined' ? approvalProblems : [];
+  const _own = typeof ownRams !== 'undefined' && ownRams;
+  const _admin = typeof isAdminUser !== 'undefined' && isAdminUser;
+  const _prev = typeof previousVersion !== 'undefined' ? previousVersion : null;
+  const _reviewDefault = typeof reviewDefault !== 'undefined' ? reviewDefault : null;
+%>
+  <% if (_built && _canApprove && item.status === 'Draft') { %>
+  <div id="rams-approve" class="rounded-2xl border p-5 space-y-3 <%= _problems.length ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20' : 'border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20' %>">
+    <h2 class="<%= v.cls.h2 %>">Approve</h2>
+    <% if (_problems.length) { %>
+      <p class="text-sm text-gray-700 dark:text-gray-300">Before it can be approved:</p>
+      <ul class="text-sm text-amber-700 dark:text-amber-400 list-disc ml-5"><% _problems.forEach((p) => { %><li><%= p %></li><% }) %></ul>
+    <% } else { %>
+      <form method="POST" action="/rams/build/<%= item.uuid %>/approve" class="space-y-3">
+        <%- include('../../partials/csrfHidden') %>
+        <p class="text-sm text-gray-700 dark:text-gray-300">Approving lets it be briefed to the people on site.<%= _prev ? ` It replaces version ${_prev.version}, which is then superseded, and everyone on site needs briefing again.` : '' %></p>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label for="reviewDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Review date (optional)</label>
+            <input id="reviewDate" name="reviewDate" type="date" class="<%= v.cls.input %>">
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Left blank, <%= v.fmt(_reviewDefault) %>: the site's end date or 12 months, whichever is first.</p>
+          </div>
+          <% if (_own && _admin) { %>
+            <div>
+              <label for="selfApprovalReason" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">You wrote this RAMS. Why are you approving it yourself? <span class="text-red-700 dark:text-red-400">*</span></label>
+              <textarea id="selfApprovalReason" name="selfApprovalReason" rows="2" maxlength="500" required class="w-full <%= v.cls.input %>"></textarea>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Kept on the RAMS and printed on it.</p>
+            </div>
+          <% } %>
+        </div>
+        <button id="rams-approve-button" type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Approve</button>
+      </form>
+    <% } %>
+  </div>
+  <% } %>
+

@@ -1,0 +1,31 @@
+<%
+  // RAMS record page, summary card: the risk after controls (or "written by
+  // hand"), who prepared and approved it, and when it is due a review.
+  // Locals from the RAMS readLocals: built, residual, preparedByName, approvedByName, ramsView.
+  const v = ramsView;
+  const _built = typeof built !== 'undefined' && built;
+  const _residual = typeof residual !== 'undefined' ? residual : null;
+%>
+<section id="rams-summary" class="<%= v.cls.card %> space-y-3">
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div class="<%= v.cls.tile %>">
+      <div class="<%= v.cls.tileLabel %>"><%= _built ? 'Highest risk after controls' : 'Made' %></div>
+      <div class="text-sm font-semibold <%= _built ? v.toneCls(_residual) : 'text-gray-900 dark:text-gray-100' %>"><%= _built ? v.band(_residual) : 'Written by hand' %></div>
+    </div>
+    <div class="<%= v.cls.tile %>">
+      <div class="<%= v.cls.tileLabel %>">Prepared by</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= (typeof preparedByName !== 'undefined' && preparedByName) || '—' %></div>
+    </div>
+    <div class="<%= v.cls.tile %>">
+      <div class="<%= v.cls.tileLabel %>">Approved</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= item.approvedDate ? `${v.fmt(item.approvedDate)}${typeof approvedByName !== 'undefined' && approvedByName ? ` by ${approvedByName}` : ''}` : '—' %></div>
+    </div>
+    <div class="<%= v.cls.tile %>">
+      <div class="<%= v.cls.tileLabel %>">Review due</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= v.fmt(item.reviewDate) %></div>
+    </div>
+  </div>
+  <% if (item.selfApprovalReason) { %>
+    <p class="text-sm text-amber-700 dark:text-amber-400"><i class="bi bi-exclamation-triangle-fill mr-1" aria-hidden="true"></i>Approved by the person who wrote it. Reason: <%= item.selfApprovalReason %></p>
+  <% } %>
+</section>

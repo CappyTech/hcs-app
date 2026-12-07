@@ -1,0 +1,29 @@
+<%
+  // RAMS record page, the "Hazards, controls and PPE" section of a RAMS written
+  // by hand (before the builder). Built RAMS have their own hazards and method
+  // cards, so this draws nothing for them. Locals: card (section(key)), cardSection.
+  const v = ramsView;
+  const _c = card || {};
+  const _built = typeof built !== 'undefined' && built;
+  const _blank = !item.hazards && !item.controls && !(item.ppe || []).length && !item.documentUrl;
+%>
+<% if (!_built) { %>
+<section id="section-<%= _c.key %>" data-section-card="<%= _c.key %>" class="<%= v.cls.card %> space-y-4 text-sm">
+  <div class="flex items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><% if (_c.icon) { %><i class="bi <%= _c.icon %> mr-2 text-gray-400" aria-hidden="true"></i><% } %><%= _c.label %></h2>
+    <% if (!_blank) { %><%- include('../../partials/section/_edit-button', { s: _c }) %><% } %>
+  </div>
+  <% if (_blank) { %>
+    <div class="flex flex-wrap items-center gap-3" data-section-empty>
+      <p class="text-gray-500 dark:text-gray-400">No hazards or controls written yet.</p>
+      <%- include('../../partials/section/_edit-button', { s: _c, text: 'Write the hazards and controls', icon: 'bi-plus-lg', primary: true }) %>
+    </div>
+  <% } else { %>
+    <% [['Hazards', item.hazards], ['Control measures and method', item.controls]].forEach(([label, val]) => { %>
+      <div><h3 class="<%= v.cls.h2 %> mb-1"><%= label %></h3><p class="text-gray-800 dark:text-gray-200 whitespace-pre-line"><%= val || '—' %></p></div>
+    <% }) %>
+    <div><h3 class="<%= v.cls.h2 %> mb-1">PPE</h3><%- (item.ppe || []).length ? v.chips(item.ppe) : '<span class="text-gray-500 dark:text-gray-400">None listed.</span>' %></div>
+    <% if (item.documentUrl) { %><div><h3 class="<%= v.cls.h2 %> mb-1">Signed document</h3><a href="<%= item.documentUrl %>" rel="noopener noreferrer" target="_blank" class="text-green-700 dark:text-green-400 underline break-all"><%= item.documentUrl %></a></div><% } %>
+  <% } %>
+</section>
+<% } %>

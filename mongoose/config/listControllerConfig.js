@@ -6,8 +6,9 @@ import { cisSupplierQuery } from '../../services/cisService.js';
 import { siteSafety } from '../services/siteSafetyService.js';
 import { assessCdm, cdmStarted } from '../services/cdmService.js';
 import { canEditCdm } from '../controllers/cdmController.js';
-import { readLocals as ramsTaskReadLocals } from '../controllers/ramsTaskController.js';
+import { readLocals as ramsTaskReadLocals, canEditTasks } from '../controllers/ramsTaskController.js';
 import { readLocals as ramsReadLocals } from '../controllers/ramsBuilderController.js';
+import { ramsView } from '../services/ramsViewService.js';
 import { emergencyStarted, missingEmergency } from '../services/siteEmergencyService.js';
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 import { linkTo } from '../../services/linkService.js';
@@ -2321,9 +2322,59 @@ export default {
       // builder parts (shown on the read page)
       'builder', 'tasks', 'hazardRows', 'checklist', 'sequence', 'plant', 'plantOther', 'linkedAssessments', 'rescuePlan', 'selfApprovalReason',
       'reviewFlags', 'reviewedAt', 'reviewedBy', 'reviewNote', 'supersedes'],
-    // Built and hand-written RAMS alike; approval of a built one is here.
-    readView: __path.join('tailwindcss', 'healthSafety', 'ramsRead'),
-    readLocals: (item, req) => ramsReadLocals(item, req),
+    // The record page (recordPageService), for built and hand-written RAMS
+    // alike; approval and review of a built one are cards on it. A built RAMS
+    // is changed in the builder (or by a new version), never by a section save
+    // (the model refuses a generic update of one), so its sections have no Edit.
+    sections: [
+      { key: 'details', label: 'About this RAMS', icon: 'bi-info-circle',
+        fields: ['title', 'reference', 'siteId', 'reviewDate', 'scope', 'notes'],
+        canEdit: (req, item) => !item.builder },
+      { key: 'handwritten', label: 'Hazards, controls and PPE', icon: 'bi-cone-striped',
+        fields: ['hazards', 'controls', 'ppe', 'documentUrl'],
+        canEdit: (req, item) => !item.builder,
+        card: __path.join('tailwindcss', 'healthSafety', 'rams', '_section-handwritten') },
+    ],
+    page: {
+      title: 'title',
+      status: 'status',
+      badges: (item) => [
+        { text: `version ${item.version || 1}`, tone: 'gray' },
+        item.reference && { text: item.reference, tone: 'gray' },
+      ].filter(Boolean),
+      subtitle: (item, locals) => (locals.site ? [
+        { icon: 'bi-geo-alt', text: locals.site.title, href: linkTo('site', locals.site.uuid) },
+        locals.site.location && { text: locals.site.location },
+        { icon: 'bi-calendar3', text: `${ramsView.fmt(locals.site.startDate)} – ${ramsView.fmt(locals.site.endDate)}` },
+      ].filter(Boolean) : []),
+      actions: [
+        { label: 'Open in the builder', icon: 'bi-pencil', primary: true, id: 'rams-open-builder',
+          show: (ctx) => ctx.locals.built && ctx.locals.canEditRams && ctx.item.status === 'Draft',
+          href: (item) => `/rams/build/${encodeURIComponent(item.uuid)}` },
+        { label: 'Print', icon: 'bi-printer', id: 'rams-print', href: (item) => `/rams/${encodeURIComponent(item.uuid)}/print` },
+        { label: 'Record a briefing', icon: 'bi-clipboard2-check', id: 'rams-brief',
+          show: (ctx) => ctx.item.status === 'Approved' && ctx.locals.canEditRams,
+          href: (item) => `/rams/brief?rams=${encodeURIComponent(item.uuid)}` },
+      ],
+      // Written by hand: the edit form. Built: the builder.
+      fullEdit: (ctx) => !ctx.item.builder,
+      // Once a built RAMS leaves draft it is part of the site's record.
+      archive: (ctx) => !!ctx.item.archivedAt || !ctx.item.builder || ctx.item.status === 'Draft',
+      cards: [
+        { key: 'summary', label: 'Summary', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_card-summary') },
+        { key: 'versions', label: 'Versions', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_card-versions') },
+        { key: 'review', label: 'Review', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_card-review') },
+        { key: 'approve', label: 'Approve', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_card-approve') },
+        'details',
+        { key: 'tasks', label: 'Tasks', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_card-tasks') },
+        { key: 'checklist', label: 'Site checklist', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_card-checklist') },
+        { key: 'hazards', label: 'Hazards', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_card-hazards') },
+        { key: 'method', label: 'Method', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_card-method') },
+        'handwritten',
+      ],
+      other: false,
+    },
+    readLocals: async (item, req) => ({ ...(await ramsReadLocals(item, req)), ramsView }),
     fieldOrder: ['title', 'reference', 'version', 'siteId', 'status', 'approvedBy', 'approvedDate', 'reviewDate'],
     sortField: 'reviewDate',
     sortOrder: 1,

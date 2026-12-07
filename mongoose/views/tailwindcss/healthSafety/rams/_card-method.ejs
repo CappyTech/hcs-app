@@ -1,0 +1,26 @@
+<%
+  // RAMS record page, method card (built RAMS): sequence of work, rescue plan, PPE, other assessments, plant and COSHH. Locals: substances.
+  const v = ramsView;
+  const _built = typeof built !== 'undefined' && built;
+  const _canEdit = typeof canEditRams !== 'undefined' && canEditRams;
+  const _subs = typeof substances !== 'undefined' ? substances : [];
+%>
+<% if (_built) { %>
+    <div id="rams-method" class="grid md:grid-cols-2 gap-5">
+      <div class="<%= v.cls.card %> space-y-2">
+        <h2 class="<%= v.cls.h2 %>">Sequence of work</h2>
+        <ol class="list-decimal ml-5 text-sm text-gray-800 dark:text-gray-200 space-y-1"><% (item.sequence || []).forEach((s) => { %><li><%= s %></li><% }) %></ol>
+        <% if (item.rescuePlan) { %><h2 class="<%= v.cls.h2 %> pt-3">Rescue plan</h2><p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line"><%= item.rescuePlan %></p><% } %>
+      </div>
+      <div class="<%= v.cls.card %> space-y-3 text-sm">
+        <div><h2 class="<%= v.cls.h2 %> mb-1">PPE</h2><%- (item.ppe || []).length ? v.chips(item.ppe) : '<span class="text-gray-500 dark:text-gray-400">None listed.</span>' %></div>
+        <div><h2 class="<%= v.cls.h2 %> mb-1">Other assessments needed</h2><%- (item.linkedAssessments || []).length ? v.chips(item.linkedAssessments) : '<span class="text-gray-500 dark:text-gray-400">None.</span>' %></div>
+        <div>
+          <h2 class="<%= v.cls.h2 %> mb-1">Plant and vehicles</h2>
+          <% const plantList = [...(item.plant || []).map((p) => p.label), ...(item.plantOther ? [item.plantOther] : [])]; %>
+          <% if (plantList.length) { %><ul class="list-disc ml-5 text-gray-800 dark:text-gray-200"><% plantList.forEach((p) => { %><li class="whitespace-pre-line"><%= p %></li><% }) %></ul><% } else { %><span class="text-gray-500 dark:text-gray-400">None listed.</span><% } %>
+        </div>
+        <% if (_subs.length) { %><div><h2 class="<%= v.cls.h2 %> mb-1">Hazardous substances (COSHH)</h2><%- v.chips(_subs) %></div><% } %>
+      </div>
+    </div>
+<% } %>

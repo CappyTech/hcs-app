@@ -1,0 +1,23 @@
+<%
+  // RAMS record page, tasks card (built RAMS): the library tasks and whether each was checked for this site.
+  const v = ramsView;
+  const _built = typeof built !== 'undefined' && built;
+  const _canEdit = typeof canEditRams !== 'undefined' && canEditRams;
+%>
+<% if (_built) { %>
+    <!-- Tasks -->
+    <div id="rams-tasks" class="<%= v.cls.card %> space-y-2">
+      <h2 class="<%= v.cls.h2 %>">Tasks</h2>
+      <ul class="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+        <% (item.tasks || []).forEach((t) => { %>
+          <li class="py-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-medium text-gray-900 dark:text-gray-100"><%= t.title %> <span class="text-xs text-gray-500 dark:text-gray-400">library v<%= t.version %></span></span>
+              <span class="<%= t.checked ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400' %>"><%= t.checked ? 'Checked for this site' : 'Not checked yet' %></span>
+            </div>
+            <% if (t.extraHazards) { %><p class="text-gray-700 dark:text-gray-300 whitespace-pre-line mt-1">Extra here: <%= t.extraHazards %></p><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+<% } %>
