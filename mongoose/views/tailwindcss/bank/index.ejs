@@ -48,6 +48,7 @@
     </p>
     <form method="POST" action="/bank/generate">
       <%- include('../partials/csrfHidden') %>
+      <%- include('../partials/_returnTo') %>
       <button type="submit"
         class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
         <i class="bi bi-arrow-repeat"></i> Generate suggestions

@@ -44,4 +44,17 @@ describe('returnTo: where a shared POST sends people back', () => {
     }
     assert.equal(forms, 11);
   });
+
+  it('the bank pages send people back by returnTo, not the Referer the app never gets', () => {
+    assert.doesNotMatch(read('mongoose/controllers/bankController.js'), /get\(\s*['"]referer['"]\s*\)/i);
+    const ACTION = /<form[^>]*action="\/bank[^"]*(bulk-confirm|\/confirm|\/reject|\/unconfirm|\/generate)"[^>]*>([\s\S]*?)<\/form>/g;
+    let forms = 0;
+    for (const v of ['account.ejs', 'index.ejs', 'match.ejs']) {
+      for (const m of read(`mongoose/views/tailwindcss/bank/${v}`).matchAll(ACTION)) {
+        forms++;
+        assert.match(m[2], /_returnTo/, `bank/${v}: form for ${m[1]} has no returnTo`);
+      }
+    }
+    assert.equal(forms, 5);
+  });
 });

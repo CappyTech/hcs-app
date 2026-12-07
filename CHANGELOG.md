@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.189.6] - 2026-12-07
+
+### Fixed
+- **Bank buttons bring you back to the page you were on.** Confirm, Reject and Undo on a bank match, Confirm all on an account and Find matches went back by the Referer header, which the app never receives, so they always landed on the bank overview (or the account page). Those forms now say which page they came from, the same way the attendance buttons do since 6.189.5.
+
 ## [6.189.5] - 2026-12-07
 
 ### Fixed

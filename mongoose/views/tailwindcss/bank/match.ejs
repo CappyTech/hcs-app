@@ -93,6 +93,7 @@
           <% if (current.status === 'suggested') { %>
             <form method="POST" action="/bank/matches/<%= current.uuid %>/confirm">
               <%- include('../partials/csrfHidden') %>
+              <%- include('../partials/_returnTo') %>
 
               <% if (current.documents && current.documents.length) { %>
                 <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl mb-3">
@@ -144,6 +145,7 @@
 
             <form method="POST" action="/bank/matches/<%= current.uuid %>/reject" class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
               <%- include('../partials/csrfHidden') %>
+              <%- include('../partials/_returnTo') %>
               <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1" for="rejectReason">
                 Reject this suggestion &mdash; reason required
               </label>
@@ -169,6 +171,7 @@
             <% if (typeof user !== 'undefined' && user && user.role === 'admin') { %>
               <form method="POST" action="/bank/matches/<%= current.uuid %>/unconfirm" class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
                 <%- include('../partials/csrfHidden') %>
+                <%- include('../partials/_returnTo') %>
                 <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1" for="unconfirmReason">
                   Reopen this match
                 </label>
