@@ -7,6 +7,8 @@ import CRUDControllerConfig from '../config/CRUDControllerConfig.js';
 import { scopeQuery, matchesFilter } from '../../services/dataScopingService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import bulkDelete from '../services/bulkDeleteService.js';
+import { SYSTEM_FIELDS, formSchema, mergedConfigFor } from '../services/fieldModelService.js';
+import { writableFields, filterBody, changedFields, recordLocksFor } from '../services/writeCheckService.js';
 const denyGuard = (config, op) =>
   Array.isArray(config.deny) && config.deny.includes(op);
 const crudController = {};
@@ -101,20 +103,14 @@ async function syncVehicleFromSubModel(modelName, doc) {
 }
 
 // Merge list and CRUD configs
-const getMergedConfig = (modelName) => ({
-  ...(listControllerConfig[modelName] || {}),
-  ...(CRUDControllerConfig[modelName] || {}),
-});
+const getMergedConfig = mergedConfigFor;
 
-// Fields the app and sync services own on every model. Generic forms show
-// them read-only and never write them, whatever a model's config says.
-export const SYSTEM_FIELDS = [
-  "_id", "__v", "uuid", "createdAt", "updatedAt",
-  // KashFlow keys and sync bookkeeping on REST records
-  "Id", "Permalink", "CreatedDate", "LastUpdatedDate", "syncedAt", "detailSyncedAt",
-];
+// Fields the app and sync services own on every model (fieldModelService).
+export { SYSTEM_FIELDS };
 
-// Every field a generic create/update must drop from the submitted body.
+// Every field a generic create/update drops by config alone. The handlers ask
+// writeCheckService.writableFields, which applies these and the per-user and
+// per-record rules; kept for callers and tests that list the static locks.
 export const lockedFields = (config = {}) => [
   ...SYSTEM_FIELDS,
   ...(config.readOnly || []),
@@ -140,93 +136,13 @@ export function stripFields(body, fields) {
   return body;
 }
 
-// Extract schema from Mongoose model and config
-const extractSchema = (model, config = {}) => {
-  const schema = {};
-  const paths = model.schema.paths;
-
-  Object.entries(paths).forEach(([field, path]) => {
-    if ((config.hideFields || []).includes(field) || field === "_id" || field === "__v" || field === "createdAt" || field === "updatedAt") return;
-    // A Map can't be edited as a single form input: it would render as
-    // "[object Object]" and post back a string Mongoose cannot cast to a Map
-    // ("Iterator value [ is not an entry object"). Skip it and its `.$*` path.
-    if (path.instance === "Map" || field.endsWith(".$*")) return;
-
-    // A sub-document or list of them (bank lines, rule conditions, quotes on
-    // a job) has no single form control: a text box posts a string Mongoose
-    // can't cast ("isn't a valid embedded"). Show it read-only instead; the
-    // pages built for those records edit them.
-    const isSubdoc = !!(path.$isSingleNested || path.$isMongooseDocumentArray);
-
-    schema[field] = {
-      type: path.instance,
-      isSubdoc,
-      required: path.isRequired || false,
-      // A list of fixed choices (e.g. emailType.channels) keeps its choices on
-      // the caster, not the array path; without them the form showed a bare
-      // text box and any typed value failed the enum check.
-      enum: path.enumValues?.length
-        ? path.enumValues
-        : path.caster?.enumValues?.length ? path.caster.enumValues : undefined,
-      formatHint: config.formatHints?.[field] || null,
-      default: path.defaultValue,
-      label:
-        config.labelOverrides?.[field] ||
-        field
-          .replace(/([a-z])([A-Z])/g, "$1 $2")
-          .replace(/_/g, " ")
-          .replace(/\b\w/g, (c) => c.toUpperCase())
-          // A link to a record reads as the record ("Project"), a stored id as "ID".
-          .replace(/ Id$/, path.options?.ref ? "" : " ID"),
-      readOnly: isSubdoc || SYSTEM_FIELDS.includes(field) || !!config.readOnly?.includes?.(field),
-      ref:
-        path.options?.ref?.toLowerCase() ||
-        (Array.isArray(path.options?.type) &&
-          path.options.type[0]?.ref?.toLowerCase()) ||
-        null,
-      isArray: Array.isArray(path.options?.type),
-      refDenyCreate: false, // updated below if ref model denies create
-    };
-
-    // Check if the referenced model denies create
-    if (schema[field].ref) {
-      const refConfig = getMergedConfig(schema[field].ref);
-      if (denyGuard(refConfig, "c")) {
-        schema[field].refDenyCreate = true;
-      }
-    }
-  });
-
-  // Order fields
-  if (Array.isArray(config.fieldOrder)) {
-    const ordered = {};
-    config.fieldOrder.forEach((key) => {
-      if (schema[key]) ordered[key] = schema[key];
-    });
-    if (!config.strictOrder) {
-      for (const key in schema) {
-        if (!ordered[key]) ordered[key] = schema[key];
-      }
-    }
-    return ordered;
-  }
-
-  return schema;
-};
+// The schema the generic forms render, from the cached field model.
+const extractSchema = (model, config = {}) => formSchema(model, config);
 
 // Fields locked on one particular record (config.recordLocks(item, req) →
 // { fields, note }), e.g. an employee's pay rates while they come from
 // Staffology. Best effort: a failing check locks nothing.
-export async function recordLocksFor(config, item, req) {
-  if (typeof config.recordLocks !== "function" || !item) return { fields: [], note: "" };
-  try {
-    const locks = (await config.recordLocks(item, req)) || {};
-    return { fields: Array.isArray(locks.fields) ? locks.fields : [], note: locks.note || "" };
-  } catch (err) {
-    logger.warn(`[CRUDController] recordLocks failed: ${err.message}`);
-    return { fields: [], note: "" };
-  }
-}
+export { recordLocksFor };
 
 // Show a record's locked fields read-only, labelled with the lock's note (pure).
 export function applyRecordLocks(schema, locks) {
@@ -428,6 +344,13 @@ export async function validateForForm(doc) {
     formErr.errors = { _form: { message: formErr.message } };
     throw formErr;
   }
+}
+
+// Say (at debug level) which posted fields the write check dropped, so a
+// form that loses a value can be traced.
+function logDropped(modelName, op, dropped) {
+  const real = (dropped || []).filter((k) => k !== "_csrf" && k !== "_method");
+  if (real.length) logger.debug(`[CRUDController] ${op} ${modelName}: not writable here: ${real.join(", ")}`);
 }
 
 const isValidationError = (err) =>
@@ -880,11 +803,21 @@ for (const namespace of ["REST", "INTERNAL"]) {
             }
           }
           // Clean up submitted data: convert empty strings to undefined (supports nested objects)
-          const cleanedData = splitListFields(Model, cleanBodyForCreate(req.body));
-
-          // Strip system, read-only and hidden fields so stray form data
-          // cannot reach Mongoose
-          stripFields(cleanedData, lockedFields(config));
+          // Keep only what this user may write on a new record (writeCheckService):
+          // system, read-only, hidden, body-denied and form-hidden fields, and
+          // anything not on the model, never reach Mongoose.
+          const access = await writableFields({
+            user: req.user, model: modelName,
+            context: { op: "create", req, Model, config },
+          });
+          if (!access.allowed) {
+            return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to create this record.' } });
+          }
+          const { body: cleanedData, dropped } = filterBody(
+            splitListFields(Model, cleanBodyForCreate(req.body)),
+            access.fields,
+          );
+          logDropped(modelName, "create", dropped);
 
           // Allow per-model pre-processing before document creation
           if (typeof config.beforeCreate === "function") {
@@ -1008,18 +941,28 @@ for (const namespace of ["REST", "INTERNAL"]) {
           // 1) pull down your schema so you know which fields are .ref
           const schema = extractSchema(Model, config);
 
-          // 2) clean + map (supports nested objects from bracket-notation form fields)
-          // Fields this form may never write (config.bodyDeny) — e.g. user.roles,
-          // which changes only through its own audited route.
-          const body = { ...req.body };
-          for (const key of config.bodyDeny || []) delete body[key];
-          // System, read-only and hidden fields are never written from a form
-          const preClean = stripFields(splitListFields(Model, cleanBodyForUpdate(body)), lockedFields(config));
-          // Fields locked on this record (config.recordLocks) are never written either
-          if (typeof config.recordLocks === "function") {
-            const currentForLocks = await Model.findOne({ uuid: req.params.uuid }).lean();
-            stripFields(preClean, (await recordLocksFor(config, currentForLocks, req)).fields);
+          // The record as stored: for its locks, and to tell afterUpdate
+          // hooks what changed.
+          const previous = await Model.findOne({ uuid: req.params.uuid }).lean();
+          if (!previous) return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
+
+          // 2) keep only what this user may write on this record
+          // (writeCheckService): system, read-only, hidden and body-denied
+          // fields (e.g. user.roles, which changes only through its own audited
+          // route), fields locked on this record, and anything not on the model.
+          const access = await writableFields({
+            user: req.user, model: modelName, item: previous,
+            context: { op: "update", req, Model, config },
+          });
+          if (!access.allowed) {
+            return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to change this record.' } });
           }
+          // 3) clean + map (supports nested objects from bracket-notation form fields)
+          const { body: preClean, dropped } = filterBody(
+            splitListFields(Model, cleanBodyForUpdate({ ...req.body })),
+            access.fields,
+          );
+          logDropped(modelName, "update", dropped);
           const cleaned = {};
           for (const [key, val] of Object.entries(preClean)) {
             // Nested objects (e.g., site, holidayPolicy) pass through directly
@@ -1056,15 +999,10 @@ for (const namespace of ["REST", "INTERNAL"]) {
             cleaned[key] = val;
           }
 
-          applyClearWhenBlank(cleaned, config);
+          // Blank clears only the fields this save may write
+          applyClearWhenBlank(cleaned, { clearWhenBlank: access.clearWhenBlank });
 
-          // 3) actually update, dropping any undefined keys
-          // Capture the pre-update state when an afterUpdate hook wants to
-          // detect transitions (e.g. holiday request status changes)
-          let previous = null;
-          if (typeof config.afterUpdate === "function") {
-            previous = await Model.findOne({ uuid: req.params.uuid }).lean();
-          }
+          // 4) actually update, dropping any undefined keys
           let updated;
           if (config.useSave) {
             // Use findOne + save so document middleware (pre-validate hooks) fires
@@ -1089,7 +1027,9 @@ for (const namespace of ["REST", "INTERNAL"]) {
           // Generic per-model post-update hook (non-fatal: the record is saved)
           if (updated && typeof config.afterUpdate === "function") {
             try {
-              await config.afterUpdate(updated, req, { previous });
+              // changed: the writable fields this save actually changed
+              const changed = changedFields(previous, updated, access.fields);
+              await config.afterUpdate(updated, req, { previous, changed });
             } catch (hookErr) {
               logger.error(`[CRUDController] afterUpdate hook failed for ${modelName}: ${hookErr.message}`);
             }

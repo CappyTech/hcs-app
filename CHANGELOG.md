@@ -2,6 +2,21 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.190.0] - 2026-12-07
+
+### Added
+- **One field model and one write check behind every generic save.** A new field model (`fieldModelService`) describes each model's fields once and keeps it cached: label, kind (text, long text, number, money, date, yes/no, choice, status, linked record, list of people or records, nested), choices and a display hint. The create and edit forms draw from it. A new write check (`writeCheckService.writableFields`) is now the only place that decides which fields a save may write. It covers system fields, read-only, hidden and body-denied fields, fields locked on the record, fields the server sets for this user, clear-when-blank, the model's access guards (roles, job roles, custom permissions), and an optional section of fields for the section editors coming next. The full create and update forms now keep only what it allows. Nothing looks different.
+- `afterUpdate` hooks now also get `changed`, the list of fields the save actually changed. Existing hooks work as before.
+
+### Fixed
+- **An employee's holiday policy saves again.** The employee edit form shows the holiday policy fields (entitlement, accrual, carry-over), but since 6.95.1 a save quietly threw them away, because the list page hides the policy group. The form and the save now agree on what is hidden.
+- Saving a record that no longer exists shows "not found" instead of a success message.
+
+### Security
+- **Sub-document lists can no longer be overwritten through the generic forms.** The forms show them read-only, but a hand-made request could still replace them: bank rule conditions and actions, a job role's permission grants, a GDPR request's evidence log, bank match lines, a job's quotes and invoices, email type actions, toolbox talk attendees and an inspection's photo. Those pages' own editors are unchanged.
+- **Made-up fields are dropped.** A few synced models accept any field (bank reconciliations, bank transactions, products, purchase orders), so a hand-made request could store fields the model doesn't have. Only real fields of the model are written now.
+- Create now applies the same body-deny list as update (on users: job roles, value visibility, custom permissions). Create also drops the fields hidden from this user's form before the model's own rules run, for example on an employee's own holiday request.
+
 ## [6.189.8] - 2026-12-07
 
 ### Changed
