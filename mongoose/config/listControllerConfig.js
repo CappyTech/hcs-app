@@ -883,7 +883,38 @@ export default {
     description: {
       manage: 'Manage projects and their documents.',
     },
-    readView: __path.join('tailwindcss', 'project', 'read'),
+    // The record page (recordPageService): synced from KashFlow, so no Edit;
+    // the app keeps its documents (Upload in the header) and its sites.
+    sections: [
+      { key: 'dates', label: 'Dates', icon: 'bi-calendar3', fields: ['StartDate', 'EndDate', 'AssociatedQuotesCount'] },
+      { key: 'money', label: 'Sales and purchases', icon: 'bi-cash-stack',
+        fields: ['ActualSalesAmount', 'ActualPurchasesAmount', 'WorkInProgressAmount', 'TargetSalesAmount', 'TargetPurchasesAmount'] },
+      { key: 'about', label: 'Description and note', icon: 'bi-card-text', fields: ['Description', 'Note'],
+        empty: { text: 'No description or note in KashFlow.' } },
+    ],
+    page: {
+      title: (item) => `#${item.Number} ${item.Name || 'Project'}`,
+      status: 'Status',
+      subtitle: (item, locals) => [
+        locals.relatedCustomer
+          ? { icon: 'bi-building', text: locals.relatedCustomer.Name, href: linkTo('customer', locals.relatedCustomer.uuid) }
+          : (item.CustomerName && { icon: 'bi-building', text: item.CustomerName }),
+        item.Reference && { icon: 'bi-tag', text: `Ref ${item.Reference}` },
+      ].filter(Boolean),
+      other: false,
+      related: [{
+        key: 'sites', label: 'Sites', icon: 'bi-geo-alt text-blue-500',
+        rows: (item, locals) => locals.relatedSites || [],
+        viewAll: () => '/sites',
+        empty: 'No sites linked to this project.',
+        columns: [
+          { label: 'Title', value: (r) => r.title, href: (r) => linkTo('site', r.uuid) },
+          { label: 'Status', badge: (r) => r.status },
+          { label: 'Start', value: (r) => r.startDate, format: 'date' },
+          { label: 'End', value: (r) => r.endDate, format: 'date' },
+        ],
+      }],
+    },
     readLocals: async (item) => {
       const [relatedCustomer, relatedSites] = await Promise.all([
         item.CustomerCode && mdb.REST?.customer
