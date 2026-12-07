@@ -19,6 +19,7 @@ import registry from '../config/overviews/index.js';
 import tiles from '../config/dashboardTilesConfig.js';
 import { canOpenPath } from './overviewEngine.js';
 import modules from '../../services/moduleService.js';
+import { canUseTile as sharedCanUseTile } from './tileAccessService.js';
 
 export const PAGE_LIMIT = 8;
 
@@ -56,17 +57,16 @@ export const DEPARTMENT_SECTIONS = Object.freeze([
 const labelOf = (def) => (def.label && typeof def.label === 'object' ? def.label.many || def.label.one : def.label) || '';
 
 /**
- * Whether a dashboard tile's page opens for this person. A controlled route
- * decides by its rule; a page with no rule falls back to the tile's departments,
- * as the dashboards do.
+ * Whether a dashboard tile's page opens for this person: the same check the
+ * dashboards make (tileAccessService). Where routeAccess has no rule, the
+ * tile's departments decide, as on the dashboards.
  */
 function canUseTile(req, tile, access) {
-  const roles = access.rolesOf(req.user);
-  const custom = req.user.customPermissions || {};
-  if (roles.includes('admin')) return true;
-  const pattern = access.matchRoutePattern(tile.link);
-  if (pattern) return access.canAccessRoute(roles, pattern, custom);
-  return [].concat(tile.department || []).some((d) => access.canAccessDepartment(roles, d, custom));
+  return sharedCanUseTile(tile, access.rolesOf(req.user), {
+    custom: req.user.customPermissions || {},
+    departmentFallback: true,
+    access,
+  });
 }
 
 /**

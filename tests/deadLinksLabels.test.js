@@ -86,8 +86,10 @@ describe('dead links', () => {
   it('hides Submit Attendance from admins only', async () => {
     const tiles = (await imp('mongoose/config/dashboardTilesConfig.js')).default;
     assert.equal(tiles.SubmitAttendance.hideFromAdmin, true);
-    const src = read('mongoose/controllers/indexController.js');
-    assert.match(src, /return !tile\?\.hideFromAdmin;/);
+    // The check lives in tileAccessService now, shared with page search.
+    const { canUseTile } = await imp('mongoose/services/tileAccessService.js');
+    assert.equal(canUseTile(tiles.SubmitAttendance, 'admin'), false);
+    assert.equal(canUseTile(tiles.SubmitAttendance, 'employee'), true);
   });
 });
 

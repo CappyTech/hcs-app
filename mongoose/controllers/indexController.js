@@ -10,10 +10,8 @@ import holidayService from '../services/holidayService.js';
 import { getFrequentPages } from '../services/sessionActivityService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import departments from '../config/departmentsConfig.js';
-import staffologyMode from '../../services/staffologyModeService.js';
 import overviews from '../config/overviews/index.js';
 import { canUserOpenPath } from '../services/overviewAccess.js';
-import modules from '../../services/moduleService.js';
 import tileMeta from '../config/dashboardTileMetaConfig.js';
 import dashboardCountService from '../services/dashboardCountService.js';
 import personAttendance from '../services/personAttendanceService.js';
@@ -23,6 +21,7 @@ import { endOfToday, endOfWeek, endOfMonth } from 'date-fns';
 import { returnTo } from '../../services/returnToService.js';
 import { linkTo } from '../../services/linkService.js';
 import whatNeedsMe from '../services/whatNeedsMeService.js';
+import { canUseTile as sharedCanUseTile } from '../services/tileAccessService.js';
 
 const denyGuard = (config, op) =>
   Array.isArray(config.deny) && config.deny.includes(op);
@@ -38,32 +37,10 @@ const denyGuard = (config, op) =>
  * only employees and subcontractors may open.
  *
  * The answer is derived from routeAccess rather than declared per tile, so it
- * cannot drift out of step with the guard it describes. Two deliberate
- * fallbacks to department membership, both meaning "routeAccess has no opinion":
- * external links (nothing to match), and internal paths with no entry.
+ * cannot drift out of step with the guard it describes. The check itself lives
+ * in tileAccessService, shared with page search and the site map.
  */
-export const canUseTile = (tile, userRole) => {
-  // A tile for a module the company has switched off is gone for everyone.
-  if (tile?.link && String(tile.link).startsWith('/') && !modules.isPathEnabled(tile.link)) return false;
-  if (tile?.model && !modules.isModelEnabled(tile.model)) return false;
-  // Payroll in Staffology: engine tiles go; outside it, Staffology-only ones do.
-  if (tile?.link && String(tile.link).startsWith('/') && staffologyMode.hidesPath(tile.link)) return false;
-  if (tile?.model && staffologyMode.hidesModel(tile.model)) return false;
-  // A self-service shortcut for some roles only, e.g. an employee's own
-  // holiday requests: the route has no routeAccess entry to derive this from.
-  if (Array.isArray(tile?.onlyRoles)) {
-    const roles = Array.isArray(userRole) ? userRole : [userRole];
-    if (!roles.some((r) => tile.onlyRoles.includes(r))) return false;
-  }
-  if (userRole === 'admin' || (Array.isArray(userRole) && userRole.includes('admin'))) return !tile?.hideFromAdmin;
-  const link = String(tile?.link || '');
-  if (!link.startsWith('/')) return true; // external link
-
-  const pattern = rbac.matchRoutePattern(link);
-  if (!pattern) return true; // not a controlled route
-
-  return rbac.canAccessRoute(userRole, pattern);
-};
+export const canUseTile = (tile, userRole) => sharedCanUseTile(tile, userRole);
 
 // Helper: get all visible listable models for a department, filtered by role.
 // Async because tiles are decorated with best-effort counts (see
