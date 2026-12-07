@@ -58,3 +58,25 @@ describe('returnTo: where a shared POST sends people back', () => {
     assert.equal(forms, 5);
   });
 });
+
+describe('returnTo: no handler relies on the Referer', () => {
+  it("no controller reads the Referer or redirects to 'back' (the app sends no-referrer)", () => {
+    const dir = path.join(ROOT, 'mongoose/controllers');
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js'))) {
+      const src = fs.readFileSync(path.join(dir, f), 'utf8');
+      assert.doesNotMatch(src, /get\(\s*['"]referr?er['"]\s*\)|headers\.referr?er|redirect\(\s*(\d+\s*,\s*)?['"]back['"]\s*\)/i, f);
+    }
+  });
+
+  it('the connection test and task complete forms send where they came from', () => {
+    for (const [v, re] of [
+      ['admin/configGroup.ejs', /action="\/admin\/connections\/test\/[^"]*"[^>]*>([\s\S]*?)<\/form>/],
+      ['partials/listTable.ejs', /action="\/task\/[^"]*\/complete"[^>]*>([\s\S]*?)<\/form>/],
+      ['partials/taskCard.ejs', /action="\/task\/[^"]*\/complete"[^>]*>([\s\S]*?)<\/form>/],
+    ]) {
+      const m = read(`mongoose/views/tailwindcss/${v}`).match(re);
+      assert.ok(m, v);
+      assert.match(m[1], /_returnTo/, v);
+    }
+  });
+});

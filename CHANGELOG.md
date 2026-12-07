@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.189.7] - 2026-12-07
+
+### Fixed
+- **Test connection and task Done buttons bring you back to the page you were on.** The connection test on the settings pages and the Done button on task cards and task lists went back by the Referer header, which the app never receives, so they always landed on the settings overview or the home page. Those forms now say which page they came from, like the attendance and bank buttons. A test now fails if any controller goes back by the Referer again.
+
 ## [6.189.6] - 2026-12-07
 
 ### Fixed

@@ -20,6 +20,7 @@ import personAttendance from '../services/personAttendanceService.js';
 import { scopeQuery } from '../../services/dataScopingService.js';
 import { canUseAction } from '../routes/CRUDRoutes.js';
 import { endOfToday, endOfWeek, endOfMonth } from 'date-fns';
+import { returnTo } from '../../services/returnToService.js';
 
 const denyGuard = (config, op) =>
   Array.isArray(config.deny) && config.deny.includes(op);
@@ -279,18 +280,10 @@ export const quickAddTask = async (req, res, next) => {
 };
 
 // Complete a task from home page
-// Same-origin referer path for a post-POST redirect; falls back when the
-// referer is missing or points at another host.
+// The page the form came from (its returnTo, same-site paths only), else
+// `fallback`. Not the Referer: the app sends Referrer-Policy: no-referrer.
 function backTo(req, fallback) {
-  const ref = req.get("referer");
-  if (!ref) return fallback;
-  try {
-    const url = new URL(ref, `${req.protocol}://${req.get("host")}`);
-    if (url.host !== req.get("host")) return fallback;
-    return url.pathname + url.search;
-  } catch {
-    return fallback;
-  }
+  return returnTo(req, fallback);
 }
 
 export const completeTask = async (req, res, next) => {

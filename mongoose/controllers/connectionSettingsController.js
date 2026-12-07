@@ -23,6 +23,7 @@ import oneDriveFolderService from '../../services/oneDriveFolderService.js';
 import staffologyMode from '../../services/staffologyModeService.js';
 import { loggedGet } from '../../services/staffologyApiLogService.js';
 import jobStateService from '../services/jobStateService.js';
+import { returnTo } from '../../services/returnToService.js';
 
 // ── Live connection tests ────────────────────────────────────────────────────
 
@@ -149,7 +150,8 @@ const TESTS = {
 export const testConnection = async (req, res) => {
   const service = req.params.service;
   const test = TESTS[service];
-  const back = req.get('referer') || '/admin/config';
+  // The form's own page (returnTo); the app gets no Referer (Referrer-Policy: no-referrer).
+  const back = returnTo(req, '/admin/config');
   if (!test) {
     req.flash('error', `Unknown service: ${service}`);
     return res.redirect(back);
