@@ -583,6 +583,9 @@ function countActiveFilters(req, filterConfigs) {
             }
           }
           if (row.uuid) cleaned.uuid = row.uuid;
+          // A record with no uuid (an append-only log) is opened by its _id
+          // (linkTo falls back to it); no column is added for it.
+          else if (row._id) cleaned._id = row._id;
 
           for (const [field, tConf] of Object.entries(transforms)) {
             if (!allowedKeys.has(field)) continue;
@@ -935,6 +938,9 @@ for (const [aliasName, aliasConfig] of Object.entries(listControllerConfig)) {
           }
         }
         if (row.uuid) cleaned.uuid = row.uuid;
+        // A record with no uuid (an append-only log) is opened by its _id
+        // (linkTo falls back to it); no column is added for it.
+        else if (row._id) cleaned._id = row._id;
         for (const [field, tConf] of Object.entries(transforms)) {
           if (!allowedKeys.has(field)) continue;
           const v = row[field];

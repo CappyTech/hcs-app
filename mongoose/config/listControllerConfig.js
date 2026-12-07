@@ -162,6 +162,40 @@ function settingsOnly(model, title, page, { rowHref, linkField = 'updatedAt', hi
   };
 }
 
+/**
+ * An append-only log with no uuid (audit trail, security events, API calls).
+ * Its rows open the generic read page by _id (linkTo falls back to it, and the
+ * read page finds a record by _id), read-only: never made, edited or removed
+ * through the generic pages. The column named by linkField carries the link.
+ */
+export const LOG_ENTRY_MODELS = Object.freeze([
+  'auditLog', 'securityEvent', 'kashflowApiLog', 'paperlessApiLog', 'staffologyApiLog',
+]);
+
+function logEntries(model, title, linkField, { page } = {}) {
+  return {
+    [model]: {
+      title,
+      deny: ['c', 'u', 'd'],
+      linkField,
+      logEntry: true,
+      hideFields: ['__v'],
+      ...(page ? { page } : {}),
+      fieldLinks: (row) => {
+        const href = row?._id ? linkTo(model, row) : null;
+        return href ? { [linkField]: href } : {};
+      },
+    },
+  };
+}
+
+/**
+ * uuid-less models whose list rows deliberately open nothing, and why. The
+ * guard test (tests/noUuidModels.test.js) requires every uuid-less list to be
+ * a settings list, a log list, or named here.
+ */
+export const NO_LINK_LIST_MODELS = Object.freeze({});
+
 export default {
   assignment: {
     title: 'Assignments',
@@ -2998,26 +3032,21 @@ export default {
   // edit or delete them, which meant inventing or erasing audit and security
   // history (and a hand-made workbook import broke its review page). They stay
   // listable and readable; only the app writes them.
-  auditLog: {
-    title: 'Audit Log',
-    deny: ['c', 'u', 'd'],
-  },
-  securityEvent: {
-    title: 'Security Events',
-    deny: ['c', 'u', 'd'],
-  },
-  kashflowApiLog: {
-    title: 'KashFlow API Log',
-    deny: ['c', 'u'],
-  },
-  paperlessApiLog: {
-    title: 'Paperless API Log',
-    deny: ['c', 'u'],
-  },
-  staffologyApiLog: {
-    title: 'Staffology API Log',
-    deny: ['c', 'u'],
-  },
+  // Append-only logs: each row opens that one entry, read-only (logEntries).
+  ...logEntries('auditLog', 'Audit Log', 'at', {
+    page: {
+      // The record the entry is about, while it still has one to open.
+      actions: [{
+        label: 'Open the record', icon: 'bi-box-arrow-up-right', primary: true,
+        href: (item) => (item?.docUuid && item.collectionName && item.op !== 'delete'
+          ? linkTo(String(item.collectionName).toLowerCase(), item.docUuid) : null),
+      }],
+    },
+  }),
+  ...logEntries('securityEvent', 'Security Events', 'createdAt'),
+  ...logEntries('kashflowApiLog', 'KashFlow API Log', 'createdAt'),
+  ...logEntries('paperlessApiLog', 'Paperless API Log', 'createdAt'),
+  ...logEntries('staffologyApiLog', 'Staffology API Log', 'createdAt'),
   workbookImport: {
     title: 'Workbook Imports',
     deny: ['c', 'u'],

@@ -542,8 +542,12 @@ export default {
     },
   },
   session: {
-    // Written only by login and the session store; admins may view or end one
-    deny: ['c', 'u'],
+    // Written only by login and the session store. No generic page at all: the
+    // record's _id is the session id itself (a signed-in cookie's secret) and
+    // its payload holds the CSRF token and sign-in state, so a read address
+    // would put both on screen and in browser history. People sign out
+    // everywhere from their own account page.
+    deny: ['c', 'r', 'u', 'd', 'l'],
     readOnly: ['id', 'createdAt'],
     validators: {
       userId: value => typeof value === 'string' && value.length > 0,

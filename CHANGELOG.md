@@ -2,6 +2,18 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.202.1] - 2026-12-07
+
+### Fixed
+- **Log rows open their entry.** The audit log, security event, KashFlow, Paperless and Staffology API log lists showed rows that opened nothing, because these logs have no uuid. Each row now opens a read-only page for that one entry (found by its database id): every stored field in plain words, the person linked where the entry names one, and on an audit entry an "Open the record" button for the record it changed (not for a deletion). The pages keep each list's permission (admin, or a job role granted it), and the logs can't be made, edited or removed from the generic pages.
+
+### Security
+- **No generic page for sign-in sessions.** A session record's id is the session id itself and it holds the CSRF token and sign-in state, so its generic read and delete pages (admin only, linked from nowhere) are removed. People still sign out everywhere from their account page.
+- The KashFlow, Paperless and Staffology API logs no longer have generic delete pages; these rolling logs are only read.
+
+### Added
+- The no-uuid guard test now requires every uuid-less list to link its rows to a settings page or a log entry, or to say why its rows stay unlinked.
+
 ## [6.202.0] - 2026-12-07
 
 ### Removed
