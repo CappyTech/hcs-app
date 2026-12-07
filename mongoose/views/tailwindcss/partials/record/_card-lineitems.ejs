@@ -1,0 +1,5 @@
+<%
+  // Record page card type: a KashFlow document's line items (invoice, quote,
+  // purchase). The purchase's readLocals name the projects and nominals.
+%>
+<div id="card-lineitems"><%- include('../read/_lineitems-card', { lineItems: item.LineItems }) %></div>
