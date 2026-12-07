@@ -42,6 +42,7 @@
           <%# A labelled button rather than a bare tick: it reads as an action and is harder to hit by accident. %>
           <form action="/task/<%= t.uuid %>/complete" method="POST" class="shrink-0 self-center">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <%- include('./_returnTo') %>
             <button type="submit" title="Mark this task as done"
                     class="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-green-600 text-green-700 dark:text-green-400 dark:border-green-500 bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white dark:hover:bg-green-600 dark:hover:text-white shadow-sm font-medium transition">
               <i class="bi bi-check2"></i> Mark done

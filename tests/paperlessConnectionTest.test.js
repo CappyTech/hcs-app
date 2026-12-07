@@ -32,7 +32,7 @@ describe('Test connection', () => {
   });
   const run = async () => {
     const flashed = [];
-    const req = { params: { service: 'paperless' }, get: () => '/admin/config/paperless', flash: (type, msg) => flashed.push([type, msg]) };
+    const req = { params: { service: 'paperless' }, body: { returnTo: '/admin/config/paperless' }, flash: (type, msg) => flashed.push([type, msg]) };
     let to = null;
     await testConnection(req, { redirect: (u) => { to = u; } });
     return { flashed, to };
