@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.201.2] - 2026-12-07
+
+### Fixed
+- **Settings lists no longer offer records that can't be opened.** App icon, email branding, letterheads, home layouts, job-role changes, overview changes, Customise versions, and navigation and layout preferences have no uuid. Their generic lists showed rows that linked nowhere, and a record made from their generic form could never be opened, edited or deleted again. Each is saved only by its own page, so their generic create, read, edit, archive and section pages are now turned off. Each list row opens the page that edits it, at its `/settings/...` address where it has one (a job role, an overview area or node, a role's home layout, the logo, email look or letterhead page), and the list header links to that page. A person's own home layout and preferences have no admin page, so their rows stay unlinked.
+- The Staffology API log can no longer be created or edited through the generic form, matching the KashFlow and Paperless API logs.
+
+### Added
+- A test that fails if any INTERNAL model without a uuid offers the generic create.
+
 ## [6.201.1] - 2026-12-07
 
 ### Fixed

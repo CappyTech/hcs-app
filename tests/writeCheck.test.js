@@ -193,12 +193,15 @@ describe('writableFields: rules for every model', () => {
   });
 
   it('sub-documents are never written through a generic form (security)', async () => {
-    for (const [model, f] of [['bankRule', 'conditions'], ['bankRule', 'action'], ['jobRoleConfig', 'grants'],
+    for (const [model, f] of [['bankRule', 'conditions'], ['bankRule', 'action'],
       ['gdprRequest', 'evidenceLog'], ['jobRegister', 'quotes'], ['bankMatch', 'bankLines'], ['toolboxTalkRecord', 'attendees']]) {
       const { fields, locked } = await check(model);
       assert.ok(!fields.includes(f), `${model}.${f}`);
       assert.equal(locked[f], 'subdoc', `${model}.${f}`);
     }
+    // Job roles are saved only by the job-role editor: no generic write at all.
+    const { fields } = await check('jobRoleConfig');
+    assert.deepEqual(fields, []);
   });
 
   it('employee: rate provenance is read-only; nested payroll fields stay writable', async () => {

@@ -12,6 +12,7 @@ import { ramsView } from '../services/ramsViewService.js';
 import { emergencyStarted, missingEmergency } from '../services/siteEmergencyService.js';
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 import { linkTo, linkToList } from '../../services/linkService.js';
+import { moves as settingsMoves } from './settingsAreasConfig.js';
 import { projectStatusFilter, withProjectStatus, moneyStatusFilter, PROJECT_STATUSES } from '../services/restStatusService.js';
 import { lineItemRefs } from '../services/lineItemRefsService.js';
 
@@ -118,6 +119,47 @@ export async function loadEmployeeHrRecords(item, user) {
     return { ...def, count, href: `${def.listPath}?employeeId=${item._id}`, createHref: linkTo(def.model, null, 'create') };
   }));
   return rows.filter(Boolean);
+}
+
+
+/**
+ * Config for a uuid-less settings model edited only on its own page: the
+ * generic create, read, update and delete are denied, the list header links
+ * to `page`, and each row's link column opens `rowHref(row)` (default `page`;
+ * null leaves the row unlinked).
+ */
+export const NO_UUID_SETTINGS_MODELS = Object.freeze([
+  'appConfig', 'appIcon', 'companyConfigVersion', 'emailBranding', 'homeLayout', 'jobRoleConfig',
+  'layoutPreference', 'letterhead', 'navPreference', 'overviewConfig',
+]);
+
+// A settings page's current address. Pages that moved under /settings keep
+// their old /admin/... address as a 301; link straight to the new one.
+// `from` is the old pattern, e.g. '/admin/job-roles/:slug'.
+export function settingsPageHref(from, params = {}) {
+  const moved = settingsMoves().find((m) => m.from === from);
+  const pattern = moved ? moved.to : from;
+  return pattern.replace(/:([A-Za-z_]+)/g, (_, k) => encodeURIComponent(params[k] ?? ''));
+}
+
+function settingsOnly(model, title, page, { rowHref, linkField = 'updatedAt', hideFields = [] } = {}) {
+  const href = rowHref || (() => page);
+  return {
+    [model]: {
+      title,
+      deny: ['c', 'r', 'u', 'd'],
+      linkField,
+      hideFields: ['_id', '__v', ...hideFields],
+      settingsPage: page,
+      fieldLinks: (row) => {
+        const target = href(row);
+        return target ? { [linkField]: target } : {};
+      },
+      headerActions: [
+        { label: 'Open the settings page', href: page, icon: 'bi bi-gear', class: 'bg-green-600 hover:bg-green-700' },
+      ],
+    },
+  };
 }
 
 export default {
@@ -2972,6 +3014,10 @@ export default {
     title: 'Paperless API Log',
     deny: ['c', 'u'],
   },
+  staffologyApiLog: {
+    title: 'Staffology API Log',
+    deny: ['c', 'u'],
+  },
   workbookImport: {
     title: 'Workbook Imports',
     deny: ['c', 'u'],
@@ -2983,4 +3029,41 @@ export default {
     title: 'App Config',
     deny: ['c', 'r', 'u', 'd', 'l'],
   },
+
+  // Settings models with no uuid. Each is saved only by its own page, which
+  // validates what it stores (overrides, job-role grants, uploaded images,
+  // one document per person or singleton). The generic forms skipped that,
+  // and a record they made had no uuid, so it could never be opened, edited
+  // or deleted again. Their lists stay for admins; each row opens the page
+  // that edits it. NO_UUID_SETTINGS_MODELS below is checked by a test.
+  ...settingsOnly('appIcon', 'App Icon', settingsPageHref('/admin/branding'), { linkField: 'mime', hideFields: ['data', 'singleton'] }),
+  ...settingsOnly('emailBranding', 'Email Branding', settingsPageHref('/admin/emails/branding'), {
+    linkField: 'headerEnabled',
+    hideFields: ['headerHtml', 'footerHtml', 'singleton'],
+  }),
+  ...settingsOnly('letterhead', 'Letterheads', '/company-docs/letterhead', {
+    linkField: 'companyName',
+    hideFields: ['logoData'],
+  }),
+  ...settingsOnly('homeLayout', 'Home Layouts', settingsPageHref('/admin/overviews'), {
+    linkField: 'key',
+    // A role's starting layout has its own page; a person's own layout is
+    // changed by them at Home → Customise, so it has no admin page to open.
+    rowHref: (row) => (row.scope === 'role' ? settingsPageHref('/admin/overviews/home/:role', { role: row.key }) : null),
+  }),
+  ...settingsOnly('jobRoleConfig', 'Job Role Changes', settingsPageHref('/admin/job-roles'), {
+    linkField: 'slug',
+    rowHref: (row) => settingsPageHref('/admin/job-roles/:slug', { slug: row.slug }),
+  }),
+  ...settingsOnly('overviewConfig', 'Overview Changes', settingsPageHref('/admin/overviews'), {
+    linkField: 'key',
+    rowHref: (row) => (['area', 'node'].includes(row.kind)
+      ? settingsPageHref(`/admin/overviews/${row.kind}/:key`, { key: row.key }) : null),
+  }),
+  // Append-only versions of the company's Customise changes, written only by
+  // companyConfigService; going back to one is done on the Customise page.
+  ...settingsOnly('companyConfigVersion', 'Customise Versions', '/settings/customise', { linkField: 'number' }),
+  // One per person, changed by that person on their account page.
+  ...settingsOnly('navPreference', 'Navigation Preferences', '/user/account/navigation', { rowHref: () => null }),
+  ...settingsOnly('layoutPreference', 'Layout Preferences', '/user/account/layout', { rowHref: () => null }),
 };

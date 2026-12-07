@@ -1292,23 +1292,7 @@ export default {
   },
   // Format hints shown under fields whose schema checks a pattern; without
   // them a wrong value only got "<Field> is invalid".
-  jobRoleConfig: {
-    formatHints: { slug: 'Starts with a lower-case letter, then letters and digits only (2–40 characters), e.g. siteManager.' },
-  },
-  overviewConfig: {
-    formatHints: { key: 'Starts with a letter; letters, digits, - and _ only (up to 64 characters).' },
-  },
   weeklySheetPeople: {
     formatHints: { monday: 'The Monday of the week as YYYY-MM-DD, e.g. 2026-12-07.' },
-  },
-  homeLayout: {
-    formatHints: {
-      areas: 'Area ids, separated by commas, e.g. human, fleet.',
-      figures: 'Figure refs, separated by commas, e.g. employee.rtwDue.',
-      lists: "Entries like node:list:employee.rtwDue, separated by commas.",
-    },
-  },
-  navPreference: {
-    formatHints: { pinned: 'Department slugs (lower-case, digits and -), separated by commas.' },
   },
 }
