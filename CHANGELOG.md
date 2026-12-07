@@ -2,6 +2,20 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.193.0] - 2026-12-07
+
+Beyond CRUD, phase 5: nothing you do to an app record is permanent by accident.
+
+### Added
+- **Archive replaces Delete on app records.** Archive hides a record from lists, search, pickers, dashboards and counts but keeps it. A toast says "archived" with an **Undo** button for a few seconds, and the record's page shows an "Archived · Restore" banner. It applies to every record that the generic engine could delete before. The same people can archive it as could delete it. Restoring also goes through the write check.
+- **An "Archived" view on every list.** It shows only archived records, keeps your search, tabs and filters, and has "Restore selected". "Delete selected…" is now "Archive selected…".
+- **Delete permanently, for administrators only.** It sits on an archived record's page, is clearly separated and labelled, needs a tick-box to confirm, and is meant for GDPR erasure.
+
+### Changed
+- One shared filter (`archiveService`, a plugin on app models) hides archived records. A lookup by address (`_id` or `uuid`) still finds them, so old records keep their links and labels. Synced accounting records are never archived and work as before. So do the audit log, sessions, imports, notifications, and models whose delete or update is turned off or handled by their own pages.
+- An archived user account is signed out and can't sign in, as a deleted one was. Your own account can't be archived.
+- Edit forms keep an archived record that a field already points at, so saving the form doesn't clear it.
+
 ## [6.192.1] - 2026-12-07
 
 Found by attacking 6.168–6.175 (HR records, sites, Fix Now, the email hub, jobs and upcoming tasks pages) on the local Docker test.

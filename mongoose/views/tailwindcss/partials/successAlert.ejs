@@ -8,6 +8,14 @@
       <div class="flex-1">
         <%= message %>
       </div>
+      <% const _undo = index === 0 && Array.isArray(flash.undo) ? flash.undo[0] : null; %>
+      <% if (_undo && _undo.url && /^\/[A-Za-z0-9_-]+\/[0-9a-fA-F-]{36}\/restore$/.test(String(_undo.url))) { %>
+      <%# Archive's "Undo" (archiveService): restores the record just archived %>
+      <form method="POST" action="<%= _undo.url %>" class="inline-flex">
+        <%- include('./csrfHidden.ejs') %>
+        <button type="submit" class="rounded-lg bg-white/20 hover:bg-white/30 px-3 py-1 text-sm font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white">Undo</button>
+      </form>
+      <% } %>
       <button 
         type="button" 
         aria-label="Dismiss message" 

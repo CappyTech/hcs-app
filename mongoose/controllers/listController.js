@@ -9,6 +9,8 @@ import { withListControls } from '../services/listDefinitionService.js';
 import { ENTITIES as SEARCH_ENTITIES, buildFilter } from '../services/searchService.js';
 import CRUDControllerConfig from '../config/CRUDControllerConfig.js';
 import bulkDelete from '../services/bulkDeleteService.js';
+import archive, { onlyArchived } from '../services/archiveService.js';
+import { listPathFor } from '../services/listPathService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 
 /**
@@ -241,6 +243,10 @@ function countActiveFilters(req, filterConfigs) {
     const bulkDeleteAction = bulkDelete.canBulkDelete(ns, modelName, model, crudCfg)
       ? `/${(crudCfg.modelRename || modelName).toLowerCase()}/bulk-delete`
       : null;
+    // Archive (archiveService): archived records are hidden by the shared
+    // filter; ?archived=1 shows only them (the list's Archived view).
+    const archivable = archive.isArchivable(ns, modelName, model, crudCfg);
+    const listSeg = `/${(crudCfg.modelRename || modelName).toLowerCase()}`;
 
     listController[functionName] = async (req, res, next) => {
       // Per request: Overview settings can change sort, tabs and filters at any time
@@ -371,6 +377,16 @@ function countActiveFilters(req, filterConfigs) {
           }
         }
 
+        const archivedActive = archivable && String(req.query.archived || '') === '1';
+        if (archivedActive) mongoFilter = onlyArchived(mongoFilter);
+        const archivedView = archivable ? {
+          enabled: true,
+          active: archivedActive,
+          archivedUrl: `${listPathFor(modelName)}?archived=1`,
+          currentUrl: listPathFor(modelName),
+          restoreAction: bulkDeleteAction ? `${listSeg}/bulk-restore` : null,
+        } : null;
+
         const totalCount = await model.countDocuments(mongoFilter);
         // Build tab metadata
         let tabs = [];
@@ -433,6 +449,7 @@ function countActiveFilters(req, filterConfigs) {
             title: config.title || pluralTitle(modelName),
             headers: [],
             rows: [],
+            archivedView,
             basePath: modelName,
             modelName: modelName, // for template usage
             linkField: config.linkField || "title",
@@ -635,13 +652,14 @@ function countActiveFilters(req, filterConfigs) {
           activeFilterCount,
           bulkDeleteAction,
           bulkDeleteMax: bulkDelete.BULK_DELETE_MAX,
+          archivedView,
           // "Approve selected" for attendance approvers (Site Ops approve,
           // project scope counts: the route checks each record's site).
-          bulkApproveAction: ns === 'INTERNAL' && modelName === 'attendance'
+          bulkApproveAction: !archivedActive && ns === 'INTERNAL' && modelName === 'attendance'
             && rbac.hasGroup(req.user, 'siteOps', 'approve', { project: true })
             ? '/attendance/approve-selected'
             : null,
-          bulkApproveAllAction: ns === 'INTERNAL' && modelName === 'attendance'
+          bulkApproveAllAction: !archivedActive && ns === 'INTERNAL' && modelName === 'attendance'
             && rbac.hasGroup(req.user, 'siteOps', 'approve', { project: true })
             ? '/attendance/approve-all'
             : null,

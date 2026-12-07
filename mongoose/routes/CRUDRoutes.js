@@ -119,25 +119,31 @@ function registerRoutes() {
 // so whoever can delete one record can delete several, and nobody else.
 for (const [key, handler] of Object.entries(crudController)) {
   if (routedHandlers.has(key)) continue;
-  const match = key.match(/^bulkDelete([A-Z][a-zA-Z]*)$/);
+  const match = key.match(/^bulk(Delete|Restore)([A-Z][a-zA-Z]*)$/);
   if (!match) continue;
   routedHandlers.add(key);
-  const originalModel = match[1].charAt(0).toLowerCase() + match[1].slice(1);
+  const bulkAction = match[1];
+  const originalModel = match[2].charAt(0).toLowerCase() + match[2].slice(1);
   const mergedConfig = {
     ...(__listControllerConfig[originalModel] || {}),
     ...(crudConfig[originalModel] || {}),
   };
   // A model that handles its own delete (customRoutes) gets no bulk delete.
   if ((mergedConfig.customRoutes || []).includes("delete")) continue;
-  const routePath = `/${(mergedConfig.modelRename || originalModel).toLowerCase()}/bulk-delete`;
   const guards = guardsFor(originalModel, "delete");
-  router.post(routePath, ...guards, handler); // e.g. /employee/bulk-delete (confirm page)
+  if (bulkAction === "Restore") {
+    // Restore ticked records from the Archived view (archiveService)
+    router.post(`/${(mergedConfig.modelRename || originalModel).toLowerCase()}/bulk-restore`, ...guards, handler);
+    continue;
+  }
+  const routePath = `/${(mergedConfig.modelRename || originalModel).toLowerCase()}/bulk-delete`;
+  router.post(routePath, ...guards, handler); // e.g. /employee/bulk-delete (confirm page; archives on archivable models)
   router.post(`${routePath}/confirm`, ...guards, handler); // e.g. /employee/bulk-delete/confirm
 }
 
 for (const [key, handler] of Object.entries(crudController)) {
   if (routedHandlers.has(key)) continue;
-  const match = key.match(/^(create|read|update|delete)([A-Z][a-zA-Z]*)$/);
+  const match = key.match(/^(create|read|update|delete|archive|restore)([A-Z][a-zA-Z]*)$/);
   if (!match) continue;
   routedHandlers.add(key);
 
@@ -155,11 +161,13 @@ for (const [key, handler] of Object.entries(crudController)) {
   // Deny by default: a model or action with no guard in its config used to be
   // open to every signed-in user (e.g. POST /appconfig, /payrollrun/read/:uuid).
   // guardsFor falls back to the RBAC model matrix instead.
-  const resolvedMiddleware = guardsFor(originalModel, action);
+  const resolvedMiddleware = guardsFor(originalModel, action === "archive" || action === "restore" ? "delete" : action);
 
   // A model whose own routes handle an action (customRoutes in its CRUD
-  // config) gets no generic route for it.
-  if ((config.customRoutes || []).includes(action)) continue;
+  // config) gets no generic route for it. Archive and restore stand in for
+  // delete (archiveService), so they follow delete's guards and opt-outs.
+  const guardAction = action === "archive" || action === "restore" ? "delete" : action;
+  if ((config.customRoutes || []).includes(guardAction)) continue;
 
   switch (action) {
     case "create":
@@ -182,6 +190,14 @@ for (const [key, handler] of Object.entries(crudController)) {
         router.post(`${uuidPath}/section/:section`, ...resolvedMiddleware, sections.save);
         router.post(`${uuidPath}/section/:section/undo`, ...resolvedMiddleware, sections.undo);
       }
+      break;
+
+    case "archive":
+      router.post(`${uuidPath}/archive`, ...resolvedMiddleware, handler); // e.g. /employee/:uuid/archive
+      break;
+
+    case "restore":
+      router.post(`${uuidPath}/restore`, ...resolvedMiddleware, handler); // e.g. /employee/:uuid/restore
       break;
 
     case "delete":

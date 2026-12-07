@@ -11,6 +11,8 @@ import { SYSTEM_FIELDS, formSchema, mergedConfigFor } from '../services/fieldMod
 import { writableFields, filterBody, changedFields, recordLocksFor } from '../services/writeCheckService.js';
 import { pageSections } from '../services/sectionService.js';
 import { recordSensitiveRead } from '../services/auditPlugin.js';
+import archive, { archiveRecord, restoreRecord, archiveRecords, restoreRecords, withArchived as withArchivedQuery } from '../services/archiveService.js';
+import { linkTo } from '../../services/linkService.js';
 
 // Records are loaded as internal (not logged as reads by the audit plugin):
 // a refused read isn't a read, and an edit loads the record several times.
@@ -216,6 +218,9 @@ export function refModelFor(ref, db = mdb) {
   return typeof db[ref]?.find === "function" ? db[ref] : null;
 }
 
+const REFERENCE_SELECT =
+  "uuid name Name InvoiceNumber Customer CustomerName jobRef title username Number Status status Id address city postalCode registrationNumber make model";
+
 // Fetch reference data (for fields with .ref); also used by the section editors
 // skipFilters: when true, ignore referenceFilters (used by read/delete views to resolve any referenced item)
 // keep: the record being edited, whose current references stay in the pickers
@@ -232,12 +237,22 @@ export const fetchReferenceData = async (
     const refModel = refModelFor(field.ref);
     if (!refModel) continue;
     const filter = referenceFilterFor(key, field, config, { skipFilters, keep });
-    referenceData[key] = await refModel
-      .find(filter)
-      .select(
-        "uuid name Name InvoiceNumber Customer CustomerName jobRef title username Number Status status Id address city postalCode registrationNumber make model",
-      )
+    // Read pages (skipFilters) label every reference, archived ones too.
+    const refQuery = refModel.find(filter);
+    referenceData[key] = await (skipFilters ? withArchivedQuery(refQuery) : refQuery)
+      .select(REFERENCE_SELECT)
       .lean();
+    // A picker leaves archived records out, but the record being edited keeps
+    // what it already points at, or saving the form would clear it.
+    const kept = keptIds(keep, key);
+    if (!skipFilters && kept.length) {
+      const have = new Set(referenceData[key].map((r) => String(r._id)));
+      const missing = kept.filter((id) => !have.has(String(id)));
+      if (missing.length) {
+        const extra = await refModel.find({ _id: { $in: missing } }).select(REFERENCE_SELECT).lean();
+        referenceData[key] = referenceData[key].concat(extra);
+      }
+    }
   }
 
   return referenceData;
@@ -527,6 +542,39 @@ for (const namespace of ["REST", "INTERNAL"]) {
     const baseName = capitalize(modelName);
     const config = getMergedConfig(modelName);
 
+    const archivable = archive.isArchivable(namespace, modelName, Model, config);
+    // What the read page needs to draw Archive / Restore / Delete permanently.
+    const archiveStateFor = async (req, item, canDelete) => {
+      if (!archivable || !item) return null;
+      const archived = Boolean(item.archivedAt);
+      let archivedByName = '';
+      if (archived && item.archivedBy && mdb.INTERNAL?.user) {
+        try {
+          const by = await mdb.INTERNAL.user.findById(item.archivedBy).select('username firstName lastName').setOptions(AUDIT_INTERNAL).lean();
+          archivedByName = by ? ([by.firstName, by.lastName].filter(Boolean).join(' ') || by.username || '') : '';
+        } catch (_) { /* name is optional */ }
+      }
+      let canRestore = false;
+      if (archived && canDelete) {
+        try {
+          const check = await writableFields({ user: req.user, model: modelName, item, context: { op: "update", req, Model, config } });
+          canRestore = check.allowed;
+        } catch (_) { canRestore = false; }
+      }
+      return {
+        archivable: true,
+        archived,
+        archivedAt: item.archivedAt || null,
+        archivedByName,
+        canArchive: Boolean(canDelete) && !archived && !(modelName === "user" && String(req.user?.uuid) === String(item.uuid)),
+        canRestore,
+        canPurge: archived && req.user?.role === "admin",
+        archiveUrl: linkTo(modelName, item.uuid, 'archive'),
+        restoreUrl: linkTo(modelName, item.uuid, 'restore'),
+        purgeUrl: linkTo(modelName, item.uuid, 'delete'),
+      };
+    };
+
     if (!denyGuard(config, "r")) {
       // READ
       crudController[`read${baseName}`] = async (req, res, next) => {
@@ -763,6 +811,11 @@ for (const namespace of ["REST", "INTERNAL"]) {
             req.user?.role === "admin" ||
             rbac.canAccess(rbac.rolesOf(req.user), modelName, "d", _cp).allowed;
 
+          // Archive state (archiveService): the Archive / Restore buttons and,
+          // on an archived record, the "Archived · Restore" banner the layout shows.
+          const archiveState = await archiveStateFor(req, item, canDelete);
+          if (archiveState?.archived) res.locals.archivedRecord = archiveState;
+
           // Allow per-model custom read view + extra locals
           const viewPath =
             config.readView ||
@@ -796,6 +849,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             actions: config.actions || [],
             canUpdate,
             canDelete,
+            archive: archiveState,
             ...sectionLocals,
             ...extraLocals,
           });
@@ -1100,31 +1154,44 @@ for (const namespace of ["REST", "INTERNAL"]) {
       };
     }
     if (!denyGuard(config, "d")) {
-      // DELETE
+      // DELETE. On an archivable model (archiveService.isArchivable) this is
+      // Archive: GET shows the record with an Archive button (or, for an admin
+      // on a record that is already archived, the separate "Delete permanently"
+      // page); POST archives. Only an admin may then delete an archived record
+      // for good (POST with permanent=yes): erasure, kept apart and labelled.
+      // Other models keep the hard delete they had.
+      const forbidden = (res, message) => res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message } });
       crudController[`delete${baseName}`] = async (req, res, next) => {
-        if (modelName === "task" && await privateTaskHidden(req, Model, req.params.uuid)) return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to view this record.' } });
+        if (modelName === "task" && await privateTaskHidden(req, Model, req.params.uuid)) return forbidden(res, 'You do not have permission to view this record.');
         if (req.method === "GET") {
           try {
             const item = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).lean();
             if (!item)
               return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
+            const permanent = !archivable || Boolean(item.archivedAt);
+            if (archivable && item.archivedAt && req.user?.role !== "admin") {
+              req.flash('error', 'This record is already archived. Only an administrator can delete it permanently.');
+              return res.redirect(linkTo(modelName, item.uuid, 'read'));
+            }
 
             // Build schema and reference data for read-only field rendering
             const schema = extractSchema(Model, config);
             const referenceData = await fetchReferenceData(schema, config, {
               skipFilters: true,
             });
+            const name = singularTitle(config.title || humanName(baseName));
 
             return res.render(
               path.join("tailwindcss", "partials", "form-delete"),
               {
-                title: `Delete ${singularTitle(config.title || humanName(baseName))}`,
+                title: permanent ? (archivable ? `Delete ${name} permanently` : `Delete ${name}`) : `Archive ${name}`,
+                mode: !archivable ? 'delete' : (permanent ? 'purge' : 'archive'),
                 item,
                 schema,
                 referenceData,
                 basePath: modelName,
-                cancelUrl: listPathFor(modelName),
-                formAction: `/${modelName}/${item.uuid}/delete`,
+                cancelUrl: archivable ? linkTo(modelName, item.uuid, 'read') : listPathFor(modelName),
+                formAction: permanent ? `/${modelName}/${item.uuid}/delete` : linkTo(modelName, item.uuid, 'archive'),
                 listControllerConfig: listControllerConfig[modelName] || {},
                 config,
               },
@@ -1138,6 +1205,22 @@ for (const namespace of ["REST", "INTERNAL"]) {
         }
 
         try {
+          if (archivable) {
+            const item = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).select('uuid archivedAt').lean();
+            if (!item) {
+              req.flash('error', `${baseName} not found.`);
+              return res.redirect(listPathFor(modelName));
+            }
+            // Not archived yet: an old Delete form or link archives instead.
+            if (!item.archivedAt) return archiveOne(req, res, next);
+            if (req.user?.role !== "admin" || req.body?.permanent !== "yes") {
+              return forbidden(res, 'Only an administrator can delete an archived record permanently.');
+            }
+            await Model.findOneAndDelete({ uuid: req.params.uuid, archivedAt: { $ne: null } });
+            logger.info(`[CRUDController] Permanently deleted archived ${modelName} ${req.params.uuid} by ${req.user?.username || req.user?._id || 'unknown'}`);
+            req.flash('success', `${singularTitle(config.title || humanName(baseName))} deleted permanently.`);
+            return res.redirect(listPathFor(modelName));
+          }
           await Model.findOneAndDelete({ uuid: req.params.uuid });
           req.flash('success', `${baseName} deleted successfully.`);
           res.redirect(listPathFor(modelName));
@@ -1147,6 +1230,69 @@ for (const namespace of ["REST", "INTERNAL"]) {
           next(err);
         }
       };
+
+      // ARCHIVE / RESTORE: POST /<model>/<uuid>/archive and …/restore, behind
+      // the delete guards (CRUDRoutes). Restore also asks the write check.
+      const wantsJson = (req) => /application\/json/.test(String(req.headers?.accept || ''));
+      const name = () => singularTitle(config.title || humanName(baseName));
+      const archiveOne = async (req, res, next) => {
+        try {
+          const uuid = req.params.uuid;
+          if (modelName === "user" && String(req.user?.uuid) === String(uuid)) {
+            if (wantsJson(req)) return res.status(400).json({ ok: false, error: 'You cannot archive your own account.' });
+            req.flash('error', 'You cannot archive your own account.');
+            return res.redirect(linkTo(modelName, uuid, 'read'));
+          }
+          const doc = await archiveRecord(Model, uuid, req.user);
+          if (!doc) {
+            if (wantsJson(req)) return res.status(404).json({ ok: false, error: 'Not found or already archived.' });
+            req.flash('error', `This ${name().toLowerCase()} was not found or is already archived.`);
+            return res.redirect(listPathFor(modelName));
+          }
+          logger.info(`[CRUDController] Archived ${modelName} ${uuid} by ${req.user?.username || req.user?._id || 'unknown'}`);
+          const restoreUrl = linkTo(modelName, uuid, 'restore');
+          if (wantsJson(req)) return res.json({ ok: true, archived: true, uuid, restoreUrl });
+          req.flash('success', `${name()} archived.`);
+          req.flash('undo', { url: restoreUrl, label: 'Undo' });
+          return res.redirect(listPathFor(modelName));
+        } catch (err) {
+          logger.error(`[CRUDController] Error archiving ${modelName}: ${err.message}`);
+          req.flash('error', `Failed to archive this ${name().toLowerCase()}.`);
+          return next(err);
+        }
+      };
+      if (archivable) {
+        crudController[`archive${baseName}`] = archiveOne;
+        crudController[`restore${baseName}`] = async (req, res, next) => {
+          try {
+            const uuid = req.params.uuid;
+            const item = await Model.findOne({ uuid }).setOptions(AUDIT_INTERNAL).lean();
+            if (!item || !item.archivedAt) {
+              if (wantsJson(req)) return res.status(404).json({ ok: false, error: 'Not found or not archived.' });
+              req.flash('error', `This ${name().toLowerCase()} was not found or is not archived.`);
+              return res.redirect(item ? linkTo(modelName, uuid, 'read') : listPathFor(modelName));
+            }
+            const check = await writableFields({ user: req.user, model: modelName, item, context: { op: "update", req, Model, config } });
+            if (!check.allowed) {
+              if (wantsJson(req)) return res.status(403).json({ ok: false, error: check.reason });
+              return forbidden(res, 'You do not have permission to restore this record.');
+            }
+            const doc = await restoreRecord(Model, uuid);
+            if (!doc) {
+              req.flash('error', `This ${name().toLowerCase()} is not archived any more.`);
+              return res.redirect(linkTo(modelName, uuid, 'read'));
+            }
+            logger.info(`[CRUDController] Restored ${modelName} ${uuid} by ${req.user?.username || req.user?._id || 'unknown'}`);
+            if (wantsJson(req)) return res.json({ ok: true, restored: true, uuid });
+            req.flash('success', `${name()} restored.`);
+            return res.redirect(linkTo(modelName, uuid, 'read'));
+          } catch (err) {
+            logger.error(`[CRUDController] Error restoring ${modelName}: ${err.message}`);
+            req.flash('error', `Failed to restore this ${name().toLowerCase()}.`);
+            return next(err);
+          }
+        };
+      }
     }
     if (bulkDelete.canBulkDelete(namespace, modelName, Model, config)) {
       // BULK DELETE: POST /<model>/bulk-delete shows what was ticked and asks
@@ -1156,14 +1302,15 @@ for (const namespace of ["REST", "INTERNAL"]) {
       const actionBase = `/${(config.modelRename || modelName).toLowerCase()}/bulk-delete`;
       crudController[`bulkDelete${baseName}`] = async (req, res, next) => {
         const listPath = listPathFor(modelName);
+        const verb = archivable ? 'archive' : 'delete';
         const confirming = /\/confirm\/?$/.test(req.path || "");
         const { uuids, tooMany } = bulkDelete.parseBulkUuids(req.body);
         if (!uuids.length) {
-          req.flash('error', 'Tick at least one record to delete.');
+          req.flash('error', `Tick at least one record to ${verb}.`);
           return res.redirect(listPath);
         }
         if (tooMany) {
-          req.flash('error', `You can delete up to ${bulkDelete.BULK_DELETE_MAX} records at a time.`);
+          req.flash('error', `You can ${verb} up to ${bulkDelete.BULK_DELETE_MAX} records at a time.`);
           return res.redirect(listPath);
         }
         const keep = bulkDelete.protectedUuids(modelName, req.user);
@@ -1176,11 +1323,12 @@ for (const namespace of ["REST", "INTERNAL"]) {
             );
             const skippedSelf = docs.some((d) => keep.has(d.uuid));
             if (!records.length) {
-              req.flash('error', skippedSelf ? 'You cannot delete your own account.' : 'None of the ticked records exist any more.');
+              req.flash('error', skippedSelf ? `You cannot ${verb} your own account.` : 'None of the ticked records exist any more.');
               return res.redirect(listPath);
             }
             return res.render(path.join("tailwindcss", "partials", "form-bulk-delete"), {
-              title: `Delete ${records.length} ${label} record${records.length === 1 ? '' : 's'}`,
+              title: `${verb.charAt(0).toUpperCase()}${verb.slice(1)} ${records.length} ${label} record${records.length === 1 ? '' : 's'}`,
+              mode: archivable ? 'archive' : 'delete',
               records,
               skippedSelf,
               missingCount: uuids.length - docs.length,
@@ -1196,6 +1344,17 @@ for (const namespace of ["REST", "INTERNAL"]) {
             return res.redirect(listPath);
           }
           const toDelete = uuids.filter((u) => !keep.has(u));
+          if (archivable) {
+            const { archived, missing } = await archiveRecords(Model, toDelete, req.user);
+            logger.info(
+              `[CRUDController] Bulk archive ${modelName}: ${archived} archived, ${missing.length} not found, by ${req.user?.username || req.user?._id || 'unknown'}`,
+            );
+            req.flash('success', `${archived} ${label} record${archived === 1 ? '' : 's'} archived. Find them under Archived to restore.`);
+            if (missing.length) {
+              req.flash('error', `${missing.length} record${missing.length === 1 ? ' was' : 's were'} already archived or gone.`);
+            }
+            return res.redirect(listPath);
+          }
           const { deleted, missing } = await bulkDelete.deleteRecords(Model, toDelete);
           logger.info(
             `[CRUDController] Bulk delete ${modelName}: ${deleted} deleted, ${missing.length} not found, by ${req.user?.username || req.user?._id || 'unknown'}`,
@@ -1208,6 +1367,38 @@ for (const namespace of ["REST", "INTERNAL"]) {
         } catch (err) {
           logger.error(`[CRUDController] Error bulk deleting ${modelName}: ${err.message}`);
           req.flash('error', `Failed to delete ${label.toLowerCase()} records.`);
+          return next(err);
+        }
+      };
+    }
+    if (archivable && bulkDelete.canBulkDelete(namespace, modelName, Model, config)) {
+      // BULK RESTORE: POST /<model>/bulk-restore from the list's Archived view.
+      // Same guards as bulk archive (CRUDRoutes); each record also passes the
+      // write check, like a single restore.
+      crudController[`bulkRestore${baseName}`] = async (req, res, next) => {
+        const label = config.title || humanName(baseName);
+        const archivedList = `${listPathFor(modelName)}?archived=1`;
+        const { uuids, tooMany } = bulkDelete.parseBulkUuids(req.body);
+        if (!uuids.length || tooMany) {
+          req.flash('error', tooMany ? `You can restore up to ${bulkDelete.BULK_DELETE_MAX} records at a time.` : 'Tick at least one record to restore.');
+          return res.redirect(archivedList);
+        }
+        try {
+          const docs = await Model.find({ uuid: { $in: uuids }, archivedAt: { $ne: null } }).setOptions(AUDIT_INTERNAL).lean();
+          const allowed = [];
+          for (const item of docs) {
+            const check = await writableFields({ user: req.user, model: modelName, item, context: { op: "update", req, Model, config } });
+            if (check.allowed) allowed.push(item.uuid);
+          }
+          const { restored } = await restoreRecords(Model, allowed);
+          logger.info(`[CRUDController] Bulk restore ${modelName}: ${restored} restored by ${req.user?.username || req.user?._id || 'unknown'}`);
+          req.flash('success', `${restored} ${label} record${restored === 1 ? '' : 's'} restored.`);
+          const skipped = uuids.length - restored;
+          if (skipped > 0) req.flash('error', `${skipped} record${skipped === 1 ? ' was' : 's were'} not restored (not archived, gone, or not yours to change).`);
+          return res.redirect(archivedList);
+        } catch (err) {
+          logger.error(`[CRUDController] Error bulk restoring ${modelName}: ${err.message}`);
+          req.flash('error', `Failed to restore ${label.toLowerCase()} records.`);
           return next(err);
         }
       };

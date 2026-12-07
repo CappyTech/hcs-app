@@ -1,0 +1,23 @@
+<%
+  // "Archived · Restore" banner on an archived record's page (archiveService).
+  // The read handler sets res.locals.archivedRecord; the layout includes this.
+  const _rec = locals.archivedRecord;
+  const _when = _rec && _rec.archivedAt ? new Date(_rec.archivedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' }) : '';
+%>
+<% if (_rec && _rec.archived) { %>
+<div id="archived-banner" class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 px-4 py-3 text-sm text-amber-900 dark:text-amber-100" role="status">
+  <i class="bi bi-archive-fill" aria-hidden="true"></i>
+  <span class="flex-1">
+    <strong>Archived</strong><% if (_when) { %> on <%= _when %><% } %><% if (_rec.archivedByName) { %> by <%= _rec.archivedByName %><% } %>.
+    It is hidden from lists, search and pickers.
+  </span>
+  <% if (_rec.canRestore) { %>
+  <form method="POST" action="<%= _rec.restoreUrl %>" class="inline-flex">
+    <%- include('./csrfHidden.ejs') %>
+    <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 transition shadow-sm">
+      <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Restore
+    </button>
+  </form>
+  <% } %>
+</div>
+<% } %>

@@ -219,7 +219,61 @@
     },
     {
       "method": "POST",
+      "path": "/absencerecord/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/absencerecord/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/absencerecord/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -355,6 +409,33 @@
     {
       "method": "POST",
       "path": "/absencerecord/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/absencerecord/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -871,7 +952,61 @@
     },
     {
       "method": "POST",
+      "path": "/accidentreport/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/accidentreport/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/accidentreport/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -1007,6 +1142,33 @@
     {
       "method": "POST",
       "path": "/accidentreport/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/accidentreport/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -2862,7 +3024,61 @@
     },
     {
       "method": "POST",
+      "path": "/assignment/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/assignment/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/assignment/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -2998,6 +3214,33 @@
     {
       "method": "POST",
       "path": "/assignment/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/assignment/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -3417,6 +3660,15 @@
     },
     {
       "method": "POST",
+      "path": "/attendance/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/attendance/:uuid/confirm",
       "access": "roles",
       "roles": [
@@ -3457,6 +3709,15 @@
         "admin"
       ],
       "source": "attendanceRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/attendance/:uuid/restore",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
     },
     {
       "method": "GET",
@@ -3556,6 +3817,15 @@
     {
       "method": "POST",
       "path": "/attendance/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/attendance/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -4673,7 +4943,61 @@
     },
     {
       "method": "POST",
+      "path": "/bankmatch/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/bankmatch/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/bankmatch/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -4809,6 +5133,33 @@
     {
       "method": "POST",
       "path": "/bankmatch/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/bankmatch/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -5719,7 +6070,61 @@
     },
     {
       "method": "POST",
+      "path": "/bankrule/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/bankrule/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/bankrule/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -5855,6 +6260,33 @@
     {
       "method": "POST",
       "path": "/bankrule/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/bankrule/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -6269,7 +6701,61 @@
     },
     {
       "method": "POST",
+      "path": "/banksignoff/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/banksignoff/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/banksignoff/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -6405,6 +6891,33 @@
     {
       "method": "POST",
       "path": "/banksignoff/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/banksignoff/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -7387,7 +7900,61 @@
     },
     {
       "method": "POST",
+      "path": "/carduploadlink/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/carduploadlink/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/carduploadlink/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -7523,6 +8090,33 @@
     {
       "method": "POST",
       "path": "/carduploadlink/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/carduploadlink/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -8872,7 +9466,61 @@
     },
     {
       "method": "POST",
+      "path": "/emailpreference/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/emailpreference/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/emailpreference/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -9008,6 +9656,33 @@
     {
       "method": "POST",
       "path": "/emailpreference/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/emailpreference/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -9422,7 +10097,61 @@
     },
     {
       "method": "POST",
+      "path": "/emailtype/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/emailtype/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/emailtype/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -9558,6 +10287,33 @@
     {
       "method": "POST",
       "path": "/emailtype/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/emailtype/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -9936,7 +10692,25 @@
     },
     {
       "method": "POST",
+      "path": "/employee/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/employee/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/employee/:uuid/restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -9982,6 +10756,15 @@
     {
       "method": "POST",
       "path": "/employee/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/employee/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -10174,7 +10957,61 @@
     },
     {
       "method": "POST",
+      "path": "/employeechecklist/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/employeechecklist/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/employeechecklist/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -10310,6 +11147,33 @@
     {
       "method": "POST",
       "path": "/employeechecklist/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/employeechecklist/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -10688,7 +11552,25 @@
     },
     {
       "method": "POST",
+      "path": "/employeeholiday/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/employeeholiday/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/employeeholiday/:uuid/restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -10734,6 +11616,15 @@
     {
       "method": "POST",
       "path": "/employeeholiday/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/employeeholiday/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -10989,7 +11880,61 @@
     },
     {
       "method": "POST",
+      "path": "/employeereview/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/employeereview/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/employeereview/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -11125,6 +12070,33 @@
     {
       "method": "POST",
       "path": "/employeereview/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/employeereview/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -11569,7 +12541,61 @@
     },
     {
       "method": "POST",
+      "path": "/familyleave/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/familyleave/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/familyleave/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -11705,6 +12731,33 @@
     {
       "method": "POST",
       "path": "/familyleave/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/familyleave/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -12231,7 +13284,61 @@
     },
     {
       "method": "POST",
+      "path": "/gdprrequest/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/gdprrequest/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/gdprrequest/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -12367,6 +13474,33 @@
     {
       "method": "POST",
       "path": "/gdprrequest/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/gdprrequest/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -12799,7 +13933,61 @@
     },
     {
       "method": "POST",
+      "path": "/healthsurveillance/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/healthsurveillance/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/healthsurveillance/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -12935,6 +14123,33 @@
     {
       "method": "POST",
       "path": "/healthsurveillance/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/healthsurveillance/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -13419,7 +14634,61 @@
     },
     {
       "method": "POST",
+      "path": "/holidaycustom/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/holidaycustom/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/holidaycustom/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -13555,6 +14824,33 @@
     {
       "method": "POST",
       "path": "/holidaycustom/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/holidaycustom/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -14140,7 +15436,25 @@
     },
     {
       "method": "POST",
+      "path": "/holidayrequest/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/holidayrequest/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/holidayrequest/:uuid/restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -14186,6 +15500,15 @@
     {
       "method": "POST",
       "path": "/holidayrequest/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/holidayrequest/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -15042,7 +16365,61 @@
     },
     {
       "method": "POST",
+      "path": "/hrcase/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/hrcase/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/hrcase/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -15178,6 +16555,33 @@
     {
       "method": "POST",
       "path": "/hrcase/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/hrcase/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -16097,7 +17501,61 @@
     },
     {
       "method": "POST",
+      "path": "/induction/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/induction/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/induction/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -16233,6 +17691,33 @@
     {
       "method": "POST",
       "path": "/induction/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/induction/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -16689,7 +18174,61 @@
     },
     {
       "method": "POST",
+      "path": "/inspection/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/inspection/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/inspection/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -16825,6 +18364,33 @@
     {
       "method": "POST",
       "path": "/inspection/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/inspection/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -17106,7 +18672,61 @@
     },
     {
       "method": "POST",
+      "path": "/inspectionitem/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/inspectionitem/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/inspectionitem/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -17242,6 +18862,33 @@
     {
       "method": "POST",
       "path": "/inspectionitem/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/inspectionitem/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -18120,7 +19767,61 @@
     },
     {
       "method": "POST",
+      "path": "/jobregister/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/jobregister/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/jobregister/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -18256,6 +19957,33 @@
     {
       "method": "POST",
       "path": "/jobregister/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/jobregister/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -19166,7 +20894,61 @@
     },
     {
       "method": "POST",
+      "path": "/jobstate/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/jobstate/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/jobstate/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -19302,6 +21084,33 @@
     {
       "method": "POST",
       "path": "/jobstate/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/jobstate/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -20927,7 +22736,25 @@
     },
     {
       "method": "POST",
+      "path": "/location/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/location/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/location/:uuid/restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -20973,6 +22800,15 @@
     {
       "method": "POST",
       "path": "/location/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/location/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -22170,7 +24006,61 @@
     },
     {
       "method": "POST",
+      "path": "/notification/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/notification/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/notification/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -22306,6 +24196,33 @@
     {
       "method": "POST",
       "path": "/notification/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/notification/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -24088,7 +26005,61 @@
     },
     {
       "method": "POST",
+      "path": "/payrollconfig/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/payrollconfig/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/payrollconfig/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -24224,6 +26195,33 @@
     {
       "method": "POST",
       "path": "/payrollconfig/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/payrollconfig/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -24638,7 +26636,61 @@
     },
     {
       "method": "POST",
+      "path": "/payrollentry/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/payrollentry/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/payrollentry/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -24774,6 +26826,33 @@
     {
       "method": "POST",
       "path": "/payrollentry/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/payrollentry/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -25188,7 +27267,61 @@
     },
     {
       "method": "POST",
+      "path": "/payrollrun/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/payrollrun/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/payrollrun/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -25324,6 +27457,33 @@
     {
       "method": "POST",
       "path": "/payrollrun/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/payrollrun/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -25738,7 +27898,61 @@
     },
     {
       "method": "POST",
+      "path": "/payrollsubmission/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/payrollsubmission/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/payrollsubmission/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -25874,6 +28088,33 @@
     {
       "method": "POST",
       "path": "/payrollsubmission/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/payrollsubmission/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -26288,7 +28529,61 @@
     },
     {
       "method": "POST",
+      "path": "/payrolltaxrates/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/payrolltaxrates/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/payrolltaxrates/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -26424,6 +28719,33 @@
     {
       "method": "POST",
       "path": "/payrolltaxrates/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/payrolltaxrates/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -26838,7 +29160,61 @@
     },
     {
       "method": "POST",
+      "path": "/policydocument/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/policydocument/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/policydocument/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -26974,6 +29350,33 @@
     {
       "method": "POST",
       "path": "/policydocument/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/policydocument/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -28852,6 +31255,33 @@
     },
     {
       "method": "POST",
+      "path": "/rams/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/rams/:uuid/delete",
       "access": "signed-in",
       "roles": [
@@ -28894,6 +31324,33 @@
         "admin"
       ],
       "source": "ramsRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/rams/:uuid/restore",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
     },
     {
       "method": "POST",
@@ -29096,6 +31553,33 @@
     {
       "method": "POST",
       "path": "/rams/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/rams/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -29408,7 +31892,61 @@
     },
     {
       "method": "POST",
+      "path": "/ramsbriefing/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/ramsbriefing/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/ramsbriefing/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -29544,6 +32082,33 @@
     {
       "method": "POST",
       "path": "/ramsbriefing/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/ramsbriefing/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -30630,6 +33195,15 @@
       "source": "CRUDRoutes.js"
     },
     {
+      "method": "POST",
+      "path": "/site/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
       "method": "GET",
       "path": "/site/:uuid/cdm",
       "access": "roles",
@@ -30675,6 +33249,15 @@
       "source": "cdmRoutes.js"
     },
     {
+      "method": "POST",
+      "path": "/site/:uuid/restore",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
       "method": "GET",
       "path": "/site/:uuid/section/:section",
       "access": "roles",
@@ -30713,6 +33296,15 @@
     {
       "method": "POST",
       "path": "/site/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/site/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -31533,7 +34125,61 @@
     },
     {
       "method": "POST",
+      "path": "/statementimport/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/statementimport/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/statementimport/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -31669,6 +34315,33 @@
     {
       "method": "POST",
       "path": "/statementimport/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/statementimport/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -32083,7 +34756,61 @@
     },
     {
       "method": "POST",
+      "path": "/statementline/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/statementline/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/statementline/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -32219,6 +34946,33 @@
     {
       "method": "POST",
       "path": "/statementline/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/statementline/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -32722,6 +35476,15 @@
     },
     {
       "method": "POST",
+      "path": "/task/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/task/:uuid/complete",
       "access": "signed-in",
       "roles": [
@@ -32750,6 +35513,15 @@
     {
       "method": "POST",
       "path": "/task/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/task/:uuid/restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -32795,6 +35567,15 @@
     {
       "method": "POST",
       "path": "/task/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/task/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -33155,7 +35936,61 @@
     },
     {
       "method": "POST",
+      "path": "/toolboxtalk/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/toolboxtalk/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalk/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -33291,6 +36126,33 @@
     {
       "method": "POST",
       "path": "/toolboxtalk/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalk/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -33572,7 +36434,61 @@
     },
     {
       "method": "POST",
+      "path": "/toolboxtalkrecord/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/toolboxtalkrecord/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalkrecord/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -33708,6 +36624,33 @@
     {
       "method": "POST",
       "path": "/toolboxtalkrecord/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/toolboxtalkrecord/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -34255,7 +37198,61 @@
     },
     {
       "method": "POST",
+      "path": "/trainingrecord/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/trainingrecord/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/trainingrecord/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -34391,6 +37388,33 @@
     {
       "method": "POST",
       "path": "/trainingrecord/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/trainingrecord/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -34780,7 +37804,25 @@
     },
     {
       "method": "POST",
+      "path": "/user/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/user/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/user/:uuid/restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -35455,6 +38497,15 @@
       "source": "CRUDRoutes.js"
     },
     {
+      "method": "POST",
+      "path": "/user/bulk-restore",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
       "method": "GET",
       "path": "/user/create",
       "access": "roles",
@@ -36074,7 +39125,25 @@
     },
     {
       "method": "POST",
+      "path": "/vehicle/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/vehicle/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/vehicle/:uuid/restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -36120,6 +39189,15 @@
     {
       "method": "POST",
       "path": "/vehicle/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/vehicle/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -36313,7 +39391,61 @@
     },
     {
       "method": "POST",
+      "path": "/vehicledeployment/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/vehicledeployment/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/vehicledeployment/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -36449,6 +39581,33 @@
     {
       "method": "POST",
       "path": "/vehicledeployment/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/vehicledeployment/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -36827,7 +39986,25 @@
     },
     {
       "method": "POST",
+      "path": "/vehiclefuellog/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/vehiclefuellog/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/vehiclefuellog/:uuid/restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -36873,6 +40050,15 @@
     {
       "method": "POST",
       "path": "/vehiclefuellog/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/vehiclefuellog/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -37095,7 +40281,25 @@
     },
     {
       "method": "POST",
+      "path": "/vehiclemileagelog/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/vehiclemileagelog/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/vehiclemileagelog/:uuid/restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -37141,6 +40345,15 @@
     {
       "method": "POST",
       "path": "/vehiclemileagelog/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/vehiclemileagelog/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -37428,7 +40641,25 @@
     },
     {
       "method": "POST",
+      "path": "/vehicleservice/:uuid/archive",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/vehicleservice/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/vehicleservice/:uuid/restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -37474,6 +40705,15 @@
     {
       "method": "POST",
       "path": "/vehicleservice/bulk-delete/confirm",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/vehicleservice/bulk-restore",
       "access": "roles",
       "roles": [
         "admin"
@@ -38047,7 +41287,61 @@
     },
     {
       "method": "POST",
+      "path": "/weeklysheetpeople/:uuid/archive",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/weeklysheetpeople/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/weeklysheetpeople/:uuid/restore",
       "access": "signed-in",
       "roles": [
         "none",
@@ -38183,6 +41477,33 @@
     {
       "method": "POST",
       "path": "/weeklysheetpeople/bulk-delete/confirm",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/weeklysheetpeople/bulk-restore",
       "access": "signed-in",
       "roles": [
         "none",

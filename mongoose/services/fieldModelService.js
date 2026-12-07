@@ -22,12 +22,14 @@ export const SYSTEM_FIELDS = [
   "_id", "__v", "uuid", "createdAt", "updatedAt",
   // Readable address (slugService): kept by the app, never typed in
   "slug", "oldSlugs",
+  // Archive state (archiveService): set by Archive and Restore only
+  "archivedAt", "archivedBy",
   // KashFlow keys and sync bookkeeping on REST records
   "Id", "Permalink", "CreatedDate", "LastUpdatedDate", "syncedAt", "detailSyncedAt",
 ];
 
 // Never shown on a form at all (as well as each config's hideFields).
-const NEVER_SHOWN = ["_id", "__v", "createdAt", "updatedAt", "slug", "oldSlugs"];
+const NEVER_SHOWN = ["_id", "__v", "createdAt", "updatedAt", "slug", "oldSlugs", "archivedAt", "archivedBy"];
 
 /** A model's merged config: list config overlaid by its CRUD config. */
 export const mergedConfigFor = (modelName) => ({

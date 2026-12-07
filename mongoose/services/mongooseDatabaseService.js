@@ -7,6 +7,7 @@ import logger from '../../services/loggerService.js';
 import configService from '../../services/configService.js';
 import auditPlugin from './auditPlugin.js';
 import { slugPlugin } from './slugService.js';
+import { archivePlugin } from './archiveService.js';
 import { SLUG_SOURCES } from '../config/addressConfig.js';
 import __dotenv from 'dotenv';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -92,6 +93,12 @@ async function createNamespace(ns, connection) {
     // "who changed this and when" is the whole point of an editorial trail.
     if ((ns === 'INTERNAL' || ns === 'WEB') && !AUDIT_EXCLUDE_MODELS.includes(modelName)) {
       schema.plugin(auditPlugin, { modelName });
+    }
+    // Archive instead of delete (archiveService): every INTERNAL model except
+    // the audit log and the collections the trail skips gets archivedAt and
+    // the shared hide-archived filter. REST (sync-owned) never does.
+    if (ns === 'INTERNAL' && !AUDIT_EXCLUDE_MODELS.includes(modelName)) {
+      schema.plugin(archivePlugin);
     }
     // Readable addresses (/sites/<slug>): models with a natural name get a slug.
     const slugSource = ns === 'INTERNAL' ? SLUG_SOURCES[String(modelName).toLowerCase()] : null;

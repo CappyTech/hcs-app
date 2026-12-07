@@ -60,7 +60,9 @@
           <% if (item.status === 'Approved' && _canEdit) { %>
             <a id="rams-brief" href="/rams/brief?rams=<%= item.uuid %>" class="<%= btnOutline %>"><i class="bi bi-clipboard2-check"></i> Record a briefing</a>
           <% } %>
-          <% if (typeof canDelete !== 'undefined' && canDelete && (!_built || item.status === 'Draft')) { %>
+          <% if (typeof archive !== 'undefined' && archive && (archive.archived || !_built || item.status === 'Draft')) { %>
+            <%- include('../partials/_archive-actions', { archive, btnClass: btnOutline }) %>
+          <% } else if (typeof canDelete !== 'undefined' && canDelete && (!_built || item.status === 'Draft')) { %>
             <a href="<%= linkTo('rams', item.uuid, 'delete') %>" class="<%= btnOutline %>"><i class="bi bi-trash"></i> Delete</a>
           <% } %>
         </div>
