@@ -177,6 +177,45 @@ function sendCsv(res, modelName, headers, rows) {
   return res.send("﻿" + lines.join("\r\n"));
 }
 
+/**
+ * The rows a `key` filter keeps. `fields` maps each row field to the parent
+ * field it holds ({ CustomerCode: 'Code', CustomerId: 'Id' }); the parent
+ * (fc.model, in REST) is looked up once by `by` (default Code), so rows are
+ * found whichever of the fields they carry. Without fc.model the value is
+ * matched on fc.field directly (a number when fc.number). Unknown → nothing.
+ */
+export async function keyFilter(fc, val, db = mdb) {
+  const none = { _id: { $in: [] } };
+  if (!fc.model) {
+    // The value itself, on one field or any of `paths` (a job number on the
+    // record or on one of its lines).
+    if (fc.number && !/^\d{1,15}$/.test(val)) return none;
+    const v = fc.number ? Number(val) : val;
+    const paths = Array.isArray(fc.paths) && fc.paths.length ? fc.paths : [fc.field];
+    return paths.length === 1 ? { [paths[0]]: v } : { $or: paths.map((p) => ({ [p]: v })) };
+  }
+  const Parent = db.REST?.[fc.model];
+  const by = fc.by || 'Code';
+  const match = fc.fields || {};
+  const parentFields = [...new Set([by, ...Object.values(match)])].join(' ');
+  // A key the parent's field can't hold (letters for a Number) finds nothing.
+  const numericKey = Parent?.schema?.path?.(by)?.instance === 'Number';
+  if (numericKey && !/^\d{1,15}$/.test(val)) return none;
+  const parent = Parent ? await Parent.findOne({ [by]: numericKey ? Number(val) : val }).select(parentFields).lean() : null;
+  const conds = [];
+  for (const [rowField, parentField] of Object.entries(match)) {
+    const v = parentField === by ? val : parent?.[parentField];
+    if (v === undefined || v === null || v === '') continue;
+    conds.push({ [rowField]: v });
+  }
+  if (!parent && !Object.values(match).every((f) => f === by)) {
+    // The parent isn't known: still match the rows that carry the key itself.
+    const own = Object.entries(match).filter(([, f]) => f === by).map(([r]) => ({ [r]: val }));
+    return own.length ? (own.length === 1 ? own[0] : { $or: own }) : none;
+  }
+  return conds.length ? (conds.length === 1 ? conds[0] : { $or: conds }) : none;
+}
+
 // Apply per-model filter params from req.query (f_FieldName, f_FieldName_from/to)
 export async function applyFilterParams(req, filterConfigs, mongoFilter) {
   for (const fc of filterConfigs) {
@@ -190,6 +229,11 @@ export async function applyFilterParams(req, filterConfigs, mongoFilter) {
         const doc = await mdb.INTERNAL?.[fc.model]?.findOne({ uuid: val }).select('_id').lean();
         fcond = { [fc.field]: { $in: doc ? [doc._id] : [] } };
       }
+    } else if (fc.type === 'key') {
+      // A "View all" link from a synced record's page (no control in the
+      // filter panel): the parent's natural key, e.g. a customer's Code.
+      const val = req.query[qkey];
+      if (typeof val === 'string' && val && val.length <= 200) fcond = await keyFilter(fc, val);
     } else if (fc.type === 'boolean') {
       const val = req.query[qkey];
       if (val === 'true') fcond = { [fc.field]: true };
@@ -198,7 +242,7 @@ export async function applyFilterParams(req, filterConfigs, mongoFilter) {
       const val = req.query[qkey];
       if (val !== undefined && val !== '') {
         const opt = Array.isArray(fc.options) ? fc.options.find(o => String(o.value) === val) : null;
-        fcond = { [fc.field]: opt ? opt.value : val };
+        fcond = typeof fc.match === 'function' ? fc.match(opt ? opt.value : val) : { [fc.field]: opt ? opt.value : val };
       }
     } else if (fc.type === 'daterange') {
       const from = req.query[`${qkey}_from`];
@@ -319,19 +363,26 @@ function countActiveFilters(req, filterConfigs) {
           const nameField = `${tabsBy}Name`;
           const hasNameField = !!model?.schema?.path?.(nameField);
 
+          // A model whose tab values aren't stored as-is (a project's Status
+          // may be a number; "Unpaid" also covers part-paid) says how to find them.
+          const custom = typeof config.tabMatch === "function" ? config.tabMatch(activeTab, model) : null;
+          if (custom) orConds.push(custom);
+
           const numVal = Number(activeTab);
-          if (tabsType === "Number" && !Number.isNaN(numVal)) {
+          if (custom) {
+            // handled above
+          } else if (tabsType === "Number" && !Number.isNaN(numVal)) {
             orConds.push({ [tabsBy]: numVal });
           }
-          if (tabsType === "String") {
+          if (tabsType === "String" && !custom) {
             orConds.push({ [tabsBy]: activeTab });
           }
           // Boolean fields (e.g. IsArchived, completed) — tab values arrive as the
           // strings 'true' / 'false' from the URL query string
-          if (tabsType === "Boolean") {
+          if (tabsType === "Boolean" && !custom) {
             orConds.push({ [tabsBy]: activeTab === "true" });
           }
-          if (hasNameField) {
+          if (hasNameField && !custom) {
             orConds.push({ [nameField]: activeTab });
           }
           // Fallback for Mixed types or dot-notation paths (e.g. Category.Name)
@@ -516,6 +567,10 @@ function countActiveFilters(req, filterConfigs) {
 
         // Optional field transforms (resolve references, map arrays, etc.)
         const transforms = config.fieldTransforms || {};
+
+        // A model whose stored values need reading first (a project's numeric
+        // Status → its words) shapes each row for display; nothing is written.
+        if (typeof config.displayRow === "function") items = items.map((row) => config.displayRow(row));
 
         // First pass: build cleaned rows and collect values to resolve for transforms
         const pendingLookups = {}; // field -> { keys:Set<string>, originals: Map<string, any> }

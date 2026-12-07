@@ -23,7 +23,7 @@
           class="w-full rounded-xl border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500">
           <option value="">-- Choose a supplier --</option>
           <% suppliers.forEach(function(s) { %>
-            <option value="<%= s.uuid %>">
+            <option value="<%= s.uuid %>" <%= (typeof selectedSupplier !== 'undefined' && selectedSupplier && selectedSupplier === s.uuid) ? 'selected' : '' %>>
               <%= s.Name %><% if (s.Code) { %> (<%= s.Code %>)<% } %><% if (s.WithholdingTaxRate != null && s.WithholdingTaxRate >= 0) { %> — CIS <%= s.WithholdingTaxRate %>%<% } %>
             </option>
           <% }); %>

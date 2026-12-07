@@ -184,7 +184,7 @@ describe('Job Register matching', () => {
   it("names a quote's value or client that differs, and a quote not in KashFlow yet", () => {
     const off = matchJob(entries[1], { quotesByNumber: quotes });
     assert.equal(off.quotes[0].state, 'differs');
-    assert.match(off.quotes[0].issues[0], /£3000\.00/);
+    assert.match(off.quotes[0].issues[0], /£3,000\.00/);
     assert.equal(off.project.state, 'none');
     const missing = matchJob(entries[2], {});
     assert.equal(missing.quotes[0].state, 'missing');
@@ -623,7 +623,7 @@ describe('Job Register page', () => {
     assert.match(html, /href="\/job-register\/f"/);
     assert.match(html, /Maple House, Testtown/);
     assert.match(html, /51800[\s\S]*51801/);
-    assert.match(html, /Value in KashFlow is £3000\.00/);
+    assert.match(html, /Value in KashFlow is £3,000\.00/);
     assert.match(html, /£500\.00\s*<p class="text-xs text-gray-500 dark:text-gray-400">of £1,250\.00/, 'part-invoiced');
     assert.match(html, /Enquiry/);
     assert.match(html, /In KashFlow, not in the register/);

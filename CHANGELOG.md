@@ -2,6 +2,26 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.201.0] - 2026-12-07
+
+### Added
+- **"View all" opens the filtered list.**
+  - From a customer: their invoices, quotes and projects (`?f_customer=<code>`).
+  - From a supplier: their purchases (`?f_supplier=<code>`).
+  - From a project: its invoices, purchases, quotes and sites (`?f_project=<job number>`).
+  - This uses a new `key` list filter. It looks the parent up once and matches rows by its code or id, so a purchase that only carries the supplier's code is found too. Like `ref` filters, it stays out of the filter panel and shows a "Showing one … only" note. `linkToList(model, query)` builds these links.
+- **The project page shows its invoices, purchases and quotes**, by job number (on the record or on one of its lines), next to its sites.
+
+### Fixed
+- **Project status reads in words.** KashFlow can send a project's `Status` as a number with `StatusName` beside it. The record badge, the customer's Projects table, list cells, tabs and the Status filter now all read it through one mapping (`mongoose/services/restStatusService.js`): `StatusName`, then the number's word. Tabs and the filter find either form; the number is matched with `$expr`, because the schema would otherwise cast it to text. Nothing is written to the synced records.
+- **The Outstanding tab is now Unpaid.** KashFlow stores Unpaid, Overdue and Paid on invoices and purchases, never "Outstanding", so that tab and filter were always empty. Unpaid also finds part-paid records.
+- **Invoice and quote line items name their project and nominal** and link to the project, as purchase lines already did. They share `lineItemRefs` (`mongoose/services/lineItemRefsService.js`).
+- **Money reads £1,234.50.**
+  - `formatCurrency` now uses en-GB formatting, so negatives read -£50.10.
+  - The local `£…toFixed(2)` copies now use it too: returns, job register checks, project financials, payment and payroll messages, the paperless match page, weekly tables and the attendance flow.
+- **Edit CIS Details from a supplier page** opens the form with that supplier already picked, and saving returns to the supplier's page. It writes the same fields as before.
+- **A supplier's and a purchase's links use Code as well as Id.** The supplier page's purchases, and a purchase's supplier, are now found by either, because newer KashFlow purchases carry only the code.
+
 ## [6.200.0] - 2026-12-07
 
 ### Changed

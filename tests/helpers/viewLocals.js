@@ -6,6 +6,8 @@
  */
 import { linkTo } from '../../services/linkService.js';
 import { optionLabel } from '../../services/plainWordsService.js';
+import { formatCurrency } from '../../services/currencyService.js';
 
 globalThis.linkTo = linkTo;
 globalThis.plainValue = optionLabel;
+globalThis.formatCurrency = formatCurrency;

@@ -6,6 +6,7 @@ const axios = kfSession.kfAxios;
 import mdb from './mongooseDatabaseService.js';
 import hcsSyncService from './hcsSyncService.js';
 import org from '../../services/organisationService.js';
+import { formatCurrency as gbp } from '../../services/currencyService.js';
 
 const KF_BASE = (
   process.env.KASHFLOW_API_BASE_URL || 'https://api.kashflow.com/v2'
@@ -84,7 +85,7 @@ async function checkProjectFinancials({ notifyEmail } = {}) {
       process.env.SMTP_USER;
 
     if (to) {
-      const fmt = n => `£${Number(n).toFixed(2)}`;
+      const fmt = n => gbp(Number(n) || 0);
       const baseUrl = process.env.BASE_URL || '';
       const kfBase = 'https://app.kashflow.com/editProject.asp';
 

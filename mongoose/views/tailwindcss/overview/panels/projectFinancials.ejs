@@ -58,7 +58,7 @@
         <tbody class="bg-white dark:bg-gray-900 divide-y divide-gray-100 dark:divide-gray-800">
           <% for (const p of restProjects) {
             const f = p._financials;
-            const fmt = n => '£' + Number(n).toFixed(2);
+            const fmt = n => formatCurrency(Number(n) || 0);
           %>
           <tr class="<%= f.atRisk ? 'bg-red-50 dark:bg-red-900/10' : '' %>">
             <td class="px-4 py-2 text-gray-500 dark:text-gray-400"><%= p.Number %></td>

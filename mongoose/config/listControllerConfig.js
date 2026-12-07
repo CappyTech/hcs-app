@@ -11,7 +11,46 @@ import { readLocals as ramsReadLocals } from '../controllers/ramsBuilderControll
 import { ramsView } from '../services/ramsViewService.js';
 import { emergencyStarted, missingEmergency } from '../services/siteEmergencyService.js';
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
-import { linkTo } from '../../services/linkService.js';
+import { linkTo, linkToList } from '../../services/linkService.js';
+import { projectStatusFilter, withProjectStatus, moneyStatusFilter, PROJECT_STATUSES } from '../services/restStatusService.js';
+import { lineItemRefs } from '../services/lineItemRefsService.js';
+
+// "View all" links from a synced record's page open the list filtered to it
+// (listController `key` filters). Rows are matched by code or id, so a record
+// is found whichever its sync carried (KashFlow dropped SupplierId from
+// purchases in 2026, for one).
+// A customer's invoices and quotes: by its Id or its Code.
+const byCustomer = (c) => {
+  const or = [];
+  if (c?.Id != null) or.push({ CustomerId: c.Id });
+  if (c?.Code) or.push({ CustomerCode: c.Code });
+  return or.length ? { $or: or } : { _id: { $in: [] } };
+};
+// The customer an invoice or quote belongs to: by Id, else by Code.
+async function customerOf(item) {
+  if (!mdb.REST?.customer) return null;
+  const sel = 'uuid Name Code';
+  return (item.CustomerId != null ? await mdb.REST.customer.findOne({ Id: item.CustomerId }).select(sel).lean() : null)
+    || (item.CustomerCode ? await mdb.REST.customer.findOne({ Code: item.CustomerCode }).select(sel).lean() : null);
+}
+const BY_CUSTOMER = { field: 'customer', label: 'customer', type: 'key', model: 'customer', fields: { CustomerCode: 'Code', CustomerId: 'Id' } };
+const BY_SUPPLIER = { field: 'supplier', label: 'supplier', type: 'key', model: 'supplier', fields: { SupplierCode: 'Code', SupplierId: 'Id' } };
+// A money record is on a job when it, or one of its lines, carries the number.
+const BY_PROJECT = { field: 'project', label: 'project', type: 'key', number: true, paths: ['ProjectNumber', 'LineItems.ProjectNumber'] };
+const onProject = (n) => ({ $or: [{ ProjectNumber: n }, { 'LineItems.ProjectNumber': n }] });
+
+// Invoice and purchase statuses as KashFlow stores them (no "Outstanding").
+const MONEY_STATUS_TABS = (extra = []) => [
+  { value: 'all', label: 'All' },
+  { value: 'Unpaid', label: 'Unpaid' },
+  { value: 'Overdue', label: 'Overdue' },
+  { value: 'Paid', label: 'Paid' },
+  ...extra,
+];
+const moneyStatusSelect = (extra = []) => ({
+  field: 'Status', label: 'Status', type: 'select', match: moneyStatusFilter,
+  options: [{ label: 'Unpaid', value: 'Unpaid' }, { label: 'Overdue', value: 'Overdue' }, { label: 'Paid', value: 'Paid' }, ...extra],
+});
 
 // "3 Dec 2026" for header lines on record pages.
 const ukDate = (v) => {
@@ -271,6 +310,8 @@ export default {
       { value: 'In Progress', label: 'In Progress' },
       { value: 'Completed', label: 'Completed' },
     ],
+    // A KashFlow project's "View all" sites: ?f_project=<job number>.
+    filters: [{ field: 'project', label: 'project', type: 'key', model: 'project', by: 'Number', fields: { projectId: '_id' } }],
     labelOverrides: {
       uuid: 'Site ID',
       title: 'Name',
@@ -475,7 +516,7 @@ export default {
         {
           key: 'invoices', label: 'Invoices', icon: 'bi-receipt text-green-500',
           rows: (item, locals) => locals.relatedInvoices || [],
-          viewAll: (item) => `/invoices?CustomerId=${encodeURIComponent(item.Id)}`,
+          viewAll: (item) => linkToList('invoice', { f_customer: item.Code }),
           empty: 'No invoices found for this customer.',
           columns: [
             { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('invoice', r), mono: true },
@@ -488,6 +529,7 @@ export default {
         {
           key: 'quotes', label: 'Quotes', icon: 'bi-file-earmark-text text-blue-500',
           rows: (item, locals) => locals.relatedQuotes || [],
+          viewAll: (item) => linkToList('quote', { f_customer: item.Code }),
           empty: 'No quotes found for this customer.',
           columns: [
             { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('quote', r), mono: true },
@@ -499,6 +541,7 @@ export default {
         {
           key: 'projects', label: 'Projects', icon: 'bi-folder2-open text-violet-500',
           rows: (item, locals) => locals.relatedProjects || [],
+          viewAll: (item) => linkToList('project', { f_customer: item.Code }),
           empty: 'No projects found for this customer.',
           columns: [
             { label: 'Ref', value: (r) => `#${r.Number}`, href: (r) => linkTo('project', r), mono: true },
@@ -528,11 +571,11 @@ export default {
     ],
     readLocals: async (item) => {
       const [relatedInvoices, relatedQuotes, relatedProjects] = await Promise.all([
-        mdb.REST?.invoice?.find({ CustomerId: item.Id }).select('uuid Number Status IssuedDate GrossAmount AmountPaid').sort({ Number: -1 }).limit(50).lean() ?? [],
-        mdb.REST?.quote?.find({ CustomerId: item.Id }).select('uuid Number Status Date GrossAmount').sort({ Number: -1 }).limit(50).lean() ?? [],
-        mdb.REST?.project?.find({ CustomerCode: item.Code }).select('uuid Number Name Status StartDate EndDate').sort({ Number: -1 }).limit(50).lean() ?? [],
+        mdb.REST?.invoice?.find(byCustomer(item)).select('uuid Number Status IssuedDate GrossAmount AmountPaid').sort({ Number: -1 }).limit(50).lean() ?? [],
+        mdb.REST?.quote?.find(byCustomer(item)).select('uuid Number Status Date GrossAmount').sort({ Number: -1 }).limit(50).lean() ?? [],
+        mdb.REST?.project?.find({ CustomerCode: item.Code }).select('uuid Number Name Status StatusName StartDate EndDate').sort({ Number: -1 }).limit(50).lean() ?? [],
       ]);
-      return { relatedInvoices, relatedQuotes, relatedProjects };
+      return { relatedInvoices, relatedQuotes, relatedProjects: (relatedProjects || []).map(withProjectStatus) };
     },
   },
   employee: {
@@ -728,22 +771,11 @@ export default {
     deny: ['c', 'u', 'd'],
     // Tabs give one-click access to the most common status filters
     tabsby: 'Status',
-    tabsValues: [
-      { value: 'all', label: 'All' },
-      { value: 'Outstanding', label: 'Outstanding' },
-      { value: 'Paid', label: 'Paid' },
-      { value: 'Overdue', label: 'Overdue' },
-      { value: 'Credited', label: 'Credited' },
-      { value: 'Cancelled', label: 'Cancelled' },
-    ],
+    tabsValues: MONEY_STATUS_TABS([{ value: 'Credited', label: 'Credited' }, { value: 'Cancelled', label: 'Cancelled' }]),
+    tabMatch: (v) => (v === 'Unpaid' ? moneyStatusFilter(v) : null),
     filters: [
-      { field: 'Status', label: 'Status', type: 'select', options: [
-        { label: 'Outstanding', value: 'Outstanding' },
-        { label: 'Paid', value: 'Paid' },
-        { label: 'Overdue', value: 'Overdue' },
-        { label: 'Credited', value: 'Credited' },
-        { label: 'Cancelled', value: 'Cancelled' },
-      ]},
+      moneyStatusSelect([{ label: 'Credited', value: 'Credited' }, { label: 'Cancelled', value: 'Cancelled' }]),
+      BY_CUSTOMER, BY_PROJECT,
       { field: 'IssuedDate', label: 'Issued Date', type: 'daterange' },
       { field: 'GrossAmount', label: 'Gross Amount', type: 'numberrange' },
     ],
@@ -795,12 +827,7 @@ export default {
       cards: ['amounts', 'dates', { key: 'lineitems', label: 'Items', view: __path.join('tailwindcss', 'partials', 'record', '_card-lineitems') }, { key: 'payments', label: 'Payments', view: __path.join('tailwindcss', 'partials', 'record', '_card-payments') }],
       other: false,
     },
-    readLocals: async (item) => {
-      const customer = item.CustomerId && mdb.REST?.customer
-        ? await mdb.REST.customer.findOne({ Id: item.CustomerId }).select('uuid Name Code').lean()
-        : null;
-      return { relatedCustomer: customer };
-    },
+    readLocals: async (item, req) => ({ relatedCustomer: await customerOf(item), ...(await lineItemRefs(item, req)) }),
   },
   location: {
     title: 'Locations',
@@ -865,12 +892,17 @@ export default {
         linkTo: (matched) => linkTo('customer', matched),
       }
     },
+    // KashFlow may store Status as a number (StatusName beside it): rows
+    // read it in words, and tabs and the filter find either form.
+    displayRow: withProjectStatus,
+    tabMatch: (v, Model) => (PROJECT_STATUSES.includes(v) ? projectStatusFilter(v, Model) : null),
     filters: [
-      { field: 'Status', label: 'Status', type: 'select', options: [
+      { field: 'Status', label: 'Status', type: 'select', match: (v) => projectStatusFilter(v), options: [
         { label: 'Active', value: 'Active' },
         { label: 'Archived', value: 'Archived' },
         { label: 'Completed', value: 'Completed' },
       ]},
+      { field: 'customer', label: 'customer', type: 'key', model: 'customer', fields: { CustomerCode: 'Code' } },
       { field: 'StartDate', label: 'Start Date', type: 'daterange' },
       { field: 'ActualSalesAmount', label: 'Actual Sales', type: 'numberrange' },
     ],
@@ -904,9 +936,44 @@ export default {
       ].filter(Boolean),
       other: false,
       related: [{
+        key: 'invoices', label: 'Invoices', icon: 'bi-receipt text-green-500',
+        rows: (item, locals) => locals.relatedInvoices || [],
+        viewAll: (item) => linkToList('invoice', { f_project: item.Number }),
+        empty: 'No invoices on this project.',
+        columns: [
+          { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('invoice', r), mono: true },
+          { label: 'Customer', value: (r) => r.CustomerName },
+          { label: 'Issued', value: (r) => r.IssuedDate, format: 'date' },
+          { label: 'Status', badge: (r) => r.Status },
+          { label: 'Gross', value: (r) => r.GrossAmount, format: 'money', align: 'right' },
+        ],
+      }, {
+        key: 'purchases', label: 'Purchases', icon: 'bi-bag text-amber-500',
+        rows: (item, locals) => locals.relatedPurchases || [],
+        viewAll: (item) => linkToList('purchase', { f_project: item.Number }),
+        empty: 'No purchases on this project.',
+        columns: [
+          { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('purchase', r), mono: true },
+          { label: 'Supplier', value: (r) => r.SupplierName },
+          { label: 'Issued', value: (r) => r.IssuedDate, format: 'date' },
+          { label: 'Status', badge: (r) => r.Status },
+          { label: 'Gross', value: (r) => r.GrossAmount, format: 'money', align: 'right' },
+        ],
+      }, {
+        key: 'quotes', label: 'Quotes', icon: 'bi-file-earmark-text text-blue-500',
+        rows: (item, locals) => locals.relatedQuotes || [],
+        viewAll: (item) => linkToList('quote', { f_project: item.Number }),
+        empty: 'No quotes on this project.',
+        columns: [
+          { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('quote', r), mono: true },
+          { label: 'Date', value: (r) => r.Date, format: 'date' },
+          { label: 'Status', badge: (r) => r.Status },
+          { label: 'Gross', value: (r) => r.GrossAmount, format: 'money', align: 'right' },
+        ],
+      }, {
         key: 'sites', label: 'Sites', icon: 'bi-geo-alt text-blue-500',
         rows: (item, locals) => locals.relatedSites || [],
-        viewAll: () => '/sites',
+        viewAll: (item) => linkToList('site', { f_project: item.Number }),
         empty: 'No sites linked to this project.',
         columns: [
           { label: 'Title', value: (r) => r.title, href: (r) => linkTo('site', r.uuid) },
@@ -923,7 +990,15 @@ export default {
           : null,
         mdb.INTERNAL?.site?.find({ projectId: item._id }).select('uuid title status startDate endDate').sort({ startDate: -1 }).lean() ?? [],
       ]);
-      return { relatedCustomer, relatedSites };
+      // The money on this job, by its number (on the record or one of its lines).
+      const n = Number(item.Number);
+      const onJob = Number.isFinite(n) ? onProject(n) : null;
+      const [relatedInvoices, relatedPurchases, relatedQuotes] = onJob ? await Promise.all([
+        mdb.REST?.invoice?.find(onJob).select('uuid Number CustomerName IssuedDate Status GrossAmount').sort({ Number: -1 }).limit(50).lean() ?? [],
+        mdb.REST?.purchase?.find(onJob).select('uuid Number SupplierName IssuedDate Status GrossAmount').sort({ Number: -1 }).limit(50).lean() ?? [],
+        mdb.REST?.quote?.find(onJob).select('uuid Number Date Status GrossAmount').sort({ Number: -1 }).limit(50).lean() ?? [],
+      ]) : [[], [], []];
+      return { relatedCustomer, relatedSites, relatedInvoices, relatedPurchases, relatedQuotes };
     },
   },
   quote: {
@@ -958,6 +1033,7 @@ export default {
         { label: 'Draft', value: 'Draft' },
         { label: 'Cancelled', value: 'Cancelled' },
       ]},
+      BY_CUSTOMER, BY_PROJECT,
       { field: 'Date', label: 'Date', type: 'daterange' },
       { field: 'GrossAmount', label: 'Gross Amount', type: 'numberrange' },
     ],
@@ -999,12 +1075,7 @@ export default {
       cards: ['amounts', { key: 'lineitems', label: 'Items', view: __path.join('tailwindcss', 'partials', 'record', '_card-lineitems') }],
       other: false,
     },
-    readLocals: async (item) => {
-      const customer = item.CustomerId && mdb.REST?.customer
-        ? await mdb.REST.customer.findOne({ Id: item.CustomerId }).select('uuid Name Code').lean()
-        : null;
-      return { relatedCustomer: customer };
-    },
+    readLocals: async (item, req) => ({ relatedCustomer: await customerOf(item), ...(await lineItemRefs(item, req)) }),
   },
   purchase: {
     title: 'Purchases',
@@ -1055,20 +1126,11 @@ export default {
     deny: ['c', 'u', 'd'],
     // Tabs give one-click access to the most common status filters
     tabsby: 'Status',
-    tabsValues: [
-      { value: 'all', label: 'All' },
-      { value: 'Outstanding', label: 'Outstanding' },
-      { value: 'Paid', label: 'Paid' },
-      { value: 'Overdue', label: 'Overdue' },
-      { value: 'Cancelled', label: 'Cancelled' },
-    ],
+    tabsValues: MONEY_STATUS_TABS([{ value: 'Cancelled', label: 'Cancelled' }]),
+    tabMatch: (v) => (v === 'Unpaid' ? moneyStatusFilter(v) : null),
     filters: [
-      { field: 'Status', label: 'Status', type: 'select', options: [
-        { label: 'Outstanding', value: 'Outstanding' },
-        { label: 'Paid', value: 'Paid' },
-        { label: 'Overdue', value: 'Overdue' },
-        { label: 'Cancelled', value: 'Cancelled' },
-      ]},
+      moneyStatusSelect([{ label: 'Cancelled', value: 'Cancelled' }]),
+      BY_SUPPLIER, BY_PROJECT,
       { field: 'IssuedDate', label: 'Issued Date', type: 'daterange' },
       { field: 'GrossAmount', label: 'Gross Amount', type: 'numberrange' },
     ],
@@ -1127,9 +1189,10 @@ export default {
       other: false,
     },
     readLocals: async (item, req) => {
-      const supplier = item.SupplierId && mdb.REST?.supplier
-        ? await mdb.REST.supplier.findOne({ Id: item.SupplierId }).select('uuid Name Code WithholdingTaxRate').lean()
-        : null;
+      const supSel = 'uuid Name Code WithholdingTaxRate';
+      const supplier = !mdb.REST?.supplier ? null
+        : (item.SupplierId != null ? await mdb.REST.supplier.findOne({ Id: item.SupplierId }).select(supSel).lean() : null)
+          || (item.SupplierCode ? await mdb.REST.supplier.findOne({ Code: item.SupplierCode }).select(supSel).lean() : null);
       // Paperless document that was sent to KashFlow as this purchase (PICP linkage).
       // Only surface the link to people who can open /paperless/ocr (Documents view).
       let paperlessDoc = null;
@@ -1142,23 +1205,8 @@ export default {
             .select('paperlessId title').lean();
         }
       }
-      // Resolve line-item ProjectNumber / NominalCode references to their names so
-      // the items table can show "Project name" / "Nominal name" instead of bare codes.
-      const projectNumbers = [...new Set((item.LineItems || []).map(li => li.ProjectNumber).filter(n => n != null && n !== 0))];
-      const nominalCodes   = [...new Set((item.LineItems || []).map(li => li.NominalCode).filter(n => n != null))];
-      const lineItemProjects = {};
-      const lineItemNominals = {};
-      if (projectNumbers.length && mdb.REST?.project) {
-        // Subcontractors can read their own purchases but have no project access —
-        // give them the name without a link that would 403.
-        const canReadProjects = ['admin', 'accountant'].includes(req?.user?.role);
-        const projects = await mdb.REST.project.find({ Number: { $in: projectNumbers } }).select('uuid Number Name').lean();
-        for (const p of projects) lineItemProjects[p.Number] = { uuid: canReadProjects ? p.uuid : null, name: p.Name };
-      }
-      if (nominalCodes.length && mdb.REST?.nominal) {
-        const nominals = await mdb.REST.nominal.find({ Code: { $in: nominalCodes.map(Number).filter(Number.isFinite) } }).select('Code Name').lean();
-        for (const n of nominals) lineItemNominals[n.Code] = n.Name;
-      }
+      // Line items' projects and nominals by name (shared with invoices and quotes).
+      const { lineItemProjects, lineItemNominals } = await lineItemRefs(item, req);
       return { relatedSupplier: supplier, paperlessDoc, lineItemProjects, lineItemNominals };
     },
   },
@@ -1305,7 +1353,7 @@ export default {
         {
           label: 'Edit CIS Details', icon: 'bi-pencil-square', primary: true,
           show: (ctx) => ctx.item.WithholdingTaxRate != null && Number(ctx.item.WithholdingTaxRate) >= 0,
-          href: () => '/subcontractor/assign',
+          href: (item) => `/subcontractor/assign?supplier=${encodeURIComponent(item.uuid || '')}`,
         },
       ],
       cards: ['balances', 'note', { key: 'cis', label: 'CIS calendars', view: __path.join('tailwindcss', 'supplier', '_card-cis-calendars') }],
@@ -1313,7 +1361,7 @@ export default {
       related: [{
         key: 'purchases', label: 'Purchases', icon: 'bi-receipt text-green-500',
         rows: (item) => (Array.isArray(item.purchases) ? item.purchases : []),
-        viewAll: () => '/purchases',
+        viewAll: (item) => linkToList('purchase', { f_supplier: item.Code }),
         empty: 'No purchases found for this supplier.',
         columns: [
           { label: 'Number', value: (p) => p.Number, href: (p) => `https://app.kashflow.com/#purchases/${encodeURIComponent(p.Number)}`, external: true },

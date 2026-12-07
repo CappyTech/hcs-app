@@ -177,12 +177,12 @@
                     <% if (isPurchase) { %>
                       KF#: <%= record.invoiceNumber || '' %> SF#: <%= record.supplierReference || '' %>
                       <% if (record.weeklyPay) { %>
-                        "“ £<%= record.weeklyPay.toFixed(2) %>
+                        "“ <%= formatCurrency(Number(record.weeklyPay)) %>
                       <% } %>
                     <% } else { %>
                       <%= record.location?.name || record.job?.label || '' %>
                       <% if (record.weeklyPay) { %>
-                        £<%= record.weeklyPay.toFixed(2) %>
+                        <%= formatCurrency(Number(record.weeklyPay)) %>
                       <% } %>
                     <% } %>
                   </a>
@@ -207,7 +207,7 @@
         <% }); %>
 
         <td class="border border-gray-300 dark:border-gray-700 text-center px-3 py-2 font-semibold whitespace-nowrap">
-          £<%= details.weeklyPay.toFixed(2) %><br>
+          <%= formatCurrency(Number(details.weeklyPay)) %><br>
           <% if (details.totalHoursWorked > 0) { %>
           <span class="text-xs font-normal text-gray-700 dark:text-gray-300"><%= details.totalHoursWorked %>h</span>
           <% } else if (details.totalDaysWorked > 0) { %>

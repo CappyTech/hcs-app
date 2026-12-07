@@ -22,6 +22,7 @@
 
 import mdb from '../services/mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
+import { formatCurrency as gbp } from '../../services/currencyService.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -742,7 +743,7 @@ async function processPayrollRun(runId) {
     { new: true }
   );
 
-  logger.info(`[payrollCalculationService] Run ${run.uuid} processed — ${employees.length} employees, gross £${totals.grossPay.toFixed(2)}`);
+  logger.info(`[payrollCalculationService] Run ${run.uuid} processed — ${employees.length} employees, gross ${gbp(Number(totals.grossPay) || 0)}`);
   return updatedRun;
 }
 
