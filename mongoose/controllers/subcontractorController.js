@@ -19,6 +19,28 @@ const REF_VALIDATORS = {
 };
 
 /**
+ * The supplier update for Edit CIS Details.
+ *
+ * Who owns WithholdingTaxRate + WithholdingTaxReferences: once someone saves
+ * them here, hcs-app does. CISDetailsSetAt / CISDetailsSetBy mark that, and the
+ * sync adapter keeps both fields while the marker is set (hcs-sync
+ * syncConfig.appOwned). Until then the accounting system's values fill them.
+ * "Use the accounting system's values" (handBack) clears the marker and leaves
+ * the values for the next sync to replace.
+ */
+export function cisDetailsUpdate({ rate, refs, username, handBack = false, now = new Date() }) {
+  if (handBack) return { $unset: { CISDetailsSetAt: '', CISDetailsSetBy: '' } };
+  return {
+    $set: {
+      WithholdingTaxRate: rate,
+      WithholdingTaxReferences: refs.length > 0 ? refs : null,
+      CISDetailsSetAt: now,
+      CISDetailsSetBy: username || null,
+    },
+  };
+}
+
+/**
  * GET /subcontractor/assign
  * Renders a form to pick a supplier and edit their CIS details.
  */
@@ -121,20 +143,12 @@ export const changeSupplier = async (req, res, next) => {
       return res.redirect(`/supplier/change/${req.params.uuid}`);
     }
 
+    const handBack = req.body.useAccountingValues === 'on' || req.body.useAccountingValues === 'true';
     await mdb.REST.supplier.updateOne(
       { uuid: req.params.uuid },
-      {
-        $set: {
-          // OLD SOAP fields — commented out
-          // Subcontractor: !!subcontractor,
-          // IsSubcontractor: !!subcontractor,
-          // CISRate: cisRate,
-          // CISNumber: cisNumber || null,
-          WithholdingTaxRate: parsedRate,
-          WithholdingTaxReferences: parsedRefs.length > 0 ? parsedRefs : null,
-        },
-      },
+      cisDetailsUpdate({ rate: parsedRate, refs: parsedRefs, username: req.user?.username, handBack }),
     );
+    if (handBack) req.flash("success", "CIS details will come from the accounting system again at the next sync.");
 
     return res.redirect("/suppliers");
   } catch (error) {
@@ -142,4 +156,4 @@ export const changeSupplier = async (req, res, next) => {
   }
 };
 
-export default { renderAssignForm, assignSubcontractor, renderChangeSupplierForm, changeSupplier };
+export default { renderAssignForm, assignSubcontractor, renderChangeSupplierForm, changeSupplier, cisDetailsUpdate };

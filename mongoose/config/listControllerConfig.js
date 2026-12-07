@@ -1187,7 +1187,7 @@ export default {
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid',
       // Nested objects / arrays — too complex for a list row
       'PaymentTerms', 'Currency', 'Contacts', 'Address', 'DeliveryAddresses',
-      'BankAccount', 'WithholdingTaxReferences',
+      'BankAccount', 'WithholdingTaxReferences', 'CISDetailsSetAt', 'CISDetailsSetBy',
       // KashFlow UI / print-layout flags not relevant in the CIS context
       'Website', 'DefaultPdfTheme', 'PaymentMethod', 'SourceName', 'TradeBorderType',
       'UsesDefaultPdftTheme', 'CreateSupplierCodeIfDuplicate', 'CreateSupplierNameIfEmptyOrNull',
@@ -1245,7 +1245,7 @@ export default {
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid',
       // Nested objects / arrays — address and contact detail is on the supplier detail view
       'PaymentTerms', 'Currency', 'Contacts', 'Address', 'DeliveryAddresses',
-      'WithholdingTaxReferences', 'BankAccount',
+      'WithholdingTaxReferences', 'BankAccount', 'CISDetailsSetAt', 'CISDetailsSetBy',
       // KashFlow UI / print-layout flags — only meaningful inside KashFlow
       'Website', 'DefaultPdfTheme', 'PaymentMethod', 'SourceName', 'TradeBorderType',
       'UsesDefaultPdftTheme', 'CreateSupplierCodeIfDuplicate', 'CreateSupplierNameIfEmptyOrNull',

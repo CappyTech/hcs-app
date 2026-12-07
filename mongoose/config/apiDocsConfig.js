@@ -878,7 +878,7 @@ const apiDocs = [
                 { name: 'ExchangeRate', type: 'number', required: false, description: 'Exchange rate.' },
               ],
             },
-            { name: 'WithholdingTaxRate',              type: 'number',  required: false, description: 'WHT deduction rate. Protected from sync overwrites in hcs-sync.' },
+            { name: 'WithholdingTaxRate',              type: 'number',  required: false, description: 'WHT deduction rate. Once set in hcs-app (Edit CIS Details, which stamps CISDetailsSetAt), hcs-sync keeps it; until then KashFlow fills it.' },
             { name: 'UniqueEntityNumber',              type: 'string',  required: false, description: 'Unique entity number (e.g. company registration).' },
             { name: 'Note',                            type: 'string',  required: false, description: 'Free-text note.' },
             { name: 'CreateSupplierCodeIfDuplicate',   type: 'boolean', required: false, description: 'Write-only. When true, KashFlow auto-generates a unique code if the supplied Code already exists.' },
@@ -938,7 +938,7 @@ const apiDocs = [
         },
         notes: [
           'CreateSupplierCodeIfDuplicate and CreateSupplierNameIfEmptyOrNull are write-only flags — they do not appear in the response.',
-          'WithholdingTaxRate is a protected field in hcs-sync and will not be overwritten during sync.',
+          'WithholdingTaxRate and WithholdingTaxReferences belong to hcs-app once set there (CISDetailsSetAt): hcs-sync then keeps them. Until then the KashFlow values are synced.',
         ],
       },
       {
@@ -1024,7 +1024,7 @@ const apiDocs = [
             { name: 'VatNumber',           type: 'string',  required: false, description: 'VAT registration number.' },
             { name: 'PaymentMethod',       type: 'integer', required: false, description: 'Default payment method code.' },
             { name: 'DefaultNominalCode',  type: 'integer', required: false, description: 'Default nominal code.' },
-            { name: 'WithholdingTaxRate',  type: 'number',  required: false, description: 'WHT rate. Protected from hcs-sync overwrites.' },
+            { name: 'WithholdingTaxRate',  type: 'number',  required: false, description: 'WHT rate. Kept by hcs-sync once set in hcs-app (CISDetailsSetAt); otherwise from KashFlow.' },
             { name: 'BilledNetAmount',     type: 'number',  required: false, description: 'Read-only. Cumulative net billed.' },
             { name: 'BilledVatAmount',     type: 'number',  required: false, description: 'Read-only. Cumulative VAT billed.' },
             { name: 'UniqueEntityNumber',  type: 'string',  required: false, description: 'Unique entity number.' },
@@ -1131,7 +1131,7 @@ const apiDocs = [
         notes: [
           'Changing the Code field in the request body renames the supplier — the response will be HTTP 201.',
           'Read-only response fields (Id, BilledNetAmount, CreatedDate, etc.) are the same as for POST /suppliers.',
-          'WithholdingTaxRate is a protected field in hcs-sync — sync will not overwrite it.',
+          'WithholdingTaxRate and WithholdingTaxReferences are kept by hcs-sync once set in hcs-app (CISDetailsSetAt); otherwise KashFlow fills them.',
         ],
       },
       {

@@ -2,6 +2,13 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.200.0] - 2026-12-07
+
+### Changed
+- **A supplier's CIS rate and references now stay as you set them.** Edit CIS Details (`/supplier/change/:uuid`) stamps `CISDetailsSetAt` and `CISDetailsSetBy` (hcs-schemas 3.3.0). hcs-sync 0.22.0 keeps `WithholdingTaxRate` and `WithholdingTaxReferences` on any supplier with that marker. Before this, the next sync could replace an edit with the accounting system's values. Suppliers nobody has edited here still take their values from the accounting system, so today's CIS figures don't change.
+- The form says where the values come from. Once they're set here, a "Use the accounting system's values again" box clears the marker, and the next sync replaces them.
+- The API reference no longer claims `WithholdingTaxRate` was always protected from sync.
+
 ## [6.199.6] - 2026-12-07
 
 ### Fixed
