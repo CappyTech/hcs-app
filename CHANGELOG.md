@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.201.1] - 2026-12-07
+
+### Fixed
+- CIS dashboard: the Totals "Worked out" cell reads "—", like its rows, when no supplier has a worked-out figure (was £0.00).
+- Edit CIS Details from a supplier page goes straight to that supplier's form instead of stopping at the picker.
+
 ## [6.201.0] - 2026-12-07
 
 ### Added

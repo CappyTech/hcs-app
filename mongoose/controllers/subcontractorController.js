@@ -49,6 +49,13 @@ export function cisDetailsUpdate({ rate, refs, username, handBack = false, now =
  */
 export const renderAssignForm = async (req, res, next) => {
   try {
+    // Opened from a supplier's page (?supplier=<uuid>): a known supplier
+    // needs no picking, so go straight to its form.
+    const wanted = typeof req.query?.supplier === "string" && UUID.test(req.query.supplier) ? req.query.supplier.toLowerCase() : null;
+    if (wanted && (await mdb.REST.supplier.exists({ uuid: wanted }))) {
+      return res.redirect(`/supplier/change/${wanted}`);
+    }
+
     // Show all suppliers so any can be edited — not just unassigned ones
     const suppliers = await mdb.REST.supplier
       .find({})
@@ -56,15 +63,9 @@ export const renderAssignForm = async (req, res, next) => {
       .select("uuid Name Code WithholdingTaxRate")
       .lean();
 
-    // Opened from a supplier's page (?supplier=<uuid>): that supplier is
-    // already picked.
-    const wanted = typeof req.query?.supplier === "string" && UUID.test(req.query.supplier) ? req.query.supplier.toLowerCase() : null;
-    const selectedSupplier = wanted && suppliers.some((s) => s.uuid === wanted) ? wanted : null;
-
     res.render(path.join("tailwindcss", "supplier", "assignSubcontractor"), {
       title: "Edit CIS Details",
       suppliers,
-      selectedSupplier,
     });
   } catch (error) {
     next(error);

@@ -143,7 +143,7 @@
             </tbody>
             <tfoot class="bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-200 font-semibold">
               <%
-                let totGross = 0, totLabour = 0, totMaterials = 0, totCIS = 0, totRC = 0, totDocCIS = 0;
+                let totGross = 0, totLabour = 0, totMaterials = 0, totCIS = 0, totRC = 0, totDocCIS = 0, anyDocCIS = false;
                 suppliers.forEach(s => {
                   const st = supplierTotals[String(s.Id)];
                   if (!st) return;
@@ -152,6 +152,7 @@
                   totMaterials += st.materialsCost || 0;
                   totCIS += (st.cisDeductions && st.cisDeductions !== 0) ? st.cisDeductions : (st.calculatedCISDeduction || 0);
                   totDocCIS += st.documentCIS || 0;
+                  if (st.documentCount) anyDocCIS = true;
                   totRC += st.reverseChargeVAT || 0;
                 });
               %>
@@ -161,7 +162,7 @@
                 <td class="border border-gray-200 dark:border-gray-700 px-4 py-2 text-right"><%= formatCurrency(totLabour) %></td>
                 <td class="border border-gray-200 dark:border-gray-700 px-4 py-2 text-right font-bold"><%= formatCurrency(totMaterials) %></td>
                 <td class="border border-gray-200 dark:border-gray-700 px-4 py-2 text-right font-bold"><%= formatCurrency(totCIS) %></td>
-                <td class="border border-gray-200 dark:border-gray-700 px-4 py-2 text-right"><%= formatCurrency(totDocCIS) %></td>
+                <td class="border border-gray-200 dark:border-gray-700 px-4 py-2 text-right" data-document-cis-total="<%= anyDocCIS ? 'some' : 'none' %>"><%= anyDocCIS ? formatCurrency(totDocCIS) : '—' %></td>
                 <td class="border border-gray-200 dark:border-gray-700 px-4 py-2 text-right"><%= formatCurrency(totRC) %></td>
               </tr>
             </tfoot>
