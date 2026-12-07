@@ -2,6 +2,18 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.196.0] - 2026-12-07
+
+Beyond CRUD, phase 3: lists become views you look things up in, and home becomes "what needs me".
+
+### Added
+- **Saved views.** Any list's state (search, tab, filters, sort and columns) can be saved under a plain name with **Save view** on the list page, for yourself or, with the new `/views/share` permission (admin by default, grantable), shared with the company. A view only stores the list's address, so opening one runs the list's own guards and data scoping: each person sees only the records they may. Views appear on the area's overview and the model overview, in the header's search-or-jump box and a new bookmark button, on a new **Saved views** page (`/views`, rename, share or delete your own), and in search results. A list showing a view says so, and offers to update the view when you have changed it.
+- **Ready-made views per area** (`config/savedViewsConfig.js`), seeded at start-up and kept in step with the config: My live sites, Sites with nobody in charge, Sites past their end date, Vans due MOT, Vehicles off the road, My open tasks, Right to work checks due, Leave waiting for a decision, Overdue invoices, Purchases due this week, Training expired, Open accident reports and Users without two-step sign-in. New overview figures back three of them: `site.mine`, `vehicle.motDue` and `task.mine`.
+- **Columns on any list.** A Columns menu chooses and keeps the columns shown (`?cols=`), so a view can carry its own columns.
+- **"What needs me" at the top of home**: Today, This week and Waiting on me. It lists your tasks due, the compliance reminders that become tasks this week (for whoever may open Upcoming system tasks), approvals waiting on you (attendance days you can approve, leave to decide, your own planned days to confirm) and gaps in records you can change (a site with nobody in charge or past its end date, a vehicle with no MOT date, an employee with no right to work check). Each line is an action that opens the record at the section that needs doing, such as "has nobody in charge → Name someone". Every query is limited to your data scope and to records you may edit, so an employee sees their own things, a site manager their sites and an admin everything.
+
+### Changed
+- **Home keeps everyone's own layout.** "What needs me" sits above the pinned figures, lists and tiles and is on by default, including for layouts saved before it existed; Customise home has a switch to turn it off.
 ## [6.195.0] - 2026-12-07
 
 ### Added

@@ -1,0 +1,27 @@
+<%#
+  Saved views on a list page (savedViewService.listContext): which saved view
+  is showing, and updating it to the page's current state when it has changed.
+  Locals: sv (res.locals.savedViewCtx).
+%>
+<% if (sv && sv.current) { %>
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3 border border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 rounded-xl px-4 py-3 text-sm" data-saved-view="<%= sv.current.uuid %>">
+  <span class="text-green-800 dark:text-green-300 flex items-center gap-2">
+    <i class="bi bi-bookmark-star-fill" aria-hidden="true"></i>
+    Saved view: <strong><%= sv.current.name %></strong>
+    <span class="text-xs text-green-700/80 dark:text-green-400/80"><%= sv.current.scope === 'builtin' ? 'ready-made' : (sv.current.scope === 'shared' ? 'shared with the company' : 'yours') %></span>
+  </span>
+  <span class="flex flex-wrap items-center gap-3">
+    <% if (sv.changed && sv.current.canManage) { %>
+    <form method="POST" action="/views/<%= sv.current.uuid %>" class="inline">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="query" value="<%= sv.query %>">
+      <button type="submit" class="font-medium text-green-700 dark:text-green-300 hover:underline">Update the view to this</button>
+    </form>
+    <% } else if (sv.changed) { %>
+    <span class="text-xs text-gray-600 dark:text-gray-400">Changed since opening. Save it as your own view to keep this.</span>
+    <% } %>
+    <a href="<%= sv.current.href %>" class="font-medium text-green-700 dark:text-green-300 hover:underline">Reset</a>
+    <a href="/views" class="font-medium text-green-700 dark:text-green-300 hover:underline">All saved views</a>
+  </span>
+</div>
+<% } %>

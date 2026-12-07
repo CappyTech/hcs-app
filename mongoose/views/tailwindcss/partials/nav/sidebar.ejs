@@ -99,7 +99,11 @@
         </div>
       </details>
       <% } %>
-      <a href="/help" class="<%= _link(_nav.help.active) %> border-t border-gray-100 dark:border-gray-700 rounded-t-none pt-3" <%- _nav.help.active ? 'aria-current="page"' : '' %>>
+      <% const _viewsActive = typeof locals.navActive === 'function' && locals.navActive('/views'); %>
+      <a href="/views" class="<%= _link(_viewsActive) %> border-t border-gray-100 dark:border-gray-700 rounded-t-none pt-3" <%- _viewsActive ? 'aria-current="page"' : '' %>>
+        <i class="bi bi-bookmark-star text-base w-5 text-center" aria-hidden="true"></i><span>Saved views</span>
+      </a>
+      <a href="/help" class="<%= _link(_nav.help.active) %>" <%- _nav.help.active ? 'aria-current="page"' : '' %>>
         <i class="bi bi-question-circle text-base w-5 text-center" aria-hidden="true"></i><span>Help</span>
       </a>
     </div>

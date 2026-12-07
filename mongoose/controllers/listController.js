@@ -12,6 +12,7 @@ import bulkDelete from '../services/bulkDeleteService.js';
 import archive, { onlyArchived } from '../services/archiveService.js';
 import { listPathFor } from '../services/listPathService.js';
 import rbac from '../config/rolePermissionsConfig.js';
+import savedViews from '../services/savedViewService.js';
 
 /**
  * The fields a list's search box matches: the list's own searchFields, else
@@ -352,6 +353,9 @@ function countActiveFilters(req, filterConfigs) {
       } catch (err) {
         logger.warn(`[listController] overview view for ${modelName} skipped: ${err.message}`);
       }
+      // Saved views: the view being shown (?sv=) and what the page would save
+      res.locals = res.locals || {};
+      res.locals.savedViewCtx = await savedViews.listContext(req, { list: modelName, model: modelName }).catch(() => null);
 
       const listLayout = req.query.layout || config.layout || 'table';
 
@@ -474,7 +478,10 @@ function countActiveFilters(req, filterConfigs) {
           });
         }
 
-        const headers = generateHeaders(items[0], config, modelName);
+        const allHeaders = generateHeaders(items[0], config, modelName);
+        // ?cols= narrows and orders the columns (a saved view's column choice)
+        const headers = savedViews.pickColumns(allHeaders, req.query.cols);
+        if (res.locals?.savedViewCtx) res.locals.savedViewCtx.allColumns = allHeaders;
 
         // Hidden management
         const defaultHidden = ["_id", "__v"];
@@ -765,6 +772,8 @@ for (const [aliasName, aliasConfig] of Object.entries(listControllerConfig)) {
     } catch (err) {
       logger.warn(`[listController] overview view for ${aliasName} skipped: ${err.message}`);
     }
+    res.locals = res.locals || {};
+    res.locals.savedViewCtx = await savedViews.listContext(req, { list: aliasName, model: targetModelName }).catch(() => null);
 
     const listLayout = req.query.layout || config.layout || 'table';
 
@@ -832,7 +841,9 @@ for (const [aliasName, aliasConfig] of Object.entries(listControllerConfig)) {
         });
       }
 
-      const headers = generateHeaders(items[0], config, aliasName);
+      const allHeaders = generateHeaders(items[0], config, aliasName);
+      const headers = savedViews.pickColumns(allHeaders, req.query.cols);
+      if (res.locals?.savedViewCtx) res.locals.savedViewCtx.allColumns = allHeaders;
       const defaultHidden = ["_id", "__v"];
       const autoHideUnderscore = config.autoHideUnderscore !== false;
       const hidden = new Set([...(config.hideFields || []), ...(config.listOnlyHideFields || []), ...defaultHidden]);

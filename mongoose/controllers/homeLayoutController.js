@@ -22,7 +22,7 @@ function selection(layout) {
 // `layout` is express-ejs-layouts' own local (the page template's path), so
 // the pins are passed as `selected` only; a `layout` object here is a 500.
 function render(res, { layout, ...opts }) {
-  res.render(view, { ...opts, selected: selection(layout), limits: homeLayout.LIMITS });
+  res.render(view, { ...opts, selected: selection(layout), needsMe: layout?.needsMe !== false, limits: homeLayout.LIMITS });
 }
 
 // ── Your own home ────────────────────────────────────────────────────────
@@ -48,7 +48,7 @@ export const getCustomise = async (req, res, next) => {
 export const postCustomise = async (req, res) => {
   try {
     const allowed = homeLayout.allKeys(homeLayout.options(req));
-    await homeLayout.save('user', req.user._id, homeLayout.fromForm(req.body, allowed), req.user._id);
+    await homeLayout.save('user', req.user._id, { ...homeLayout.fromForm(req.body, allowed), needsMe: homeLayout.needsMeFromForm(req.body) }, req.user._id);
     req.flash('success', 'Your home page is saved.');
     return res.redirect('/');
   } catch (err) {
@@ -102,7 +102,7 @@ export const postRoleDefault = async (req, res, next) => {
   if (!role) return next();
   try {
     const allowed = homeLayout.allKeys(homeLayout.options(null));
-    await homeLayout.save('role', role, homeLayout.fromForm(req.body, allowed), req.user._id);
+    await homeLayout.save('role', role, { ...homeLayout.fromForm(req.body, allowed), needsMe: homeLayout.needsMeFromForm(req.body) }, req.user._id);
     req.flash('success', `Saved the starting home page for ${role}.`);
   } catch (err) {
     logger.warn(`[homeLayout] role save failed: ${err.message}`);

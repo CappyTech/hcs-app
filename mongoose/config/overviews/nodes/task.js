@@ -30,6 +30,7 @@ export default {
 
   figures: {
     open: { label: 'Open tasks', where: { completed: false } },
+    mine: { label: 'My open tasks', where: { completed: false, userId: { $me: true } } },
     overdue: { label: 'Overdue', severity: 'critical', where: { completed: false, dueDate: { $beforeNow: true } } },
     dueWeek: { label: 'Due in the next 7 days', where: { completed: false, dueDate: { $withinNextDays: 7 } } },
     systemOpen: { label: 'Open compliance reminders', where: { completed: false, source: 'system' } },

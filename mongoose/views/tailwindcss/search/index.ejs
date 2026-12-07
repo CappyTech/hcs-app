@@ -52,6 +52,8 @@
           <h2 id="group-<%= g.key %>" class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400"><%= g.label %></h2>
           <% if (g.key === 'page') { %>
             <a href="/sitemap" class="text-xs text-green-700 dark:text-green-400 hover:underline">All pages</a>
+          <% } else if (g.key === 'view') { %>
+            <a href="/views" class="text-xs text-green-700 dark:text-green-400 hover:underline">All saved views</a>
           <% } else if (g.more && !type) { %>
             <a href="/search?q=<%= _esc(q) %>&type=<%= g.key %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Show more</a>
           <% } else if (g.list) { %>

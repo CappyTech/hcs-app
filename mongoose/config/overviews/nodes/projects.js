@@ -40,6 +40,8 @@ export default [
       endingSoon: { label: 'Ending in 30 days', severity: 'warning', where: { ...OPEN_SITE, endDate: { $withinNextDays: 30 } } },
       startingSoon: { label: 'Starting in 30 days', where: { status: 'Planned', startDate: { $withinNextDays: 30 } } },
       completedYear: { label: 'Completed in the last year', where: { status: 'Completed', endDate: { $withinPastDays: 365 } } },
+      // Saved view "My live sites": running sites that name the viewer.
+      mine: { label: 'My live sites', hint: 'In progress and naming you as a site manager or supervisor', where: { status: 'In Progress', siteManagers: { $me: true } } },
       noSiteManager: { label: 'Open with no site manager', hint: 'Site roles can\'t see a site until someone is named on it', severity: 'warning', where: { ...OPEN_SITE, 'siteManagers.0': { $exists: false } } },
     },
     summary: ['inProgress', 'overdue', 'endingSoon'],
