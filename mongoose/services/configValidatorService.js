@@ -33,6 +33,7 @@ const KNOWN_LIST_KEYS = new Set([
   'readView', 'readLocals', 'searchFields', 'handlesDocuments',
   'pathOverride', 'basePath', 'listPath', // listPath: the tile link (indexController)
   'displayHints', // how a field reads on the record page (fieldModelService.kindOf)
+  'optionLabels', // { field: { value: 'Label' } }: how fixed choices read (fieldModelService)
 ]);
 
 // Options honoured by CRUDController.
@@ -44,6 +45,7 @@ const KNOWN_CRUD_KEYS = new Set([
   'beforeCreate', 'afterCreate', 'afterUpdate', 'useSave',
   'readView', 'readLocals', 'updateView', 'updateLocals', 'recordLocks',
   'displayHints',
+  'optionLabels',
 ]);
 
 // Config keys that are intentionally NOT model names (special/fallback blocks).

@@ -89,6 +89,28 @@ export function forgetSlugs(model) {
 export const slugFor = (model, uuid) =>
   (uuid && slugBook.get(String(model).toLowerCase())?.get(String(uuid))) || null;
 
+const UUID_LIKE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+// A stored ref that can't make a sensible address: control bytes, the
+// replacement character of a botched decode, or one too long to be a key.
+const BROKEN_REF = /[\u0000-\u001f\u007f\ufffd]/;
+
+/**
+ * The ref for a record's friendly address: its slug, else its uuid, else (a
+ * stored uuid that isn't one, e.g. typed in by hand) its _id, which the
+ * address router also finds. null when there is nothing usable; a missing
+ * uuid still renders as nothing (''), as it always has.
+ */
+function refFor(model, uuid, slug, id) {
+  const known = slug || slugFor(model, uuid);
+  if (known) return encode(known);
+  if (uuid === undefined || uuid === null || uuid === '') return '';
+  const s = String(uuid);
+  if (UUID_LIKE.test(s)) return encode(s);
+  if (BROKEN_REF.test(s) || s.length > 200) return id && OBJECT_ID.test(id) ? id : null;
+  return encode(s);
+}
+
 /**
  * Build the address of a record page.
  *
@@ -115,10 +137,12 @@ export const slugFor = (model, uuid) =>
 export function linkTo(target, uuid, action = 'read', opts = {}) {
   let model = target;
   let slug = null;
+  let id = null;
   if (target && typeof target === 'object') {
     model = target.model || target.basePath;
     if (uuid === undefined || uuid === null) uuid = target.uuid;
     slug = target.slug || null;
+    id = target._id ? String(target._id) : null;
   }
   // Lenient on purpose: a view rendered without its basePath must still
   // render (as it did with the hardcoded links), not throw.
@@ -146,7 +170,10 @@ export function linkTo(target, uuid, action = 'read', opts = {}) {
   } else if (action === 'create') {
     path = `${base}/new`;
   } else {
-    const ref = encode(slug || slugFor(model, uuid) || uuid);
+    const ref = refFor(model, uuid, slug, id);
+    // A record with no usable ref (a stored uuid that isn't one, and no slug
+    // or id to go by) gets its list, never a broken address.
+    if (ref === null) return base + queryString(opts.query);
     path = `${base}/${ref}`;
     if (action === 'update') {
       const section = opts.section ? encode(opts.section) : '';

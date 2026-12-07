@@ -142,9 +142,11 @@ function addRoutes(seg, originalModel, prefix, listPath, { canCreate, canUpdate 
   // fall through (another route under the same path, or the 404 page).
   // The internal address a friendly one opens: /site/read/<uuid>, or for one
   // section the section endpoint /site/<uuid>/section/<key>.
+  // The uuid is encoded: a stored one that isn't a uuid (startup repairs
+  // those, see uuidRepairService) must still make a path, not a 404.
   const internal = (action, uuid, section) => (section
-    ? `/${seg}/${uuid}/section/${encodeURIComponent(section)}`
-    : `/${seg}/${action}/${uuid}`);
+    ? `/${seg}/${encodeURIComponent(uuid)}/section/${encodeURIComponent(section)}`
+    : `/${seg}/${action}/${encodeURIComponent(uuid)}`);
 
   const resolve = (action) => async (req, res, next) => {
     const ref = req.params.ref;

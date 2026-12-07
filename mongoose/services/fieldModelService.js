@@ -70,14 +70,51 @@ export const forgetMergedConfigs = () => merged.clear();
 
 const denies = (config, op) => Array.isArray(config?.deny) && config.deny.includes(op);
 
-/** "siteManagers" → "Site Managers"; "projectId" → "Project" when it links a record. */
+// Short forms that read in capitals wherever they appear in a label.
+const ACRONYMS = new Map(["MOT", "VAT", "CIS", "NI", "UTR", "ID", "CSCS", "CPCS", "CDM", "RAMS", "PPE", "URL", "HMRC", "DBS",
+  "PAYE", "IBAN", "BIC", "UK", "EU", "NVQ", "SSP", "SMP", "SPP", "IR35", "GDPR", "COSHH", "LOLER", "PAT", "HGV", "MPG", "WHT", "SMS", "MEWP", "TOTP", "SSO", "YTD", "OK", "KIT"]
+  .map((a) => [a.toLowerCase(), a]));
+const acronyms = (s) => s.replace(/\b[A-Za-z0-9]+\b/g, (w) => ACRONYMS.get(w.toLowerCase()) || w);
+
+/**
+ * "siteManagers" → "Site Managers"; "projectId" → "Project" when it links a
+ * record; a nested path reads as its own part ("rightToWork.expiryDate" →
+ * "Expiry Date"), since it is shown inside its group; short forms in capitals
+ * ("motCertificateNumber" → "MOT Certificate Number").
+ */
 export function defaultLabel(field, isRef) {
-  return field
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase())
+  const leaf = String(field).split(".").filter((p) => p && p !== "$*").pop() || String(field);
+  return acronyms(leaf
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/([a-z]{3,})(\d)/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase()))
     // A link to a record reads as the record ("Project"), a stored id as "ID".
-    .replace(/ Id$/, isRef ? "" : " ID");
+    .replace(/ ID$/, isRef ? "" : " ID");
+}
+
+/**
+ * How one fixed choice reads: a stored slug or code ("birth-certificate",
+ * "shareCode", "in_progress") as words ("Birth certificate"); a choice
+ * already written for people ("In Progress", "Paid") as it is.
+ */
+export function optionLabel(value) {
+  if (value === null || value === undefined) return "";
+  const s = String(value);
+  if (!/^[a-z][a-zA-Z0-9]*([-_][a-zA-Z0-9]+)*$/.test(s)) return s;
+  const words = s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").toLowerCase();
+  return acronyms(words.charAt(0).toUpperCase() + words.slice(1));
+}
+
+/** A field's choices with their labels: config.optionLabels[field] wins, then optionLabel. */
+export function optionLabelsFor(field, options, config = {}) {
+  if (!options) return undefined;
+  const own = config.optionLabels?.[field] || {};
+  const out = {};
+  for (const o of options) if (o !== null && o !== undefined && o !== "") out[o] = own[o] || optionLabel(o);
+  return out;
 }
 
 // Number fields whose name says they hold money.
@@ -143,6 +180,7 @@ function describe(field, path, config, configFor) {
     isMap,
     required: path.isRequired || false,
     options,
+    optionLabels: optionLabelsFor(field, options, config),
     formatHint: config.formatHints?.[field] || null,
     default: path.defaultValue,
     label: config.labelOverrides?.[field] || defaultLabel(field, !!path.options?.ref),
@@ -216,6 +254,7 @@ export function formSchema(Model, config = {}, opts) {
       isSubdoc: d.isSubdoc,
       required: d.required,
       enum: d.options,
+      optionLabels: d.optionLabels,
       formatHint: d.formatHint,
       default: d.default,
       label: d.label,
@@ -231,4 +270,4 @@ export function formSchema(Model, config = {}, opts) {
   return schema;
 }
 
-export default { SYSTEM_FIELDS, mergedConfigFor, codeConfigFor, forgetMergedConfigs, fieldModel, formSchema, kindOf, defaultLabel, onForm };
+export default { SYSTEM_FIELDS, mergedConfigFor, codeConfigFor, forgetMergedConfigs, fieldModel, formSchema, kindOf, defaultLabel, optionLabel, optionLabelsFor, onForm };
