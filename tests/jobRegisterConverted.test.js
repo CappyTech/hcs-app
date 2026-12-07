@@ -309,7 +309,7 @@ describe('Converted quotes on the pages', () => {
 
   it('the job page shows the quote converted, links the invoice, ties it to Add to job, and offers no Create', async () => {
     const html = await show(testJob(), converted());
-    assert.match(html, /Quote 51770 → <a href="\/invoice\/read\/i1776"[^>]*>invoice 1776<\/a>/);
+    assert.match(html, /Quote 51770 → <a href="\/invoices\/i1776"[^>]*>invoice 1776<\/a>/);
     assert.match(html, /title="Converted to invoice 1776 in KashFlow"/);
     assert.match(html, /isn't on this job here yet: <a href="#kashflow-extras"/);
     assert.match(html, /Quote 51770 became this invoice/);

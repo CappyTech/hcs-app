@@ -20,12 +20,14 @@ import CRUDControllerConfig from '../config/CRUDControllerConfig.js';
 // them read-only and never write them, whatever a model's config says.
 export const SYSTEM_FIELDS = [
   "_id", "__v", "uuid", "createdAt", "updatedAt",
+  // Readable address (slugService): kept by the app, never typed in
+  "slug", "oldSlugs",
   // KashFlow keys and sync bookkeeping on REST records
   "Id", "Permalink", "CreatedDate", "LastUpdatedDate", "syncedAt", "detailSyncedAt",
 ];
 
 // Never shown on a form at all (as well as each config's hideFields).
-const NEVER_SHOWN = ["_id", "__v", "createdAt", "updatedAt"];
+const NEVER_SHOWN = ["_id", "__v", "createdAt", "updatedAt", "slug", "oldSlugs"];
 
 /** A model's merged config: list config overlaid by its CRUD config. */
 export const mergedConfigFor = (modelName) => ({

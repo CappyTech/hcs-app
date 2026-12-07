@@ -6,6 +6,8 @@ import mongoose from 'mongoose';
 import logger from '../../services/loggerService.js';
 import configService from '../../services/configService.js';
 import auditPlugin from './auditPlugin.js';
+import { slugPlugin } from './slugService.js';
+import { SLUG_SOURCES } from '../config/addressConfig.js';
 import __dotenv from 'dotenv';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname as _esmDirname } from 'node:path';
@@ -90,6 +92,11 @@ async function createNamespace(ns, connection) {
     // "who changed this and when" is the whole point of an editorial trail.
     if ((ns === 'INTERNAL' || ns === 'WEB') && !AUDIT_EXCLUDE_MODELS.includes(modelName)) {
       schema.plugin(auditPlugin, { modelName });
+    }
+    // Readable addresses (/sites/<slug>): models with a natural name get a slug.
+    const slugSource = ns === 'INTERNAL' ? SLUG_SOURCES[String(modelName).toLowerCase()] : null;
+    if (slugSource && !schema.path('slug')) {
+      schema.plugin(slugPlugin, { model: String(modelName).toLowerCase(), source: slugSource });
     }
     connection.model(modelName, schema);
     mdb[ns][modelName] = connection.model(modelName);

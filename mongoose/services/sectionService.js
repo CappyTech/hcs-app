@@ -25,7 +25,7 @@ import mdb from './mongooseDatabaseService.js';
 import { fieldModel, onForm } from './fieldModelService.js';
 import { writableFields, coveredBy } from './writeCheckService.js';
 import rbac from '../config/rolePermissionsConfig.js';
-import { linkTo } from '../../services/linkService.js';
+import { linkTo, addressFor } from '../../services/linkService.js';
 import logger from '../../services/loggerService.js';
 
 export const IMPLIED_KEY = 'details';
@@ -150,6 +150,9 @@ export function editHrefFor(basePath, item, section) {
   if (section.editor) {
     try { return section.editor(item); } catch (_) { return null; }
   }
+  // The friendly address (/sites/<ref>/edit/<key>) where the model has one;
+  // it opens the same section endpoint. Otherwise the endpoint itself.
+  if (addressFor(basePath)) return linkTo(basePath, item.uuid, 'update', { section: section.key });
   return linkTo(basePath, item.uuid, 'section', { section: section.key });
 }
 

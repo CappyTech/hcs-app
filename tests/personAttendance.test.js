@@ -87,7 +87,7 @@ describe('attendance by person: one person', () => {
     ];
     const r = await svc.personHistory(admin, 'employee', 'e-1', range);
     assert.equal(r.person.name, 'Jane Doe');
-    assert.equal(r.recordHref, '/employee/read/e-1');
+    assert.equal(r.recordHref, '/employees/e-1');
     assert.deepEqual(r.weeks.map((w) => w.monday), ['2026-11-09', '2026-11-02']);
     const first = r.weeks[1];
     assert.deepEqual([first.totals.worked, first.totals.hours, first.totals.approved, first.totals.waiting], [2, 15.5, 1, 2]);
@@ -108,7 +108,7 @@ describe('attendance by person: one person', () => {
     const r = await svc.personHistory(admin, 'subcontractor', 's-1', range);
     assert.equal(r.showHours, false);
     assert.equal(r.weeks[0].days[0].hours, null);
-    assert.equal(r.recordHref, '/supplier/read/s-1');
+    assert.equal(r.recordHref, '/suppliers/s-1');
     assert.deepEqual(finds[0].subcontractorId, supId);
   });
 

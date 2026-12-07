@@ -143,19 +143,19 @@ describe('site page', () => {
   });
 
   it('links New to the assignment form with this site', async () => {
-    assert.match(await page(), /id="site-new-assignment" href="\/assignment\/create\?siteId=c-uuid"/);
+    assert.match(await page(), /id="site-new-assignment" href="\/assignments\/new\?siteId=c-uuid"/);
   });
 
   it('names the site managers', async () => {
     const html = await page({ siteManagers: [{ uuid: 'u1', username: 'sam' }, { uuid: 'u2', username: 'alex' }] });
-    assert.match(html, /<a href="\/user\/read\/u1"[^>]*>sam<\/a>/);
+    assert.match(html, /<a href="\/users\/u1"[^>]*>sam<\/a>/);
     assert.match(html, />alex<\/a>/);
   });
 
   it('links names for admins only', async () => {
     const html = await page({ isAdmin: false, canUpdate: false, siteManagers: [{ uuid: 'u1', username: 'sam' }] });
     assert.match(html, /sam/);
-    assert.doesNotMatch(html, /\/user\/read\/u1/);
+    assert.doesNotMatch(html, /\/users\/u1/);
   });
 
   it('warns when an open site names nobody, and not when it is finished', async () => {
@@ -173,7 +173,7 @@ describe('site page', () => {
     assert.match(html, /href="\/inductions\?f_siteId=c-uuid"/);
     assert.match(html, /href="\/rams\?f_siteId=c-uuid"/);
     assert.match(html, /href="\/ramsbriefings\?f_siteId=c-uuid"/);
-    assert.match(html, /href="\/rams\/read\/r1"/);
+    assert.match(html, /href="\/rams\/r1"/);
     assert.doesNotMatch(html, /accident/i);
   });
 });

@@ -1,45 +1,86 @@
-import { test, describe } from 'node:test';
+import { test, describe, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { linkTo, readLink, updateLink, deleteLink, createLink, ACTIONS } from '../services/linkService.js';
+import {
+  linkTo, readLink, updateLink, deleteLink, createLink, ACTIONS,
+  setAddresses, addressFor, rememberSlug, forgetSlugs, slugFor,
+} from '../services/linkService.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const U = '3f2a9c1e-7b4d-4e8a-9f10-2c6d8e4b1a77';
+const V = '9b8c7d6e-5f40-4a1b-8c2d-3e4f5a6b7c8d';
 
-describe('linkTo builds today\'s record addresses', () => {
-  test('read is the default action', () => {
-    assert.equal(linkTo('site', U), `/site/read/${U}`);
-    assert.equal(linkTo('site', U, 'read'), `/site/read/${U}`);
+describe('linkTo builds friendly record addresses', () => {
+  beforeEach(() => { setAddresses({}); forgetSlugs(); });
+  after(() => { setAddresses({}); forgetSlugs(); });
+
+  test('read is the default action and names the thing, not the operation', () => {
+    assert.equal(linkTo('site', U), `/sites/${U}`);
+    assert.equal(linkTo('site', U, 'read'), `/sites/${U}`);
   });
-  test('update, delete and create', () => {
-    assert.equal(linkTo('employee', U, 'update'), `/employee/update/${U}`);
+  test('create is /new, update is /edit; delete is unchanged for now', () => {
+    assert.equal(linkTo('employee', U, 'update'), `/employees/${U}/edit`);
     assert.equal(linkTo('vehicle', U, 'delete'), `/vehicle/delete/${U}`);
-    assert.equal(linkTo('task', null, 'create'), '/task/create');
-    assert.equal(linkTo('task', undefined, 'create'), '/task/create');
+    assert.equal(linkTo('task', null, 'create'), '/tasks/new');
+    assert.equal(linkTo('task', undefined, 'create'), '/tasks/new');
   });
-  test('section becomes the fragment', () => {
-    assert.equal(linkTo('purchase', U, 'read', { section: 'LineItems' }), `/purchase/read/${U}#LineItems`);
-    assert.equal(linkTo('user', U, 'update', { section: 'sign-in-security' }), `/user/update/${U}#sign-in-security`);
+  test('a section edits one part: its own address, or a modal on the record page', () => {
+    assert.equal(linkTo('site', U, 'update', { section: 'managers' }), `/sites/${U}/edit/managers`);
+    assert.equal(linkTo('site', U, 'update', { section: 'managers', modal: true }), `/sites/${U}#edit-managers`);
+    // The section endpoint itself (form posts, pop-up fetches) keeps the uuid
+    rememberSlug('site', U, 'north-yard');
+    assert.equal(linkTo('site', U, 'section', { section: 'managers' }), `/site/${U}/section/managers`);
+    assert.equal(linkTo('site', U, 'section-undo', { section: 'managers' }), `/site/${U}/section/managers/undo`);
+    assert.equal(linkTo('site', U, 'update', { section: 'managers' }), '/sites/north-yard/edit/managers');
+  });
+  test('on a record page a section is still the fragment; anchor is a fragment anywhere', () => {
+    assert.equal(linkTo('purchase', U, 'read', { section: 'LineItems' }), `/purchases/${U}#LineItems`);
+    assert.equal(linkTo('user', U, 'update', { anchor: 'sign-in-security' }), `/users/${U}/edit#sign-in-security`);
   });
   test('query is appended before the fragment, skipping empty values', () => {
-    assert.equal(linkTo('assignment', null, 'create', { query: { siteId: U } }), `/assignment/create?siteId=${U}`);
-    assert.equal(linkTo('attendance', null, 'create', { query: { date: '2026-12-07', x: undefined } }), '/attendance/create?date=2026-12-07');
-    assert.equal(linkTo('site', U, 'read', { query: 'tab=rams', section: 'rams' }), `/site/read/${U}?tab=rams#rams`);
+    assert.equal(linkTo('assignment', null, 'create', { query: { siteId: U } }), `/assignments/new?siteId=${U}`);
+    assert.equal(linkTo('attendance', null, 'create', { query: { date: '2026-12-07', x: undefined } }), '/attendances/new?date=2026-12-07');
+    assert.equal(linkTo('site', U, 'read', { query: 'tab=rams', section: 'rams' }), `/sites/${U}?tab=rams#rams`);
   });
-  test('object targets carry model and uuid', () => {
-    assert.equal(linkTo({ model: 'site', uuid: U }), `/site/read/${U}`);
-    assert.equal(linkTo({ basePath: 'rams', uuid: U }, null, 'update'), `/rams/update/${U}`);
+  test('object targets carry model, uuid and slug', () => {
+    assert.equal(linkTo({ model: 'site', uuid: U }), `/sites/${U}`);
+    assert.equal(linkTo({ model: 'site', uuid: U, slug: 'north-yard' }), '/sites/north-yard');
+    assert.equal(linkTo({ basePath: 'ramstask', uuid: U }, null, 'update'), `/ramstasks/${U}/edit`);
+  });
+  test('the model segment is case-insensitive (camelCase segments still work)', () => {
+    assert.equal(linkTo('vehicleService', U), `/vehicleservices/${U}`);
+  });
+  test('a known slug replaces the uuid', () => {
+    rememberSlug('site', U, 'north-yard');
+    assert.equal(slugFor('site', U), 'north-yard');
+    assert.equal(linkTo('site', U), '/sites/north-yard');
+    assert.equal(linkTo('site', U, 'update'), '/sites/north-yard/edit');
+    assert.equal(linkTo('site', V), `/sites/${V}`);
+    assert.equal(linkTo('site', U, 'delete'), `/site/delete/${U}`, 'delete keeps the uuid');
+    rememberSlug('site', U, null);
+    assert.equal(linkTo('site', U), `/sites/${U}`);
+  });
+  test('the address book decides the path, and renames it', () => {
+    setAddresses({ site: '/jobs', rams: '/rams', countryentry: '/countries' });
+    assert.equal(addressFor('site'), '/jobs');
+    assert.equal(linkTo('site', U), `/jobs/${U}`);
+    assert.equal(linkTo('site', null, 'create'), '/jobs/new');
+    assert.equal(linkTo('rams', U), `/rams/${U}`);
+    // A segment the book doesn't list keeps the old address
+    assert.equal(linkTo('paperless/ocrdocument', U), `/paperless/ocrdocument/read/${U}`);
+    assert.equal(linkTo('nobody', null, 'create'), '/nobody/create');
+    assert.equal(linkTo('nobody', U, 'read', { section: 'x' }), `/nobody/read/${U}#x`);
   });
   test('uuids and ObjectIds pass through untouched; odd ids are encoded', () => {
-    assert.equal(linkTo('vehicle', '65a1b2c3d4e5f60718293a4b'), '/vehicle/read/65a1b2c3d4e5f60718293a4b');
-    assert.equal(linkTo('invoice', 'a/b c'), '/invoice/read/a%2Fb%20c');
-    assert.equal(linkTo('invoice', 42), '/invoice/read/42');
+    assert.equal(linkTo('vehicle', '65a1b2c3d4e5f60718293a4b'), '/vehicles/65a1b2c3d4e5f60718293a4b');
+    assert.equal(linkTo('invoice', 'a/b c'), '/invoices/a%2Fb%20c');
+    assert.equal(linkTo('invoice', 42), '/invoices/42');
   });
-  test('a missing uuid or model renders like the old `<%= undefined %>` did', () => {
-    assert.equal(linkTo('site', undefined), '/site/read/');
-    assert.equal(linkTo('site', null), '/site/read/');
+  test('a missing uuid or model renders without throwing', () => {
+    assert.equal(linkTo('site', undefined), '/sites/');
+    assert.equal(linkTo('site', null), '/sites/');
     assert.equal(linkTo(undefined, U, 'update'), `//update/${U}`);
   });
   test('unknown actions are a programming error', () => {
@@ -47,10 +88,10 @@ describe('linkTo builds today\'s record addresses', () => {
     assert.deepEqual([...ACTIONS], ['read', 'create', 'update', 'delete', 'section', 'section-undo']);
   });
   test('shorthands', () => {
-    assert.equal(readLink('site', U), `/site/read/${U}`);
-    assert.equal(updateLink('site', U), `/site/update/${U}`);
+    assert.equal(readLink('site', U), `/sites/${U}`);
+    assert.equal(updateLink('site', U), `/sites/${U}/edit`);
     assert.equal(deleteLink('site', U), `/site/delete/${U}`);
-    assert.equal(createLink('site', { query: { a: 1 } }), '/site/create?a=1');
+    assert.equal(createLink('site', { query: { a: 1 } }), '/sites/new?a=1');
   });
 });
 
@@ -63,8 +104,8 @@ describe('linkTo reaches every view', () => {
 });
 
 // ── Guard: record links go through linkTo, never hardcoded ────────────────
-// Phase 1 changes the address scheme in services/linkService.js alone, so a
-// hand-written /<model>/read/<uuid> anywhere else would be left behind.
+// The address scheme lives in services/linkService.js alone, so a hand-written
+// /<model>/read/<uuid> anywhere else would bypass it (and cost a redirect).
 // Route *definitions* (/read/:uuid) and comments are not links. Anything else
 // that must stay hardcoded goes in ALLOW with a reason.
 const ALLOW = [
@@ -75,6 +116,10 @@ const ALLOW = [
   ['mongoose/routes/fileRoutes.js', '/:model/delete/:uuid/:filename', 'route definition (file delete)'],
   ['mongoose/routes/ramsTaskRoutes.js', '/ramstask/update/:uuid', 'route definition'],
   ['mongoose/routes/ramsTaskRoutes.js', "router.get('/ramstask/create'", 'route definition'],
+  ['mongoose/routes/addressRoutes.js', '/read/:uuid', 'old-address redirect route'],
+  ['mongoose/routes/addressRoutes.js', '/update/:uuid', 'old-address redirect route'],
+  ['mongoose/routes/addressRoutes.js', '/create`, mark((req, res) => permanent', 'old-address redirect route'],
+  ['mongoose/routes/addressRoutes.js', "rewrite(req, next, `/${seg}/create`)", 'internal rewrite target'],
 ];
 
 function walk(dir, exts, out = []) {
