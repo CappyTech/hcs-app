@@ -23,6 +23,7 @@ import mdb from './mongooseDatabaseService.js';
 import accessGroups from '../config/accessGroupsConfig.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import logger from '../../services/loggerService.js';
+import companyConfigState from './companyConfigState.js';
 
 export class JobRoleError extends Error {}
 const fail = (msg) => { throw new JobRoleError(msg); };
@@ -97,15 +98,40 @@ export function validate(input, { slug, custom = false } = {}) {
 // ── Store ─────────────────────────────────────────────────────────────────
 let cache = [];
 
+// The starter pack's job role changes (companyConfigState `roles`): a new
+// name or switched off, for built-in roles only. The company's own changes
+// (the stored definitions) win over them.
+let packRoles = {};
+
+/** The stored definitions plus a definition for each role only the pack changes. */
+export function withPackRoles(defs, roles = packRoles) {
+  const have = new Set(defs.map((d) => d.slug));
+  const out = [...defs];
+  for (const [slug, p] of Object.entries(roles || {})) {
+    const def = accessGroups.defaultJobRoles[slug];
+    if (have.has(slug) || !def || !p || typeof p !== 'object') continue;
+    const next = {
+      slug, custom: false,
+      label: typeof p.label === 'string' && p.label.trim() ? p.label.trim().slice(0, 60) : def.label,
+      description: def.description || '',
+      values: def.values,
+      grants: JSON.parse(JSON.stringify(def.grants || [])),
+      disabled: typeof p.disabled === 'boolean' ? p.disabled : !!def.disabled,
+    };
+    out.push(next);
+  }
+  return out;
+}
+
 /** Apply a full set of definitions; on failure put the previous set back. */
 function apply(defs) {
   const previous = cache;
   try {
-    accessGroups.applyJobRoleOverrides(defs);
+    accessGroups.applyJobRoleOverrides(withPackRoles(defs));
     rbac.recompileJobRoles();
     cache = defs;
   } catch (err) {
-    accessGroups.applyJobRoleOverrides(previous);
+    accessGroups.applyJobRoleOverrides(withPackRoles(previous));
     rbac.recompileJobRoles();
     throw err instanceof JobRoleError ? err : new JobRoleError(`That change doesn't work: ${err.message}`);
   }
@@ -214,8 +240,17 @@ async function reset(slug) {
 
 function list() { return cache.slice(); }
 
+/** Take the starter pack's role changes (on every company setup change). */
+function setPackRoles(roles) {
+  const next = roles && typeof roles === 'object' ? roles : {};
+  if (JSON.stringify(next) === JSON.stringify(packRoles)) return;
+  packRoles = next;
+  try { apply(cache); } catch (err) { logger.warn(`[jobRoleConfig] starter pack roles not applied: ${err.message}`); }
+}
+companyConfigState.onChange((merged) => setPackRoles(merged?.roles));
+
 /** Has the company changed this role from its code default (or added it)? */
 function isChanged(slug) { return cache.some((d) => d.slug === slug); }
 
-export default { load, save, create, reset, list, isChanged, holders, validate, groupScopable, maxLevel, slugFor, JobRoleError };
+export default { load, save, create, reset, list, isChanged, holders, validate, groupScopable, maxLevel, slugFor, setPackRoles, withPackRoles, JobRoleError };
 export { load, save, create, reset, list, isChanged, holders };

@@ -21,7 +21,9 @@
           </div>
           <div>
             <h2 class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-green-700 dark:group-hover:text-green-400"><%= a.label %></h2>
-            <% if (a.placeholder) { %>
+            <% if (a.ownPage) { %>
+              <div class="text-xs text-gray-500 dark:text-gray-400" data-starter-pack-line><%= locals.starterPackLine || '' %></div>
+            <% } else if (a.placeholder) { %>
               <div class="text-xs text-gray-500 dark:text-gray-400">Coming soon</div>
             <% } else { %>
               <div class="text-xs text-gray-500 dark:text-gray-400"><%= a.pageCount %> page<%= a.pageCount === 1 ? '' : 's' %></div>

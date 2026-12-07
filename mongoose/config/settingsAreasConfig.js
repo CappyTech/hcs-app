@@ -6,7 +6,7 @@
  *   Your company      who you are: name, logo, colours, data protection, connections
  *   People and access who can sign in and what each job role opens
  *   How things work   parts of the app you use, emails, reminders, what overviews show
- *   Starter packs     ready-made setups (a placeholder until the packs exist)
+ *   Starter packs     ready-made setups (one page of its own: /settings/starter-packs)
  *   System            logs, jobs, security events, licence, maintenance, data checks
  *
  * A page is one of:
@@ -169,8 +169,9 @@ export const AREAS = [
     id: 'starter-packs',
     label: 'Starter packs',
     icon: 'bi-box-seam',
-    description: 'Ready-made setups for common kinds of construction company, switched on in one go.',
-    placeholder: true,
+    description: 'Ready-made setups for the kind of company you are, switched on in one go and then made your own.',
+    // The area is one page of its own (starterPackController), not a list of pages.
+    ownPage: true,
     sections: [],
   },
   {

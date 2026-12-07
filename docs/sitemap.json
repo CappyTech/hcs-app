@@ -35527,6 +35527,26 @@
       "source": "settingsAreaRoutes.js"
     },
     {
+      "method": "POST",
+      "path": "/settings/starter-packs/apply",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "starterPackRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/settings/starter-packs/undo",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "starterPackRoutes.js"
+    },
+    {
       "method": "GET",
       "path": "/settings/system",
       "access": "roles",

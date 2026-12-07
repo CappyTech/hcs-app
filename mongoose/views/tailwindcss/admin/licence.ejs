@@ -72,7 +72,7 @@
             <% if (!m.licensed && m.via) { %>Comes with <%= m.via %><% } else if (!m.licensed) { %>Included in Core<% } else if (m.included) { %><span class="text-green-700 dark:text-green-400">Paid add-on, included</span><% } else { %><span class="text-red-700 dark:text-red-400">Paid add-on, not included</span><% } %>
           </td>
           <td class="px-6 py-2">
-            <% if (m.enabled) { %><span class="text-green-700 dark:text-green-400">On</span><% } else if (m.reason === 'not-licensed') { %><span class="text-gray-500 dark:text-gray-400">Off (licence)</span><% } else if (m.reason === 'switched-off') { %><span class="text-gray-500 dark:text-gray-400">Switched off</span><% } else { %><span class="text-gray-500 dark:text-gray-400">Off (needs <%= (modules.find((x) => x.id === m.reason) || {}).label || m.reason %>)</span><% } %>
+            <% if (m.enabled) { %><span class="text-green-700 dark:text-green-400">On</span><% } else if (m.reason === 'not-licensed') { %><span class="text-gray-500 dark:text-gray-400">Off (licence)</span><% } else if (m.reason === 'switched-off') { %><span class="text-gray-500 dark:text-gray-400">Switched off</span><% } else if (m.reason === 'starter-pack') { %><span class="text-gray-500 dark:text-gray-400">Off (starter pack)</span><% } else { %><span class="text-gray-500 dark:text-gray-400">Off (needs <%= (modules.find((x) => x.id === m.reason) || {}).label || m.reason %>)</span><% } %>
           </td>
         </tr>
         <% }) %>

@@ -118,6 +118,18 @@ export default [
     jobs: ['training-expiry', 'site-day-digest'],
   },
   {
+    id: 'cdm',
+    label: 'CDM 2015 (construction sites)',
+    description: 'The CDM 2015 part of each site: the client, designers and contractors, the notification and the construction phase plan. Switch off if you do no construction work.',
+    // The CDM card on a site page and /site/<ref>/cdm (cdmRoutes) check this
+    // module themselves: their addresses sit under /site, which is core.
+    paths: [],
+    models: [],
+    departments: [],
+    help: [],
+    jobs: [],
+  },
+  {
     id: 'documents',
     label: 'Documents (Paperless)',
     description: 'Supplier invoices and statements read from Paperless-ngx: the queues, data entry and sending to the accounting system.',

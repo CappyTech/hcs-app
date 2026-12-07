@@ -15,6 +15,9 @@ const companyConfigVersionSchema = new mongoose.Schema(
     number: { type: Number, required: true, unique: true, index: true },
     pack: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
     company: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+    // The starter packs the pack layer was built from (phase 4c), each
+    // { id, version, auto } (auto: brought in because another pack needs it).
+    packs: { type: [mongoose.Schema.Types.Mixed], default: () => [] },
     // What changed, in the words the history list shows ("Renamed Sites to Jobs").
     summary: { type: String, default: '' },
     // 'change' | 'undo' | 'restore' | 'pack'

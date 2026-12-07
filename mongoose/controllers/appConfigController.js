@@ -20,6 +20,7 @@ import configStore from '../../services/configStoreService.js';
 import registry from '../../services/configRegistry.js';
 import mdb from '../services/mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
+import moduleService from '../../services/moduleService.js';
 import { configGroupHref } from '../config/settingsAreasConfig.js';
 
 const MASK = '••••••••';
@@ -52,9 +53,21 @@ async function runAfterSave(group) {
   }
 }
 
+// MODULE_<ID> → the module id, for "currently off (starter pack)".
+const MODULE_BY_KEY = new Map(moduleService.MODULES.map((m) => [moduleService.configKey(m.id), m.id]));
+
 function describeKey(entry) {
   const source = configService.sourceOf(entry.key);
   const raw = configService.get(entry.key, '');
+  const packModule = MODULE_BY_KEY.get(entry.key);
+  if (packModule && (raw === '' || raw === undefined)) {
+    const pack = moduleService.packSwitch(packModule);
+    if (pack !== null) return { ...describeKeyPlain(entry, source, raw), display: `${pack ? 'on' : 'off'}, from your starter pack` };
+  }
+  return describeKeyPlain(entry, source, raw);
+}
+
+function describeKeyPlain(entry, source, raw) {
   const isSecret = registry.isSecret(entry.key);
   return {
     ...entry,

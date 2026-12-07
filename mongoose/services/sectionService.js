@@ -88,6 +88,8 @@ export function sectionsOf(Model, config = {}) {
       // Hidden by the company (Customise mode): not drawn and not editable,
       // but kept here so Customise mode can show it to bring it back.
       hidden: !!raw.companyHidden,
+      // An optional module (modulesConfig) the card belongs to: not drawn while it is off.
+      module: typeof raw.module === 'string' ? raw.module : null,
     }));
   }
   const result = Object.freeze(list);

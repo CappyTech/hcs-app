@@ -10,6 +10,7 @@ import modules from '../../services/moduleService.js';
 import staffologyMode from '../../services/staffologyModeService.js';
 import { scopeQuery as realScopeQuery } from '../../services/dataScopingService.js';
 import logger from '../../services/loggerService.js';
+import companyConfigState from './companyConfigState.js';
 
 /**
  * Saved views: a list page's state under a plain name.
@@ -210,7 +211,11 @@ export async function visibleViews(req, { area = null, list = null, access = can
   }
   const cache = new Map();
   const out = [];
+  const packViews = companyConfigState.getMerged()?.views || {};
   for (const d of docs.sort(sortViews)) {
+    // A built-in view the starter pack doesn't offer (e.g. site views in a
+    // general business). Copies people saved of it stay theirs.
+    if (d.scope === 'builtin' && packViews[d.builtInKey] === false) continue;
     if (!canSee(req.user, d)) continue;
     if (!(await access(req, d, cache))) continue;
     const v = decorate(d, req.user);

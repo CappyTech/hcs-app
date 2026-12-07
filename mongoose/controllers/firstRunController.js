@@ -20,6 +20,7 @@ import configService from '../../services/configService.js';
 import configStore from '../../services/configStoreService.js';
 import firstRun from '../../services/firstRunService.js';
 import logger from '../../services/loggerService.js';
+import starterPacks from '../services/starterPackService.js';
 
 const ORG_FIELDS = [
   ['companyName', 'COMPANY_NAME'],
@@ -44,6 +45,9 @@ function render(req, res, locals = {}) {
     values: {},
     error: null,
     suggestedBaseUrl: configService.get('BASE_URL', '') || requestOrigin(req),
+    // Starter packs (phase 4c): the kind of company, chosen once here.
+    packs: starterPacks.basePacks(),
+    defaultPack: starterPacks.DEFAULT_BASE,
     ...locals,
   });
 }
@@ -79,9 +83,12 @@ export const postFirstRun = async (req, res, next) => {
       return res.redirect('/user/login');
     }
 
+    const packId = String(b.starterPack || starterPacks.DEFAULT_BASE);
+    if (!starterPacks.basePacks().some((p) => p.id === packId)) return fail('Choose what kind of company you are.');
+
     const rounds = Number(process.env.BCRYPT_ROUNDS) || 10;
     const hashedPassword = await bcrypt.hash(password, rounds);
-    await User.create({
+    const admin = await User.create({
       uuid: crypto.randomUUID(),
       username,
       email,
@@ -109,6 +116,15 @@ export const postFirstRun = async (req, res, next) => {
       try { await configStore.set('BASE_URL', baseUrl, username); } catch (err) {
         logger.warn(`[firstRun] could not save BASE_URL: ${err.message}`);
       }
+    }
+
+    // The starter pack: one config version, undoable like any other. A
+    // failure here leaves the usual setup (the Construction pack's), and the
+    // pack can be chosen again under Settings › Starter packs.
+    try {
+      await starterPacks.apply({ base: packId }, {}, admin);
+    } catch (err) {
+      logger.warn(`[firstRun] could not switch on the ${packId} starter pack: ${err.message}`);
     }
 
     req.flash('success', 'Administrator created. Log in to finish setting up under Admin → Configuration.');

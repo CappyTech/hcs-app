@@ -22,7 +22,15 @@
  *     nav: { 'human-resources': 'People' },          // menu labels by nav slug
  *     reminders: [{ id: 'r1a2b3', model: 'site', missing: 'siteManagers',
  *                   who: 'officeManager', day: 'mon', on: true }],
+ *     modules: { cis: false },                       // module switches (starter packs)
+ *     views:   { 'my-live-sites': false },           // built-in saved views offered
+ *     roles:   { siteManager: { label: 'Foreman', disabled: true } }, // job roles
  *   }
+ *
+ * modules, views and roles are written by starter packs (phase 4c). For
+ * modules the company's own switch is the configuration value
+ * (MODULE_<ID>, Settings › Parts of the app you use), which wins over the
+ * pack's; for job roles it is the role editor (jobRoleConfig), which wins too.
  *
  * Layers stack code < starter pack < company: a company value wins over the
  * pack's, which wins over the code default. Custom details and reminders merge
@@ -43,7 +51,10 @@ const NAV = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export class ChangeError extends Error {}
 const refuse = (msg) => { throw new ChangeError(msg); };
 
-export const emptyLayer = () => ({ models: {}, nav: {}, reminders: [] });
+export const emptyLayer = () => ({ models: {}, nav: {}, reminders: [], modules: {}, views: {}, roles: {} });
+
+const boolMap = (v) => (isPlain(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x === 'boolean')) : {});
+const roleMap = (v) => (isPlain(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => isPlain(x))) : {});
 
 /** A layer in the full shape, whatever was stored (missing parts filled in). */
 export function normaliseLayer(raw) {
@@ -52,6 +63,9 @@ export function normaliseLayer(raw) {
     models: isPlain(l.models) ? l.models : {},
     nav: isPlain(l.nav) ? l.nav : {},
     reminders: Array.isArray(l.reminders) ? l.reminders.filter(isPlain) : [],
+    modules: boolMap(l.modules),
+    views: boolMap(l.views),
+    roles: roleMap(l.roles),
   };
 }
 
@@ -78,6 +92,9 @@ export function mergeLayers(...layers) {
     const byId = new Map(out.reminders.map((r) => [r.id, r]));
     for (const r of l.reminders) byId.set(r.id, { ...(byId.get(r.id) || {}), ...r });
     out.reminders = [...byId.values()];
+    Object.assign(out.modules, l.modules);
+    Object.assign(out.views, l.views);
+    for (const [slug, r] of Object.entries(l.roles)) out.roles[slug] = { ...(out.roles[slug] || {}), ...r };
   }
   return out;
 }

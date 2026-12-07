@@ -40,6 +40,7 @@ import { linkTo } from '../../services/linkService.js';
 import { isArchivable } from './archiveService.js';
 import { writableFields } from './writeCheckService.js';
 import logger from '../../services/loggerService.js';
+import modules from '../../services/moduleService.js';
 
 export const PAGE_VIEW = 'tailwindcss/partials/record/page';
 const CARD_VIEW = 'tailwindcss/partials/section/_card';
@@ -298,6 +299,8 @@ export async function buildCards({ Model, config = {}, item, entries = {}, schem
     if (s) {
       // Hidden by the company (Customise mode): its details stay stored.
       if (s.hidden) continue;
+      // Part of a module the company has switched off (e.g. CDM).
+      if (s.module && !modules.isEnabled(s.module)) continue;
       const entry = entries[key];
       if (s.visible === 'editors' && !entry?.canEdit) continue;
       // A custom editor without a card of its own has nothing to draw here.

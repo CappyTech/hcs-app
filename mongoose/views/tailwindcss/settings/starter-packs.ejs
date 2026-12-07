@@ -1,0 +1,235 @@
+<%# Starter packs (phase 4c): starterPackController. Forms only, no scripts. %>
+<%
+  const fmt = (d) => d ? new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' }) : '';
+  const card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5';
+  const h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3';
+  const btn = 'inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium shadow-sm transition';
+  const btn2 = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm';
+  const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
+  const requiredBy = (id, baseId) => { const b = bases.find((x) => x.id === baseId); return b && (b.requires || []).includes(id) ? b.label : ''; };
+%>
+<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8" data-starter-packs>
+
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-box-seam text-green-600 dark:text-green-400" aria-hidden="true"></i> Starter packs</h1>
+    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
+      A starter pack sets the app up for the kind of company you are, in one go: the parts of the app you use, what things are called, ready-made views, job roles and reminders.
+      Then make it your own in Customise mode. Your own changes always win: applying or updating a pack never undoes them.
+    </p>
+  </div>
+
+  <%# ── In use now ── %>
+  <section class="<%= card %>" data-starter-pack-status>
+    <h2 class="<%= h2 %>">In use now</h2>
+    <% if (!status.packs.length) { %>
+      <p class="text-sm text-gray-600 dark:text-gray-300">No starter pack is switched on. The app is using its usual setup, which is the same as the Construction pack.</p>
+    <% } else { %>
+      <ul class="space-y-2">
+        <% status.packs.forEach(function (p) { %>
+          <li class="flex flex-wrap items-center gap-2 text-sm" data-active-pack="<%= p.id %>">
+            <span class="font-semibold text-gray-900 dark:text-gray-100"><%= p.label %></span>
+            <span class="px-1.5 py-0.5 rounded text-xs <%= p.kind === 'base' ? 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300' %>"><%= p.kind === 'base' ? 'Kind of company' : 'Add-on' %></span>
+            <% if (p.auto && p.neededBy.length) { %><span class="text-xs text-gray-500 dark:text-gray-400">comes with <%= p.neededBy.join(' and ') %></span><% } %>
+            <span class="text-xs text-gray-500 dark:text-gray-400">version <%= p.version %></span>
+            <% if (p.updateReady) { %><span class="px-1.5 py-0.5 rounded text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300" data-update-ready>Update ready (version <%= p.latest %>)</span><% } %>
+            <% if (!p.known) { %><span class="text-xs text-red-600">This pack is no longer offered; what it set up stays.</span><% } %>
+          </li>
+        <% }); %>
+      </ul>
+      <% if (status.updateReady) { %>
+        <form method="GET" action="/settings/starter-packs" class="mt-3">
+          <input type="hidden" name="base" value="<%= status.base ? status.base.id : '' %>">
+          <% status.chosenAddOns.forEach(function (id) { %><input type="hidden" name="addOns" value="<%= id %>"><% }); %>
+          <button type="submit" class="<%= btn2 %>"><i class="bi bi-arrow-up-circle" aria-hidden="true"></i> See what the update changes</button>
+        </form>
+      <% } %>
+    <% } %>
+    <% if (lastIsPack && last) { %>
+      <form method="POST" action="/settings/starter-packs/undo" class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800 pt-3">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="text-sm text-gray-600 dark:text-gray-300">Last change: <%= last.summary %> <span class="text-xs text-gray-500">(<%= last.byName %>, <%= fmt(last.createdAt) %>)</span></div>
+        <button type="submit" class="<%= btn2 %>"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Undo</button>
+      </form>
+    <% } %>
+  </section>
+
+  <%# ── What the company changed ── %>
+  <section class="<%= card %>" data-company-changes>
+    <h2 class="<%= h2 %>">What you’ve changed since</h2>
+    <% if (!status.companyChangeCount && !status.ownModules.length) { %>
+      <p class="text-sm text-gray-600 dark:text-gray-300">Nothing yet. Everything is as the starter pack set it up.</p>
+    <% } else { %>
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">These are yours. Applying or updating a starter pack keeps them.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <% status.companyChanges.forEach(function (g) { %>
+          <div>
+            <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1"><%= g.area %></div>
+            <ul class="list-disc pl-5 text-sm text-gray-700 dark:text-gray-300 space-y-0.5">
+              <% g.lines.forEach(function (l) { %><li><%= l %></li><% }); %>
+            </ul>
+          </div>
+        <% }); %>
+        <% if (status.ownModules.length) { %>
+          <div>
+            <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Parts of the app you set yourself</div>
+            <ul class="list-disc pl-5 text-sm text-gray-700 dark:text-gray-300 space-y-0.5">
+              <% status.ownModules.forEach(function (m) { %><li><%= m.label %>: <%= m.own ? 'on' : 'off' %></li><% }); %>
+            </ul>
+          </div>
+        <% } %>
+      </div>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-3">
+        Change them under <a class="text-green-700 dark:text-green-400 hover:underline" href="/settings/customise">Names, details and the order of things</a>
+        or <a class="text-green-700 dark:text-green-400 hover:underline" href="/settings/how-things-work/modules">Parts of the app you use</a>.
+      </p>
+    <% } %>
+  </section>
+
+  <%# ── Choose ── %>
+  <form method="GET" action="/settings/starter-packs" class="space-y-5" data-choose-packs>
+    <section class="<%= card %>">
+      <h2 class="<%= h2 %>">1. What kind of company are you?</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <% bases.forEach(function (p) { %>
+          <label class="block rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:border-green-400 cursor-pointer" data-pack="<%= p.id %>">
+            <div class="flex items-center gap-2">
+              <input type="radio" name="base" value="<%= p.id %>" <%= selected.base === p.id ? 'checked' : '' %> class="text-green-600">
+              <i class="bi <%= p.icon %> text-green-600 dark:text-green-400" aria-hidden="true"></i>
+              <span class="font-semibold text-gray-900 dark:text-gray-100"><%= p.label %></span>
+            </div>
+            <p class="text-sm text-gray-600 dark:text-gray-300 mt-2"><%= p.summary %></p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2"><%= p.explain %></p>
+            <ul class="list-disc pl-5 text-xs text-gray-600 dark:text-gray-300 mt-2 space-y-0.5">
+              <% (p.includes || []).forEach(function (l) { %><li><%= l %></li><% }); %>
+            </ul>
+          </label>
+        <% }); %>
+      </div>
+    </section>
+
+    <section class="<%= card %>">
+      <h2 class="<%= h2 %>">2. Anything else?</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <% addOns.forEach(function (p) { const by = requiredBy(p.id, selected.base); %>
+          <label class="block rounded-xl border border-gray-200 dark:border-gray-700 p-4 cursor-pointer" data-pack="<%= p.id %>">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" name="addOns" value="<%= p.id %>" <%= (selected.addOns || []).includes(p.id) || by ? 'checked' : '' %> class="text-green-600">
+              <i class="bi <%= p.icon %> text-green-600 dark:text-green-400" aria-hidden="true"></i>
+              <span class="font-semibold text-gray-900 dark:text-gray-100"><%= p.label %></span>
+            </div>
+            <p class="text-sm text-gray-600 dark:text-gray-300 mt-2"><%= p.summary %></p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2"><%= p.explain %></p>
+            <% if (by) { %><p class="text-xs text-green-700 dark:text-green-400 mt-2">Comes with <%= by %>: it stays on while <%= by %> is on.</p><% } %>
+          </label>
+        <% }); %>
+      </div>
+    </section>
+
+    <div class="flex justify-end">
+      <button type="submit" class="<%= btn %>"><i class="bi bi-eye" aria-hidden="true"></i> Show me what this does</button>
+    </div>
+  </form>
+
+  <%# ── Preview ── %>
+  <% if (previewError) { %>
+    <div class="rounded-2xl border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 p-4 text-sm text-red-800 dark:text-red-300"><%= previewError %></div>
+  <% } %>
+  <% if (preview) { %>
+    <section class="<%= card %> border-green-400 dark:border-green-600 space-y-5" id="preview" data-pack-preview>
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">What “<%= preview.title %>” does</h2>
+        <% const autos = preview.packs.filter((x) => x.auto); %>
+        <% if (autos.length) { %><p class="text-sm text-gray-600 dark:text-gray-300 mt-1">It brings <%= autos.map((x) => x.label).join(' and ') %> with it, because it needs <%= autos.length === 1 ? 'it' : 'them' %>.</p><% } %>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Nothing is saved until you press Apply, and Apply can be undone.</p>
+      </div>
+
+      <% if (preview.warnings.length) { %>
+        <div class="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-900 dark:text-amber-200">
+          <% preview.warnings.forEach(function (w) { %><p><%= w %></p><% }); %>
+        </div>
+      <% } %>
+
+      <div>
+        <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">What it sets up</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <% preview.switchesOn.forEach(function (g) { %>
+            <div>
+              <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1"><%= g.area %></div>
+              <ul class="list-disc pl-5 text-sm text-gray-700 dark:text-gray-300 space-y-0.5">
+                <% g.lines.forEach(function (l) { %><li><%= l %></li><% }); %>
+              </ul>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+
+      <div data-pack-diff>
+        <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2">What changes from what you have now</h3>
+        <% if (preview.same) { %>
+          <p class="text-sm text-gray-600 dark:text-gray-300">Nothing: this is what you already have. Applying it again changes nothing.</p>
+        <% } else if (preview.change.none) { %>
+          <p class="text-sm text-gray-600 dark:text-gray-300">Nothing you would see changes; the pack is recorded as the one you are on.</p>
+        <% } else { %>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <% [['New', preview.change.added], ['Different', preview.change.changed], ['No longer set by a pack', preview.change.removed]].forEach(function (pair) { if (!pair[1].length) return; %>
+              <div>
+                <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1"><%= pair[0] %></div>
+                <% pair[1].forEach(function (g) { %>
+                  <div class="text-xs text-gray-500 dark:text-gray-400 mt-1"><%= g.area %></div>
+                  <ul class="list-disc pl-5 text-gray-700 dark:text-gray-300 space-y-0.5">
+                    <% g.lines.forEach(function (l) { %><li><%= l %></li><% }); %>
+                  </ul>
+                <% }); %>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+      </div>
+
+      <form method="POST" action="/settings/starter-packs/apply" class="space-y-4">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="base" value="<%= asked.base %>">
+        <% (asked.addOns || []).forEach(function (id) { %><input type="hidden" name="addOns" value="<%= id %>"><% }); %>
+
+        <% if (preview.conflicts.length || preview.moduleConflicts.length) { %>
+          <div data-pack-conflicts>
+            <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1">Where you’ve made it your own</h3>
+            <p class="text-sm text-gray-600 dark:text-gray-300 mb-2">You changed these yourself. Yours are kept. Tick one only if you’d rather have the pack’s.</p>
+            <div class="overflow-x-auto">
+              <table class="min-w-full text-sm">
+                <thead>
+                  <tr class="text-left text-xs text-gray-500 dark:text-gray-400">
+                    <th class="py-1 pr-4 font-medium">Yours (kept)</th>
+                    <th class="py-1 pr-4 font-medium">The pack’s</th>
+                    <th class="py-1 font-medium">Use the pack’s instead</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                  <% preview.conflicts.forEach(function (c) { %>
+                    <tr data-conflict>
+                      <td class="py-2 pr-4 text-gray-800 dark:text-gray-200"><%= c.companyWords %></td>
+                      <td class="py-2 pr-4 text-gray-600 dark:text-gray-400"><%= c.packWords %></td>
+                      <td class="py-2"><label class="inline-flex items-center gap-1 text-xs"><input type="checkbox" name="usePack" value="<%= c.key %>" class="text-green-600"> Use the pack’s</label></td>
+                    </tr>
+                  <% }); %>
+                  <% preview.moduleConflicts.forEach(function (m) { %>
+                    <tr data-module-conflict>
+                      <td class="py-2 pr-4 text-gray-800 dark:text-gray-200"><%= m.label %>: <%= m.company ? 'on' : 'off' %></td>
+                      <td class="py-2 pr-4 text-gray-600 dark:text-gray-400"><%= m.label %>: <%= m.pack ? 'on' : 'off' %></td>
+                      <td class="py-2 text-xs text-gray-500 dark:text-gray-400">Change it under <a class="text-green-700 dark:text-green-400 hover:underline" href="/settings/how-things-work/modules">Parts of the app you use</a></td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        <% } %>
+
+        <div class="flex flex-wrap items-center justify-end gap-3">
+          <a href="/settings/starter-packs" class="<%= btn2 %>">Cancel</a>
+          <button type="submit" class="<%= btn %>" data-apply-pack><i class="bi bi-check2-circle" aria-hidden="true"></i> Apply <%= preview.title %></button>
+        </div>
+      </form>
+    </section>
+  <% } %>
+</div>
