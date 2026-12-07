@@ -1,0 +1,107 @@
+<%
+  // Supplier record page, CIS calendars card (a card type, read only): how many
+  // purchases fall in each tax month, by payment date and by issue date. Each
+  // month links to that month's CIS dashboard. item.purchases comes from the
+  // supplier read handler (CRUDController). Shown for CIS subcontractors only.
+  const _purchases = Array.isArray(item.purchases) ? item.purchases : [];
+  const _isCis = item.WithholdingTaxRate != null && Number(item.WithholdingTaxRate) >= 0;
+
+  // ── CIS tax-year calendars (paid + issued) ────────────────────────────────
+  // Tax months run April(1) → March(12); a purchase is counted in the month of
+  // each payment (paid calendar) or its TaxYear/TaxMonth / issue date (issued).
+  const monthsShort = ['A','M','J','J','A','S','O','N','D','J','F','M'];
+  const toTaxYearMonth = (dateObj) => {
+    if (!dateObj || isNaN(dateObj.getTime())) return null;
+    const cm = dateObj.getMonth();
+    const taxMonth = ((cm + 9) % 12) + 1;
+    const calYear = dateObj.getFullYear();
+    const taxYear = (cm >= 3) ? calYear : (calYear - 1);
+    return { taxYear, taxMonth };
+  };
+
+  const cisPaidMap = {};
+  const cisIssuedMap = {};
+  if (_isCis) {
+    _purchases.forEach(p => {
+      // Paid calendar — from payment line dates
+      if (Array.isArray(p.PaymentLines)) {
+        p.PaymentLines.forEach(pl => {
+          const raw = pl?.PayDate || pl?.Date;
+          if (!raw) return;
+          let d = new Date(raw);
+          if (isNaN(d.getTime()) && typeof raw === 'string') d = new Date(raw.trim().replace(' ', 'T'));
+          const t = toTaxYearMonth(d);
+          if (!t) return;
+          if (!cisPaidMap[t.taxYear]) cisPaidMap[t.taxYear] = {};
+          cisPaidMap[t.taxYear][t.taxMonth] = (cisPaidMap[t.taxYear][t.taxMonth] || 0) + 1;
+        });
+      }
+      // Issued calendar — prefer explicit CIS TaxYear/TaxMonth, else issue date
+      let y = p.TaxYear, m = p.TaxMonth;
+      if ((!y || !m) && p.IssuedDate) {
+        const t = toTaxYearMonth(new Date(p.IssuedDate));
+        if (t) { y = t.taxYear; m = t.taxMonth; }
+      }
+      if (y && m) {
+        if (!cisIssuedMap[y]) cisIssuedMap[y] = {};
+        const mm = Number(m);
+        cisIssuedMap[y][mm] = (cisIssuedMap[y][mm] || 0) + 1;
+      }
+    });
+  }
+  const cisCalendars = [
+    { title: 'CIS Calendar — Paid',   icon: 'text-green-500', pill: 'bg-green-600 hover:bg-green-700', map: cisPaidMap,   empty: 'No CIS payment months found for this supplier.' },
+    { title: 'CIS Calendar — Issued', icon: 'text-blue-500',  pill: 'bg-blue-600 hover:bg-blue-700',   map: cisIssuedMap, empty: 'No issued months found for this supplier.' },
+  ];
+%>
+<% if (_isCis) { %>
+<div id="card-cis-calendars" class="space-y-5">
+  <!-- CIS calendars -->
+  <% if (_isCis) { %>
+    <% cisCalendars.forEach(cal => { const years = Object.keys(cal.map).sort((a,b) => Number(b) - Number(a)); %>
+      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
+          <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400"><i class="bi bi-calendar3 mr-1.5 <%= cal.icon %>"></i><%= cal.title %></h2>
+        </div>
+        <div class="p-6">
+          <% if (years.length > 0) { %>
+            <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+              <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                <thead class="bg-gray-50 dark:bg-gray-800">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Tax Year</th>
+                    <% monthsShort.forEach(ms => { %>
+                      <th class="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><%= ms %></th>
+                    <% }) %>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
+                  <% years.forEach(y => { %>
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                      <td class="px-4 py-3 font-medium text-gray-800 dark:text-gray-200"><%= y %></td>
+                      <% for (let i = 1; i <= 12; i++) { %>
+                        <% const count = cal.map[y][i] || 0; %>
+                        <td class="px-2 py-3 text-center">
+                          <% if (count > 0) { %>
+                            <a href="/CIS/Dashboard/<%= y %>/<%= i %>"
+                               class="inline-flex items-center justify-center w-6 h-6 rounded-full <%= cal.pill %> text-white text-[10px] font-medium transition"
+                               title="<%= count %> purchase<%= count === 1 ? '' : 's' %>"><%= count %></a>
+                          <% } else { %>
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 text-[10px]" title="0 purchases">0</span>
+                          <% } %>
+                        </td>
+                      <% } %>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <p class="text-sm text-gray-500 dark:text-gray-400 italic"><%= cal.empty %></p>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  <% } %>
+</div>
+<% } %>

@@ -1271,6 +1271,59 @@ export default {
       WithholdingTaxRate: 'WHT Rate',
       VatNumber: 'VAT No.',
       DefaultNominalCode: 'Nominal',
+      FirstPurchaseDate: 'First Purchase',
+      LastPurchaseDate: 'Last Purchase',
+    },
+    // The record page (recordPageService). Suppliers are synced from KashFlow,
+    // so the cards have no Edit; a subcontractor's CIS details are changed on
+    // /subcontractor/assign. The subcontractor list is an alias of this model,
+    // so this page serves both.
+    sections: [
+      { key: 'balances', label: 'Balances', icon: 'bi-cash-coin', fields: ['OutstandingBalance', 'TotalPaidAmount', 'FirstPurchaseDate', 'LastPurchaseDate'] },
+      { key: 'note', label: 'Note', icon: 'bi-card-text', fields: ['Note'], empty: { text: 'No note in KashFlow.' } },
+    ],
+    page: {
+      title: 'Name',
+      status: false,
+      badges: (item) => [
+        item.IsArchived ? { text: 'Archived', tone: 'gray' } : { text: 'Active', tone: 'green' },
+        item.WithholdingTaxRate != null && Number(item.WithholdingTaxRate) >= 0 && { text: `CIS ${item.WithholdingTaxRate}%`, tone: 'green' },
+      ].filter(Boolean),
+      subtitle: (item) => [
+        item.Code && { icon: 'bi-hash', text: item.Code },
+        item.VatNumber && { text: `VAT ${item.VatNumber}` },
+        item.DefaultNominalCode != null && { text: `Nominal ${item.DefaultNominalCode}` },
+      ].filter(Boolean),
+      actions: [
+        {
+          label: 'Attendance', icon: 'bi-calendar-week',
+          show: (ctx) => ctx.item.WithholdingTaxRate != null && Number(ctx.item.WithholdingTaxRate) >= 0
+            && typeof ctx.canRoute === 'function' && ctx.canRoute('/attendance/person'),
+          href: (item) => `/attendance/person/subcontractor/${encodeURIComponent(item.uuid)}`,
+        },
+        {
+          label: 'Edit CIS Details', icon: 'bi-pencil-square', primary: true,
+          show: (ctx) => ctx.item.WithholdingTaxRate != null && Number(ctx.item.WithholdingTaxRate) >= 0,
+          href: () => '/subcontractor/assign',
+        },
+      ],
+      cards: ['balances', 'note', { key: 'cis', label: 'CIS calendars', view: __path.join('tailwindcss', 'supplier', '_card-cis-calendars') }],
+      other: false,
+      related: [{
+        key: 'purchases', label: 'Purchases', icon: 'bi-receipt text-green-500',
+        rows: (item) => (Array.isArray(item.purchases) ? item.purchases : []),
+        viewAll: () => '/purchases',
+        empty: 'No purchases found for this supplier.',
+        columns: [
+          { label: 'Number', value: (p) => p.Number, href: (p) => `https://app.kashflow.com/#purchases/${encodeURIComponent(p.Number)}`, external: true },
+          { label: 'Reference', value: (p) => p.SupplierReference || '—', href: (p) => linkTo('purchase', p.uuid) },
+          { label: 'Issued', value: (p) => p.IssuedDate, format: 'date' },
+          { label: 'Status', badge: (p) => p.Status },
+          { label: 'Net', value: (p) => p.NetAmount, format: 'money', align: 'right' },
+          { label: 'VAT', value: (p) => p.VATAmount, format: 'money', align: 'right' },
+          { label: 'Gross', value: (p) => p.GrossAmount, format: 'money', align: 'right' },
+        ],
+      }],
     },
     sortField: 'Name',
     sortOrder: 1,
@@ -1297,7 +1350,6 @@ export default {
       manage: 'Manage suppliers and subcontractors.',
     },
     // Also serves the subcontractor alias (basePath 'supplier').
-    readView: __path.join('tailwindcss', 'supplier', 'read'),
   },
   task: {
     title: 'Tasks',
