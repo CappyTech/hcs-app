@@ -109,13 +109,27 @@ export function slugPlugin(schema, { model, source }) {
 }
 
 /**
- * Find a record by the reference in its address: its slug, its uuid, or a
- * slug it used to have. Returns { item, via: 'slug'|'uuid'|'old' } or null.
- * Only the uuid and slug are read: access is checked by the page itself.
+ * The filter for a synced record's natural key (a supplier's Code, an
+ * invoice's Number), or null when the model has none or the ref can't be one.
  */
-export async function findByRef(Model, ref) {
+export function naturalFilter(Model, key, ref) {
+  const path = key && Model?.schema?.path(key);
+  if (!path || typeof ref !== 'string' || !ref || ref.length > 200) return null;
+  if (path.instance === 'Number') return /^\d{1,15}$/.test(ref) ? { [key]: Number(ref) } : null;
+  return { [key]: ref };
+}
+
+/**
+ * Find a record by the reference in its address: its slug, its uuid, its
+ * _id, a synced record's natural key (`naturalKey`, e.g. a supplier's Code:
+ * the app never rewrites a synced record's uuid, so one that isn't usable is
+ * reached this way), or a slug it used to have.
+ * Returns { item, via: 'slug'|'uuid'|'id'|'key'|'old' } or null.
+ * Only the keys are read: access is checked by the page itself.
+ */
+export async function findByRef(Model, ref, { naturalKey = null } = {}) {
   if (!Model || !ref || typeof ref !== 'string' || ref.length > 200) return null;
-  const select = { uuid: 1, slug: 1 };
+  const select = { uuid: 1, slug: 1, ...(naturalKey ? { [naturalKey]: 1 } : {}) };
   const slugged = !!Model.schema?.path('slug');
   if (UUID_LIKE.test(ref)) {
     const item = await Model.findOne({ uuid: ref.toLowerCase() }, select).lean();
@@ -125,6 +139,11 @@ export async function findByRef(Model, ref) {
   if (OBJECT_ID.test(ref)) {
     const item = await withArchived(Model.findOne({ _id: ref }, select)).lean();
     if (item) return { item, via: 'id' };
+  }
+  const natural = naturalFilter(Model, naturalKey, ref);
+  if (natural) {
+    const item = await Model.findOne(natural, select).lean();
+    if (item) return { item, via: 'key' };
   }
   if (!slugged) return null;
   const slug = ref.toLowerCase();
@@ -168,4 +187,4 @@ export async function backfillSlugs(namespace) {
   return counts;
 }
 
-export default { slugPlugin, findByRef, backfillSlugs, uniqueSlug, nextSlug, baseSlug, slugMatchesBase };
+export default { slugPlugin, findByRef, naturalFilter, backfillSlugs, uniqueSlug, nextSlug, baseSlug, slugMatchesBase };

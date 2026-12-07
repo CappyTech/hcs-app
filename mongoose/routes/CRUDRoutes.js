@@ -5,6 +5,7 @@ import authService from '../../services/authService.js';
 import __listControllerConfig from '../config/listControllerConfig.js';
 import { UUID_V4 } from '../services/dataCheckService.js';
 import { sectionHandlers } from '../controllers/sectionController.js';
+import { naturalKeyFor } from '../../services/linkService.js';
 
 const router = express.Router();
 
@@ -16,8 +17,20 @@ router.use((req, res, next) => {
   next();
 });
 
+// A read page also opens a record by its _id, and a synced record by its
+// natural key (a supplier's Code, an invoice's Number): hcs-sync owns those
+// records, so one whose stored uuid isn't usable is linked that way (linkTo)
+// rather than repaired. Only GET /<model>/read/:uuid takes these; the
+// handler finds the record (CRUDController findForRead).
+export function readRefAllowed(routePath, ref) {
+  const m = /^\/([^/]+)\/read\/:uuid$/.exec(routePath || "");
+  if (!m || typeof ref !== "string" || !ref || ref.length > 200) return false;
+  if (/^[0-9a-f]{24}$/i.test(ref)) return true;
+  return !!naturalKeyFor(m[1]) && !/[\u0000-\u001f\u007f\ufffd]/.test(ref);
+}
+
 router.param("uuid", (req, res, next, uuid) => {
-  if (!UUID_V4.test(uuid)) {
+  if (!UUID_V4.test(uuid) && !(req.method === "GET" && readRefAllowed(req.route?.path, uuid))) {
     // Not a valid UUID — skip this CRUD route and let Express try the next
     // matching route. Sending a 404 here instead would *shadow* specific
     // routes that share the `/:model/<segment>` shape — e.g. POST /user/2fa

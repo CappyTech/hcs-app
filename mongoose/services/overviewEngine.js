@@ -392,7 +392,7 @@ customPanels.subcontractorRecentPurchases = async (req, now) => {
     severity: null,
     columns: ['Number', 'Subcontractor', 'Date', 'Gross'],
     rows: rows.map((r) => ({
-      href: r.uuid ? linkTo('purchase', r.uuid) : null,
+      href: r.uuid ? linkTo('purchase', r) : null,
       cells: [formatValue(r.Number), formatValue(r.SupplierName), formatValue(r.IssuedDate, 'date'), formatValue(r.GrossAmount, 'money')],
     })),
     total,

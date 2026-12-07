@@ -264,7 +264,7 @@ describe('record page: employee', () => {
   it('has the name, status, badges and contact line in the header, and Attendance', async () => {
     const { html } = await render('employee', emp(), { locals: locals() });
     assert.match(html, /<h1[^>]*>Test Person<\/h1>/);
-    assert.match(html, />full-time</);
+    assert.match(html, />Full time</);
     assert.match(html, />Overhead</);
     assert.match(html, />IR35</);
     assert.match(html, /href="mailto:person@example.test"/);

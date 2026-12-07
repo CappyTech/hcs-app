@@ -18,7 +18,7 @@
 <% } else if (_blank) { %>
   <span class="text-gray-400">—</span>
 <% } else if (f.display === 'badge') { %>
-  <%- include('../_status-badge', { status: value }) %>
+  <%- include('../_status-badge', { status: value, label: f.optionLabels && f.optionLabels[value] }) %>
 <% } else if (f.display === 'date') { %>
   <%= typeof slimDateTime === 'function' ? slimDateTime(value, ['displayFormat']) : new Date(value).toLocaleDateString('en-GB') %>
 <% } else if (f.display === 'percent') { %>

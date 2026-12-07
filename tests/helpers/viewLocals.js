@@ -5,5 +5,7 @@
  * object, so `linkTo(...)` in a view works without each test passing it in.
  */
 import { linkTo } from '../../services/linkService.js';
+import { optionLabel } from '../../services/plainWordsService.js';
 
 globalThis.linkTo = linkTo;
+globalThis.plainValue = optionLabel;

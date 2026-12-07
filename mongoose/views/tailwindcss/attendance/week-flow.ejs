@@ -112,7 +112,7 @@
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= c.location %></td>
                 <td class="px-4 py-3">
                   <% if (project) { %>
-                    <a href="<%= linkTo('project', project.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><span class="font-mono text-xs"><%= project.Number %></span> <%= project.Name %></a>
+                    <a href="<%= linkTo('project', project) %>" class="text-green-700 dark:text-green-400 hover:underline"><span class="font-mono text-xs"><%= project.Number %></span> <%= project.Name %></a>
                   <% } else { %>
                     <span class="text-amber-700 dark:text-amber-400">Not linked</span>
                   <% } %>

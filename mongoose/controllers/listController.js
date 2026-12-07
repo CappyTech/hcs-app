@@ -13,6 +13,7 @@ import archive, { onlyArchived } from '../services/archiveService.js';
 import { listPathFor } from '../services/listPathService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import savedViews from '../services/savedViewService.js';
+import { fieldModel, mergedConfigFor } from '../services/fieldModelService.js';
 
 /**
  * The fields a list's search box matches: the list's own searchFields, else
@@ -130,6 +131,15 @@ const generateHeaders = (firstDoc, config = {}, listName = null) => {
         .replace(/\bId\b/g, "ID"),
   }));
 };
+
+// Each column of a fixed-choice field carries its choices' labels (the field
+// model's optionLabels), so a stored "full-time" shows as "Full time", the
+// same words as the record page and its pop-ups.
+export function withChoiceLabels(headers, model, modelName) {
+  let fields;
+  try { fields = fieldModel(model, mergedConfigFor(modelName)).fields; } catch (_) { return headers; }
+  return headers.map((h) => (fields[h.key]?.optionLabels ? { ...h, optionLabels: fields[h.key].optionLabels } : h));
+}
 
 // fieldTransforms[field].emptyLabel(row): what to show when a transformed field is empty.
 export function applyEmptyLabels(row, transforms = {}) {
@@ -488,7 +498,7 @@ function countActiveFilters(req, filterConfigs) {
 
         const allHeaders = generateHeaders(items[0], config, modelName);
         // ?cols= narrows and orders the columns (a saved view's column choice)
-        const headers = savedViews.pickColumns(allHeaders, req.query.cols);
+        const headers = withChoiceLabels(savedViews.pickColumns(allHeaders, req.query.cols), model, modelName);
         if (res.locals?.savedViewCtx) res.locals.savedViewCtx.allColumns = allHeaders;
 
         // Hidden management
@@ -850,7 +860,7 @@ for (const [aliasName, aliasConfig] of Object.entries(listControllerConfig)) {
       }
 
       const allHeaders = generateHeaders(items[0], config, aliasName);
-      const headers = savedViews.pickColumns(allHeaders, req.query.cols);
+      const headers = withChoiceLabels(savedViews.pickColumns(allHeaders, req.query.cols), model, targetModelName);
       if (res.locals?.savedViewCtx) res.locals.savedViewCtx.allColumns = allHeaders;
       const defaultHidden = ["_id", "__v"];
       const autoHideUnderscore = config.autoHideUnderscore !== false;

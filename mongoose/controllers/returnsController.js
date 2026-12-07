@@ -41,7 +41,7 @@ const RETURNS_FORM = { label: 'Monthly Returns', href: '/CIS/returns/form' };
 const isSubcontractor = (req) => !!(req.user && req.user.role === 'subcontractor');
 const returnsCrumbs = (req, ...rest) =>
   isSubcontractor(req) ? [CIS_HUB, ...rest.map((c) => (c.subOk ? c : { label: c.label }))] : [CIS_HUB, RETURNS_FORM, ...rest];
-const supplierCrumb = (supplier) => ({ label: supplier.Name, href: linkTo('supplier', supplier.uuid) });
+const supplierCrumb = (supplier) => ({ label: supplier.Name, href: linkTo('supplier', supplier) });
 const yearCrumb = (supplier, year) => ({
   label: `${year}-${(Number(year) + 1).toString().slice(-2)}`,
   href: `/CIS/returns/${supplier.uuid}/yearly/${year}`,

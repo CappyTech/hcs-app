@@ -132,7 +132,7 @@ export default {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('supplier', matched.uuid)
+        linkTo: (matched) => linkTo('supplier', matched)
       }
     },
     // The record page (recordPageService): two cards, each edited on its own,
@@ -243,7 +243,7 @@ export default {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('supplier', matched.uuid)
+        linkTo: (matched) => linkTo('supplier', matched)
       },
       locationId: {
         fromModel: 'location',
@@ -255,7 +255,7 @@ export default {
         fromModel: 'project',
         matchField: ['_id', 'Id'],
         returnField: 'Name',
-        linkTo: (matched) => linkTo('project', matched.uuid)
+        linkTo: (matched) => linkTo('project', matched)
       }
     }
   },
@@ -298,7 +298,7 @@ export default {
         fromModel: 'project',
         matchField: ['_id', 'Id'],
         returnField: 'Name',
-        linkTo: (matched) => linkTo('project', matched.uuid)
+        linkTo: (matched) => linkTo('project', matched)
       },
       locationId: {
         fromModel: 'location',
@@ -478,7 +478,7 @@ export default {
           viewAll: (item) => `/invoices?CustomerId=${encodeURIComponent(item.Id)}`,
           empty: 'No invoices found for this customer.',
           columns: [
-            { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('invoice', r.uuid), mono: true },
+            { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('invoice', r), mono: true },
             { label: 'Issued', value: (r) => r.IssuedDate, format: 'date' },
             { label: 'Status', badge: (r) => r.Status },
             { label: 'Gross', value: (r) => r.GrossAmount, format: 'money', align: 'right' },
@@ -490,7 +490,7 @@ export default {
           rows: (item, locals) => locals.relatedQuotes || [],
           empty: 'No quotes found for this customer.',
           columns: [
-            { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('quote', r.uuid), mono: true },
+            { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('quote', r), mono: true },
             { label: 'Date', value: (r) => r.Date, format: 'date' },
             { label: 'Status', badge: (r) => r.Status },
             { label: 'Gross', value: (r) => r.GrossAmount, format: 'money', align: 'right' },
@@ -501,7 +501,7 @@ export default {
           rows: (item, locals) => locals.relatedProjects || [],
           empty: 'No projects found for this customer.',
           columns: [
-            { label: 'Ref', value: (r) => `#${r.Number}`, href: (r) => linkTo('project', r.uuid), mono: true },
+            { label: 'Ref', value: (r) => `#${r.Number}`, href: (r) => linkTo('project', r), mono: true },
             { label: 'Name', value: (r) => r.Name },
             { label: 'Status', badge: (r) => r.Status },
             { label: 'Start', value: (r) => r.StartDate, format: 'date' },
@@ -588,7 +588,7 @@ export default {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('supplier', matched.uuid)
+        linkTo: (matched) => linkTo('supplier', matched)
       }
     },
     // The record page (recordPageService); the cards are the sections in
@@ -765,13 +765,13 @@ export default {
         fromModel: 'customer',
         matchField: 'Id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('customer', matched.uuid)
+        linkTo: (matched) => linkTo('customer', matched)
       },
       Number: {
         fromModel: 'invoice',
         matchField: 'Number',
         returnField: 'Number',
-        linkTo: (matched) => linkTo('invoice', matched.uuid)
+        linkTo: (matched) => linkTo('invoice', matched)
       },
     },
     // The record page (recordPageService): synced from KashFlow, so no Edit.
@@ -784,7 +784,7 @@ export default {
       status: 'Status',
       subtitle: (item, locals) => [
         locals.relatedCustomer
-          ? { icon: 'bi-building', text: locals.relatedCustomer.Name, href: linkTo('customer', locals.relatedCustomer.uuid) }
+          ? { icon: 'bi-building', text: locals.relatedCustomer.Name, href: linkTo('customer', locals.relatedCustomer) }
           : { icon: 'bi-building', text: item.CustomerName || '—' },
         item.CustomerReference && { icon: 'bi-tag', text: `Ref ${item.CustomerReference}` },
       ].filter(Boolean),
@@ -862,7 +862,7 @@ export default {
         fromModel: 'customer',
         matchField: 'Code',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('customer', matched.uuid),
+        linkTo: (matched) => linkTo('customer', matched),
       }
     },
     filters: [
@@ -898,7 +898,7 @@ export default {
       status: 'Status',
       subtitle: (item, locals) => [
         locals.relatedCustomer
-          ? { icon: 'bi-building', text: locals.relatedCustomer.Name, href: linkTo('customer', locals.relatedCustomer.uuid) }
+          ? { icon: 'bi-building', text: locals.relatedCustomer.Name, href: linkTo('customer', locals.relatedCustomer) }
           : (item.CustomerName && { icon: 'bi-building', text: item.CustomerName }),
         item.Reference && { icon: 'bi-tag', text: `Ref ${item.Reference}` },
       ].filter(Boolean),
@@ -975,7 +975,7 @@ export default {
         fromModel: 'customer',
         matchField: 'Id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('customer', matched.uuid)
+        linkTo: (matched) => linkTo('customer', matched)
       }
     },
     // The record page (recordPageService): synced from KashFlow, so no Edit.
@@ -988,7 +988,7 @@ export default {
       badges: (item) => [item.Category?.Name && { text: item.Category.Name, tone: 'blue' }].filter(Boolean),
       subtitle: (item, locals) => [
         locals.relatedCustomer
-          ? { icon: 'bi-building', text: locals.relatedCustomer.Name, href: linkTo('customer', locals.relatedCustomer.uuid) }
+          ? { icon: 'bi-building', text: locals.relatedCustomer.Name, href: linkTo('customer', locals.relatedCustomer) }
           : { icon: 'bi-building', text: item.CustomerName || '—' },
         item.CustomerReference && { icon: 'bi-tag', text: `Ref ${item.CustomerReference}` },
       ].filter(Boolean),
@@ -1091,7 +1091,7 @@ export default {
         fromModel: 'supplier',
         matchField: 'Id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('supplier', matched.uuid)
+        linkTo: (matched) => linkTo('supplier', matched)
       }
     },
     // The record page (recordPageService): synced from KashFlow, so no Edit.
@@ -1108,7 +1108,7 @@ export default {
       },
       subtitle: (item, locals) => [
         locals.relatedSupplier
-          ? { icon: 'bi-box-seam', text: locals.relatedSupplier.Name, href: linkTo('supplier', locals.relatedSupplier.uuid) }
+          ? { icon: 'bi-box-seam', text: locals.relatedSupplier.Name, href: linkTo('supplier', locals.relatedSupplier) }
           : { icon: 'bi-box-seam', text: item.SupplierName || '—' },
         item.SupplierReference && { icon: 'bi-tag', text: `Ref ${item.SupplierReference}` },
       ].filter(Boolean),
@@ -1317,7 +1317,7 @@ export default {
         empty: 'No purchases found for this supplier.',
         columns: [
           { label: 'Number', value: (p) => p.Number, href: (p) => `https://app.kashflow.com/#purchases/${encodeURIComponent(p.Number)}`, external: true },
-          { label: 'Reference', value: (p) => p.SupplierReference || '—', href: (p) => linkTo('purchase', p.uuid) },
+          { label: 'Reference', value: (p) => p.SupplierReference || '—', href: (p) => linkTo('purchase', p) },
           { label: 'Issued', value: (p) => p.IssuedDate, format: 'date' },
           { label: 'Status', badge: (p) => p.Status },
           { label: 'Net', value: (p) => p.NetAmount, format: 'money', align: 'right' },
@@ -1458,13 +1458,13 @@ export default {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('supplier', matched.uuid)
+        linkTo: (matched) => linkTo('supplier', matched)
       },
       clientId: {
         fromModel: 'customer',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('customer', matched.uuid)
+        linkTo: (matched) => linkTo('customer', matched)
       }
     }
   },
@@ -1649,13 +1649,13 @@ export default {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('supplier', matched.uuid)
+        linkTo: (matched) => linkTo('supplier', matched)
       },
       projectId: {
         fromModel: 'project',
         matchField: ['_id', 'Id'],
         returnField: 'Name',
-        linkTo: (matched) => linkTo('project', matched.uuid)
+        linkTo: (matched) => linkTo('project', matched)
       }
     },
     // The record page (recordPageService); the cards are the sections in
@@ -2223,7 +2223,7 @@ export default {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('supplier', matched.uuid)
+        linkTo: (matched) => linkTo('supplier', matched)
       }
     },
     tabsby: 'fuelType',
@@ -2289,13 +2289,13 @@ export default {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => linkTo('supplier', matched.uuid)
+        linkTo: (matched) => linkTo('supplier', matched)
       },
       projectId: {
         fromModel: 'project',
         matchField: ['_id', 'Id'],
         returnField: 'Name',
-        linkTo: (matched) => linkTo('project', matched.uuid)
+        linkTo: (matched) => linkTo('project', matched)
       }
     },
     tabsby: 'tripPurpose',

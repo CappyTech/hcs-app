@@ -33,7 +33,7 @@ import listControllerConfig from '../config/listControllerConfig.js';
 import { listPathFor } from '../services/listPathService.js';
 import { parseRenames } from '../config/addressConfig.js';
 import { findByRef } from '../services/slugService.js';
-import { setAddresses, linkTo } from '../../services/linkService.js';
+import { setAddresses, linkTo, naturalKeyFor } from '../../services/linkService.js';
 import { canUseAction } from './CRUDRoutes.js';
 import mdb from '../services/mongooseDatabaseService.js';
 import rbac from '../config/rolePermissionsConfig.js';
@@ -152,7 +152,8 @@ function addRoutes(seg, originalModel, prefix, listPath, { canCreate, canUpdate 
     const ref = req.params.ref;
     const section = action === 'update' ? req.params.section : undefined;
     try {
-      const found = Model ? await findByRef(Model, ref) : null;
+      const naturalKey = naturalKeyFor(seg);
+      const found = Model ? await findByRef(Model, ref, { naturalKey }) : null;
       if (!found) {
         // An unknown uuid still goes to the page, which answers "not found"
         // as it always has.
@@ -170,7 +171,11 @@ function addRoutes(seg, originalModel, prefix, listPath, { canCreate, canUpdate 
           : linkTo({ model: seg, uuid: item.uuid, slug: item.slug });
         return permanent(res, to + queryOf(req));
       }
-      return rewrite(req, next, internal(action, item.uuid, section));
+      // The page finds a record by uuid, natural key or _id: hand it the uuid
+      // when it is one, else the key it was found by.
+      const pageRef = UUID_LIKE.test(String(item.uuid || '')) ? item.uuid
+        : (naturalKey && item[naturalKey] != null && item[naturalKey] !== '' ? String(item[naturalKey]) : String(item._id));
+      return rewrite(req, next, internal(action, pageRef, section));
     } catch (err) {
       logger.error(`[address] ${seg} ${ref}: ${err.message}`);
       return next(err);

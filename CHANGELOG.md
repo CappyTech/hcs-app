@@ -2,6 +2,19 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.199.4] - 2026-12-07
+
+### Fixed
+- **Synced records with a malformed uuid open again.** A supplier with a malformed uuid could not be opened: its links fell back to the list and its address found nothing. The app still never rewrites a synced record, because hcs-sync owns them. Instead, `linkTo` now links a KashFlow record by its natural key when its uuid isn't a real one: Code for suppliers, customers and nominals, Number for invoices, quotes, purchases and projects. Failing that it uses `_id`. The address router (`slugService.findByRef`) and the read page find the record the same way. The generic read route now accepts that key or an `_id` as well as a uuid. Every other CRUD route still needs a uuid. Links to synced records now pass the row, not just its uuid, so the fallback is available everywhere (lists, search, overviews, the job register, attendance, CIS and the Paperless pages).
+- **Stored values read as plain words everywhere.** Before, raw codes still showed in many places:
+  - the record header's status pill and badges (`active` and `full-time` now read "Active" and "Full time");
+  - the Details card and related-record tables, such as a holiday request's `pending`;
+  - list cells (`Full-Time` now reads "Full time");
+  - the user page's permission pills (admin's `crudl` and `_wildcard`).
+
+  All of these now go through the field's choice labels (`optionLabels`), the same path as the pop-ups. Where a status has no choice list, it goes through the same plain-words rule (`plainValue` in views, from the new `services/plainWordsService.js`). The colour still comes from the stored value. Permission codes become one pill per word: Create, Read, Update, Delete, List; "All records" for full access.
+- New test: `tests/restRefsAndBadges.test.js`. It also fails if a view links a synced record by its uuid alone.
+
 ## [6.199.3] - 2026-12-07
 
 ### Fixed

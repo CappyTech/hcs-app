@@ -355,7 +355,7 @@ export async function duplicatesOf({ Purchase, OcrDocument }, doc, invoiceNumber
     || (doc.kashflowPurchaseNumber != null && p.Number === doc.kashflowPurchaseNumber);
   return {
     kashflow: purchases.filter((p) => normRef(p.SupplierReference) === want && !own(p)).map((p) => ({
-      uuid: p.uuid || null, href: p.uuid ? linkTo('purchase', p.uuid) : null, number: p.Number, reference: p.SupplierReference, supplier: p.SupplierName,
+      uuid: p.uuid || null, href: p.uuid ? linkTo('purchase', p) : null, number: p.Number, reference: p.SupplierReference, supplier: p.SupplierName,
       date: p.IssuedDate || null, gross: p.GrossAmount ?? null,
     })),
     documents: docs.filter((d) => normRef(d.entry?.invoiceNumber) === want || normRef(d.reading?.fields?.invoiceNumber?.value) === want)

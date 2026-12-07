@@ -20,14 +20,14 @@
       <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Assigned To</div>
       <div class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
         <% if (_employee) { %><a href="<%= linkTo('employee', _employee.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _employee.name %></a>
-        <% } else if (_subcontractor) { %><a href="<%= linkTo('supplier', _subcontractor.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _subcontractor.Name %></a>
+        <% } else if (_subcontractor) { %><a href="<%= linkTo('supplier', _subcontractor) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _subcontractor.Name %></a>
         <% } else { %>—<% } %>
       </div>
     </div>
     <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
       <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Project</div>
       <div class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
-        <% if (_project) { %><a href="<%= linkTo('project', _project.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _project.Name || ('#' + _project.Number) %></a><% } else { %>—<% } %>
+        <% if (_project) { %><a href="<%= linkTo('project', _project) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _project.Name || ('#' + _project.Number) %></a><% } else { %>—<% } %>
       </div>
     </div>
     <%- include('../partials/_meta-tile', { label: 'Department', value: item.assignedDepartment }) %>

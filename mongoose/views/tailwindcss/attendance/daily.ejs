@@ -50,7 +50,7 @@
                       <%= record.locationId.name || [record.locationId.address, record.locationId.city, record.locationId.postalCode].filter(Boolean).join(', ') %>
                     </a>
                   <% } else if (record.projectId && typeof record.projectId === 'object') { %>
-                    <a href="<%= linkTo('project', record.projectId.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">
+                    <a href="<%= linkTo('project', record.projectId) %>" class="text-green-700 dark:text-green-400 hover:underline">
                       <%= record.projectId.Name || record.projectId.name || 'Project' %>
                     </a>
                   <% } else { %>
@@ -63,7 +63,7 @@
                       <%= record.employeeId.name %>
                     </a>
                   <% } else if (record.subcontractorId && typeof record.subcontractorId === 'object') { %>
-                    <a href="<%= linkTo('supplier', record.subcontractorId.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">
+                    <a href="<%= linkTo('supplier', record.subcontractorId) %>" class="text-green-700 dark:text-green-400 hover:underline">
                       <%= record.subcontractorId.Name || record.subcontractorId.name %>
                     </a>
                   <% } else { %>

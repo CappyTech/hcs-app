@@ -15,6 +15,7 @@ import __holidayRequestService from '../services/holidayRequestService.js';
 import staffologyRates from '../services/staffologyRateSyncService.js';
 import attendanceRates from '../services/attendanceRateService.js';
 import { linkTo } from '../../services/linkService.js';
+import permissionWords from '../../services/permissionWordsService.js';
 
 /**
  * Copy the latest probation review's outcome onto the employee
@@ -258,13 +259,13 @@ export default {
     },
     fieldTransforms: {
       projectId: {
-        linkTo: (matched) => linkTo('project', matched.uuid)
+        linkTo: (matched) => linkTo('project', matched)
       },
       employeeId: {
         linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorId: {
-        linkTo: (matched) => linkTo('supplier', matched.uuid)
+        linkTo: (matched) => linkTo('supplier', matched)
       },
       locationId: {
         linkTo: (matched) => linkTo('location', matched.uuid)
@@ -779,17 +780,11 @@ export default {
         role,
         jobRoles: jobRoleLabels,
         departments,
-        models: Object.entries(modelAccess).map(([model, perms]) => {
-          const ops = perms.split(',').map(e => e.trim());
-          return {
-            model: model.charAt(0).toUpperCase() + model.slice(1),
-            operations: ops.map(op => {
-              const [code, scope] = op.split(':');
-              const labels = { c: 'Create', r: 'Read', u: 'Update', d: 'Delete', l: 'List' };
-              return { label: labels[code] || code, ownOnly: scope === 'own', sitesOnly: scope === 'project' };
-            }),
-          };
-        }),
+        // Access codes ('crudl', 'r:own') as words: one pill per operation.
+        models: Object.entries(modelAccess).map(([model, perms]) => ({
+          model: permissionWords.modelWords(model),
+          operations: permissionWords.operationsOf(perms),
+        })),
         customRoutes: onlyPages(Object.entries(rbac.routeAccess)
           .filter(([, roles]) => roles === '*' || (Array.isArray(roles) && heldRoles.some((r) => roles.includes(r))))
           .map(([route]) => route)

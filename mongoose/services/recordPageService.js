@@ -37,7 +37,7 @@
  *            pill: (row) => ({ text, tone }) | null }.
  */
 import mdb from './mongooseDatabaseService.js';
-import { defaultLabel, fieldModel, onForm } from './fieldModelService.js';
+import { defaultLabel, fieldModel, onForm, optionLabel } from './fieldModelService.js';
 import { sectionsOf, sectionFieldKeys, resolveRefs, valueAt, versionOf, editableKeys } from './sectionService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import { linkTo } from '../../services/linkService.js';
@@ -160,6 +160,13 @@ export async function archiveStateOf({ req, model, Model, config = {}, item, can
   };
 }
 
+/** The status as words: its field's optionLabels entry, else optionLabel. */
+export function statusLabelOf(Model, config, field, value) {
+  let labels;
+  try { labels = fieldModel(Model, config).fields[field]?.optionLabels; } catch (_) { labels = null; }
+  return (labels && labels[value]) || optionLabel(value);
+}
+
 export function buildHeader({ req, model, Model, config = {}, item, locals = {}, entries = {}, canUpdate, canDelete, archive = null, singular = 'Record' }) {
   const p = pageOf(config);
   const isAdmin = req?.user?.role === 'admin';
@@ -212,7 +219,10 @@ export function buildHeader({ req, model, Model, config = {}, item, locals = {},
   return {
     title: titleOf(item, config, locals, singular),
     status: status == null || status === '' ? null : String(status),
-    badges: call(p.badges, [item, locals], 'badges', []).filter((b) => b && b.text).map((b) => ({ text: String(b.text), tone: tone(b.tone) })),
+    // How the status reads: the field's choice label, as its pop-up shows it.
+    statusLabel: status == null || status === '' ? null : statusLabelOf(Model, config, statusField, status),
+    // A badge holding a stored code ('full-time') reads as words ('Full time').
+    badges: call(p.badges, [item, locals], 'badges', []).filter((b) => b && b.text).map((b) => ({ text: optionLabel(b.text), tone: tone(b.tone) })),
     subtitle: call(p.subtitle, [item, locals], 'subtitle', []).filter((s) => s && s.text),
     next,
     actions,
