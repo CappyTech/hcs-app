@@ -230,7 +230,6 @@ Production is the same `docker compose up -d` with the published CI image from G
 | `APP_PULL_POLICY` | `always` for the moving CI tag, `missing` for a local build | `always` |
 | `BUNDLED_MONGO` | `0` to skip the bundled MongoDB and use the one named by `MONGO_HOST` / `MONGO_URI` | `1` |
 | `TS_AUTHKEY` | Tailscale auth key; when set the container joins the tailnet itself (userspace networking) | unset |
-| `MAILSIEM_HOST_DIR` | Host folder of inbound-mail decisions, mounted read-only | `./mailsiem` |
 | `TRUST_EDGE_TLS` | `true` behind a TLS-terminating proxy (also settable at Admin → Configuration → Security) | unset |
 
 Key details:

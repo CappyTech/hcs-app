@@ -1916,21 +1916,6 @@ const helpContent = [
         ],
       },
       {
-        id: 'mail-log',
-        title: 'Inbound Mail Log',
-        badge: 'Admin',
-        description: 'The mail log (/mail) shows what the email filter did with incoming mail, so you can answer "did my email reach you?" yourself.',
-        steps: [
-          'Go to /mail to see a summary of the last 7 days: how much mail was stopped, and why.',
-          'Search by sender, recipient, sending IP or message id.',
-          'Open a result to see every decision for that message. A message to several people can be delivered to one and stopped for another.',
-        ],
-        notes: [
-          'The log is read-only and covers the last 90 days. Older entries are deleted automatically.',
-          'If the page says the collector is not mounted, the mail log has not been set up on the server.',
-        ],
-      },
-      {
         id: 'website-editor',
         title: 'Editing the Website',
         badge: 'Admin',

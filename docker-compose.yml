@@ -24,8 +24,6 @@
 #                      named by MONGO_HOST/MONGO_URI in compose.env (default 1)
 #   TS_AUTHKEY         Tailscale auth key; when set the container joins the
 #                      tailnet itself (userspace networking, see docker-entrypoint.sh)
-#   MAILSIEM_HOST_DIR  host folder of inbound-mail decisions, mounted read-only
-#                      (default ./mailsiem; absent, /mail says it is not mounted)
 #
 # Behind a TLS-terminating proxy (Caddy, nginx, FRP) set TRUST_EDGE_TLS=true in
 # compose.env, or once signed in at Admin → Configuration → Security.
@@ -53,9 +51,6 @@ services:
       - ./storage:/app/storage
       - ./uploads:/uploads
       - ./logs:/logs
-      # Inbound mail filtering decisions written by the mailsiem collector on
-      # the host. Read-only on purpose: the collector owns these files.
-      - ${MAILSIEM_HOST_DIR:-./mailsiem}:/app/mailsiem/events:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:5000/healthz || exit 1"]
       interval: 10s
