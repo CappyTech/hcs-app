@@ -1,0 +1,43 @@
+<%
+  // RAMS task record page, the "About this task" section: risk after controls,
+  // who wrote and approved it, the review date, scope and notes. A draft is
+  // edited in the task editor (the section's Edit). Locals: card, residual,
+  // preparedByName, approvedByName, ramsView.
+  const v = ramsView;
+  const _c = card || {};
+  const _residual = typeof residual !== 'undefined' ? residual : null;
+%>
+<section id="section-<%= _c.key %>" data-section-card="<%= _c.key %>" class="<%= v.cls.card %> space-y-4">
+  <div class="flex items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><% if (_c.icon) { %><i class="bi <%= _c.icon %> mr-2 text-gray-400" aria-hidden="true"></i><% } %><%= _c.label %></h2>
+    <%- include('../../partials/section/_edit-button', { s: _c, text: 'Edit draft' }) %>
+  </div>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div class="<%= v.cls.tile %>">
+      <div class="<%= v.cls.tileLabel %>">Highest risk after controls</div>
+      <div class="text-sm font-semibold <%= v.toneCls(_residual) %>"><%= v.band(_residual) %></div>
+    </div>
+    <div class="<%= v.cls.tile %>">
+      <div class="<%= v.cls.tileLabel %>">Written by</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= (typeof preparedByName !== 'undefined' && preparedByName) || '—' %></div>
+    </div>
+    <div class="<%= v.cls.tile %>">
+      <div class="<%= v.cls.tileLabel %>">Approved</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= item.approvedDate ? `${v.fmt(item.approvedDate)} by ${(typeof approvedByName !== 'undefined' && approvedByName) || 'unknown'}` : '—' %></div>
+    </div>
+    <div class="<%= v.cls.tile %>">
+      <div class="<%= v.cls.tileLabel %>">Review due</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= v.fmt(item.reviewDate) %></div>
+    </div>
+  </div>
+  <% if (item.selfApprovalReason) { %>
+    <p class="text-sm text-amber-700 dark:text-amber-400"><i class="bi bi-exclamation-triangle-fill mr-1" aria-hidden="true"></i>Approved by the person who wrote it. Reason: <%= item.selfApprovalReason %></p>
+  <% } %>
+  <% if (item.scope) { %><p class="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line"><%= item.scope %></p><% } %>
+  <% if (item.notes) { %>
+    <div>
+      <h3 class="<%= v.cls.h2 %> mb-1">Notes</h3>
+      <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line"><%= item.notes %></p>
+    </div>
+  <% } %>
+</section>

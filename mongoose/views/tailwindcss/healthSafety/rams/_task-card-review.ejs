@@ -1,0 +1,20 @@
+<%
+  // RAMS task record page, review card (an approved task, for whoever may approve): record that it was reviewed with no change.
+  const v = ramsView;
+  const _canApprove = typeof canApproveTask !== 'undefined' && canApproveTask;
+%>
+  <% if (_canApprove && item.status === 'Approved') { %>
+  <div id="task-review" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-3">
+    <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Review</h2>
+    <p class="text-sm text-gray-700 dark:text-gray-300">If the work and the controls are unchanged, record the review here. If anything needs changing, make a new version instead.<% if (item.reviewedAt) { %> Last reviewed <%= v.fmt(item.reviewedAt) %><%= typeof reviewedByName !== 'undefined' && reviewedByName ? ` by ${reviewedByName}` : '' %>.<% } %></p>
+    <form method="POST" action="/ramstask/<%= item.uuid %>/reviewed" class="flex flex-wrap items-end gap-3">
+      <%- include('../../partials/csrfHidden') %>
+      <div>
+        <label for="nextReview" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Next review (optional)</label>
+        <input id="nextReview" name="reviewDate" type="date" class="<%= v.cls.input %>">
+      </div>
+      <button type="submit" class="<%= v.cls.btnOutline %>"><i class="bi bi-check2"></i> Reviewed, no changes</button>
+    </form>
+    <p class="text-xs text-gray-500 dark:text-gray-400">Left blank, the next review is 12 months from today.</p>
+  </div>
+  <% } %>

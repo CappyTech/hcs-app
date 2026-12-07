@@ -1,0 +1,37 @@
+<%
+  // RAMS task record page, approval card (a draft, for whoever may approve): what is missing, or the approve form. Locals from the ramsTask readLocals.
+  const v = ramsView;
+  const _canApprove = typeof canApproveTask !== 'undefined' && canApproveTask;
+  const _problems = typeof approvalProblems !== 'undefined' ? approvalProblems : [];
+  const _versions = typeof versions !== 'undefined' ? versions : [];
+  const _own = typeof ownTask !== 'undefined' && ownTask;
+  const _admin = typeof isAdminUser !== 'undefined' && isAdminUser;
+%>
+  <% if (_canApprove && item.status === 'Draft') { %>
+  <div id="task-approve" class="rounded-2xl border p-5 space-y-3 <%= _problems.length ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20' : 'border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20' %>">
+    <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Approve this version</h2>
+    <% if (_problems.length) { %>
+      <ul class="text-sm text-amber-700 dark:text-amber-400 list-disc ml-5"><% _problems.forEach((p) => { %><li><%= p %></li><% }) %></ul>
+    <% } else { %>
+      <form method="POST" action="/ramstask/<%= item.uuid %>/approve" class="space-y-3">
+        <%- include('../../partials/csrfHidden') %>
+        <p class="text-sm text-gray-700 dark:text-gray-300">Approving makes this the version in use<%= _versions.some((v) => v.status === 'Approved') ? ' and supersedes the one approved before' : '' %>.</p>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label for="reviewDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Review date (optional)</label>
+            <input id="reviewDate" name="reviewDate" type="date" class="<%= v.cls.input %>">
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Left blank, 12 months from today.</p>
+          </div>
+          <% if (_own && _admin) { %>
+            <div>
+              <label for="selfApprovalReason" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">You wrote this task. Why are you approving it yourself? <span class="text-red-700 dark:text-red-400">*</span></label>
+              <textarea id="selfApprovalReason" name="selfApprovalReason" rows="2" maxlength="500" required class="w-full <%= v.cls.input %>"></textarea>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Kept on the task and shown wherever it is used.</p>
+            </div>
+          <% } %>
+        </div>
+        <button id="task-approve-button" type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Approve version <%= item.version || 1 %></button>
+      </form>
+    <% } %>
+  </div>
+  <% } %>
