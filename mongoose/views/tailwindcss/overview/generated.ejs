@@ -43,6 +43,24 @@
     </div>
   </div>
 
+  <% if (page.views && page.views.length) { %>
+    <%# Saved views of this area's lists (savedViewService), each opening its list %>
+    <section class="mb-8" aria-labelledby="overview-views">
+      <h2 id="overview-views" class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3 flex items-center justify-between gap-2">
+        <span>Saved views</span>
+        <a href="/views" class="normal-case tracking-normal text-xs font-medium text-green-700 dark:text-green-400 hover:underline">All saved views</a>
+      </h2>
+      <div class="flex flex-wrap gap-2">
+        <% page.views.forEach((v) => { %>
+          <a href="<%= v.href %>" title="<%= v.description || v.listLabel %>" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm text-sm text-gray-700 dark:text-gray-300 hover:border-green-400 dark:hover:border-green-600 hover:text-green-700 dark:hover:text-green-400 transition">
+            <i class="bi <%= v.scope === 'personal' ? 'bi-bookmark-star-fill text-green-600 dark:text-green-400' : (v.scope === 'shared' ? 'bi-people text-blue-600 dark:text-blue-400' : 'bi-bookmark-star text-gray-400') %>" aria-hidden="true"></i>
+            <%= v.name %>
+          </a>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+
   <% if (page.kind === 'area') { %>
     <% if (!page.cards.length) { %>
       <p class="text-sm text-gray-500 dark:text-gray-400 italic">There's nothing in this area you have access to.</p>

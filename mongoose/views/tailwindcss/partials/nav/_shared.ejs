@@ -40,7 +40,9 @@
     <kbd class="absolute right-2 top-1/2 -translate-y-1/2 hidden sm:inline-flex items-center gap-0.5 text-[10px] font-mono text-gray-400 border border-gray-300 dark:border-gray-600 rounded px-1 py-0.5 pointer-events-none" aria-hidden="true">Ctrl K</kbd>
     <ul id="nav-jump-results" role="listbox" x-bind="results" x-cloak
       class="absolute left-0 right-0 top-full mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg py-1 z-50">
-      <% const _jumpAll = [_nav.home, ..._nav.items, _nav.help]; %>
+      <%# Saved views (savedViewService.navViews) after the areas, then all of them %>
+      <% const _navViews = Array.isArray(locals.navViews) ? locals.navViews : []; %>
+      <% const _jumpAll = [_nav.home, ..._nav.items, ..._navViews, ...(_navViews.length ? [{ label: 'Saved views', title: 'every view you can open', href: '/views', icon: 'bi-bookmark-star' }] : []), _nav.help]; %>
       <% _jumpAll.forEach((item) => { %>
       <li role="option" data-jump-item data-jump-text="<%= (item.label + ' ' + (item.title || '')).toLowerCase() %>" class="hidden">
         <a href="<%= item.href %>" class="flex items-center gap-2 px-3 py-1.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-green-600 dark:hover:text-green-400">
@@ -63,6 +65,9 @@
   </a>
 
 <% } else if (_part === 'utility') { %>
+  <a href="/views" class="<%= _iconBtn %> <%= typeof locals.navActive === 'function' && locals.navActive('/views') ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30' : '' %>" aria-label="Saved views" title="Saved views" data-nav-item data-nav-label="saved views">
+    <i class="bi bi-bookmark-star text-lg" aria-hidden="true"></i>
+  </a>
   <a href="/help" class="<%= _iconBtn %> <%= _nav.help.active ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30' : '' %>" aria-label="Help" title="Help" <%- _nav.help.active ? 'aria-current="page"' : '' %> data-nav-item data-nav-label="help">
     <i class="bi bi-question-circle text-lg" aria-hidden="true"></i>
   </a>

@@ -378,6 +378,10 @@ const routeAccess = {
   // Upcoming system tasks (what the compliance jobs would do)
   '/tasks/upcoming':      ['admin'],
 
+  // Saved views: sharing a view with the company (savedViewService.canShare).
+  // Not a page of its own: the permission the save and manage forms check.
+  '/views/share':         ['admin'],
+
   // Maintenance mode controls
   '/admin/maintenance':   ['admin'],
 

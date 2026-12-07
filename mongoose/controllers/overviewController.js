@@ -3,11 +3,15 @@ import overviewEngine from '../services/overviewEngine.js';
 import kashflowProjectService from '../services/kashflowProjectService.js';
 import documentsOverviewService from '../services/documentsOverviewService.js';
 import currencyService from '../../services/currencyService.js';
+import registry from '../config/overviews/index.js';
+import savedViews from '../services/savedViewService.js';
 
 export const getGeneratedArea = (areaId) => async (req, res, next) => {
   try {
     const page = await overviewEngine.buildArea(req, areaId);
     if (!page) return next();
+    // Saved views of the lists in this area, as this person may open them
+    page.views = await savedViews.visibleViews(req, { area: areaId }).catch(() => []);
     res.render(path.join('tailwindcss', 'overview', 'generated'), { title: page.title, page });
   } catch (err) {
     next(err);
@@ -18,6 +22,9 @@ export const getGeneratedNode = (nodeId) => async (req, res, next) => {
   try {
     const page = await overviewEngine.buildNodeOverview(req, nodeId);
     if (!page) return next();
+    const node = registry.getNode(nodeId);
+    const list = node?.listName || node?.model;
+    page.views = list ? await savedViews.visibleViews(req, { list }).catch(() => []) : [];
     res.render(path.join('tailwindcss', 'overview', 'generated'), { title: page.title, page });
   } catch (err) {
     next(err);

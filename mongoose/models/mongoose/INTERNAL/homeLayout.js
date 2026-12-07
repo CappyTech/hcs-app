@@ -11,6 +11,7 @@ import mongoose from 'mongoose';
  *   areas   — area ids ('human')
  *   figures — figure refs ('employee.rtwDue')
  *   lists   — 'node:list:<figure ref or index>' or 'node:panel:<panel name>'
+ * needsMe switches the "What needs me" section at the top of home.
  * They are only references: every pin is checked against the viewer's
  * permissions when home is drawn, so a stored pin never shows anything the
  * person couldn't open themselves. Pins that no longer exist are skipped.
@@ -24,6 +25,9 @@ const homeLayoutSchema = new mongoose.Schema({
   areas: pins,
   figures: pins,
   lists: pins,
+  // The "What needs me" section at the top of home (whatNeedsMeService).
+  // On unless someone switched it off; layouts saved before it existed keep it.
+  needsMe: { type: Boolean, default: true },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'user', default: null },
 }, {
   timestamps: true,

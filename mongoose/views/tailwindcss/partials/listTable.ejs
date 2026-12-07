@@ -72,6 +72,11 @@
   // Stay in the Archived view (archiveService) across paging, tabs and filters
   const _archivedOn = typeof archivedView !== 'undefined' && archivedView && archivedView.active;
   if (_archivedOn) _fqsParts.push('archived=1');
+  // Keep a saved view (?sv=) and a column choice (?cols=) across paging, tabs and filters
+  const _sv = locals.savedViewCtx || null;
+  const _rqCols = _rq.cols ? (Array.isArray(_rq.cols) ? _rq.cols.join(',') : String(_rq.cols)) : '';
+  if (_rqCols) _fqsParts.push(`cols=${encodeURIComponent(_rqCols)}`);
+  if (_sv && _sv.current) _fqsParts.push(`sv=${encodeURIComponent(_sv.current.uuid)}`);
   const _fqs = _fqsParts.length ? '&' + _fqsParts.join('&') : '';
 
   // Classify a header field for the rows layout
@@ -92,6 +97,7 @@
 %>
 <div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
   <%- include('breadcrumbs', { crumbs: typeof overviewCrumbs !== 'undefined' ? overviewCrumbs : null, current: title }) %>
+  <%- include('../savedViews/_banner', { sv: _sv }) %>
   <% if (_activeView) { %>
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20 rounded-xl px-4 py-3 text-sm">
       <span class="text-blue-800 dark:text-blue-300"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Showing: <strong><%= _activeView.label %></strong></span>
@@ -104,7 +110,7 @@
 
     <div class="p-6 sm:p-8">
       <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 lg:gap-6 mb-6">
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
           <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= title || 'Data Table' %></h1>
           <% if (typeof canModel === 'function' && typeof modelName !== 'undefined' && canModel(modelName, 'c') && (typeof canCreate === 'undefined' || canCreate)) { %>
             <a href="<%= linkTo(modelName, null, 'create') %>" class="inline-flex items-center gap-1.5 text-white text-sm px-3 py-1.5 rounded-lg shadow-sm bg-green-600 hover:bg-green-700 transition">
@@ -131,6 +137,7 @@
              class="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg shadow-sm border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
             <i class="bi bi-download" aria-hidden="true"></i> CSV
           </a>
+          <%- include('../savedViews/_tools', { sv: _sv }) %>
         </div>
         <div class="flex flex-wrap items-center gap-4">
       <% if (typeof totalPages !== 'undefined' && totalPages > 1) { %>
@@ -171,6 +178,8 @@
         <input type="hidden" name="page" value="1">
         <% if (_activeView) { %><input type="hidden" name="view" value="<%= _activeView.ref %>"><% } %>
         <% if (_archivedOn) { %><input type="hidden" name="archived" value="1"><% } %>
+        <% if (_rqCols) { %><input type="hidden" name="cols" value="<%= _rqCols %>"><% } %>
+        <% if (_sv && _sv.current) { %><input type="hidden" name="sv" value="<%= _sv.current.uuid %>"><% } %>
         <% if (typeof listLayout !== 'undefined' && listLayout === 'rows') { %>
           <input type="hidden" name="layout" value="rows">
         <% } %>
@@ -218,6 +227,8 @@
           <input type="hidden" name="page" value="1">
         <% if (_activeView) { %><input type="hidden" name="view" value="<%= _activeView.ref %>"><% } %>
         <% if (_archivedOn) { %><input type="hidden" name="archived" value="1"><% } %>
+        <% if (_rqCols) { %><input type="hidden" name="cols" value="<%= _rqCols %>"><% } %>
+        <% if (_sv && _sv.current) { %><input type="hidden" name="sv" value="<%= _sv.current.uuid %>"><% } %>
           <input type="hidden" name="limit" value="<%= limit %>">
           <% if (typeof query === 'string' && query) { %><input type="hidden" name="search" value="<%= query %>"><% } %>
           <% if (activeTab) { %><input type="hidden" name="tab" value="<%= activeTab %>"><% } %>

@@ -1,0 +1,67 @@
+<%#
+  GET /views — every saved view this person may open, by area
+  (savedViewService.visibleViews + groupByArea). Ready-made views come from
+  config/savedViewsConfig.js and can't be changed here; a person's own views
+  can be renamed or deleted; shared ones by whoever may share views.
+%>
+<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+      <i class="bi bi-bookmark-star text-green-600 dark:text-green-400" aria-hidden="true"></i> Saved views
+    </h1>
+    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400 max-w-3xl">
+      A saved view is a list with its search, filters, sort and columns kept under a name. Open any list, set it up, then choose <strong>Save view</strong>.
+      Each view shows only the records you may see in that list.
+    </p>
+  </div>
+
+  <% if (!groups.length) { %>
+    <p class="text-sm text-gray-500 dark:text-gray-400 italic">There are no views for the lists you can open yet.</p>
+  <% } %>
+
+  <% groups.forEach((g) => { %>
+  <section class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden" aria-labelledby="views-<%= g.key %>">
+    <h2 id="views-<%= g.key %>" class="border-b border-gray-200 dark:border-gray-700 px-6 py-3 font-semibold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-2">
+      <i class="bi <%= g.icon %> text-green-600 dark:text-green-400" aria-hidden="true"></i> <%= g.label %>
+    </h2>
+    <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+      <% g.views.forEach((v) => { %>
+      <li class="px-6 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+        <div class="flex-1 min-w-0">
+          <a href="<%= v.href %>" class="font-medium text-gray-900 dark:text-gray-100 hover:text-green-700 dark:hover:text-green-400"><%= v.name %></a>
+          <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium <%= v.scope === 'builtin' ? 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' : (v.scope === 'shared' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300') %>">
+            <%= v.scope === 'builtin' ? 'Ready-made' : (v.scope === 'shared' ? 'Shared' : 'Yours') %>
+          </span>
+          <p class="text-xs text-gray-500 dark:text-gray-400"><%= v.listLabel %><% if (v.description) { %> · <%= v.description %><% } %></p>
+        </div>
+        <% if (v.canManage) { %>
+        <details class="relative">
+          <summary class="text-xs font-medium text-green-700 dark:text-green-400 hover:underline cursor-pointer list-none inline-flex items-center gap-1 py-1"><i class="bi bi-pencil" aria-hidden="true"></i> Change</summary>
+          <div class="absolute right-0 z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg p-4 text-sm space-y-3">
+            <form method="POST" action="/views/<%= v.uuid %>" class="space-y-2">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="returnTo" value="/views">
+              <label for="name-<%= v.uuid %>" class="block font-medium text-gray-900 dark:text-gray-100">Name</label>
+              <input id="name-<%= v.uuid %>" name="name" type="text" required maxlength="80" value="<%= v.name %>"
+                class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none">
+              <% if (canShare) { %>
+              <input type="hidden" name="shared" value="false">
+              <label class="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                <input type="checkbox" name="shared" value="true" <%= v.scope === 'shared' ? 'checked' : '' %> class="rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500"> Shared with the company
+              </label>
+              <% } %>
+              <button type="submit" class="w-full text-sm bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition">Save</button>
+            </form>
+            <form method="POST" action="/views/<%= v.uuid %>/delete">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="w-full text-sm border border-red-300 dark:border-red-700 text-red-700 dark:text-red-400 px-3 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition">Delete this view</button>
+            </form>
+          </div>
+        </details>
+        <% } %>
+      </li>
+      <% }) %>
+    </ul>
+  </section>
+  <% }) %>
+</div>

@@ -22,6 +22,7 @@ import { canUseAction } from '../routes/CRUDRoutes.js';
 import { endOfToday, endOfWeek, endOfMonth } from 'date-fns';
 import { returnTo } from '../../services/returnToService.js';
 import { linkTo } from '../../services/linkService.js';
+import whatNeedsMe from '../services/whatNeedsMeService.js';
 
 const denyGuard = (config, op) =>
   Array.isArray(config.deny) && config.deny.includes(op);
@@ -239,13 +240,18 @@ export const renderIndex = async (req, res, next) => {
         }
       : { list: false, create: false, read: false };
 
+    // The person's home layout, and "What needs me" unless they switched it off
+    const home = req.user ? await homeLayoutService.build(req) : null;
+    const needsMe = home?.needsMe ? await whatNeedsMe.build(req).catch(() => null) : null;
+
     res.render(path.join("tailwindcss", "index"), {
       title: "Home",
+      needsMe,
       tasks,
       taskCounts,
       taskLinks,
       frequentPages,
-      home: req.user ? await homeLayoutService.build(req) : null,
+      home,
       isAuthenticated: !!req.user,
       publicFeatures: req.user ? [] : publicFeaturesService.visibleGroups(),
       // Signed out, home is the sign-in page: the shared form needs what the login page gets

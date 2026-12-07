@@ -77,6 +77,8 @@ export default {
         ],
       },
     },
+    // Saved view "Vans due MOT": vans whose MOT has run out or does within 30 days.
+    motDue: { label: 'Vans due MOT', severity: 'warning', where: { ...IN_FLEET, bodyType: 'Van', motExpiryDate: { $notAfterDays: 30 } } },
     withEmployee: { label: 'Vehicles with an employee', where: { ...IN_FLEET, employeeId: { $set: true } } },
     withSubcontractor: { label: 'Vehicles with a subcontractor', where: { ...IN_FLEET, subcontractorId: { $set: true } } },
     leaseEnding: { label: 'Leases ending in 60 days', severity: 'warning', where: { ...IN_FLEET, leaseExpiryDate: { $withinNextDays: 60 } } },

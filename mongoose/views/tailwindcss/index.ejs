@@ -29,6 +29,11 @@
       </div>
     </div>
 
+    <!-- What needs me: today, this week, waiting on me (whatNeedsMeService); off when the person's layout says so -->
+    <% if (typeof needsMe !== 'undefined' && needsMe) { %>
+      <%- include('home/_needsMe', { needsMe }) %>
+    <% } %>
+
     <!-- Overviews: this person's pinned figures, lists and area tiles (homeLayoutService) -->
     <% const _home = typeof home !== 'undefined' && home ? home : { tiles: [], figures: [], lists: [] }; %>
     <% if (_home.figures.length) { %>

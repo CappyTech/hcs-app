@@ -1,0 +1,58 @@
+<%#
+  "Columns" and "Save view" on a list page. Both are plain disclosure widgets
+  (no script): Columns is a GET form that keeps the rest of the page's state;
+  Save view posts the cleaned state (savedViewService.cleanQuery) to /views.
+  Locals: sv (res.locals.savedViewCtx), reqQuery.
+%>
+<% if (sv) { %>
+<% const _btn = 'inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg shadow-sm border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 transition cursor-pointer list-none'; %>
+<% const _panel = 'absolute z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg p-4 text-sm'; %>
+<% const _cols = Array.isArray(sv.allColumns) ? sv.allColumns : []; %>
+<% if (_cols.length > 1) { %>
+<details class="relative" data-list-columns>
+  <summary class="<%= _btn %>"><i class="bi bi-layout-three-columns" aria-hidden="true"></i> Columns</summary>
+  <form method="GET" action="" class="<%= _panel %> left-0 sm:left-auto sm:right-0">
+    <% Object.entries(typeof reqQuery !== 'undefined' && reqQuery ? reqQuery : {}).forEach(([k, v]) => { if (k === 'cols' || k === 'page' || k === 'format' || typeof v !== 'string' || v === '') return; %>
+      <input type="hidden" name="<%= k %>" value="<%= v %>">
+    <% }) %>
+    <fieldset>
+      <legend class="font-semibold text-gray-900 dark:text-gray-100 mb-2">Show these columns</legend>
+      <div class="max-h-64 overflow-y-auto space-y-1 pr-1">
+        <% _cols.forEach((h) => { const _on = !sv.cols || sv.cols.includes(h.key); %>
+        <label class="flex items-center gap-2 text-gray-700 dark:text-gray-300">
+          <input type="checkbox" name="cols" value="<%= h.key %>" <%= _on ? 'checked' : '' %> class="rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500">
+          <%= h.label %>
+        </label>
+        <% }) %>
+      </div>
+    </fieldset>
+    <div class="mt-3 flex items-center justify-between gap-2">
+      <button type="submit" class="text-sm bg-green-600 text-white px-3 py-1.5 rounded-lg hover:bg-green-700 transition">Show</button>
+      <% if (sv.cols) { %><a href="?<%= new URLSearchParams(Object.entries(reqQuery || {}).filter(([k, v]) => k !== 'cols' && k !== 'page' && typeof v === 'string')).toString() %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">All columns</a><% } %>
+    </div>
+  </form>
+</details>
+<% } %>
+<details class="relative" data-save-view>
+  <summary class="<%= _btn %>"><i class="bi bi-bookmark-plus" aria-hidden="true"></i> Save view</summary>
+  <form method="POST" action="/views" class="<%= _panel %> left-0 sm:left-auto sm:right-0">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../partials/_returnTo') %>
+    <input type="hidden" name="list" value="<%= sv.list %>">
+    <input type="hidden" name="path" value="<%= sv.path %>">
+    <input type="hidden" name="query" value="<%= sv.query %>">
+    <label for="sv-name" class="block font-semibold text-gray-900 dark:text-gray-100">Name this view</label>
+    <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Keeps the search, tab, filters, sort and columns you have now.</p>
+    <input id="sv-name" name="name" type="text" required maxlength="80" placeholder="e.g. My live sites"
+      value="<%= sv.current && sv.current.scope !== 'personal' ? sv.current.name : '' %>"
+      class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none">
+    <% if (sv.canShare) { %>
+    <label class="mt-3 flex items-start gap-2 text-gray-700 dark:text-gray-300">
+      <input type="checkbox" name="shared" value="on" class="mt-0.5 rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500">
+      <span>Share with the company <span class="block text-xs text-gray-500 dark:text-gray-400">Everyone who can open this list sees it. Each person still sees only the records they may.</span></span>
+    </label>
+    <% } %>
+    <button type="submit" class="mt-3 w-full text-sm bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition">Save view</button>
+  </form>
+</details>
+<% } %>

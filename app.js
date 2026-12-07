@@ -124,6 +124,7 @@ import __ssoRoutes from './mongoose/routes/ssoRoutes.js';
 import __microsoftSsoRoutes from './mongoose/routes/microsoftSsoRoutes.js';
 import __helpRoutes from './mongoose/routes/helpRoutes.js';
 import __searchRoutes from './mongoose/routes/searchRoutes.js';
+import __savedViewRoutes from './mongoose/routes/savedViewRoutes.js';
 import __payrollRoutes from './mongoose/routes/payrollRoutes.js';
 import __myPayRoutes from './mongoose/routes/myPayRoutes.js';
 import __gdprRoutes from './mongoose/routes/gdprRoutes.js';
@@ -629,6 +630,16 @@ const main = async () => {
       logger.error('[migration] Email type seeding failed', { error: seedErr.message });
     }
 
+    // Built-in saved views (config/savedViewsConfig.js): upserted by key,
+    // removed ones deleted. People's own and shared views are never touched.
+    try {
+      const { default: savedViews } = await import('./mongoose/services/savedViewService.js');
+      const r = await savedViews.seedBuiltIns();
+      if (r.upserted || r.removed) logger.info(`[savedView] built-in views: ${r.upserted} added, ${r.removed} removed`);
+    } catch (seedErr) {
+      logger.error('[migration] Built-in saved views seeding failed', { error: seedErr.message });
+    }
+
     // Validate the metadata-driven list/CRUD config against registered models.
     // Non-fatal: surfaces typo'd option keys and stale model entries that would
     // otherwise fail silently.
@@ -839,6 +850,17 @@ const main = async () => {
       } catch (err) {
         logger.warn('[layoutPreference] resolve failed: ' + err.message);
       }
+      // Saved views in the header's jump box (savedViewService.navViews): only
+      // for page loads, each view already checked against the list rule.
+      res.locals.navViews = [];
+      if (req.method === 'GET' && !req.xhr && req.accepts(['html', 'json']) === 'html') {
+        try {
+          const { default: savedViews } = await import('./mongoose/services/savedViewService.js');
+          res.locals.navViews = await savedViews.navViews(req);
+        } catch (err) {
+          logger.warn('[savedView] nav views failed: ' + err.message);
+        }
+      }
       next();
     });
 
@@ -935,6 +957,7 @@ const main = async () => {
     appRouter.use('/', __ssoRoutes);
     appRouter.use('/', __helpRoutes);
     appRouter.use('/', __searchRoutes);
+    appRouter.use('/', __savedViewRoutes);
     appRouter.use('/', __payrollRoutes);
     appRouter.use('/', __myPayRoutes);
     appRouter.use('/', __gdprRoutes);

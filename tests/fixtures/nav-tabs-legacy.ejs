@@ -27,6 +27,11 @@
           <span><%= dept.navLabel %></span>
         </a>
         <% }) %>
+        <%# Saved views (6.193.0), between the areas and Help %>
+        <a href="/views" class="<%= _navItem %> <%= _navCls('/views') %>" <%- navActive('/views') ? 'aria-current="page"' : '' %> title="Saved views">
+          <i class="bi bi-bookmark-star text-base" aria-hidden="true"></i>
+          <span>Views</span>
+        </a>
         <a href="/help" class="<%= _navItem %> <%= _navCls('/help') %>" <%- navActive('/help') ? 'aria-current="page"' : '' %>>
           <i class="bi bi-question-circle text-base" aria-hidden="true"></i>
           <span>Help</span>

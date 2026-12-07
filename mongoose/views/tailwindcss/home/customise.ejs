@@ -28,6 +28,19 @@
 
     <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
       <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+        <h2 class="font-semibold text-gray-900 dark:text-gray-100">What needs me</h2>
+        <p class="text-xs text-gray-500 dark:text-gray-400">Today, this week and what is waiting on you, at the top of home. Each line opens the record where it needs doing.</p>
+      </div>
+      <div class="<%= _row %>">
+        <label class="<%= _check %>">
+          <input type="checkbox" name="needsMe" value="on" <%= typeof needsMe === 'undefined' || needsMe ? 'checked' : '' %>>
+          <i class="bi bi-inbox text-gray-400" aria-hidden="true"></i> Show "What needs me" on home
+        </label>
+      </div>
+    </section>
+
+    <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-800">
         <h2 class="font-semibold text-gray-900 dark:text-gray-100">Overview tiles</h2>
         <p class="text-xs text-gray-500 dark:text-gray-400">The areas shown as tiles on home (up to <%= limits.areas %>).</p>
       </div>

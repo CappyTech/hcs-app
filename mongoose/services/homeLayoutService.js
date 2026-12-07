@@ -99,6 +99,7 @@ const builtIn = (req) => ({
   areas: registry.listAreas().filter((a) => !req || overviewEngine.canOpenPath(req, a.path)).map((a) => a.id),
   figures: [],
   lists: [],
+  needsMe: true,
 });
 
 async function find(scope, key) {
@@ -120,6 +121,12 @@ async function resolve(req) {
   if (role) return { layout: role, source: 'role' };
   return { layout: builtIn(req), source: 'default' };
 }
+
+/** The form's "What needs me" switch (a checkbox posting needsMe=on). */
+const needsMeFromForm = (body = {}) => {
+  const v = Array.isArray(body.needsMe) ? body.needsMe[body.needsMe.length - 1] : body.needsMe;
+  return v === 'on' || v === 'true';
+};
 
 /**
  * Turn a submitted form into a layout. The form posts `pin` (checked keys)
@@ -146,7 +153,7 @@ async function save(scope, key, layout, userId = null) {
   if (!M) throw new Error('Home layouts are unavailable (no database connection).');
   await M.findOneAndUpdate(
     { scope, key: String(key) },
-    { $set: { areas: layout.areas, figures: layout.figures, lists: layout.lists, updatedBy: userId } },
+    { $set: { areas: layout.areas, figures: layout.figures, lists: layout.lists, ...(typeof layout.needsMe === 'boolean' ? { needsMe: layout.needsMe } : {}), updatedBy: userId } },
     { upsert: true, runValidators: true, setDefaultsOnInsert: true },
   );
 }
@@ -188,8 +195,9 @@ async function build(req, now = new Date()) {
     }
   }))).filter(Boolean);
 
-  return { tiles, figures, lists, source };
+  // Stored before the section existed (no field): shown, like the default
+  return { tiles, figures, lists, source, needsMe: layout.needsMe !== false };
 }
 
-export default { LIMITS, options, allKeys, resolve, fromForm, save, reset, build, findList, builtIn };
-export { LIMITS, options, allKeys, resolve, fromForm, save, reset, build, findList, builtIn };
+export default { LIMITS, options, allKeys, resolve, fromForm, needsMeFromForm, save, reset, build, findList, builtIn };
+export { LIMITS, options, allKeys, resolve, fromForm, needsMeFromForm, save, reset, build, findList, builtIn };
