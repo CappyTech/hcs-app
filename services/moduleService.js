@@ -22,6 +22,7 @@
 import configService from './configService.js';
 import licenceService from './licenceService.js';
 import MODULES from '../mongoose/config/modulesConfig.js';
+import companyConfigState from '../mongoose/services/companyConfigState.js';
 
 const byId = new Map(MODULES.map((m) => [m.id, m]));
 
@@ -32,10 +33,27 @@ export function configKey(id) {
 
 const OFF = /^(false|0|off|no)$/i;
 
-/** Switched on in configuration (ignoring what it requires). On unless set off. */
+/** The company's own switch, if it has set one: true, false or null (not set). */
+export function companySwitch(id) {
+  const raw = String(configService.get(configKey(id), '') ?? '').trim();
+  if (!raw) return null;
+  return !OFF.test(raw);
+}
+
+/** The starter pack's switch for a module: true, false or null (the pack says nothing). */
+export function packSwitch(id) {
+  const v = companyConfigState.getMerged()?.modules?.[id];
+  return typeof v === 'boolean' ? v : null;
+}
+
+/**
+ * Switched on (ignoring what it requires). The company's own setting wins,
+ * then the starter pack's (phase 4c), and a module is on when neither says.
+ */
 function switchedOn(id) {
-  const raw = configService.get(configKey(id), '');
-  return !OFF.test(String(raw ?? '').trim());
+  const own = companySwitch(id);
+  if (own !== null) return own;
+  return packSwitch(id) !== false;
 }
 
 /** A paid add-on that this deployment's licence does not include. */
@@ -70,7 +88,7 @@ export function disabledModules() {
 export function offReason(id) {
   const mod = byId.get(id);
   if (unlicensed(mod)) return 'not-licensed';
-  if (!switchedOn(id)) return 'switched-off';
+  if (!switchedOn(id)) return companySwitch(id) === false ? 'switched-off' : 'starter-pack';
   return (mod?.requires || []).find((r) => !isEnabled(r)) || null;
 }
 
@@ -191,7 +209,7 @@ export function _resetForTests() {
 export { MODULES };
 
 export default {
-  MODULES, configKey, isEnabled, disabledModules, offReason, modulesForPath,
+  MODULES, configKey, isEnabled, disabledModules, offReason, modulesForPath, companySwitch, packSwitch,
   isPathEnabled, isModelEnabled, isDepartmentEnabled, isHelpEnabled, isJobEnabled,
   gate, apiGate, _resetForTests,
 };

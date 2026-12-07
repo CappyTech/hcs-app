@@ -318,7 +318,7 @@ export default {
         card: path.join('tailwindcss', 'site', '_section-emergency'),
         editor: (item) => `/site/${item.uuid}/emergency`,
         canEdit: async (req, item) => (await import('../controllers/cdmController.js')).canEditCdm(req, item) },
-      { key: 'cdm', label: 'CDM 2015', icon: 'bi-clipboard-check',
+      { key: 'cdm', label: 'CDM 2015', icon: 'bi-clipboard-check', module: 'cdm',
         card: path.join('tailwindcss', 'site', '_section-cdm'),
         editor: (item) => `/site/${item.uuid}/cdm`,
         canEdit: async (req, item) => (await import('../controllers/cdmController.js')).canEditCdm(req, item) },

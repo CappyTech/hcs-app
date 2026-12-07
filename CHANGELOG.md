@@ -2,6 +2,24 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.198.0] - 2026-12-07
+
+Beyond CRUD, phase 4c: starter packs, so a new company starts from a working app.
+
+### Added
+- **Starter packs** (`config/starterPacksConfig.js`): versioned, ready-made company setups in the "starter pack" layer of the company config (code < starter pack < company). A pack can set module switches, names and addresses, sections and their order, custom details, reminder rules, which ready-made views are offered, and job role names or whether a role is offered. Packs declare what they need (`requires`), and that is switched on with them. A company has one kind of company and any add-ons.
+  - **Construction**: sites with CDM 2015, RAMS and emergency details, inductions, toolbox talks, inspections, CIS, fleet and attendance. This is exactly how the app already works by default. It brings the **Site safety (CDM 2015)** and **Construction Industry Scheme** add-ons with it.
+  - **General business**: people, HR, holiday, attendance, tasks and fleet. CIS, CDM, Health & Safety and the Job Register are off, sites are called jobs, the site-only views and job roles aren't offered, and there is a "vehicle with no driver" reminder.
+- **Settings › Starter packs** replaces the placeholder. It explains each pack in plain words, previews what it sets up and what would change from now, and applies it. It also shows what the company has changed since. Applying, re-applying or updating a pack never overwrites the company's own changes. Where the two disagree, the page shows "yours" next to "the pack's" and keeps yours unless you tick to use the pack's. Every apply is one config version, so it can be undone from the page or from the Customise history. A newer pack version is offered as an update, with a plain diff.
+- **The setup page** (`/setup`, fresh installs only) asks what kind of company you are and switches on that pack.
+- **CDM 2015 module** (`MODULE_CDM`): the CDM part of each site, so a company that does no construction work can switch it off. It is on unless switched off.
+
+### Changed
+- Module switches: the company's own setting (`MODULE_<ID>`) wins, then the starter pack's, and a module is on when neither says. A module switched off by a pack shows "off, from your starter pack" on the Modules settings page and "Off (starter pack)" on the licence page.
+
+### Migration
+- At startup, an install that was in use before starter packs is recorded as on the Construction pack. This is one config version, written once, and the company layer is kept exactly as it is. Tests check that the effective setup before and after is identical. A fresh install (no users yet) is left for the setup page.
+
 ## [6.197.0] - 2026-12-07
 
 ### Added

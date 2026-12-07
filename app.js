@@ -506,6 +506,17 @@ const main = async () => {
       logger.warn('[startup] Company setup not loaded, using defaults: ' + e.message);
     }
 
+    // Starter packs (6.198.0): an install in use before packs existed is
+    // recorded as on the Construction pack, which is how it already worked.
+    // Idempotent; the company's own changes are kept exactly as they are.
+    try {
+      const starterPacks = (await import('./mongoose/services/starterPackService.js')).default;
+      const r = await starterPacks.markExistingInstall();
+      if (r === 'recorded') logger.info('[migration] Recorded the Construction starter pack for this install');
+    } catch (e) {
+      logger.warn('[migration] Starter pack not recorded: ' + e.message);
+    }
+
     // One-time migration: mark existing users (without a verification token) as email-verified
     try {
       const result = await mdb.INTERNAL.user.updateMany(
@@ -940,6 +951,7 @@ const main = async () => {
     appRouter.use('/', __returnsRoutes);
     appRouter.use('/', __settingsRoutes);
     appRouter.use('/', (await import('./mongoose/routes/customiseRoutes.js')).default);
+    appRouter.use('/', (await import('./mongoose/routes/starterPackRoutes.js')).default);
     appRouter.use('/', __emailRoutes);
     appRouter.use('/', __inAppNotificationRoutes);
     appRouter.use('/', __twoFARoutes);

@@ -109,6 +109,27 @@
     </div>
   </div>
 
+  <hr class="border-gray-200 dark:border-gray-700">
+
+  <fieldset data-setup-packs>
+    <legend class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">What kind of company are you?</legend>
+    <p class="mt-1 mb-3 text-xs text-gray-500 dark:text-gray-400">This picks a starter pack: the parts of the app you use and what things are called. You can change it, or make it your own, later under Settings › Starter packs.</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <% (locals.packs || []).forEach(function (p) { %>
+        <label class="block rounded-xl border border-gray-200 dark:border-gray-700 p-3 cursor-pointer hover:border-green-400" data-pack="<%= p.id %>">
+          <span class="flex items-center gap-2">
+            <input type="radio" name="starterPack" value="<%= p.id %>" <%= (values.starterPack || locals.defaultPack) === p.id ? 'checked' : '' %> class="text-green-600">
+            <span class="text-sm font-semibold text-gray-900 dark:text-gray-100"><%= p.label %></span>
+          </span>
+          <span class="block mt-1 text-xs text-gray-600 dark:text-gray-300"><%= p.summary %></span>
+          <ul class="list-disc pl-5 mt-1 text-xs text-gray-500 dark:text-gray-400">
+            <% (p.includes || []).slice(0, 4).forEach(function (l) { %><li><%= l %></li><% }); %>
+          </ul>
+        </label>
+      <% }); %>
+    </div>
+  </fieldset>
+
   <div class="pt-2 flex justify-end">
     <button type="submit"
       class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-medium bg-green-600 text-white hover:bg-green-700 transition shadow-sm">

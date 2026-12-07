@@ -60,7 +60,11 @@ function Version() {
 }
 
 // The version in force, as loaded.
-let current = { number: 0, pack: emptyLayer(), company: emptyLayer(), createdAt: null, byName: '' };
+let current = { number: 0, pack: emptyLayer(), company: emptyLayer(), packs: [], createdAt: null, byName: '' };
+
+const cleanPacks = (list) => (Array.isArray(list) ? list : [])
+  .filter((p) => p && typeof p.id === 'string')
+  .map((p) => ({ id: p.id, version: Number.isFinite(Number(p.version)) ? Number(p.version) : 1, auto: !!p.auto }));
 
 // Address words each model has used, from every version, so old links keep working.
 const formerPaths = {};
@@ -81,6 +85,7 @@ function install(doc) {
     number: doc?.number || 0,
     pack: normaliseLayer(doc?.pack),
     company: normaliseLayer(doc?.company),
+    packs: cleanPacks(doc?.packs),
     createdAt: doc?.createdAt || null,
     byName: doc?.byName || '',
     summary: doc?.summary || '',
@@ -111,7 +116,7 @@ const who = (user) => ({
   byId: user?._id || null,
 });
 
-async function writeVersion({ pack, company, summary, kind = 'change', restoredFrom = null, user }) {
+async function writeVersion({ pack, company, packs = current.packs, summary, kind = 'change', restoredFrom = null, user }) {
   const V = Version();
   // Numbers are unique: two saves at once can't both take the same one. Retry
   // on the duplicate rather than lose a change.
@@ -119,7 +124,7 @@ async function writeVersion({ pack, company, summary, kind = 'change', restoredF
     const last = await V.findOne({}).sort({ number: -1 }).select('number').lean();
     const number = (last?.number || 0) + 1;
     try {
-      const doc = await V.create({ number, pack, company, summary, kind, restoredFrom, ...who(user) });
+      const doc = await V.create({ number, pack, company, packs: cleanPacks(packs), summary, kind, restoredFrom, ...who(user) });
       return install(doc.toObject());
     } catch (err) {
       if (err?.code !== 11000) throw err;
@@ -253,8 +258,9 @@ async function undo(user) {
   const target = await undoTarget(V, last);
   const pack = target ? target.pack : emptyLayer();
   const company = target ? target.company : emptyLayer();
+  const packs = target ? target.packs : [];
   const what = last.kind === 'undo' ? 'Undid another change' : `Undid: ${last.summary}`;
-  await writeVersion({ pack, company, summary: what, kind: 'undo', restoredFrom: target ? target.number : 0, user });
+  await writeVersion({ pack, company, packs, summary: what, kind: 'undo', restoredFrom: target ? target.number : 0, user });
   return snapshot();
 }
 
@@ -264,30 +270,44 @@ async function restore(number, user) {
   if (!Number.isFinite(n) || n < 0) throw new ChangeError('Choose a version to go back to.');
   let pack = emptyLayer();
   let company = emptyLayer();
+  let packs = [];
   let when = 'as it was first set up';
   if (n > 0) {
     const target = await Version().findOne({ number: n }).lean();
     if (!target) throw new ChangeError('That version no longer exists.');
     ({ pack, company } = target);
+    packs = target.packs || [];
     when = `how it was on ${new Date(target.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' })}`;
   }
-  await writeVersion({ pack, company, summary: `Went back to ${when}`, kind: 'restore', restoredFrom: n, user });
+  await writeVersion({ pack, company, packs, summary: `Went back to ${when}`, kind: 'restore', restoredFrom: n, user });
   return snapshot();
 }
 
-/** Put a starter pack's layer in place (phase 4c). The company layer is kept. */
-async function setPack(pack, user, summary = 'Switched on a starter pack') {
+/**
+ * Put a starter pack's layer in place (phase 4c). The company layer is kept,
+ * unless `company` is given: the company's own layer with the parts they
+ * chose to give up for the pack's taken out (starterPackService decides).
+ * `packs` records which packs the layer was built from.
+ */
+async function setPack(pack, user, summary = 'Switched on a starter pack', { packs = null, company = null } = {}) {
   const layer = normaliseLayer(pack);
   const problems = guardProblems(layer, describe);
   if (problems.length) throw new ChangeError(problems[0].why);
-  await writeVersion({ pack: layer, company: current.company, summary, kind: 'pack', user });
+  await writeVersion({
+    pack: layer,
+    company: company ? normaliseLayer(company) : current.company,
+    packs: packs || current.packs,
+    summary,
+    kind: 'pack',
+    user,
+  });
   return snapshot();
 }
 
 /** The newest versions first: { number, summary, kind, byName, createdAt }. */
 async function history(limit = 50) {
   return Version().find({}).sort({ number: -1 }).limit(Math.min(200, Math.max(1, limit)))
-    .select('number summary kind byName createdAt restoredFrom').lean();
+    .select('number summary kind byName createdAt restoredFrom packs').lean();
 }
 
 // ── Preview: the effect of a change, from the company's real records ────

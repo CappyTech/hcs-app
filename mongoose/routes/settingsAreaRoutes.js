@@ -23,6 +23,9 @@ import moduleService from '../../services/moduleService.js';
 import staffologyMode from '../../services/staffologyModeService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import { canUserOpenPath } from '../services/overviewAccess.js';
+import starterPacks from '../services/starterPackService.js';
+import starterPackPage from '../controllers/starterPackController.js';
+import customise from '../controllers/customiseController.js';
 import settingsAreas, {
   AREAS, SETTINGS_HOME, SYSTEM_PERMISSION, AREA_PERMISSION, areaById, areaHref, moves,
 } from '../config/settingsAreasConfig.js';
@@ -88,7 +91,7 @@ export function areaFor(user, area) {
   const sections = area.sections
     .map((s) => ({ ...s, pages: s.pages.filter((p) => canOpenPage(user, p)) }))
     .filter((s) => s.pages.length);
-  if (!sections.length && !area.placeholder) return null;
+  if (!sections.length && !area.placeholder && !area.ownPage) return null;
   return { ...area, href: areaHref(area.id), sections, pageCount: sections.reduce((n, s) => n + s.pages.length, 0) };
 }
 
@@ -129,15 +132,35 @@ for (const m of moves()) {
 
 const areaGuard = authService.ensureGroup(AREA_PERMISSION.group, AREA_PERMISSION.level);
 
+/** "On: Construction" for the Starter packs card. */
+function starterPackLine() {
+  try {
+    const st = starterPacks.status();
+    if (!st.base) return 'None chosen yet';
+    const names = [st.base.label, ...st.addOns.filter((x) => !x.auto).map((x) => x.label)].join(' + ');
+    return `On: ${names}${st.updateReady ? ' · update ready' : ''}`;
+  } catch (_) {
+    return '';
+  }
+}
+
 router.get(SETTINGS_HOME, areaGuard, (req, res) => {
   res.render(path.join('tailwindcss', 'settings', 'areas', 'home'), {
     title: 'Settings',
     areas: areasFor(req.user),
+    starterPackLine: starterPackLine(),
   });
 });
 
 for (const area of AREAS) {
   const guard = area.permission ? authService.ensureGroup(area.permission.group, area.permission.level) : areaGuard;
+  // An area that is a page of its own (Starter packs): the area's guard,
+  // then the company owner's (as for Customise mode), then its page. Its
+  // forms post to starterPackRoutes.
+  if (area.ownPage) {
+    router.get(areaHref(area.id), guard, customise.ensureCustomise, starterPackPage.getPage);
+    continue;
+  }
   router.get(areaHref(area.id), guard, (req, res, next) => {
     const seen = areaFor(req.user, area);
     if (!seen) return next(forbidden());

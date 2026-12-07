@@ -56,7 +56,7 @@ const sample = (pattern) => pattern.replace(/:[A-Za-z_]+/g, 'example-key');
 describe('settingsAreasConfig', () => {
   it('has the four company areas and System, in that order', () => {
     assert.deepEqual(AREAS.map((a) => a.id), ['company', 'people', 'how-things-work', 'starter-packs', 'system']);
-    assert.ok(AREAS.find((a) => a.id === 'starter-packs').placeholder);
+    assert.ok(AREAS.find((a) => a.id === 'starter-packs').ownPage);
   });
 
   it('gives every configuration group a home', () => {
