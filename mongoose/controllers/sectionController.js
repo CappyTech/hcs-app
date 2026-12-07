@@ -22,7 +22,7 @@
 import path from 'path';
 import mongoose from 'mongoose';
 import mdb from '../services/mongooseDatabaseService.js';
-import { mergedConfigFor, fieldModel, formSchema } from '../services/fieldModelService.js';
+import { mergedConfigFor, forgetMergedConfigs, fieldModel, formSchema } from '../services/fieldModelService.js';
 import { changedFields } from '../services/writeCheckService.js';
 import {
   sectionOf, sectionFieldKeys, versionOf, canEditSection, pageSections,
@@ -44,14 +44,11 @@ const UNDO_WINDOW_MS = 30 * 60 * 1000;
 export const STALE_MESSAGE = 'Someone changed this since you opened it. Load the latest version and make your change again.';
 export const UNDO_STALE_MESSAGE = 'This was changed again since, so it can no longer be undone here.';
 
-// One merged config object per model, so the field model and section caches hit.
-const configs = new Map();
-const configFor = (model) => {
-  if (!configs.has(model)) configs.set(model, mergedConfigFor(model));
-  return configs.get(model);
-};
-/** For tests that change a model's config: forget the cached one. */
-export const forgetConfig = (model) => configs.delete(model);
+// mergedConfigFor hands back one object per model until the company changes
+// its setup (Customise mode), so the field model and section caches hit.
+const configFor = (model) => mergedConfigFor(model);
+/** For tests that change a model's config: forget the cached ones. */
+export const forgetConfig = () => forgetMergedConfigs();
 
 /** How the caller wants the answer: 'fragment' (the modal), 'json' or 'page'. */
 export function replyMode(req) {
@@ -145,6 +142,12 @@ export async function renderCards(req, res, { model, Model, config, item, keys }
     const view = section.card || VIEW('_card');
     const cardLocals = await sectionCardLocals({ Model, config, item, section, entry: sectionLocals.section(key) });
     parts.push(await renderToString(res, view, { ...base, ...cardLocals }));
+    // A card of its own has the company's own details drawn below it (record/page.ejs).
+    if (section.card && cardLocals.cardFields.some((f) => f && f.custom)) {
+      parts.push(await renderToString(res, path.join('tailwindcss', 'partials', 'customise', '_custom-details'), {
+        ...base, customFields: cardLocals.cardFields, customRefs: cardLocals.refs, customSection: key,
+      }));
+    }
   }
   if (usesRecordPage(config)) {
     const access = recordAccess(req, model);

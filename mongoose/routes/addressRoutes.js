@@ -22,6 +22,9 @@
  * redirects again.
  *
  * Path names: mongoose/config/addressConfig.js (RECORD_ADDRESSES renames them).
+ * A company can also rename them in Customise mode; that wins, applies at once
+ * (the address routes are rebuilt), and every path it used before keeps
+ * redirecting to the current one.
  */
 import express from 'express';
 import crudController, { registerModelHandlers, modelsLoaded } from '../controllers/CRUDController.js';
@@ -40,6 +43,7 @@ import authService from '../../services/authService.js';
 import moduleService from '../../services/moduleService.js';
 import staffologyMode from '../../services/staffologyModeService.js';
 import logger from '../../services/loggerService.js';
+import companyState from '../services/companyConfigState.js';
 
 const router = express.Router();
 
@@ -115,6 +119,7 @@ async function mayReveal(req, originalModel, action, Model, uuid) {
 const entries = new Map();
 const takenPrefixes = new Set();
 const routedModels = new Set();
+const pendingFormer = [];
 
 /**
  * The friendly path for a model, or null when it shouldn't have one: only a
@@ -210,6 +215,12 @@ function addRoutes(seg, originalModel, prefix, listPath, { canCreate, canUpdate 
 /** Add friendly addresses for every model routed since the last call. */
 function registerAddresses() {
   const renames = parseRenames(configService.get('RECORD_ADDRESSES', ''));
+  // The company's own address words (Customise mode) win over the setting.
+  for (const [model, layer] of Object.entries(companyState.getMerged().models || {})) {
+    if (!layer?.path) continue;
+    const seg = (crudConfig[model]?.modelRename || model).toLowerCase();
+    renames[seg] = `/${layer.path}`;
+  }
   for (const key of Object.keys(crudController)) {
     const match = key.match(/^read([A-Z][a-zA-Z]*)$/);
     if (!match) continue;
@@ -233,6 +244,18 @@ function registerAddresses() {
       canCreate: typeof crudController[`create${match[1]}`] === 'function',
       canUpdate: typeof crudController[`update${match[1]}`] === 'function',
     });
+    pendingFormer.push({ seg, originalModel, prefix, listPath });
+  }
+  // Words the company used before for these addresses redirect to the
+  // current ones, so links in old emails keep working. Added last: a word
+  // another model now uses is that model's.
+  for (const { originalModel, prefix, listPath } of pendingFormer.splice(0)) {
+    for (const word of companyState.formerPaths(originalModel)) {
+      const old = `/${word}`;
+      if (old === prefix || old === listPath || takenPrefixes.has(old)) continue;
+      router.get(old, mark((req, res) => permanent(res, prefix + queryOf(req)), 'redirect', prefix));
+      router.get(`${old}/*`, mark((req, res) => permanent(res, prefix + req.path.slice(old.length) + queryOf(req)), 'redirect', `${prefix}/*`));
+    }
   }
   setAddresses(new Map([...entries].map(([seg, e]) => [seg, e.prefix])));
 }
@@ -250,6 +273,30 @@ router.use((req, res, next) => {
   next();
 });
 ensureAddresses();
+
+/**
+ * Start the address routes again (the company renamed an address in
+ * Customise mode). Everything after the first layer (the middleware above)
+ * is an address route, so it is dropped and registered afresh.
+ */
+export function rebuildAddresses() {
+  router.stack.splice(1);
+  entries.clear();
+  takenPrefixes.clear();
+  routedModels.clear();
+  complete = false;
+  ensureAddresses();
+}
+
+const pathSignature = () => JSON.stringify(Object.entries(companyState.getMerged().models || {})
+  .map(([m, l]) => [m, l?.path || '', companyState.formerPaths(m)]));
+let lastSignature = pathSignature();
+companyState.onChange(() => {
+  const sig = pathSignature();
+  if (sig === lastSignature) return;
+  lastSignature = sig;
+  rebuildAddresses();
+});
 
 /** segment → { prefix, listPath, originalModel }, for tests and the sitemap. */
 export const addressEntries = () => new Map(entries);

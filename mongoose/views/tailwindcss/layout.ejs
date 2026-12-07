@@ -148,6 +148,7 @@
         <!-- A settings page moved under /settings: where it sits (settingsAreaRoutes) -->
         <div class="max-w-7xl mx-auto"><%- include('./partials/breadcrumbs.ejs', { crumbs: settingsTrail, current: locals.settingsCurrent }) %></div>
         <% } %>
+        <%- include('./partials/customise/_bar.ejs') %>
         <%- include('./partials/successAlert.ejs') %>
         <%- include('./partials/errorAlert.ejs') %>
         <%- include('./partials/infoAlert.ejs') %>
@@ -174,6 +175,10 @@
           <script src="/resources/js/offline-outbox.js" defer></script>
           <!-- Section modals: a card's Edit button edits just that part in place ([data-section-edit]); a no-op elsewhere -->
           <script src="/resources/js/section-modals.js" defer></script>
+          <% if (typeof customiseMode !== 'undefined' && customiseMode) { %>
+          <!-- Customise mode: rename, hide, reorder and add details on this page ([data-customise-page]) -->
+          <script src="/resources/js/customise.js" defer></script>
+          <% } %>
           <!-- Alpine.js CSP-safe components (must load before Alpine) -->
           <script src="/resources/js/alpine-components.js" defer></script>
           <!-- Alpine's CSP build, self-hosted and pinned via package.json. The previous

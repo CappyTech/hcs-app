@@ -2,6 +2,7 @@ import departmentsConfig from '../mongoose/config/departmentsConfig.js';
 import rbac from '../mongoose/config/rolePermissionsConfig.js';
 import registry from '../mongoose/config/overviews/index.js';
 import { canUserOpenPath } from '../mongoose/services/overviewAccess.js';
+import companyState from '../mongoose/services/companyConfigState.js';
 
 /**
  * navigationService — the one list every navigation style draws from.
@@ -146,7 +147,12 @@ export function build({ path = '/', user = null, pinned = null } = {}) {
     const active = item.active || replaced.some(([slug, d]) => isActive(path, hrefFor(slug, d)));
     return { ...item, active, replaces: replaced.map(([slug]) => slug) };
   });
-  const items = [...areaItems, ...kept.map(([slug, dept]) => toItem(slug, dept, path))];
+  // The company's own menu names (Customise mode)
+  const items = [...areaItems, ...kept.map(([slug, dept]) => toItem(slug, dept, path))]
+    .map((i) => {
+      const label = companyState.navLabel(i.slug);
+      return label ? { ...i, label, title: label } : i;
+    });
   // Settings (/settings): the four company areas and System, for whoever holds
   // System view (admin, a Director). settingsAreaRoutes decides what each sees.
   if (user && rbac.hasGroup(user, 'system', 'view')) {

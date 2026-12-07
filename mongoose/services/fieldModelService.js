@@ -15,6 +15,9 @@
  */
 import listControllerConfig from '../config/listControllerConfig.js';
 import CRUDControllerConfig from '../config/CRUDControllerConfig.js';
+import { CUSTOM_PATH } from '../config/customiseConfig.js';
+import companyState from './companyConfigState.js';
+import { overlayConfig } from './companyConfigLayer.js';
 
 // Fields the app and sync services own on every model. Generic forms show
 // them read-only and never write them, whatever a model's config says.
@@ -29,13 +32,41 @@ export const SYSTEM_FIELDS = [
 ];
 
 // Never shown on a form at all (as well as each config's hideFields).
-const NEVER_SHOWN = ["_id", "__v", "createdAt", "updatedAt", "slug", "oldSlugs", "archivedAt", "archivedBy"];
+// customDetails is the company's own details (Customise mode): its entries are
+// fields of their own (customDetails.gateCode), never the whole object.
+const NEVER_SHOWN = ["_id", "__v", "createdAt", "updatedAt", "slug", "oldSlugs", "archivedAt", "archivedBy", CUSTOM_PATH];
 
-/** A model's merged config: list config overlaid by its CRUD config. */
-export const mergedConfigFor = (modelName) => ({
+/** A model's config as the code has it: list config overlaid by its CRUD config. */
+export const codeConfigFor = (modelName) => ({
   ...(listControllerConfig[modelName] || {}),
   ...(CRUDControllerConfig[modelName] || {}),
 });
+
+// One merged config object per model per company-setup generation, so the
+// field model and section caches (keyed by config object) hit until the
+// company changes its setup, and are rebuilt straight after.
+const merged = new Map();
+let mergedGeneration = -1;
+
+/**
+ * A model's config in force: the code config with the company's setup
+ * (starter pack, then its own changes) laid over it — labels, hidden fields,
+ * section names, order and visibility, and its own details. The same object
+ * comes back until the setup changes; treat it as read-only.
+ */
+export function mergedConfigFor(modelName) {
+  const gen = companyState.getGeneration();
+  if (gen !== mergedGeneration) { merged.clear(); mergedGeneration = gen; }
+  let cfg = merged.get(modelName);
+  if (!cfg) {
+    cfg = overlayConfig(codeConfigFor(modelName), companyState.modelLayer(modelName), modelName);
+    merged.set(modelName, cfg);
+  }
+  return cfg;
+}
+
+/** Forget the merged configs (tests that change a model's code config). */
+export const forgetMergedConfigs = () => merged.clear();
 
 const denies = (config, op) => Array.isArray(config?.deny) && config.deny.includes(op);
 
@@ -141,6 +172,12 @@ export function fieldModel(Model, config = {}, { configFor = mergedConfigFor } =
   for (const [field, path] of Object.entries(Model?.schema?.paths || {})) {
     fields[field] = Object.freeze(describe(field, path, config, configFor));
   }
+  // The company's own details, where the model can hold them.
+  if (Model?.schema?.path?.(CUSTOM_PATH)) {
+    for (const [key, d] of Object.entries(config.customFields || {})) {
+      fields[key] = Object.freeze({ ...d, label: config.labelOverrides?.[key] || d.label });
+    }
+  }
   let order = Object.keys(fields);
   if (Array.isArray(config.fieldOrder)) {
     const first = config.fieldOrder.filter((k) => fields[k]);
@@ -183,9 +220,10 @@ export function formSchema(Model, config = {}, opts) {
       refDenyCreate: d.refDenyCreate,
       kind: d.kind,
       display: d.display,
+      ...(d.custom ? { custom: true, customType: d.customType } : {}),
     };
   }
   return schema;
 }
 
-export default { SYSTEM_FIELDS, mergedConfigFor, fieldModel, formSchema, kindOf, defaultLabel, onForm };
+export default { SYSTEM_FIELDS, mergedConfigFor, codeConfigFor, forgetMergedConfigs, fieldModel, formSchema, kindOf, defaultLabel, onForm };

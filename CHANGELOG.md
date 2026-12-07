@@ -2,6 +2,22 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.197.0] - 2026-12-07
+
+### Added
+- **Customise mode.** A company owner (admin or Director) can shape the app on its own pages, in plain words, with no deploy:
+  - **"Customise this page"** appears on record and list pages. Click a name to rename it, hide or show parts and details, drag parts into order, or "+ Add a detail". A detail can be some text, a date, a person, yes or no, a number, or one from a list. Menu names and a thing's address can be changed too, e.g. `/jobs/…`, and the old address redirects. The editor never shows slugs, field types, JSON or patterns.
+  - **Preview before saving:** each change is checked first and says what it would do, with real counts ("6 people see Sites", "All 11 jobs get an empty Gate code", "3 jobs already have something filled in here").
+  - **Every change is a version** with who and when. The page has "Undo last change", and *Settings › How things work › Names, details and the order of things* has "Go back to how it was then" for any earlier version.
+  - **Your own reminders** are written as sentences ("When a job has no site manager, remind the Office Manager every Monday"). They become tasks until the gap is filled, run in the job scheduler ("Your own reminders"), and show on the upcoming tasks list. Set them on *Settings › How things work › Your own reminders*.
+  - **Guardrails:** some details can be renamed or moved but never hidden, and the editor says why in plain words. These are CIS figures, CDM duties and emergency arrangements, the accident book, inspections, health surveillance, training, payroll, the audit log, and required and system details.
+- **Layered company config:** code < starter pack < company, stored as append-only versions (`companyConfigVersion`).
+  - The field model, sections, record page, lists, navigation, write checks and friendly addresses all read the merged config.
+  - The company's own details are stored under `customDetails` on each record.
+
+### Fixed
+- In Customise mode, a section saved in its pop-up keeps its controls on the redrawn card.
+
 ## [6.196.0] - 2026-12-07
 
 Beyond CRUD, phase 3: lists become views you look things up in, and home becomes "what needs me".

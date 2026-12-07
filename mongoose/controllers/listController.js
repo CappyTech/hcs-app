@@ -96,7 +96,13 @@ const definedColumns = (listName) => {
 
 const generateHeaders = (firstDoc, config = {}, listName = null) => {
   const defined = definedColumns(listName);
-  if (defined) return defined.map((c) => ({ key: c.field, label: c.label }));
+  if (defined) {
+    // The company's names and hidden details (Customise mode) apply to chosen columns too.
+    const gone = new Set(config.companyHidden || []);
+    return defined
+      .filter((c) => !gone.has(c.field))
+      .map((c) => ({ key: c.field, label: config.companyLabels?.[c.field] || c.label }));
+  }
   const defaultHidden = ["_id", "__v"];
   const hidden = new Set([...(config.hideFields || []), ...(config.listOnlyHideFields || []), ...defaultHidden]);
   const autoHideUnderscore = config.autoHideUnderscore !== false; // default true
@@ -252,6 +258,8 @@ function countActiveFilters(req, filterConfigs) {
     listController[functionName] = async (req, res, next) => {
       // Per request: Overview settings can change sort, tabs and filters at any time
       const config = withListControls(baseConfig, modelName);
+      // Customise mode can work on this page (rename the thing, its columns)
+      res.locals.customiseModel = modelName;
       const rawSort = req.query.sort;
       const sortField = (rawSort && /^[a-zA-Z0-9_.]+$/.test(rawSort)) ? rawSort : (config.sortField || "createdAt");
       const sortOrder = req.query.order === 'asc' ? 1 : req.query.order === 'desc' ? -1 : (config.sortOrder ?? -1);

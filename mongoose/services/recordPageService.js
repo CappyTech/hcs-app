@@ -270,17 +270,34 @@ function cardField(f, key, section, config) {
   return { ...f, label };
 }
 
+/**
+ * The page's card order with the company's section order (Customise mode)
+ * applied: the slots sections take keep their places among the custom cards,
+ * and the sections fill them in the company's order.
+ */
+function companyOrder(order, sections, byKey, config) {
+  if (!config.companySectionOrder) return order;
+  const keyOf = (c) => (typeof c === 'string' ? c : c?.key);
+  const slots = order.filter((c) => byKey.has(keyOf(c)));
+  const byKeyEntry = new Map(slots.map((c) => [keyOf(c), c]));
+  const sorted = sections.map((s) => s.key).filter((k) => byKeyEntry.has(k)).map((k) => byKeyEntry.get(k));
+  let i = 0;
+  return order.map((c) => (byKey.has(keyOf(c)) ? sorted[i++] : c));
+}
+
 /** The cards in page order: sections (unless a section is for editors only and this person isn't one) and custom cards. */
 export async function buildCards({ Model, config = {}, item, entries = {}, schema = null }) {
   const p = pageOf(config);
   const sections = Model?.schema ? sectionsOf(Model, config) : [];
   const byKey = new Map(sections.map((s) => [s.key, s]));
-  const order = Array.isArray(p.cards) && p.cards.length ? p.cards : sections.map((s) => s.key);
+  const order = companyOrder(Array.isArray(p.cards) && p.cards.length ? p.cards : sections.map((s) => s.key), sections, byKey, config);
   const cards = [];
   for (const c of order) {
     const key = typeof c === 'string' ? c : c?.key;
     const s = byKey.get(key);
     if (s) {
+      // Hidden by the company (Customise mode): its details stay stored.
+      if (s.hidden) continue;
       const entry = entries[key];
       if (s.visible === 'editors' && !entry?.canEdit) continue;
       // A custom editor without a card of its own has nothing to draw here.

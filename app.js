@@ -496,6 +496,16 @@ const main = async () => {
       logger.warn('[startup] Job role changes not loaded, using defaults: ' + e.message);
     }
 
+    // How the company has shaped the app (Customise mode: names, hidden
+    // details, its own details, reminders) on top of the code defaults.
+    // A failure leaves the defaults in place.
+    try {
+      const companyConfig = (await import('./mongoose/services/companyConfigService.js')).default;
+      await companyConfig.load();
+    } catch (e) {
+      logger.warn('[startup] Company setup not loaded, using defaults: ' + e.message);
+    }
+
     // One-time migration: mark existing users (without a verification token) as email-verified
     try {
       const result = await mdb.INTERNAL.user.updateMany(
@@ -895,6 +905,10 @@ const main = async () => {
       next();
     });
 
+    // Customise mode: may this person shape the app, and is it switched on?
+    const __customise = (await import('./mongoose/controllers/customiseController.js')).default;
+    appRouter.use(__customise.customiseLocals);
+
     // Holiday block page
     appRouter.use(holidayController.checkHoliday);
 
@@ -925,6 +939,7 @@ const main = async () => {
     appRouter.use('/', __loggerRoutes);
     appRouter.use('/', __returnsRoutes);
     appRouter.use('/', __settingsRoutes);
+    appRouter.use('/', (await import('./mongoose/routes/customiseRoutes.js')).default);
     appRouter.use('/', __emailRoutes);
     appRouter.use('/', __inAppNotificationRoutes);
     appRouter.use('/', __twoFARoutes);

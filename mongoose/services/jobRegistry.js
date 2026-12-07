@@ -36,6 +36,7 @@ import __cisCheckService from './paperless/cisCheckService.js';
 import __staffologyRateSyncService from './staffologyRateSyncService.js';
 import __attendanceRateService from './attendanceRateService.js';
 import __licenceCheckInService from './licenceCheckInService.js';
+import __companyReminderService from './companyReminderService.js';
 
 /**
  * Single place where all background jobs are registered.
@@ -352,6 +353,13 @@ function registerAll() {
     description: 'Create tasks (for admins and Health & Safety job roles, plus the site managers for a re-induction or RAMS review; completing one completes all) and email alerts for cards, training, site re-inductions and RAMS reviews expired or due within 30 days, and email the person; plus RIDDOR reports due on accident book entries and health surveillance checks due (H&S approve only; no outcomes); close them once the date is updated.',
     intervalMs: DAY,
     run: () => __healthSafetyComplianceService.checkExpiriesAndCreateTasks(),
+  });
+
+  scheduler.register('company-reminders', {
+    description: "Run the company's own reminders (Settings → How things work → Your own reminders): on each rule's day, give everyone in the chosen role a task for each live record missing the chosen detail; close them once it is filled in or the rule is switched off.",
+    intervalMs: HOUR,
+    initialDelayMs: 90_000,
+    run: () => __companyReminderService.runReminders(),
   });
 
   scheduler.register('site-day-digest', {

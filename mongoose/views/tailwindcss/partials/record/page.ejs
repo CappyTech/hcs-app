@@ -12,6 +12,10 @@
   <% _rp.cards.forEach((c) => { %>
     <% if (c.kind === 'section') { %>
       <%- include(c.view, { card: c.card, cardSection: c.cardSection, cardFields: c.cardFields, refs: c.refs }) %>
+      <% if (c.view !== 'tailwindcss/partials/section/_card' && (c.cardFields || []).some((f) => f && f.custom)) { %>
+        <%# A card of its own knows nothing of the company's own details (Customise mode): they go just below it. %>
+        <%- include('../customise/_custom-details', { customFields: c.cardFields, customRefs: c.refs, customSection: c.key }) %>
+      <% } %>
     <% } else if (c.kind === 'other') { %>
       <%- include(c.view, { otherKeys: c.keys, otherLabel: c.label }) %>
     <% } else { %>

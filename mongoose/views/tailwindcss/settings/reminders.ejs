@@ -1,0 +1,81 @@
+<%
+  const sel = 'rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm px-2 py-1.5';
+  const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
+%>
+<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
+  <div class="flex items-center gap-3">
+    <a href="/settings/customise" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Customise the app</a>
+    <span class="text-gray-400">/</span>
+    <h1 class="text-xl font-bold">Reminders</h1>
+  </div>
+  <p class="text-sm text-gray-600 dark:text-gray-400 -mt-4">
+    Reminders become tasks for the people you choose, on the day you choose, until the missing detail is filled in. They also show on the upcoming tasks list.
+  </p>
+
+  <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Add a reminder</h2>
+    <form method="POST" action="/customise/preview" class="text-sm text-gray-800 dark:text-gray-200 flex flex-wrap items-center gap-2" data-reminder-form>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="change[op]" value="reminder-save">
+      <input type="hidden" name="returnTo" value="/settings/reminders">
+      <span>When a</span>
+      <label class="sr-only" for="rem-gap">thing and missing detail</label>
+      <select id="rem-gap" name="change[reminder][gap]" class="<%= sel %>" required>
+        <% choices.things.forEach(function (t) { %>
+          <optgroup label="<%= t.one %>">
+            <% t.gaps.forEach(function (g) { %>
+              <option value="<%= t.model %>|<%= g.key %>"><%= t.one.toLowerCase() %> has no <%= g.label.toLowerCase() %></option>
+            <% }); %>
+          </optgroup>
+        <% }); %>
+      </select>
+      <span>, remind</span>
+      <label class="sr-only" for="rem-who">who</label>
+      <select id="rem-who" name="change[reminder][who]" class="<%= sel %>" required>
+        <% choices.who.forEach(function (w) { %><option value="<%= w.value %>"><%= w.label %></option><% }); %>
+      </select>
+      <label class="sr-only" for="rem-day">how often</label>
+      <select id="rem-day" name="change[reminder][day]" class="<%= sel %>" required>
+        <% choices.days.forEach(function (d) { %><option value="<%= d.value %>" <%= d.value === 'mon' ? 'selected' : '' %>><%= d.words %></option><% }); %>
+      </select>
+      <span>.</span>
+      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded-lg shadow-sm font-medium transition">Check and add…</button>
+    </form>
+  </section>
+
+  <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Your reminders</h2>
+    <% if (!reminders.length) { %>
+      <p class="text-sm text-gray-500 dark:text-gray-400">No reminders yet.</p>
+    <% } else { %>
+      <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+        <% reminders.forEach(function (r) { %>
+          <li class="py-2 flex flex-wrap items-center justify-between gap-3" data-reminder="<%= r.id %>">
+            <div class="text-sm <%= r.on ? 'text-gray-800 dark:text-gray-200' : 'text-gray-400 line-through' %>"><%= r.sentence %><% if (r.fromPack) { %> <span class="text-xs text-gray-500">(from your starter pack)</span><% } %></div>
+            <div class="flex gap-2">
+              <form method="POST" action="/customise/change">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="returnTo" value="/settings/reminders">
+                <input type="hidden" name="change[op]" value="reminder-save">
+                <input type="hidden" name="change[reminder][id]" value="<%= r.id %>">
+                <input type="hidden" name="change[reminder][model]" value="<%= r.model %>">
+                <input type="hidden" name="change[reminder][missing]" value="<%= r.missing %>">
+                <input type="hidden" name="change[reminder][who]" value="<%= r.who %>">
+                <input type="hidden" name="change[reminder][day]" value="<%= r.day %>">
+                <input type="hidden" name="change[reminder][on]" value="<%= r.on ? 'false' : 'true' %>">
+                <button type="submit" class="text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 shadow-sm"><%= r.on ? 'Switch off' : 'Switch on' %></button>
+              </form>
+              <form method="POST" action="/customise/preview">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="returnTo" value="/settings/reminders">
+                <input type="hidden" name="change[op]" value="reminder-remove">
+                <input type="hidden" name="change[id]" value="<%= r.id %>">
+                <button type="submit" class="text-xs px-3 py-1.5 rounded-lg border border-red-300 text-red-700 dark:text-red-400 bg-white dark:bg-gray-900 shadow-sm">Remove…</button>
+              </form>
+            </div>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+</div>

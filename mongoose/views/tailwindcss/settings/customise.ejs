@@ -1,0 +1,86 @@
+<%
+  const fmt = (d) => d ? new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' }) : '';
+  const btn2 = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm';
+  const input = 'rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm px-2 py-1.5';
+%>
+<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
+
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-brush text-green-600"></i> Customise the app</h1>
+    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
+      Shape the app to the way your company works. Every change is kept, so you can always undo it or go back to how things were.
+    </p>
+  </div>
+
+  <div class="rounded-2xl border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20 p-4 text-sm text-gray-700 dark:text-gray-300 space-y-1">
+    <p><strong>To change a page, open it and press “Customise this page”.</strong> Then click a name to rename it, hide or show a part, drag parts into a new order, or add a detail of your own.</p>
+    <p>Some details can be renamed but never hidden, because the law needs them: CIS figures, CDM duties, the accident book and the audit trail. The page tells you why.</p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <a href="/settings/reminders" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 hover:border-green-400 transition">
+      <div class="font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-alarm text-green-600"></i> Reminders</div>
+      <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">“When a site has nobody in charge, remind the office manager every Monday.”</p>
+    </a>
+    <form method="POST" action="/customise/undo" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 flex items-center justify-between gap-3">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+      <div>
+        <div class="font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-arrow-counterclockwise text-green-600"></i> Undo</div>
+        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1"><%= history.length ? 'Last change: ' + history[0].summary : 'Nothing has been changed yet.' %></p>
+      </div>
+      <button type="submit" class="<%= btn2 %>" <%= history.length ? '' : 'disabled' %>>Undo</button>
+    </form>
+  </div>
+
+  <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">What things are called</h2>
+    <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">Rename a thing everywhere the app names it. Leave both boxes empty to put the usual name back.</p>
+    <div class="divide-y divide-gray-100 dark:divide-gray-800">
+      <% things.forEach(function (t) { %>
+        <form method="POST" action="/customise/preview" class="py-2 flex flex-wrap items-center gap-2">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+          <input type="hidden" name="change[op]" value="thing-name">
+          <input type="hidden" name="change[model]" value="<%= t.model %>">
+          <input type="hidden" name="returnTo" value="/settings/customise">
+          <a href="<%= t.href %>" class="w-44 text-sm font-medium text-green-700 dark:text-green-400 hover:underline"><%= t.many %></a>
+          <label class="text-xs text-gray-500">One <input name="change[one]" value="<%= t.renamed ? t.one : '' %>" placeholder="<%= t.one %>" maxlength="40" class="<%= input %> w-32"></label>
+          <label class="text-xs text-gray-500">More than one <input name="change[many]" value="<%= t.renamed ? t.many : '' %>" placeholder="<%= t.many %>" maxlength="40" class="<%= input %> w-32"></label>
+          <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">Rename…</button>
+        </form>
+      <% }); %>
+    </div>
+  </section>
+
+  <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Every change, newest first</h2>
+    <% if (!history.length) { %>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Nothing has been changed yet. The app is as it was first set up.</p>
+    <% } else { %>
+      <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+        <% history.forEach(function (v, i) { %>
+          <li class="py-2 flex flex-wrap items-center justify-between gap-3" data-version="<%= v.number %>">
+            <div class="text-sm">
+              <div class="text-gray-800 dark:text-gray-200"><%= v.summary %><% if (i === 0) { %> <span class="ml-1 px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-xs">In use now</span><% } %></div>
+              <div class="text-xs text-gray-500 dark:text-gray-400"><%= v.byName %> · <%= fmt(v.createdAt) %></div>
+            </div>
+            <% if (i > 0) { %>
+              <form method="POST" action="/customise/restore">
+                <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                <input type="hidden" name="number" value="<%= v.number %>">
+                <button type="submit" class="<%= btn2 %> text-xs">Go back to how it was then</button>
+              </form>
+            <% } %>
+          </li>
+        <% }); %>
+        <li class="py-2 flex flex-wrap items-center justify-between gap-3" data-version="0">
+          <div class="text-sm text-gray-600 dark:text-gray-400">As the app was first set up</div>
+          <form method="POST" action="/customise/restore">
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+            <input type="hidden" name="number" value="0">
+            <button type="submit" class="<%= btn2 %> text-xs">Go back to the start</button>
+          </form>
+        </li>
+      </ul>
+    <% } %>
+  </section>
+</div>

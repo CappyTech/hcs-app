@@ -9217,6 +9217,502 @@
       "source": "companyDocsRoutes.js"
     },
     {
+      "method": "POST",
+      "path": "/companyconfigversion",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/companyconfigversion/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/companyconfigversion/:uuid/delete",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversion/:uuid/section/:section",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/companyconfigversion/:uuid/section/:section",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/companyconfigversion/:uuid/section/:section/undo",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversion/create",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversion/create",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "addressRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/companyconfigversions/new"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversion/delete/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversion/read/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversion/read/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "addressRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/companyconfigversions/:ref"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversion/update/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversion/update/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "addressRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/companyconfigversions/:ref/edit"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversions",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "listRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversions/:ref",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "addressRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/companyconfigversion/read/:uuid"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversions/:ref/edit",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "addressRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/companyconfigversion/update/:uuid"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversions/:ref/edit/:section",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "addressRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/companyconfigversion/:uuid/section/:section"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/companyconfigversions/new",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "addressRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/companyconfigversion/create"
+      }
+    },
+    {
       "method": "GET",
       "path": "/construction-industry-scheme",
       "access": "roles",
@@ -9434,6 +9930,66 @@
         "kind": "rewrite",
         "to": "/customer/read/:uuid"
       }
+    },
+    {
+      "method": "POST",
+      "path": "/customise/change",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "customiseRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/customise/mode",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "customiseRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/customise/page/:model",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "customiseRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/customise/preview",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "customiseRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/customise/restore",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "customiseRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/customise/undo",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "customiseRoutes.js"
     },
     {
       "method": "GET",
@@ -34644,6 +35200,16 @@
     },
     {
       "method": "GET",
+      "path": "/settings/customise",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "customiseRoutes.js"
+    },
+    {
+      "method": "GET",
       "path": "/settings/how-things-work",
       "access": "roles",
       "roles": [
@@ -34940,6 +35506,16 @@
         "kind": "rewrite",
         "to": "/admin/job-roles/:slug"
       }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/reminders",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "source": "customiseRoutes.js"
     },
     {
       "method": "GET",
