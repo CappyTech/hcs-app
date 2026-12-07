@@ -2439,10 +2439,49 @@ export default {
       { value: 'Superseded', label: 'Superseded' },
       { value: 'Retired', label: 'Retired' },
     ],
-    // Hazard rows, scores and versions: its own page; create/update are
-    // ramsTaskController's (mounted before CRUDRoutes).
-    readView: __path.join('tailwindcss', 'healthSafety', 'ramsTaskRead'),
-    readLocals: (item, req) => ramsTaskReadLocals(item, req),
+    // The record page (recordPageService). Create, update, approval, versions
+    // and retiring are ramsTaskController's (mounted before CRUDRoutes): the
+    // one section opens the task editor, and only on a draft.
+    sections: [
+      { key: 'details', label: 'About this task', icon: 'bi-info-circle',
+        fields: ['title', 'category', 'reviewDate', 'scope', 'notes'],
+        editor: (item) => linkTo('ramstask', item.uuid, 'update'),
+        canEdit: (req, item) => item.status === 'Draft' && canEditTasks(req?.user),
+        card: __path.join('tailwindcss', 'healthSafety', 'rams', '_task-card-summary') },
+    ],
+    page: {
+      title: 'title',
+      status: 'status',
+      badges: (item) => [{ text: `version ${item.version || 1}`, tone: 'gray' }],
+      subtitle: (item) => (item.category ? [{ icon: 'bi-tag', text: item.category }] : []),
+      actions: [
+        { label: 'Edit draft', icon: 'bi-pencil', primary: true, id: 'task-edit',
+          show: (ctx) => ctx.locals.canEditTask && ctx.item.status === 'Draft',
+          href: (item) => linkTo('ramstask', item.uuid, 'update') },
+        { label: 'Delete draft', icon: 'bi-trash', post: true, id: 'task-delete',
+          show: (ctx) => ctx.locals.canEditTask && ctx.item.status === 'Draft',
+          href: (item) => `/ramstask/${encodeURIComponent(item.uuid)}/delete` },
+        { label: 'Make a new version', icon: 'bi-files', primary: true, post: true, id: 'task-new-version',
+          show: (ctx) => ctx.locals.canEditTask && ctx.item.status === 'Approved',
+          href: (item) => `/ramstask/${encodeURIComponent(item.uuid)}/new-version` },
+        { label: 'Retire', icon: 'bi-archive', post: true, id: 'task-retire',
+          show: (ctx) => ctx.locals.canApproveTask && ctx.item.status === 'Approved',
+          href: (item) => `/ramstask/${encodeURIComponent(item.uuid)}/retire` },
+      ],
+      // The task editor and its own delete stand in for the generic ones.
+      fullEdit: false,
+      archive: false,
+      cards: [
+        'details',
+        { key: 'approve', label: 'Approve', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_task-card-approve') },
+        { key: 'review', label: 'Review', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_task-card-review') },
+        { key: 'hazards', label: 'Hazards', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_task-card-hazards') },
+        { key: 'method', label: 'Method', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_task-card-method') },
+        { key: 'versions', label: 'Versions', view: __path.join('tailwindcss', 'healthSafety', 'rams', '_task-card-versions') },
+      ],
+      other: false,
+    },
+    readLocals: async (item, req) => ({ ...(await ramsTaskReadLocals(item, req)), ramsView }),
   },
   ramsBriefing: {
     title: 'RAMS Briefings',

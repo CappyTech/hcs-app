@@ -1,0 +1,19 @@
+<%
+  // RAMS task record page, versions card: every version of this task, with a link to each.
+  const v = ramsView;
+  const _canApprove = typeof canApproveTask !== 'undefined' && canApproveTask;
+  const _versions = typeof versions !== 'undefined' ? versions : [];
+%>
+  <% if (_versions.length > 1) { %>
+    <div id="task-versions" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+      <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">Versions</h2>
+      <ul class="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+        <% _versions.forEach((ver) => { %>
+          <li class="py-2 flex flex-wrap items-center justify-between gap-2">
+            <% if (ver.uuid === item.uuid) { %><span class="font-medium text-gray-900 dark:text-gray-100">Version <%= ver.version %> (this one)</span><% } else { %><a href="<%= linkTo('ramstask', ver.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline font-medium">Version <%= ver.version %></a><% } %>
+            <span class="text-gray-500 dark:text-gray-400"><%= ver.status %><% if (ver.approvedDate) { %> · approved <%= v.fmt(ver.approvedDate) %><% } %></span>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>

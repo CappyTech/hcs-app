@@ -1,0 +1,35 @@
+<%
+  // RAMS task record page, hazards card: each hazard, who is at risk, the score before and after controls. Locals: hazards.
+  const v = ramsView;
+  const _canApprove = typeof canApproveTask !== 'undefined' && canApproveTask;
+  const _h = typeof hazards !== 'undefined' ? hazards : [];
+%>
+  <div id="task-hazards" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-3">
+    <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Hazards (<%= _h.length %>)</h2>
+    <% if (_h.length) { %>
+      <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+          <thead class="bg-gray-50 dark:bg-gray-800">
+            <tr>
+              <% ['Hazard', 'Who is at risk', 'Before', 'Controls', 'After'].forEach((c) => { %>
+                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><%= c %></th>
+              <% }) %>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
+            <% _h.forEach((h) => { %>
+              <tr>
+                <td class="px-4 py-3 align-top font-medium text-gray-900 dark:text-white"><%= h.hazard %></td>
+                <td class="px-4 py-3 align-top text-gray-700 dark:text-gray-300"><%= h.whoAtRisk || '—' %></td>
+                <td class="px-4 py-3 align-top whitespace-nowrap font-semibold <%= v.toneCls(h.before) %>"><%= v.band(h.before) %></td>
+                <td class="px-4 py-3 align-top text-gray-700 dark:text-gray-300 whitespace-pre-line"><%= h.controls || '—' %></td>
+                <td class="px-4 py-3 align-top whitespace-nowrap font-semibold <%= v.toneCls(h.after) %>"><%= v.band(h.after) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">No hazards yet.</div>
+    <% } %>
+  </div>

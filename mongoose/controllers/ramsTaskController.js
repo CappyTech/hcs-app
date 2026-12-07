@@ -16,7 +16,7 @@ import { linkTo } from '../../services/linkService.js';
  * RAMS task library pages (Health & Safety). The generic create, update and
  * delete routes are off for ramsTask (customRoutes in its CRUD config),
  * because hazard rows are a list the generic form can't edit. Read and list
- * stay generic (readView healthSafety/ramsTaskRead).
+ * stay generic (the record page, from its config).
  *
  *   GET  /ramstask/create, POST /ramstask          new draft
  *   GET  /ramstask/update/:uuid, POST /ramstask/:uuid   edit a draft
