@@ -467,27 +467,10 @@
     {
       "method": "GET",
       "path": "/absencerecord/read/:uuid",
-      "access": "signed-in",
+      "access": "roles",
       "roles": [
-        "none",
         "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
+        "employee"
       ],
       "source": "CRUDRoutes.js"
     },
@@ -585,34 +568,18 @@
       "path": "/absencerecords",
       "access": "roles",
       "roles": [
-        "admin"
+        "admin",
+        "employee"
       ],
       "source": "listRoutes.js"
     },
     {
       "method": "GET",
       "path": "/absencerecords/:ref",
-      "access": "signed-in",
+      "access": "roles",
       "roles": [
-        "none",
         "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
+        "employee"
       ],
       "source": "addressRoutes.js",
       "address": {
@@ -11270,27 +11237,10 @@
     {
       "method": "GET",
       "path": "/employeereview/read/:uuid",
-      "access": "signed-in",
+      "access": "roles",
       "roles": [
-        "none",
         "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
+        "employee"
       ],
       "source": "CRUDRoutes.js"
     },
@@ -11388,34 +11338,18 @@
       "path": "/employeereviews",
       "access": "roles",
       "roles": [
-        "admin"
+        "admin",
+        "employee"
       ],
       "source": "listRoutes.js"
     },
     {
       "method": "GET",
       "path": "/employeereviews/:ref",
-      "access": "signed-in",
+      "access": "roles",
       "roles": [
-        "none",
         "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
+        "employee"
       ],
       "source": "addressRoutes.js",
       "address": {
@@ -11883,27 +11817,10 @@
     {
       "method": "GET",
       "path": "/familyleave/read/:uuid",
-      "access": "signed-in",
+      "access": "roles",
       "roles": [
-        "none",
         "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
+        "employee"
       ],
       "source": "CRUDRoutes.js"
     },
@@ -12001,34 +11918,18 @@
       "path": "/familyleaves",
       "access": "roles",
       "roles": [
-        "admin"
+        "admin",
+        "employee"
       ],
       "source": "listRoutes.js"
     },
     {
       "method": "GET",
       "path": "/familyleaves/:ref",
-      "access": "signed-in",
+      "access": "roles",
       "roles": [
-        "none",
         "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
+        "employee"
       ],
       "source": "addressRoutes.js",
       "address": {
@@ -13146,27 +13047,10 @@
     {
       "method": "GET",
       "path": "/healthsurveillance/read/:uuid",
-      "access": "signed-in",
+      "access": "roles",
       "roles": [
-        "none",
         "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
+        "employee"
       ],
       "source": "CRUDRoutes.js"
     },
@@ -13264,34 +13148,18 @@
       "path": "/healthsurveillances",
       "access": "roles",
       "roles": [
-        "admin"
+        "admin",
+        "employee"
       ],
       "source": "listRoutes.js"
     },
     {
       "method": "GET",
       "path": "/healthsurveillances/:ref",
-      "access": "signed-in",
+      "access": "roles",
       "roles": [
-        "none",
         "admin",
-        "accountant",
-        "employee",
-        "subcontractor",
-        "client",
-        "hmrc",
-        "auditor",
-        "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
+        "employee"
       ],
       "source": "addressRoutes.js",
       "address": {

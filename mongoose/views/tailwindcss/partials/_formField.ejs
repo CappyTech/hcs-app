@@ -375,6 +375,8 @@
       <!-- List of fixed choices: one tick box each -->
       <% const _picked = (Array.isArray(selectedValue) ? selectedValue : (selectedValue ? [selectedValue] : [])).map(String); %>
       <div id="<%= key %>" role="group" aria-labelledby="<%= key %>-label" class="flex flex-wrap gap-x-5 gap-y-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2.5">
+        <%# Empty marker: with every box unticked the field is still sent, as no choices %>
+        <input type="hidden" name="<%= fieldName %>[]" value="">
         <% field.enum.forEach(option => { %>
           <label class="inline-flex items-center gap-2 text-sm text-gray-900 dark:text-gray-100 cursor-pointer select-none">
             <input type="checkbox" name="<%= fieldName %>[]" value="<%= option %>" <%= _picked.includes(String(option)) ? 'checked' : '' %> class="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500">

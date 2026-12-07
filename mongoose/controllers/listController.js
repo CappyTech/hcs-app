@@ -95,7 +95,7 @@ const generateHeaders = (firstDoc, config = {}, listName = null) => {
   const defined = definedColumns(listName);
   if (defined) return defined.map((c) => ({ key: c.field, label: c.label }));
   const defaultHidden = ["_id", "__v"];
-  const hidden = new Set([...(config.hideFields || []), ...defaultHidden]);
+  const hidden = new Set([...(config.hideFields || []), ...(config.listOnlyHideFields || []), ...defaultHidden]);
   const autoHideUnderscore = config.autoHideUnderscore !== false; // default true
   let keys = Object.keys(firstDoc).filter((k) => {
     if (hidden.has(k)) return false;
@@ -463,7 +463,7 @@ function countActiveFilters(req, filterConfigs) {
         const defaultHidden = ["_id", "__v"];
         const autoHideUnderscore = config.autoHideUnderscore !== false;
         const hidden = new Set([
-          ...(config.hideFields || []),
+          ...(config.hideFields || []), ...(config.listOnlyHideFields || []),
           ...defaultHidden,
         ]);
         if (config.linkField) hidden.delete(config.linkField);
@@ -817,7 +817,7 @@ for (const [aliasName, aliasConfig] of Object.entries(listControllerConfig)) {
       const headers = generateHeaders(items[0], config, aliasName);
       const defaultHidden = ["_id", "__v"];
       const autoHideUnderscore = config.autoHideUnderscore !== false;
-      const hidden = new Set([...(config.hideFields || []), ...defaultHidden]);
+      const hidden = new Set([...(config.hideFields || []), ...(config.listOnlyHideFields || []), ...defaultHidden]);
       if (config.linkField) hidden.delete(config.linkField);
       const allowedKeys = new Set(headers.map((h) => h.key));
       for (const k of config.rowFields || []) allowedKeys.add(k);

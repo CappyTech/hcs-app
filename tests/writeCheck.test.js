@@ -392,7 +392,7 @@ describe('generic handlers go through the write check', () => {
       payroll: { rate: Number, source: String },
     }, { timestamps: true });
     const Real = mongoose.createConnection().model(NAME, schema);
-    const q = (v) => ({ lean: async () => (v ? JSON.parse(JSON.stringify(v)) : null), select() { return this; } });
+    const q = (v) => ({ lean: async () => (v ? JSON.parse(JSON.stringify(v)) : null), select() { return this; }, setOptions() { return this; } });
     Probe = {
       schema: Real.schema,
       find: () => ({ select: () => ({ lean: async () => [] }) }),

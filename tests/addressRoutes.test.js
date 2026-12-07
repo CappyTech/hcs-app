@@ -64,7 +64,7 @@ function matches(doc, filter = {}) {
 
 const chain = (run) => {
   const q = {
-    select: () => q, sort: () => q, limit: () => q, skip: () => q, populate: () => q,
+    select: () => q, sort: () => q, limit: () => q, skip: () => q, populate: () => q, setOptions: () => q,
     lean: async () => run(),
     then: (a, b) => Promise.resolve(run()).then(a, b),
   };

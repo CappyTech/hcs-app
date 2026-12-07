@@ -28,7 +28,26 @@ import projectScope from '../mongoose/services/projectScopeService.js';
  *   wants the pre-phase-3 own-records behaviour.
  * @returns {Object} Mongoose query filter (may be empty `{}`)
  */
-async function scopeQuery(req, model, operation = "r", { project = true } = {}) {
+// HR and health surveillance reminders name a person and what is wrong
+// ("Fit note needed", "Skin check"). Anyone who may see all tasks (HR at edit,
+// say) still only sees their own copy of these.
+const PRIVATE_TASK_KEY = /^(hr|surveillance):/;
+
+async function scopeQuery(req, model, operation = "r", opts = {}) {
+  const filter = await baseScope(req, model, operation, opts);
+  if (model !== "task" || !filter || req.user?.role === "admin") return filter;
+  const guard = { $or: [{ systemKey: { $not: PRIVATE_TASK_KEY } }, { userId: req.user._id }] };
+  return Object.keys(filter).length ? { $and: [filter, guard] } : guard;
+}
+
+/** True when this task is someone else's HR or health reminder and the viewer isn't an admin. */
+async function privateTaskHidden(req, Task, uuid) {
+  if (!req.user || req.user.role === "admin") return false;
+  const t = await Task.findOne({ uuid: String(uuid) }).select('systemKey userId').lean();
+  return Boolean(t && PRIVATE_TASK_KEY.test(t.systemKey || '') && String(t.userId) !== String(req.user._id));
+}
+
+async function baseScope(req, model, operation = "r", { project = true } = {}) {
   if (!req.user) return null; // caller should 401
 
   const role = req.user.role;
@@ -106,6 +125,9 @@ function matchesFilter(record, filter) {
     if (key === '$or') return cond.some((f) => matchesFilter(record, f));
     if (key === '$and') return cond.every((f) => matchesFilter(record, f));
     const val = record?.[key];
+    if (cond && typeof cond === 'object' && cond.$not instanceof RegExp) {
+      return !(typeof val === 'string' && cond.$not.test(val));
+    }
     if (val === undefined || val === null) return false;
     if (cond && typeof cond === 'object' && Array.isArray(cond.$in)) {
       return cond.$in.some((c) => str(c) === str(val));
@@ -204,6 +226,7 @@ export default {
   scopeQuery,
   scopeQueryOrError,
   matchesFilter,
+  privateTaskHidden,
 };
 
-export { scopeQuery, scopeQueryOrError, matchesFilter };
+export { scopeQuery, scopeQueryOrError, matchesFilter, privateTaskHidden };

@@ -47,13 +47,19 @@ const familyLeaveSchema = new mongoose.Schema({
 }, {
   timestamps: true,
 });
-familyLeaveSchema.set('auditRedact', ['notes']);
+// The type and due date say who is pregnant or adopting: kept out of the
+// audit trail too, which people without HR approve may read.
+familyLeaveSchema.set('auditRedact', ['notes', 'type', 'dueDate']);
 
 familyLeaveSchema.pre('validate', function (next) {
-  if (this.startDate && this.endDate) {
-    if (this.endDate < this.startDate) return next(new Error('The leave ends before it starts.'));
+  // The last day off: the end date, or the day before the expected return.
+  const lastDay = this.endDate || (this.expectedReturnDate ? new Date(this.expectedReturnDate.getTime() - 864e5) : null);
+  if (this.startDate && lastDay) {
+    if (lastDay < this.startDate) return next(new Error('The leave ends before it starts.'));
     const max = MAX_WEEKS[this.type];
-    const weeks = (this.endDate - this.startDate) / (7 * 864e5);
+    // Both ends count: 2 weeks' paternity leave from a Monday ends on the
+    // Sunday 13 days later (it used to let a 15th day through).
+    const weeks = ((lastDay - this.startDate) / 864e5 + 1) / 7;
     if (max && weeks > max) {
       return next(new Error(`${this.type} leave is at most ${max} week${max === 1 ? '' : 's'} in one period.`));
     }

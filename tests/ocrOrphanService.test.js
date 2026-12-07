@@ -20,7 +20,7 @@ function fakeModel(rows) {
       updates.push({ filter, update });
       const row = rows.find(sift(filter));
       if (row) Object.assign(row, update.$set);
-      return { modifiedCount: row ? 1 : 0 };
+      return { matchedCount: row ? 1 : 0, modifiedCount: row ? 1 : 0 };
     },
   };
 }
@@ -43,9 +43,14 @@ describe('pickReplacement', () => {
     assert.equal(pickReplacement(gone, [match])?.Number, 99);
   });
 
-  it('takes the same supplier, total and issue date when the reference differs', () => {
-    const match = purchase(2, 99, { SupplierReference: 'other' });
-    assert.equal(pickReplacement(gone, [match])?.Number, 99);
+  it('takes the same supplier, total and issue date when one of them has no reference', () => {
+    assert.equal(pickReplacement(gone, [purchase(2, 99, { SupplierReference: '' })])?.Number, 99);
+    const noRef = purchase(1, 100, { SupplierReference: null, deletedAt: new Date() });
+    assert.equal(pickReplacement(noRef, [purchase(2, 99, { SupplierReference: 'X1' })])?.Number, 99);
+  });
+
+  it('never takes a different invoice: two different references on the same day', () => {
+    assert.equal(pickReplacement(gone, [purchase(2, 99, { SupplierReference: 'other' })]), null);
   });
 
   it('needs the same total and supplier', () => {
@@ -143,5 +148,30 @@ describe('detectAndClearOrphans', () => {
     });
     assert.deepEqual([stats.cleared, stats.errors], [1, 0]);
     assert.equal(OcrDocument.rows[0].kashflowPurchaseId, null);
+  });
+
+  it('leaves Paperless alone when the document was re-linked while it ran', async () => {
+    const Purchase = fakeModel([purchase(3, 101, { deletedAt: new Date() })]);
+    const OcrDocument = fakeModel([ocr(11, 3)]);
+    OcrDocument.updateOne = async () => ({ matchedCount: 0, modifiedCount: 0 });
+    const cleared = [];
+    const stats = await ocrOrphanService.detectAndClearOrphans({
+      now: NOW, models: { OcrDocument, Purchase },
+      writeFields: async () => {}, clearFields: async (id) => { cleared.push(id); },
+    });
+    assert.deepEqual([stats.cleared, stats.relinked, cleared], [0, 0, []]);
+  });
+
+  it('runs one sweep at a time (Fix Now and the jobs page share it)', async () => {
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const Purchase = fakeModel([purchase(3, 101, { deletedAt: new Date() })]);
+    const OcrDocument = fakeModel([ocr(11, 3)]);
+    const opts = { now: NOW, models: { OcrDocument, Purchase }, writeFields: async () => {}, clearFields: async () => { await gate; } };
+    const first = ocrOrphanService.detectAndClearOrphans(opts);
+    const second = await ocrOrphanService.detectAndClearOrphans(opts);
+    assert.equal(second.alreadyRunning, true);
+    release();
+    assert.equal((await first).cleared, 1);
   });
 });

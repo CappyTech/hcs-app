@@ -36,7 +36,11 @@ export function renameToken(s) {
   if (FIELD_RENAMES[s]) return FIELD_RENAMES[s];
   if (s === 'contractsWithoutAssignments') return 'sitesWithoutAssignments';
   let m = s.match(/^contract([.:])(.*)$/);
-  if (m && !/^(termsType|hoursPerWeek|workingDaysPerWeek|startDate|endDate|noticePeriodWeeks)\b/.test(m[2])) return `site${m[1]}${m[2]}`;
+  if (m && !/^(termsType|hoursPerWeek|workingDaysPerWeek|startDate|endDate|noticePeriodWeeks)\b/.test(m[2])) {
+    // 'contract:panel:contractsWithoutAssignments': the panel name moved too.
+    const tail = m[1] === ':' ? m[2].split(':').map(renameToken).join(':') : m[2];
+    return `site${m[1]}${tail}`;
+  }
   m = s.match(/^(\/(?:overview\/)?)contract(s?)(\/.*|\?.*)?$/);
   if (m) return `${m[1]}site${m[2]}${m[3] || ''}`;
   return s;
@@ -116,7 +120,7 @@ async function renameSettings(I) {
         if (models.site === undefined) models.site = models.contract;
         delete models.contract;
       }
-      const routes = (cp.routes || []).map(renameToken);
+      const routes = [...new Set((cp.routes || []).map(renameToken))];
       await I.user.collection.updateOne({ _id: u._id }, { $set: { 'customPermissions.models': models, 'customPermissions.routes': routes } });
       changed += 1;
     }
@@ -160,7 +164,14 @@ export async function migrateContractsToSites(db = mdb) {
     out.fields += await renameFields(Model);
   }
   if (I.site) await I.site.createIndexes();
-  out.settings = await renameSettings(I);
+  // Settings once only: renaming every 'contract' token on every start-up
+  // also rewrote ones made since that mean an employee's contract.
+  const marks = native?.collection('migrations');
+  const MARK = 'contracts-to-sites-settings';
+  if (!marks || !(await marks.findOne({ _id: MARK }))) {
+    out.settings = await renameSettings(I);
+    if (marks) await marks.updateOne({ _id: MARK }, { $set: { at: new Date() } }, { upsert: true });
+  }
   return out;
 }
 

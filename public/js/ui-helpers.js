@@ -20,10 +20,9 @@ document.addEventListener('DOMContentLoaded', function () {
   // Usage: <button data-confirm="Are you sure?"> or <form data-confirm="...">
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-confirm]');
-    if (!btn) return;
-    // If the button is inside a form, let the form's own submit listener handle it
-    // (avoid double-confirming); only act if the element is itself a submit button
-    // without a wrapping form that also has data-confirm.
+    // A form's data-confirm is asked by the submit listener below. Matching the
+    // form here too asked twice on every press (and on any click inside it).
+    if (!btn || btn.tagName === 'FORM') return;
     var msg = btn.getAttribute('data-confirm');
     if (!confirm(msg)) {
       e.preventDefault();

@@ -25,13 +25,23 @@ export function staleCutoff(now = new Date()) {
 /** Query for emails that gave up recently, or long ago. */
 export function failedFilter(which, now = new Date()) {
   const cutoff = staleCutoff(now);
-  return { status: 'failed', updatedAt: which === 'old' ? { $lt: cutoff } : { $gte: cutoff } };
+  // One with no updatedAt (older records) counts as old, so the recent count
+  // and what Try again picks up always agree.
+  return which === 'old'
+    ? { status: 'failed', $or: [{ updatedAt: { $lt: cutoff } }, { updatedAt: { $exists: false } }, { updatedAt: null }] }
+    : { status: 'failed', updatedAt: { $gte: cutoff } };
 }
 
-/** Whole days since a failed email gave up, or null if it is recent. */
+/**
+ * Whole days since a failed (or cancelled) email gave up, or null if it is
+ * recent. Cancel old ones keeps updatedAt, so a cancelled one still shows its
+ * age; one with no updatedAt goes by when it was made.
+ */
 export function staleAge(n, now = new Date()) {
-  if (!n || n.status !== 'failed' || !n.updatedAt) return null;
-  const at = new Date(n.updatedAt);
+  if (!n || !['failed', 'cancelled'].includes(n.status)) return null;
+  const when = n.updatedAt || n.createdAt;
+  if (!when) return null;
+  const at = new Date(when);
   return at < staleCutoff(now) ? Math.floor((now.getTime() - at.getTime()) / DAY) : null;
 }
 
@@ -39,8 +49,14 @@ export function staleAge(n, now = new Date()) {
 export function errorGroup(message) {
   return String(message || 'Unknown error')
     .replace(/\s+/g, ' ')
-    .replace(/<[^>]*@[^>]*>/g, '<address>')
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '<address>')
+    // A display name before <address> is a person's name: drop it.
+    .replace(/"[^"]*"\s*(?=<)/g, '')
+    // A quoted local part ("bob smith"@x) may hold spaces.
+    .replace(/"[^"]*"(?=@)/g, 'x')
+    .replace(/<[^>]*(?:@|%40)[^>]*>/gi, '<address>')
+    // Any other word holding an @ (or %40 in a URL), whatever its characters
+    // or domain: unicode, no dot, IP literal, ' # / = in the local part.
+    .replace(/[^\s<>(),;"]*(?:@|%40)[^\s<>(),;"]*/gi, '<address>')
     .trim()
     .slice(0, 160);
 }

@@ -47,7 +47,9 @@ const hrCaseSchema = new mongoose.Schema({
 }, {
   timestamps: true,
 });
-hrCaseSchema.set('auditRedact', CONFIDENTIAL_FIELDS);
+// The outcome (a warning, a dismissal) and who sat on the case are as
+// confidential in the audit trail as the reasons.
+hrCaseSchema.set('auditRedact', [...CONFIDENTIAL_FIELDS, 'outcome', 'investigator', 'hearingChair', 'companion']);
 
 hrCaseSchema.pre('validate', function (next) {
   if (this.outcome && !this.outcomeDate) {

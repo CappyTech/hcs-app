@@ -200,15 +200,16 @@ async function completeTask(uuid, userId) {
  *
  *  • Tasks created before systemKey existed (same title, open, no key) are
  *    adopted into the key instead of being duplicated.
- *  • If any copy is completed, the reminder counts as handled: nothing is
- *    created, for anyone — completing it is how an admin says "dealt with".
+ *  • If any copy was completed by a person, the reminder counts as handled:
+ *    nothing is created, for anyone — completing it is how an admin says
+ *    "dealt with". Copies the system closed itself are reopened instead.
  *  • Open copies whose title has changed (EXPIRING → EXPIRED) are reworded
  *    and get the new priority, rather than a second task appearing.
  */
-async function ensureSystemTask({ systemKey, title, legacyTitles = [], description, dueDate = null, priority = 'normal', userIds = [] }) {
+async function ensureSystemTask({ systemKey, title, legacyTitles = [], description, dueDate = null, priority = 'normal', userIds = [], dropOthers = false }) {
   if (!systemKey) throw new Error('systemKey is required.');
   const Task = mdb.INTERNAL.task;
-  const stats = { created: 0, updated: 0, skipped: 0, adopted: 0, handled: false };
+  const stats = { created: 0, updated: 0, skipped: 0, adopted: 0, reopened: 0, handled: false };
 
   if (legacyTitles.length) {
     const res = await Task.updateMany(
@@ -218,11 +219,33 @@ async function ensureSystemTask({ systemKey, title, legacyTitles = [], descripti
     stats.adopted = res?.modifiedCount || 0;
   }
 
-  const done = await Task.findOne({ systemKey, completed: true }).select('_id').lean();
+  // Only a person completing it says "dealt with". A copy the system closed
+  // itself (autoResolved: the date was renewed, the record changed) is not:
+  // if the reminder applies again, e.g. the renewal was a typo put back,
+  // those copies open again instead of the reminder never returning.
+  const done = await Task.findOne({ systemKey, completed: true, autoResolved: { $ne: true } }).select('_id').lean();
   if (done) {
     stats.handled = true;
     stats.skipped = userIds.length;
     return stats;
+  }
+  if (userIds.length) {
+    const reopened = await Task.updateMany(
+      { systemKey, completed: true, autoResolved: true, userId: { $in: userIds } },
+      { $set: { completed: false, completedAt: null, completedBy: null, autoResolved: false } },
+    );
+    stats.reopened = reopened?.modifiedCount || 0;
+  }
+
+  // dropOthers: the reminder is only for userIds now. Someone who has lost the
+  // access it needs (HR approve, say) stops holding a copy that names a
+  // person's sickness or health.
+  if (dropOthers) {
+    const res = await Task.updateMany(
+      { systemKey, completed: false, userId: { $nin: userIds } },
+      { $set: { completed: true, completedAt: new Date(), completedBy: null, autoResolved: true } },
+    );
+    stats.dropped = res?.modifiedCount || 0;
   }
 
   const open = await Task.find({ systemKey, completed: false }).select('userId title').lean();

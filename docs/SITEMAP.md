@@ -33,7 +33,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/absencerecord/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/absencerecord/create` | Any signed-in user. Redirects to `/absencerecords/new` | addressRoutes.js |
 | GET | `/absencerecord/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/absencerecord/read/:uuid` | Any signed-in user | CRUDRoutes.js |
+| GET | `/absencerecord/read/:uuid` | admin, employee | CRUDRoutes.js |
 | GET | `/absencerecord/read/:uuid` | Any signed-in user. Redirects to `/absencerecords/:ref` | addressRoutes.js |
 | GET | `/absencerecord/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/absencerecord/update/:uuid` | Any signed-in user. Redirects to `/absencerecords/:ref/edit` | addressRoutes.js |
@@ -42,8 +42,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/absencerecords` | admin | listRoutes.js |
-| GET | `/absencerecords/:ref` | Any signed-in user. Opens `/absencerecord/read/:uuid` | addressRoutes.js |
+| GET | `/absencerecords` | admin, employee | listRoutes.js |
+| GET | `/absencerecords/:ref` | admin, employee. Opens `/absencerecord/read/:uuid` | addressRoutes.js |
 | GET | `/absencerecords/:ref/edit` | Any signed-in user. Opens `/absencerecord/update/:uuid` | addressRoutes.js |
 | GET | `/absencerecords/:ref/edit/:section` | Any signed-in user. Opens `/absencerecord/:uuid/section/:section` | addressRoutes.js |
 | GET | `/absencerecords/new` | Any signed-in user. Opens `/absencerecord/create` | addressRoutes.js |
@@ -884,7 +884,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/employeereview/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/employeereview/create` | Any signed-in user. Redirects to `/employeereviews/new` | addressRoutes.js |
 | GET | `/employeereview/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/employeereview/read/:uuid` | Any signed-in user | CRUDRoutes.js |
+| GET | `/employeereview/read/:uuid` | admin, employee | CRUDRoutes.js |
 | GET | `/employeereview/read/:uuid` | Any signed-in user. Redirects to `/employeereviews/:ref` | addressRoutes.js |
 | GET | `/employeereview/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/employeereview/update/:uuid` | Any signed-in user. Redirects to `/employeereviews/:ref/edit` | addressRoutes.js |
@@ -893,8 +893,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/employeereviews` | admin | listRoutes.js |
-| GET | `/employeereviews/:ref` | Any signed-in user. Opens `/employeereview/read/:uuid` | addressRoutes.js |
+| GET | `/employeereviews` | admin, employee | listRoutes.js |
+| GET | `/employeereviews/:ref` | admin, employee. Opens `/employeereview/read/:uuid` | addressRoutes.js |
 | GET | `/employeereviews/:ref/edit` | Any signed-in user. Opens `/employeereview/update/:uuid` | addressRoutes.js |
 | GET | `/employeereviews/:ref/edit/:section` | Any signed-in user. Opens `/employeereview/:uuid/section/:section` | addressRoutes.js |
 | GET | `/employeereviews/new` | Any signed-in user. Opens `/employeereview/create` | addressRoutes.js |
@@ -924,7 +924,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/familyleave/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/familyleave/create` | Any signed-in user. Redirects to `/familyleaves/new` | addressRoutes.js |
 | GET | `/familyleave/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/familyleave/read/:uuid` | Any signed-in user | CRUDRoutes.js |
+| GET | `/familyleave/read/:uuid` | admin, employee | CRUDRoutes.js |
 | GET | `/familyleave/read/:uuid` | Any signed-in user. Redirects to `/familyleaves/:ref` | addressRoutes.js |
 | GET | `/familyleave/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/familyleave/update/:uuid` | Any signed-in user. Redirects to `/familyleaves/:ref/edit` | addressRoutes.js |
@@ -933,8 +933,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/familyleaves` | admin | listRoutes.js |
-| GET | `/familyleaves/:ref` | Any signed-in user. Opens `/familyleave/read/:uuid` | addressRoutes.js |
+| GET | `/familyleaves` | admin, employee | listRoutes.js |
+| GET | `/familyleaves/:ref` | admin, employee. Opens `/familyleave/read/:uuid` | addressRoutes.js |
 | GET | `/familyleaves/:ref/edit` | Any signed-in user. Opens `/familyleave/update/:uuid` | addressRoutes.js |
 | GET | `/familyleaves/:ref/edit/:section` | Any signed-in user. Opens `/familyleave/:uuid/section/:section` | addressRoutes.js |
 | GET | `/familyleaves/new` | Any signed-in user. Opens `/familyleave/create` | addressRoutes.js |
@@ -1007,7 +1007,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/healthsurveillance/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/healthsurveillance/create` | Any signed-in user. Redirects to `/healthsurveillances/new` | addressRoutes.js |
 | GET | `/healthsurveillance/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/healthsurveillance/read/:uuid` | Any signed-in user | CRUDRoutes.js |
+| GET | `/healthsurveillance/read/:uuid` | admin, employee | CRUDRoutes.js |
 | GET | `/healthsurveillance/read/:uuid` | Any signed-in user. Redirects to `/healthsurveillances/:ref` | addressRoutes.js |
 | GET | `/healthsurveillance/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/healthsurveillance/update/:uuid` | Any signed-in user. Redirects to `/healthsurveillances/:ref/edit` | addressRoutes.js |
@@ -1016,8 +1016,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/healthsurveillances` | admin | listRoutes.js |
-| GET | `/healthsurveillances/:ref` | Any signed-in user. Opens `/healthsurveillance/read/:uuid` | addressRoutes.js |
+| GET | `/healthsurveillances` | admin, employee | listRoutes.js |
+| GET | `/healthsurveillances/:ref` | admin, employee. Opens `/healthsurveillance/read/:uuid` | addressRoutes.js |
 | GET | `/healthsurveillances/:ref/edit` | Any signed-in user. Opens `/healthsurveillance/update/:uuid` | addressRoutes.js |
 | GET | `/healthsurveillances/:ref/edit/:section` | Any signed-in user. Opens `/healthsurveillance/:uuid/section/:section` | addressRoutes.js |
 | GET | `/healthsurveillances/new` | Any signed-in user. Opens `/healthsurveillance/create` | addressRoutes.js |

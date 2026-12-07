@@ -1,4 +1,5 @@
 import rbac from './rolePermissionsConfig.js';
+import { scopeQuery, matchesFilter } from '../../services/dataScopingService.js';
 import __path from 'path';
 import mdb from '../services/mongooseDatabaseService.js';
 import { cisSupplierQuery } from '../../services/cisService.js';
@@ -59,7 +60,14 @@ export async function loadEmployeeHrRecords(item, user) {
   const rows = await Promise.all(EMPLOYEE_HR_RECORDS.map(async (def) => {
     const Model = mdb.INTERNAL?.[def.model];
     if (!Model || !rbac.canAccess(roles, def.model, 'l', user.customPermissions).allowed) return null;
-    const count = await Model.countDocuments({ employeeId: item._id });
+    // Only the records the viewer may list: an employee role lists its own, so
+    // an unscoped count showed how many sickness or leave records someone
+    // else had. Nothing they may list for this person: no row.
+    const scope = await scopeQuery({ user }, def.model, 'l', { project: false });
+    if (scope === null) return null;
+    const own = { employeeId: item._id };
+    if (Object.keys(scope).length && !matchesFilter(own, scope)) return null;
+    const count = await Model.countDocuments(own);
     return { ...def, count, href: `${def.listPath}?employeeId=${item._id}`, createHref: linkTo(def.model, null, 'create') };
   }));
   return rows.filter(Boolean);
@@ -71,7 +79,10 @@ export default {
     layout: 'rows',
     linkField: 'title',
     // description is a long free-text field — shown on the detail view, too verbose for a list row
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'description'],
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
+    // listOnlyHideFields: off the list only. hideFields also takes a field off
+    // the create/edit form and drops it on save, so these could not be entered.
+    listOnlyHideFields: ['description'],
     sortField: 'createdAt',
     sortOrder: -1,
     department: ['management'],
@@ -1220,7 +1231,10 @@ export default {
       manage: 'Manage company fleet vehicles, compliance dates and assignments.',
     },
     linkField: 'registrationNumber',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid',
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'lastMileageUpdate'],
+    // listOnlyHideFields: off the list only. hideFields also takes a field off
+    // the create/edit form and drops it on save, so these could not be entered.
+    listOnlyHideFields: [
       // Chassis / mechanical identifiers — important for records but too granular for
       // the fleet overview list; shown on the vehicle detail view
       'vin', 'engineNumber',
@@ -1232,7 +1246,7 @@ export default {
       'grossWeight', 'payload',
       // Service mileage thresholds — the vehicleComplianceService checks these
       // automatically; they are shown on the vehicle detail and service history
-      'lastServiceMileage', 'nextServiceDueMileage', 'lastMileageUpdate',
+      'lastServiceMileage', 'nextServiceDueMileage',
       // notes — free-text field, shown on the detail view
       'notes'],
     fieldOrder: [
@@ -1767,7 +1781,10 @@ export default {
       manage: 'Track fuel receipts, costs and consumption across the fleet.',
     },
     linkField: 'date',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes'],
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
+    // listOnlyHideFields: off the list only. hideFields also takes a field off
+    // the create/edit form and drops it on save, so these could not be entered.
+    listOnlyHideFields: ['notes'],
     fieldOrder: [
       'date', 'vehicleId', 'fuelType', 'litres', 'costPerLitre', 'totalCost',
       'fullTank', 'mileageAtFillUp', 'station', 'location',
@@ -1828,7 +1845,10 @@ export default {
       manage: 'Track mileage, trips and HMRC mileage claims.',
     },
     linkField: 'date',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes', 'hmrcRate'],
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'hmrcRate'],
+    // listOnlyHideFields: off the list only. hideFields also takes a field off
+    // the create/edit form and drops it on save, so these could not be entered.
+    listOnlyHideFields: ['notes'],
     fieldOrder: [
       'date', 'vehicleId', 'employeeId', 'subcontractorId',
       'startLocation', 'endLocation', 'startMileage', 'endMileage', 'distance',
@@ -2346,7 +2366,10 @@ export default {
       manage: 'View and manage vehicle service history and costs.',
     },
     linkField: 'date',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'notes', 'description',
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
+    // listOnlyHideFields: off the list only. hideFields also takes a field off
+    // the create/edit form and drops it on save, so these could not be entered.
+    listOnlyHideFields: ['notes', 'description',
       'providerContact', 'providerReference', 'invoiceReference',
       'partsReplaced', 'advisories'],
     fieldOrder: [

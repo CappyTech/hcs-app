@@ -2,7 +2,7 @@
   <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-x-4 gap-y-1 px-2 text-[0.75rem] leading-snug">
     <div>
       <span class="cursor-default" title="<%= (typeof lastfetched !== 'undefined' && lastfetched) ? slimDateTime(lastfetched.lastFetchedAt, ['includeTime']) : 'Never' %>">
-        v<%= package %>
+        v<%= locals.package || "" %>
       </span>
       <% if (typeof commit !== 'undefined' && commit) { %>
         <span class="mx-1 text-gray-300 dark:text-gray-600" aria-hidden="true">&bull;</span>

@@ -44,6 +44,7 @@ function fakeDb() {
   const coll = (rows) => ({
     findOne: (f) => q(rows.find((r) => matches(r, f)) || null),
     find: (f) => q(rows.filter((r) => matches(r, f))),
+    exists: async (f) => { const r = rows.find((x) => matches(x, f)); return r ? { _id: r._id } : null; },
     updateOne: async (f, u) => {
       const r = rows.find((x) => matches(x, f));
       if (!r) return { matchedCount: 0, modifiedCount: 0 };
@@ -109,6 +110,12 @@ describe('ensureSite', () => {
     assert.ok(same(c.quoteId, QUOTE));
     assert.ok(same(job().siteId, c._id));
     assert.deepEqual(notices, [{ type: 'success', text: 'Made the site "800301 3 Example Lane, Testtown". Add its Site Manager on the site.' }]);
+  });
+
+  it('makes nothing for a completed job numbered after it finished', async () => {
+    job().completed = true;
+    assert.deepEqual(await ensureSite(job()), []);
+    assert.equal(sites.length, 0);
   });
 
   it('runs once: a second call makes nothing', async () => {
@@ -204,6 +211,7 @@ describe('Make missing sites', () => {
     rest.projects[800303] = P2;
     sites.push({ _id: oid(), title: 'By hand', location: 'x', status: 'Planned', projectId: P2 });
     const has = oid();
+    sites.push({ _id: has, title: 'Has One', location: 'y', status: 'Planned' });
     jobs.push(
       { uuid: 'linked', projectNumber: 800303, site: 'Linked Site' },
       { uuid: 'has', projectNumber: 800304, site: 'Has One', siteId: has },
@@ -213,10 +221,16 @@ describe('Make missing sites', () => {
     );
     assert.deepEqual(await makeMissingSites(), { checked: 2, made: 1, linked: 1, failed: 0 });
     assert.ok(same(jobs.find((j) => j.uuid === 'linked').siteId, sites[0]._id));
-    assert.equal(sites.length, 2);
-    assert.equal(sites[1].title, '800301 3 Example Lane, Testtown');
+    assert.equal(sites.length, 3);
+    assert.equal(sites[2].title, '800301 3 Example Lane, Testtown');
     for (const u of ['done', 'off', 'enq']) assert.equal(jobs.find((j) => j.uuid === u).siteId, undefined);
     assert.deepEqual(await makeMissingSites(), { checked: 0, made: 0, linked: 0, failed: 0 });
+  });
+
+  it('gives a job whose site was deleted a site again', async () => {
+    job().siteId = oid(); // its site has since been deleted
+    assert.deepEqual(await makeMissingSites(), { checked: 1, made: 1, linked: 0, failed: 0 });
+    assert.ok(same(job().siteId, sites[0]._id));
   });
 
   it('counts a job it could not do and carries on', async () => {
