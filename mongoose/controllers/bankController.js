@@ -13,6 +13,7 @@ import { canOpenGuide } from './mailRuleController.js';
 import transferService from '../services/bankTransferService.js';
 import threeWay from '../services/bankThreeWayService.js';
 import { resolveBankLine, signedAmount, bankLineKey, claimedLines } from '../services/bankLinkService.js';
+import { returnTo } from '../../services/returnToService.js';
 
 /**
  * HTTP layer for bank reconciliation. Thin by design: parse and validate,
@@ -23,10 +24,13 @@ import { resolveBankLine, signedAmount, bankLineKey, claimedLines } from '../ser
 
 const VIEW = (name) => path.join('tailwindcss', 'bank', name);
 
-/** Where to send the user back to after a POST on a bank line. */
+/**
+ * Where to send the user back to after a POST on a bank line: the page the
+ * form came from (its returnTo, same-site paths only), else `fallback`. Not the
+ * Referer: the app sends Referrer-Policy: no-referrer, so there never is one.
+ */
 function backTo(req, fallback = '/bank') {
-  const ref = req.get('referer');
-  return ref || fallback;
+  return returnTo(req, fallback);
 }
 
 /* ── overview ─────────────────────────────────────────────────────── */
