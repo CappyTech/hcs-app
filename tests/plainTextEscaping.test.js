@@ -132,7 +132,7 @@ describe('Output escaping', () => {
   });
 
   it('the profile page escapes employee text', () => {
-    const src = fs.readFileSync(path.join(VIEWS, 'user', '_profile-body.ejs'), 'utf8');
+    const src = fs.readFileSync(path.join(VIEWS, 'user', '_card-linked.ejs'), 'utf8');
     const helpers = src.match(/const _esc = [^\n]+\n\s*const orDash = [^\n]+/);
     assert.ok(helpers, 'orDash helper present');
     // eslint-disable-next-line no-new-func

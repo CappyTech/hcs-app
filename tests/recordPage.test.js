@@ -404,11 +404,22 @@ describe('record page: assignment', () => {
 describe('record page: no page of its own is left behind', () => {
   it('the migrated pages are gone and their configs name no readView', async () => {
     const { fm } = await h.loadModels();
-    for (const m of ['site', 'employee', 'vehicle', 'assignment']) {
+    for (const m of ['site', 'employee', 'vehicle', 'assignment', 'customer', 'supplier', 'invoice', 'quote', 'purchase', 'project', 'user']) {
       assert.ok(!fs.existsSync(path.join(root, 'mongoose/views/tailwindcss', m, 'read.ejs')), `${m}/read.ejs`);
       assert.equal(fm.mergedConfigFor(m).readView, undefined, m);
     }
-    assert.ok(!fs.existsSync(path.join(root, 'mongoose/views/tailwindcss/partials/form-read.ejs')));
+    for (const m of ['rams', 'ramsTask']) assert.equal(fm.mergedConfigFor(m).readView, undefined, m);
+    for (const f of ['partials/form-read.ejs', 'partials/_detail-actions.ejs', 'partials/read/_party-card.ejs', 'healthSafety/ramsRead.ejs', 'healthSafety/ramsTaskRead.ejs']) {
+      assert.ok(!fs.existsSync(path.join(root, 'mongoose/views/tailwindcss', f)), f);
+    }
+  });
+
+  it('every model is drawn by the record page: no config names a readView', async () => {
+    const list = (await imp('mongoose/config/listControllerConfig.js')).default;
+    const crud = (await imp('mongoose/config/CRUDControllerConfig.js')).default;
+    for (const [name, c] of [...Object.entries(list), ...Object.entries(crud)]) {
+      assert.equal(c?.readView, undefined, name);
+    }
   });
 
   it('the record page partials have no inline script', () => {

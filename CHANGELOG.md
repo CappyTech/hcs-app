@@ -2,6 +2,25 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.199.0] - 2026-12-07
+
+Beyond CRUD, phase 2b: every record is drawn by the one record page template.
+
+### Changed
+- **The last nine custom read pages now use the record page** (`recordPageService` + `partials/record/page.ejs`): customer, supplier, invoice, quote, purchase, project, user account, RAMS and RAMS task. They get the same header, section cards, related records, timeline and Customise mode as every other record, and nothing the old pages showed or offered is lost.
+  - **Synced KashFlow records** (customer, supplier, invoice, quote, purchase, project) stay read only: no Edit, Update or Archive. Their own actions sit in the header: Open in KashFlow (new tab), View Document on a purchase with a Paperless scan, and Attendance and Edit CIS Details on a CIS subcontractor. Line items, payments and the supplier's CIS calendars are custom cards; a customer's invoices, quotes and projects, a supplier's purchases and a project's sites are related lists.
+  - **RAMS:** the builder's summary, versions, review, approval, tasks, checklist, hazards and method are custom cards. A hand-written RAMS edits its details and hand-written content in section pop-ups; a built one keeps the builder for that. Archive shows for drafts, hand-written RAMS and archived ones.
+  - **RAMS task:** Edit draft, Delete draft, Make a new version and Retire are header actions; its details open the task editor.
+  - **User account:** an admin sees badges, a Sign-in details section (editable in a pop-up), linked records and permissions. A user's own profile (`/user/profile`) keeps its page and shares those two cards.
+- A customer's telephone number now shows on the record (it was hidden everywhere, not only on the list). Rates such as WHT and discount show as percentages.
+
+### Added
+- Record page header actions can post a form (`post: true`) or open a new tab (`external: true`); a page can turn off its full-edit link (`page.fullEdit`) or Archive (`page.archive`), either outright or per record.
+- `displayHints` in list or CRUD config sets how a field is shown (`percent`, `currency`, `date`, …) when its name doesn't say.
+
+### Removed
+- The old read templates (`customer/`, `supplier/`, `invoice/`, `quote/`, `purchase/`, `project/` and `user/read.ejs`, `healthSafety/ramsRead.ejs`, `healthSafety/ramsTaskRead.ejs`) and `partials/read/_party-card.ejs`, which only they used. No config names a `readView` any more; a test keeps it that way.
+
 ## [6.198.0] - 2026-12-07
 
 Beyond CRUD, phase 4c: starter packs, so a new company starts from a working app.

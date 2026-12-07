@@ -266,12 +266,13 @@ describe('RAMS builder: model, routes and pages', () => {
     assert.ok(hooks.length >= 1);
   });
 
-  it('keeps builder parts out of the generic form and list, and reads through its own view', () => {
+  it('keeps builder parts out of the generic form and list, and reads through the record page', () => {
     for (const f of ['tasks', 'hazardRows', 'checklist', 'sequence', 'plant']) {
       assert.ok(crudConfig.rams.hideFields.includes(f), `${f} hidden in the form`);
       assert.ok(listConfig.rams.hideFields.includes(f), `${f} hidden in the list`);
     }
-    assert.match(listConfig.rams.readView, /ramsRead/);
+    assert.equal(listConfig.rams.readView, undefined);
+    assert.ok(listConfig.rams.page, 'a page config');
   });
 
   it('has guarded builder routes, reachable by project-scoped site roles', () => {
@@ -303,19 +304,44 @@ describe('RAMS builder: model, routes and pages', () => {
   });
 
   it('renders the read page: approval problems for a built draft, legacy fields otherwise', async () => {
+    process.env.ENCRYPTION_KEY ||= 'test-key';
+    const h = await import('./helpers/recordPage.js');
+    const { ramsView } = await import('../mongoose/services/ramsViewService.js');
+    const draw = async (item, locals) => (await h.renderRecordPage('rams', item, { locals: { ramsView, ...locals } })).html;
     const r = { uuid: 'r1', title: 'Mill Lane', status: 'Draft', version: 1, builder: true, ...applyTasks({}, [felling]), checklist: allNo };
     const common = { preparedByName: 'a', approvedByName: '', site: { uuid: 's1', title: 'Mill Lane' }, checklist: fullChecklist(allNo), substances: [], csrfToken: 't' };
-    const html = await ejs.renderFile(path.join(VIEWS, 'healthSafety/ramsRead.ejs'), {
-      ...common, item: r, built: true, hazardRows: r.hazardRows, approvalProblems: ['Answer every question.'], canApproveRams: true, canEditRams: true,
+    const html = await draw(r, {
+      ...common, built: true, hazardRows: r.hazardRows, approvalProblems: ['Answer every question.'], canApproveRams: true, canEditRams: true,
     });
     assert.match(html, /id="rams-approve"/);
     assert.match(html, /Answer every question/);
     assert.match(html, /id="rams-open-builder"/);
-    const legacy = await ejs.renderFile(path.join(VIEWS, 'healthSafety/ramsRead.ejs'), {
-      ...common, item: { uuid: 'r2', title: 'Old', status: 'Approved', hazards: 'Old hazards text' }, built: false, canUpdate: true,
-    });
+    assert.match(html, /id="rams-hazards"/);
+    assert.doesNotMatch(html, /id="section-handwritten"/, 'a built RAMS has no hand-written card');
+    const legacy = await draw({ uuid: 'r2', title: 'Old', status: 'Approved', hazards: 'Old hazards text' }, { ...common, built: false });
     assert.match(legacy, /Old hazards text/);
     assert.match(legacy, /href="\/rams\/r2\/edit"/);
     assert.doesNotMatch(legacy, /rams-approve/);
+    assert.doesNotMatch(legacy, /id="rams-hazards"/);
+  });
+
+  it('lets a built RAMS be archived only while it is a draft, and opens no generic editor on it', async () => {
+    process.env.ENCRYPTION_KEY ||= 'test-key';
+    const h = await import('./helpers/recordPage.js');
+    const { ramsView } = await import('../mongoose/services/ramsViewService.js');
+    const archive = { archivable: true, archived: false, canArchive: true, archiveUrl: '/rams/x/archive', restoreUrl: '', purgeUrl: '' };
+    const draw = async (item) => (await h.renderRecordPage('rams', item, { archive, locals: { ramsView, built: !!item.builder } })).recordPage.header;
+    const approved = await draw({ uuid: 'r3', title: 'A', status: 'Approved', builder: true });
+    assert.equal(approved.archive, null);
+    assert.equal(approved.fullEdit, null);
+    const draft = await draw({ uuid: 'r4', title: 'B', status: 'Draft', builder: true });
+    assert.ok(draft.archive);
+    const hand = await draw({ uuid: 'r5', title: 'C', status: 'Approved' });
+    assert.ok(hand.archive);
+    assert.ok(hand.fullEdit);
+    const { fm, mdb } = await h.loadModels();
+    const config = fm.mergedConfigFor('rams');
+    const sections = (await import('../mongoose/services/sectionService.js')).sectionsOf(mdb.INTERNAL.rams, config);
+    for (const sec of sections) assert.equal(await sec.canEdit({}, { builder: true }), false, sec.key);
   });
 });

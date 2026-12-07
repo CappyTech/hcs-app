@@ -186,11 +186,17 @@ describe('task library views', () => {
     assert.doesNotMatch(html, /<script/);
   });
 
-  const read = (item, extra = {}) => ejs.renderFile(path.join(VIEWS, 'ramsTaskRead.ejs'), {
-    item, hazards: withRisk(item.hazards), residual: highestResidual(item.hazards), versions: [],
-    preparedByName: 'writer', approvedByName: '', reviewedByName: '', canEditTask: true, canApproveTask: true,
-    approvalProblems: [], ownTask: false, isAdminUser: false, csrfToken: 't', ...extra,
-  });
+  // The task is drawn by the record page (recordPageService) with its readLocals.
+  const read = async (item, extra = {}) => {
+    const h = await import('./helpers/recordPage.js');
+    const { ramsView } = await import('../mongoose/services/ramsViewService.js');
+    const locals = {
+      ramsView, hazards: withRisk(item.hazards), residual: highestResidual(item.hazards), versions: [],
+      preparedByName: 'writer', approvedByName: '', reviewedByName: '', canEditTask: true, canApproveTask: true,
+      approvalProblems: [], ownTask: false, isAdminUser: false, ...extra,
+    };
+    return (await h.renderRecordPage('ramsTask', item, { locals, canEdit: false })).html;
+  };
 
   it('a draft offers edit and approval; the writer-admin is asked for a reason', async () => {
     const html = await read(draft());

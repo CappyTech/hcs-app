@@ -1,40 +1,35 @@
 /**
  * tests/readViews.test.js
  *
- * Render smoke-tests for the per-model read views (config.readView pattern).
- * Pages drawn by the record page template are tested in recordPage.test.js.
- * Each view is rendered with EJS twice — once with representative data and
- * once with minimal/missing data — to catch template syntax errors and
- * unguarded references without needing a browser or database.
+ * The synced KashFlow records (customer, invoice, quote, purchase, project,
+ * supplier) on the record page (recordPageService + partials/record/page.ejs),
+ * drawn from their real config: once with representative data and once with
+ * little or none, to catch unguarded references without a browser or
+ * database. They are read only here, so their cards have no Edit.
  */
 
-import { describe, it } from 'node:test';
+import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
-import path from 'path';
-import ejs from 'ejs';
-import { fileURLToPath } from 'node:url';
-import { dirname as _esmDirname } from 'node:path';
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = _esmDirname(__filename);
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const VIEWS_ROOT = path.join(__dirname, '..', 'mongoose', 'views');
+process.env.ENCRYPTION_KEY ||= 'test-key';
 
-// Globals normally injected by app.js res.locals middleware
-const baseLocals = {
-  isAuthenticated: true,
-  isAdmin: true,
-  canUpdate: true,
-  canDelete: true,
-  slimDateTime: (d) => (d ? '01/01/2025' : ''),
-  formatCurrency: (n) => `£${Number(n).toFixed(2)}`,
-  referenceData: {},
-  actions: [],
-  schema: {}
-};
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const imp = (p) => import(pathToFileURL(path.join(root, p)).href);
 
-function render(view, locals) {
-  const file = path.join(VIEWS_ROOT, 'tailwindcss', view, 'read.ejs');
-  return ejs.renderFile(file, { ...baseLocals, ...locals });
+let h;
+before(async () => {
+  h = await imp('tests/helpers/recordPage.js');
+  await h.loadModels();
+});
+
+// The read handler's locals: the model's readLocals and the view helpers.
+async function render(model, { item, config, ...locals }) {
+  const opts = { locals };
+  if (config) opts.config = { ...(await h.loadModels()).fm.mergedConfigFor(model), ...config };
+  return (await h.renderRecordPage(model, item, opts)).html;
 }
 
 const lineItems = [
@@ -43,10 +38,9 @@ const lineItems = [
 ];
 const paymentLines = [{ Date: '2025-05-10', Method: 'BACS', Amount: 380.5 }];
 
-describe('per-model read views render', () => {
+describe('synced records on the record page', () => {
   it('invoice: full data', async () => {
     const html = await render('invoice', {
-      title: 'Invoice Details', basePath: 'invoice', config: {},
       item: {
         uuid: 'u1', Number: 1234, Status: 'Paid', CustomerName: 'Acme Ltd', CustomerReference: 'PO-88',
         NetAmount: 500, VATAmount: 100, GrossAmount: 600, AmountPaid: 600,
@@ -65,7 +59,6 @@ describe('per-model read views render', () => {
 
   it('invoice: minimal data (no customer, no lines)', async () => {
     const html = await render('invoice', {
-      title: 'Invoice Details', basePath: 'invoice', config: {},
       item: { uuid: 'u1', Number: 1, Status: 'Outstanding' }
     });
     assert.ok(html.includes('No line items'));
@@ -74,7 +67,6 @@ describe('per-model read views render', () => {
 
   it('purchase: full data with CIS supplier', async () => {
     const html = await render('purchase', {
-      title: 'Purchase Details', basePath: 'purchase', config: {},
       item: {
         uuid: 'u2', Number: 555, Status: 'Outstanding', SupplierReference: 'INV-9',
         NetAmount: 1000, VATAmount: 200, GrossAmount: 1200, TotalPaidAmount: 0,
@@ -90,7 +82,6 @@ describe('per-model read views render', () => {
 
   it('purchase: minimal data', async () => {
     const html = await render('purchase', {
-      title: 'Purchase Details', basePath: 'purchase', config: {},
       item: { uuid: 'u2', Number: 2, Status: 'Paid' }
     });
     assert.ok(html.includes('Purchase #2'));
@@ -98,7 +89,6 @@ describe('per-model read views render', () => {
 
   it('quote: full data', async () => {
     const html = await render('quote', {
-      title: 'Quote Details', basePath: 'quote', config: {},
       item: {
         uuid: 'u3', Number: 77, Status: 'Accepted', Date: '2025-04-01',
         NetAmount: 900, VATAmount: 180, GrossAmount: 1080,
@@ -112,7 +102,6 @@ describe('per-model read views render', () => {
 
   it('quote: minimal data', async () => {
     const html = await render('quote', {
-      title: 'Quote Details', basePath: 'quote', config: {},
       item: { uuid: 'u3', Number: 3, Status: 'Draft' }
     });
     assert.ok(html.includes('Quote #3'));
@@ -120,7 +109,6 @@ describe('per-model read views render', () => {
 
   it('customer: full data with related records', async () => {
     const html = await render('customer', {
-      title: 'Customer Details', basePath: 'customer', config: {},
       item: {
         uuid: 'u4', Id: 42, Name: 'Acme Ltd', Code: 'ACM01', Email: 'a@acme.test',
         TelephoneNumber: '0123', IsArchived: false, OutstandingBalance: 100,
@@ -140,7 +128,6 @@ describe('per-model read views render', () => {
 
   it('customer: minimal data', async () => {
     const html = await render('customer', {
-      title: 'Customer Details', basePath: 'customer', config: {},
       item: { uuid: 'u4', Id: 1, Name: 'Bare Ltd' }
     });
     assert.ok(html.includes('Bare Ltd'));
@@ -149,7 +136,6 @@ describe('per-model read views render', () => {
 
   it('project: full data', async () => {
     const html = await render('project', {
-      title: 'Project Details', basePath: 'project', config: { handlesDocuments: true },
       item: {
         uuid: 'u5', Number: 101, Name: 'New Build', Status: 'Active', Reference: 'REF-1',
         StartDate: '2025-03-01', EndDate: '2025-09-01', AssociatedQuotesCount: 2,
@@ -169,7 +155,6 @@ describe('per-model read views render', () => {
 
   it('project: minimal data', async () => {
     const html = await render('project', {
-      title: 'Project Details', basePath: 'project', config: {},
       item: { uuid: 'u5', Number: 5, Status: 'Completed' }
     });
     assert.ok(html.includes('No sites linked'));
@@ -177,7 +162,6 @@ describe('per-model read views render', () => {
 
   it('supplier: CIS subcontractor with purchases and calendars', async () => {
     const html = await render('supplier', {
-      title: 'Supplier Details', basePath: 'supplier', config: {},
       item: {
         uuid: 'u7', Name: 'Subbie Ltd', Code: 'SUB01', IsArchived: false,
         WithholdingTaxRate: 20, VatNumber: 'GB999', OutstandingBalance: 500,
@@ -204,11 +188,47 @@ describe('per-model read views render', () => {
 
   it('supplier: plain supplier (no CIS) hides the calendars', async () => {
     const html = await render('supplier', {
-      title: 'Supplier Details', basePath: 'supplier', config: {},
       item: { uuid: 'u7', Name: 'Plain Merchant', WithholdingTaxRate: null, purchases: [] }
     });
     assert.ok(html.includes('Plain Merchant'));
     assert.ok(!html.includes('CIS Calendar'));
     assert.ok(html.includes('No purchases found'));
+  });
+});
+
+describe('synced records: read only, with their own actions', () => {
+  it('draws section cards with no Edit, Update, Archive or Delete', async () => {
+    const html = await render('customer', { item: { uuid: 'u4', Id: 1, Name: 'Bare Ltd', Code: 'B1', OutstandingBalance: 10 } });
+    assert.match(html, /data-section-card="balances"/);
+    assert.doesNotMatch(html, /data-section-edit=/);
+    assert.doesNotMatch(html, />\s*Update\s*</);
+    assert.doesNotMatch(html, /Archive|bi-trash/);
+  });
+
+  it('opens KashFlow in a new tab', async () => {
+    const html = await render('invoice', { item: { uuid: 'u1', Number: 12, Status: 'Paid' } });
+    assert.match(html, /href="https:\/\/app\.kashflow\.com\/#invoices\/12"[^>]*target="_blank"/);
+  });
+
+  it('offers the Paperless document on a purchase only when there is one', async () => {
+    const withDoc = await render('purchase', { item: { uuid: 'u2', Number: 3 }, paperlessDoc: { paperlessId: 41, title: 'Scan' } });
+    assert.match(withDoc, /href="\/paperless\/ocr\/41"/);
+    const without = await render('purchase', { item: { uuid: 'u2', Number: 3 } });
+    assert.doesNotMatch(without, /View Document/);
+  });
+
+  it('gives a CIS subcontractor Attendance and Edit CIS Details, and a plain supplier neither', async () => {
+    const cis = await render('supplier', { item: { uuid: 'u7', Name: 'Subbie Ltd', WithholdingTaxRate: 0, purchases: [] } });
+    assert.match(cis, /\/attendance\/person\/subcontractor\/u7/);
+    assert.match(cis, /href="\/subcontractor\/assign"/);
+    const plain = await render('supplier', { item: { uuid: 'u8', Name: 'Plain Merchant', purchases: [] } });
+    assert.doesNotMatch(plain, /subcontractor\/assign|attendance\/person/);
+  });
+
+  it('shows a WHT rate and discount as percentages, not money', async () => {
+    const html = await render('customer', { item: { uuid: 'u4', Id: 1, Name: 'Bare Ltd', WHTRate: 20, DiscountRate: 5 } });
+    assert.match(html, /20%/);
+    assert.match(html, /5%/);
+    assert.doesNotMatch(html, /£20\.00/);
   });
 });

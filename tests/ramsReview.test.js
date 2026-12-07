@@ -198,9 +198,13 @@ describe('RAMS review: routes and page', () => {
   });
 
   it('shows flags, unbriefed people, versions and the review actions', async () => {
+    process.env.ENCRYPTION_KEY ||= 'test-key';
+    const h = await import('./helpers/recordPage.js');
+    const { ramsView } = await import('../mongoose/services/ramsViewService.js');
+    const draw = async ({ item: it2, ...locals }) => (await h.renderRecordPage('rams', it2, { locals: { ramsView, ...locals } })).html;
     const item = { uuid: 'r1', title: 'Mill Lane', status: 'Approved', version: 2, builder: false, hazards: 'h' };
     const base = { preparedByName: 'a', approvedByName: 'b', site: { uuid: 's1', title: 'Mill Lane' }, checklist: [], substances: [], csrfToken: 't', built: false, item };
-    const html = await ejs.renderFile(path.join(VIEWS, 'healthSafety/ramsRead.ejs'), {
+    const html = await draw({
       ...base,
       reviewFlags: [{ source: 'accident', label: 'Accident on the site', reason: 'Near miss reported on 01/12/2026', at: new Date() }],
       flagSources: MANUAL_SOURCES.map((k) => ({ key: k, label: SOURCE_LABELS[k] })),
@@ -217,7 +221,7 @@ describe('RAMS review: routes and page', () => {
     assert.match(html, /action="\/rams\/r1\/review-needed"/);
     assert.match(html, /href="\/rams\/p1"/);
 
-    const quiet = await ejs.renderFile(path.join(VIEWS, 'healthSafety/ramsRead.ejs'), {
+    const quiet = await draw({
       ...base, item: { ...item, status: 'Superseded' }, reviewFlags: [{ source: 'manual', label: 'x', reason: 'Old flag', at: new Date() }], newerVersion: { uuid: 'n1', version: 3, status: 'Approved' },
     });
     assert.doesNotMatch(quiet, /id="rams-review"/);
