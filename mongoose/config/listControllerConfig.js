@@ -422,10 +422,12 @@ export default {
       // Account-level settings shown on the customer detail view, not the list
       'AverageDaysToPay', 'UseCustomDeliveryAddress', 'AutomaticCreditControlEnabled',
       'IsGoCardlessMandateSet',
-      // Contact channels — TelephoneNumber surfaced on detail; Fax/Mobile rarely populated
-      'TelephoneNumber', 'UniqueEntityNumber', 'FaxNumber', 'MobileNumber', 'Website',
+      // Contact channels — Fax/Mobile rarely populated
+      'UniqueEntityNumber', 'FaxNumber', 'MobileNumber', 'Website',
       // Fields already expressed more clearly elsewhere in fieldOrder
       'DefaultNominalCode', 'EmailTemplateNumber', 'ReceivesWholesalePricing', 'ApplyWHT'],
+    // Off the list only: the record page's Contact card shows it.
+    listOnlyHideFields: ['TelephoneNumber'],
     fieldOrder: [
       'Name', 'Code', 'Note',
       'OutstandingBalance', 'InvoicedNetAmount', 'TotalPaidAmount', 'InvoicedVATAmount',
@@ -443,6 +445,69 @@ export default {
       DiscountRate: 'Discount',
       WHTRate: 'WHT Rate',
       DefaultCustomerReference: 'Ref',
+      TelephoneNumber: 'Telephone',
+      VATNumber: 'VAT Number',
+      FirstInvoiceDate: 'First Invoice',
+      LastInvoiceDate: 'Last Invoice',
+      CreatedDate: 'Customer Since',
+    },
+    displayHints: { DiscountRate: 'percent', WHTRate: 'percent' },
+    // The record page (recordPageService). Customers are synced from KashFlow,
+    // so the cards have no Edit; invoices, quotes and projects are related tables.
+    sections: [
+      { key: 'contact', label: 'Contact', icon: 'bi-person-lines-fill', fields: ['Code', 'Email', 'TelephoneNumber', 'VATNumber'] },
+      { key: 'balances', label: 'Balances', icon: 'bi-cash-coin', fields: ['OutstandingBalance', 'InvoicedNetAmount', 'InvoicedVATAmount', 'TotalPaidAmount'] },
+      { key: 'account', label: 'Account', icon: 'bi-journal-text', fields: ['InvoiceCount', 'FirstInvoiceDate', 'LastInvoiceDate', 'CreatedDate', 'DiscountRate', 'WHTRate'] },
+      { key: 'note', label: 'Note', icon: 'bi-card-text', fields: ['Note'], empty: { text: 'No note in KashFlow.' } },
+    ],
+    page: {
+      title: 'Name',
+      status: false,
+      badges: (item) => [item.IsArchived ? { text: 'Archived', tone: 'gray' } : { text: 'Active', tone: 'green' }],
+      subtitle: (item) => [
+        item.Code && { icon: 'bi-hash', text: item.Code },
+        item.Email && { icon: 'bi-envelope', text: item.Email, href: `mailto:${item.Email}` },
+        item.TelephoneNumber && { icon: 'bi-telephone', text: item.TelephoneNumber },
+      ].filter(Boolean),
+      other: false,
+      related: [
+        {
+          key: 'invoices', label: 'Invoices', icon: 'bi-receipt text-green-500',
+          rows: (item, locals) => locals.relatedInvoices || [],
+          viewAll: (item) => `/invoices?CustomerId=${encodeURIComponent(item.Id)}`,
+          empty: 'No invoices found for this customer.',
+          columns: [
+            { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('invoice', r.uuid), mono: true },
+            { label: 'Issued', value: (r) => r.IssuedDate, format: 'date' },
+            { label: 'Status', badge: (r) => r.Status },
+            { label: 'Gross', value: (r) => r.GrossAmount, format: 'money', align: 'right' },
+            { label: 'Paid', value: (r) => r.AmountPaid, format: 'money', align: 'right' },
+          ],
+        },
+        {
+          key: 'quotes', label: 'Quotes', icon: 'bi-file-earmark-text text-blue-500',
+          rows: (item, locals) => locals.relatedQuotes || [],
+          empty: 'No quotes found for this customer.',
+          columns: [
+            { label: 'Number', value: (r) => `#${r.Number}`, href: (r) => linkTo('quote', r.uuid), mono: true },
+            { label: 'Date', value: (r) => r.Date, format: 'date' },
+            { label: 'Status', badge: (r) => r.Status },
+            { label: 'Gross', value: (r) => r.GrossAmount, format: 'money', align: 'right' },
+          ],
+        },
+        {
+          key: 'projects', label: 'Projects', icon: 'bi-folder2-open text-violet-500',
+          rows: (item, locals) => locals.relatedProjects || [],
+          empty: 'No projects found for this customer.',
+          columns: [
+            { label: 'Ref', value: (r) => `#${r.Number}`, href: (r) => linkTo('project', r.uuid), mono: true },
+            { label: 'Name', value: (r) => r.Name },
+            { label: 'Status', badge: (r) => r.Status },
+            { label: 'Start', value: (r) => r.StartDate, format: 'date' },
+            { label: 'End', value: (r) => r.EndDate, format: 'date' },
+          ],
+        },
+      ],
     },
     sortField: 'Name',
     sortOrder: 1,
@@ -460,7 +525,6 @@ export default {
       { field: 'OutstandingBalance', label: 'Outstanding', type: 'numberrange' },
       { field: 'InvoicedNetAmount', label: 'Net Invoiced', type: 'numberrange' },
     ],
-    readView: __path.join('tailwindcss', 'customer', 'read'),
     readLocals: async (item) => {
       const [relatedInvoices, relatedQuotes, relatedProjects] = await Promise.all([
         mdb.REST?.invoice?.find({ CustomerId: item.Id }).select('uuid Number Status IssuedDate GrossAmount AmountPaid').sort({ Number: -1 }).limit(50).lean() ?? [],
