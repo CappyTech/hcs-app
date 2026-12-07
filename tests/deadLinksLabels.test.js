@@ -63,7 +63,8 @@ describe('list addresses', () => {
   });
 
   it('the record page Back link goes there', async () => {
-    const html = await ejs.render(read('mongoose/views/tailwindcss/partials/form-read.ejs').split('\n').slice(0, 2).join('\n') + '</div>', { listPath: '/countries', basePath: 'country' });
+    const back = read('mongoose/views/tailwindcss/partials/record/page.ejs').split('\n').find((l) => l.includes('Go Back'));
+    const html = await ejs.render(back, { listPath: '/countries', basePath: 'country' });
     assert.match(html, /<a href="\/countries"/);
   });
 });

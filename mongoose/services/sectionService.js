@@ -35,7 +35,7 @@ const KEY_RE = /^[a-z][a-z0-9-]*$/;
 const cache = new WeakMap();
 
 /** Every field the edit form would let someone change (the implied section). */
-function editableKeys(Model, config) {
+export function editableKeys(Model, config) {
   const { fields, order } = fieldModel(Model, config);
   return order.filter((k) => onForm(fields[k]) && !fields[k].readOnly);
 }
@@ -78,6 +78,12 @@ export function sectionsOf(Model, config = {}) {
       refresh: Object.freeze((raw.refresh || []).filter((k) => k !== raw.key)),
       suggest: raw.suggest || {},
       card: raw.card || null,
+      // The card's empty state: { text, action } ("Nobody named" / "Name someone").
+      empty: raw.empty && typeof raw.empty === 'object' ? Object.freeze({ ...raw.empty }) : null,
+      // 'editors': the card only shows to people who may edit it.
+      visible: raw.visible === 'editors' ? 'editors' : 'all',
+      // A line under the card's heading worked out from the record ("From Staffology").
+      note: typeof raw.note === 'function' ? raw.note : null,
       implied: !!raw.implied,
     }));
   }
@@ -166,7 +172,7 @@ export async function pageSections({ req, model, basePath = model, Model, config
   const entries = {};
   if (Model?.schema && item?.uuid) {
     for (const s of sectionsOf(Model, config)) {
-      const { allowed } = await canEditSection({ req, model, Model, config, item, section: s });
+      const { allowed, access } = await canEditSection({ req, model, Model, config, item, section: s });
       entries[s.key] = Object.freeze({
         key: s.key,
         label: s.label,
@@ -175,6 +181,9 @@ export async function pageSections({ req, model, basePath = model, Model, config
         editHref: allowed ? editHrefFor(basePath, item, s) : null,
         // A custom editor is a page of its own; the rest open as a modal.
         modal: allowed && !s.editor,
+        editor: !!s.editor,
+        // The fields of this section this person may change (the next-step button needs it).
+        writable: Object.freeze(allowed && access ? sectionFieldKeys(Model, config, s, access.fields) : []),
         implied: s.implied,
       });
     }

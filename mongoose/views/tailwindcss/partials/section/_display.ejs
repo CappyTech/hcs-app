@@ -4,6 +4,11 @@
   // sectionService.resolveRefs), canLink (link to the linked records).
   const _refs = (typeof refs !== 'undefined' && refs) || [];
   const _link = typeof canLink !== 'undefined' ? canLink : false;
+  // Decimal128 and ObjectId values arrive as objects; show them as text/numbers.
+  if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)) {
+    if (value._bsontype === 'Decimal128' || '$numberDecimal' in value) value = Number(value.$numberDecimal ?? value.toString());
+    else if (value._bsontype === 'ObjectId' || typeof value.toHexString === 'function') value = String(value);
+  }
   const _blank = value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length);
 %>
 <% if (f.ref) { %>

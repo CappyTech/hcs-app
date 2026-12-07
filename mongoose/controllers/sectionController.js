@@ -25,17 +25,21 @@ import mdb from '../services/mongooseDatabaseService.js';
 import { mergedConfigFor, fieldModel, formSchema } from '../services/fieldModelService.js';
 import { changedFields } from '../services/writeCheckService.js';
 import {
-  sectionOf, sectionFieldKeys, versionOf, canEditSection, pageSections, resolveRefs,
+  sectionOf, sectionFieldKeys, versionOf, canEditSection, pageSections,
   suggestionsFor, valueAt,
 } from '../services/sectionService.js';
 import {
   prepareUpdateBody, afterUpdateHooks, fetchReferenceData, refModelFor, formErrors,
   describeValidationError, validateForForm, isValidationError, singularTitle, humanName,
 } from './CRUDController.js';
+import {
+  sectionCardLocals, usesRecordPage, recordAccess, buildHeader, timelineFor, historyHrefFor, archiveStateOf,
+} from '../services/recordPageService.js';
 import { linkTo } from '../../services/linkService.js';
 import logger from '../../services/loggerService.js';
 
 const VIEW = (name) => path.join('tailwindcss', 'partials', 'section', name);
+const RECORD_VIEW = (name) => path.join('tailwindcss', 'partials', 'record', name);
 const UNDO_WINDOW_MS = 30 * 60 * 1000;
 export const STALE_MESSAGE = 'Someone changed this since you opened it. Load the latest version and make your change again.';
 export const UNDO_STALE_MESSAGE = 'This was changed again since, so it can no longer be undone here.';
@@ -117,7 +121,11 @@ async function formReply(res, mode, status, locals) {
   return res.status(status).render(VIEW('page'), { ...locals, inModal: false });
 }
 
-/** The section's card and the cards it says to redraw, as one HTML string. */
+/**
+ * The section's card and the cards it says to redraw, as one HTML string. On
+ * the record page the header (status, next step) and the history are redrawn
+ * too, so a save shows everywhere it matters.
+ */
 export async function renderCards(req, res, { model, Model, config, item, keys }) {
   let readLocals = {};
   if (typeof config.readLocals === 'function') {
@@ -126,24 +134,30 @@ export async function renderCards(req, res, { model, Model, config, item, keys }
     }
   }
   const sectionLocals = await pageSections({ req, model, basePath: model, Model, config, item });
+  // The cards name linked records themselves (resolveRefs); the schema only
+  // draws the odd nested value, which needs no reference lists.
+  const schema = formSchema(Model, config);
+  const base = { ...res.locals, item, basePath: model, config, schema, referenceData: {}, ...sectionLocals, ...readLocals };
   const parts = [];
   for (const key of keys) {
     const section = sectionOf(Model, config, key);
     if (!section) continue;
-    const fieldKeys = sectionFieldKeys(Model, config, section);
-    const { fields } = fieldModel(Model, config);
     const view = section.card || VIEW('_card');
-    parts.push(await renderToString(res, view, {
-      ...res.locals,
-      item,
-      basePath: model,
-      config,
-      card: sectionLocals.section(key),
-      cardFields: fieldKeys.map((k) => fields[k]),
-      refs: await resolveRefs(Model, config, fieldKeys, item),
-      ...sectionLocals,
-      ...readLocals,
-    }));
+    const cardLocals = await sectionCardLocals({ Model, config, item, section, entry: sectionLocals.section(key) });
+    parts.push(await renderToString(res, view, { ...base, ...cardLocals }));
+  }
+  if (usesRecordPage(config)) {
+    const access = recordAccess(req, model);
+    const header = buildHeader({
+      req, model, Model, config, item, entries: sectionLocals.pageSections,
+      locals: { ...base, ...access }, ...access,
+      archive: await archiveStateOf({ req, model, Model, config, item, canDelete: access.canDelete }),
+      singular: singularTitle(config.title || humanName(model)),
+    });
+    const timeline = await timelineFor({ model, Model, config, item });
+    const historyHref = req.user?.role === 'admin' ? historyHrefFor(model, item) : null;
+    parts.push(await renderToString(res, RECORD_VIEW('_header'), { ...base, header }));
+    parts.push(await renderToString(res, RECORD_VIEW('_timeline'), { ...base, timeline, historyHref, fullEdit: header.fullEdit }));
   }
   return parts.join('\n');
 }

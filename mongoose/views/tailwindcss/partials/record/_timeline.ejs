@@ -1,0 +1,29 @@
+<%
+  // The record's history from the audit trail ("Sam changed site managers ·
+  // Tue"), and the full-page edit as a quiet fallback when the sections cover
+  // every field. Redrawn after a section save (data-section-card="_timeline").
+  const _t = typeof timeline !== 'undefined' && timeline ? timeline : { entries: [] };
+  const _fe = typeof fullEdit !== 'undefined' && fullEdit && !fullEdit.prominent ? fullEdit : null;
+  const _hist = typeof historyHref !== 'undefined' ? historyHref : null;
+%>
+<section id="record-timeline" data-section-card="_timeline" class="<%= _t.entries.length ? 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm' : '' %>">
+  <% if (_t.entries.length) { %>
+    <div class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between gap-3">
+      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-clock-history mr-2 text-gray-400" aria-hidden="true"></i>History</h2>
+      <% if (_hist) { %><a href="<%= _hist %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Full history</a><% } %>
+    </div>
+    <ol class="px-5 sm:px-6 py-3 space-y-2 text-sm">
+      <% _t.entries.forEach((e) => { %>
+        <li class="flex items-baseline justify-between gap-3">
+          <span class="text-gray-800 dark:text-gray-200"><span class="font-medium"><%= e.who %></span> <%= e.text %></span>
+          <time datetime="<%= new Date(e.at).toISOString() %>" class="shrink-0 text-xs text-gray-500 dark:text-gray-400"><%= e.when %></time>
+        </li>
+      <% }) %>
+    </ol>
+  <% } %>
+  <% if (_fe) { %>
+    <p class="<%= _t.entries.length ? 'px-5 sm:px-6 pb-4' : 'px-1' %> text-xs text-gray-500 dark:text-gray-400">
+      <a href="<%= _fe.href %>" id="record-full-edit" class="text-green-700 dark:text-green-400 hover:underline"><i class="bi bi-pencil-square mr-1" aria-hidden="true"></i>Edit every field on one page</a>
+    </p>
+  <% } %>
+</section>

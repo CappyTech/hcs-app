@@ -1,21 +1,55 @@
 <%
-  // A section's card when its model has no card of its own: each field's label
-  // and value, and the section's Edit button. Locals: card (section(key)),
-  // cardFields (field model entries), refs, item.
+  // A section's card when its model has no card of its own: the filled-in
+  // fields with their values, the section's Edit button, and empty states that
+  // are actions ("Nothing filled in yet · Fill in"). Locals: card (section(key)),
+  // cardSection ({ key, empty, description }), cardFields (field model entries),
+  // refs, item; schema/referenceData draw values the plain display can't.
   const _get = (obj, key) => String(key).split('.').reduce((o, k) => (o != null ? o[k] : undefined), obj);
   const _c = card || {};
+  const _cs = (typeof cardSection !== 'undefined' && cardSection) || {};
+  const _refs = refs || {};
+  const _blank = (f, v) => (f.ref ? !(_refs[f.key] || []).length : (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)));
+  const _complex = (f, v) => !f.ref && v && typeof v === 'object' && !(v instanceof Date) && !v._bsontype && typeof v.toHexString !== 'function' && !('$numberDecimal' in v)
+    && (!Array.isArray(v) || v.some((x) => x && typeof x === 'object' && !(x instanceof Date) && !x._bsontype));
+  const _schema = typeof schema !== 'undefined' && schema ? schema : null;
+  const _filled = [];
+  const _empty = [];
+  (cardFields || []).forEach((f) => { const v = _get(item, f.key); (_blank(f, v) ? _empty : _filled).push({ f, v }); });
+  const _canEdit = !!(_c.canEdit && _c.editHref);
+  const _emptyText = _cs.empty?.text || 'Nothing filled in yet.';
+  const _emptyAction = _cs.empty?.action || `Fill in ${String(_c.label || 'details').toLowerCase()}`;
 %>
-<section id="section-<%= _c.key %>" data-section-card="<%= _c.key %>" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl p-6 sm:p-8 space-y-4">
+<section id="section-<%= _c.key %>" data-section-card="<%= _c.key %>" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
   <div class="flex items-center justify-between gap-3">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><% if (_c.icon) { %><i class="bi <%= _c.icon %> mr-2" aria-hidden="true"></i><% } %><%= _c.label %></h2>
-    <%- include('_edit-button', { s: _c }) %>
+    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><% if (_c.icon) { %><i class="bi <%= _c.icon %> mr-2 text-gray-400" aria-hidden="true"></i><% } %><%= _c.label %></h2>
+    <% if (_filled.length) { %><%- include('_edit-button', { s: _c }) %><% } %>
   </div>
-  <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-    <% (cardFields || []).forEach((f) => { %>
-      <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
-        <dt class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><%= f.label %></dt>
-        <dd class="text-sm text-gray-900 dark:text-gray-100"><%- include('_display', { f, value: _get(item, f.key), refs: (refs || {})[f.key], canLink: typeof isAdmin !== 'undefined' && isAdmin }) %></dd>
-      </div>
-    <% }) %>
-  </dl>
+  <% if (_cs.note) { %><p class="-mt-2 text-xs text-gray-500 dark:text-gray-400"><%= _cs.note %></p><% } %>
+  <% if (!_filled.length) { %>
+    <div class="flex flex-wrap items-center gap-3" data-section-empty>
+      <p class="text-sm text-gray-500 dark:text-gray-400"><%= _emptyText %></p>
+      <%- include('_edit-button', { s: _c, text: _emptyAction, icon: 'bi-plus-lg', primary: true }) %>
+    </div>
+  <% } else { %>
+    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <% _filled.forEach(({ f, v }) => { %>
+        <% if (_complex(f, v) && _schema && _schema[f.key]) { %>
+          <div class="sm:col-span-2 rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+            <%- include('../_formField', { key: f.key, field: _schema[f.key], formData: item, referenceData, readOnly: true, showTips: false, config, groupPrefix: null }) %>
+          </div>
+        <% } else { %>
+          <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl <%= f.display === 'paragraph' ? 'sm:col-span-2' : '' %>">
+            <dt class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><%= f.label %></dt>
+            <dd class="text-sm text-gray-900 dark:text-gray-100 break-words"><%- include('_display', { f, value: v, refs: _refs[f.key], canLink: typeof isAdmin !== 'undefined' && isAdmin }) %></dd>
+          </div>
+        <% } %>
+      <% }) %>
+    </dl>
+    <% if (_empty.length) { %>
+      <p class="text-xs text-gray-500 dark:text-gray-400" data-section-blank>
+        Not filled in: <%= _empty.map(({ f }) => f.label).join(', ') %>.
+        <% if (_canEdit) { %><a href="<%= _c.editHref %>" <% if (_c.modal) { %>data-section-edit="<%= _c.key %>"<% } %> class="text-green-700 dark:text-green-400 hover:underline font-medium">Fill in<span class="sr-only"> <%= _c.label %></span></a><% } %>
+      </p>
+    <% } %>
+  <% } %>
 </section>

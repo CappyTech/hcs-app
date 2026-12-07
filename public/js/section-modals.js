@@ -375,6 +375,42 @@
     open(link.getAttribute('href'), link.getAttribute('data-section-edit'), link);
   });
 
+  // One-click actions on the record page (the next status step): the form
+  // posts just that field to its section; the header and cards are redrawn and
+  // "Saved · Undo" shows. Without JavaScript the form posts as a page.
+  document.addEventListener('submit', function (e) {
+    var form = e.target.closest('form[data-section-quick]');
+    if (!form || e.defaultPrevented) return;
+    e.preventDefault();
+    var btn = form.querySelector('button[type=submit]');
+    if (btn) btn.disabled = true;
+    fetch(form.action, {
+      method: 'POST',
+      body: new URLSearchParams(new FormData(form)),
+      credentials: 'same-origin',
+      headers: { 'X-Section-Request': 'fragment', 'X-CSRF-Token': csrf(), 'Accept': 'text/html' },
+    })
+      .then(function (r) { return r.text().then(function (t) { return { r: r, html: t }; }); })
+      .then(function (res) {
+        if (res.r.ok) {
+          swapCards(res.html);
+          var undoUrl = res.r.headers.get('X-Section-Undo-Url');
+          var undoId = res.r.headers.get('X-Section-Undo-Id');
+          toast(res.r.headers.get('X-Section-Changed') ? 'Saved' : 'Nothing changed', undoUrl && undoId ? { url: undoUrl, id: undoId } : null);
+          return;
+        }
+        if (btn) btn.disabled = false;
+        var tpl = document.createElement('template');
+        tpl.innerHTML = res.html;
+        var msg = tpl.content.querySelector('[data-section-errors]');
+        toast(msg ? msg.textContent.trim().replace(/\s+/g, ' ') : 'Could not save. Reload the page and try again.');
+      })
+      .catch(function () {
+        if (btn) btn.disabled = false;
+        toast('Could not save. Check your connection and try again.');
+      });
+  });
+
   // Back closes the modal (asking first if something was typed).
   window.addEventListener('popstate', function () {
     if (!dialog || !dialog.open) return;
