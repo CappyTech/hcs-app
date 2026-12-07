@@ -16,6 +16,7 @@ import staffologyRates from '../services/staffologyRateSyncService.js';
 import attendanceRates from '../services/attendanceRateService.js';
 import { linkTo } from '../../services/linkService.js';
 import permissionWords from '../../services/permissionWordsService.js';
+import { viewerOpens } from '../services/tileAccessService.js';
 
 /**
  * Copy the latest probation review's outcome onto the employee
@@ -790,6 +791,9 @@ export default {
           .map(([route]) => route)
           .filter((route) => !route.includes(':')), req?.app),
       };
+      // The pages are the ones THIS user can open; link only those the viewer
+      // can open too, so an admin isn't sent to an employee-only page (403).
+      permissions.linkRoutes = viewerOpens(req?.user, permissions.customRoutes);
 
       let lastLoginTime = null;
       try {

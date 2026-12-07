@@ -9,6 +9,7 @@ import totpService from '../../services/totpService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import accessGroups from '../config/accessGroupsConfig.js';
 import { onlyPages } from '../../services/routeInventoryService.js';
+import { viewerOpens } from '../services/tileAccessService.js';
 import crypto from 'crypto';
 import emailService from '../../services/emailService.js';
 import auditLog from '../../services/auditLogService.js';
@@ -72,6 +73,7 @@ export const getProfilePage = async (req, res, next) => {
         .filter((route) => !route.includes(":"))
         .sort(), req.app),
     };
+    permissions.linkRoutes = viewerOpens(req.user, permissions.customRoutes);
 
     // Fetch last login time from the most recent session
     let lastLoginTime = null;

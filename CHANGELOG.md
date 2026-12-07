@@ -2,6 +2,13 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.199.6] - 2026-12-07
+
+### Fixed
+- **Admin is no longer offered the employee-only Submit Attendance page.** The site map, global search and the dashboards now share one check (`mongoose/services/tileAccessService.js`). Page search used to keep its own copy that let admin through everything. That copy ignored `hideFromAdmin` and the routeAccess rule that keeps `/attendance/submit` for employees and subcontractors, so admin got a link that answered 403. A routeAccess list without `admin` now means admin may not open the page, unless they also hold one of the listed roles.
+- **A user's "Accessible Pages" only links pages the viewer can open.** The list shows the pages *that* user can open. Pages the person looking at it can't open are now shown as plain text instead of a link to a 403.
+- New `tests/tileAccess.test.js` keeps the dashboard and page search answers in step.
+
 ## [6.199.5] - 2026-12-07
 
 ### Fixed
