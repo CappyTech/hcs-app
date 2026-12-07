@@ -2,6 +2,26 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.195.0] - 2026-12-07
+
+### Added
+- **One record page for every record.** Records without a page of their own, and now the site, employee, vehicle and assignment pages, are drawn from config by one template (`partials/record/page.ejs`, `recordPageService`):
+  - **Header:** name, status pill, badges and a subtitle line. The next status step is one click with Undo, e.g. a site's "Start work" / "Mark completed" or an assignment's "Start" / "Mark done".
+  - **Section cards,** each with its own Edit that opens its pop-up. An empty section shows a button ("Assign someone", "Add a note", "Fill in …"), and blank fields are listed under the card with a Fill in link.
+  - **History** from the audit trail ("Sam changed site managers · Tue"). It names only fields the page shows and never shows values, except the status already on the page. Admins get a Full history link.
+  - **Related records** tables (a site's assignments, an employee's vehicles and holidays, a vehicle's service, fuel and mileage logs) and documents.
+  - **Special cards become card types,** not whole pages: CDM, emergency and welfare, and health and safety on a site; HR records and policies on an employee; who has a vehicle.
+- A model sets this up with `page` in its config (title, subtitle, status flow, badges, actions, cards, related, timeline). A model without one gets a header, one Details section with every field, and History.
+
+### Changed
+- **Archive and Restore (6.193.0) sit in the record page header**, in place of Delete, and stay there when a section save redraws the header.
+- **The header's Update button is gone wherever the sections cover every field.** "Edit every field on one page" stays at the foot of the page as a fallback. Models whose sections leave fields out keep Update.
+- **The site, employee, vehicle and assignment pages now show everything their old pages did, plus more.** The employee page adds Personal, Contract, Holiday policy and Right to work cards; Payroll stays hidden from anyone who can't edit it. The vehicle page adds Identifiers and Notes.
+- **Labels and history read more naturally.** Inside a card, a nested field is labelled by its own name ("Entitlement Value" rather than "Holiday Policy.Entitlement Value"). A holiday entitlement is shown as a number, not money. History names the parts of an address or contract that changed, not the blanks a save filled in.
+
+### Removed
+- `partials/form-read.ejs`, `partials/_detail-actions.ejs`, and the hand-built `site`, `employee`, `vehicle` and `assignment` read pages. Customer, supplier, invoice, quote, purchase, project, user, RAMS and RAMS task keep their own pages for now.
+
 ## [6.194.0] - 2026-12-07
 
 Settings, part 1 (Phase 4a of "beyond CRUD"): the 30-odd admin and settings pages are sorted into four plain areas for company owners, plus a System area for whoever runs the hosting.
