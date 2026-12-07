@@ -748,8 +748,17 @@ export default {
     ],
     labelOverrides: {
       Number: 'KashFlow Number',
-      CustomerId: 'Customer'
+      CustomerId: 'Customer',
+      NetAmount: 'Net',
+      VATAmount: 'VAT',
+      GrossAmount: 'Gross',
+      AmountPaid: 'Paid',
+      IssuedDate: 'Issued',
+      DueDate: 'Due',
+      PaidDate: 'Paid Date',
+      LastPaymentDate: 'Last Payment',
     },
+    displayHints: { AmountPaid: 'currency' },
     fieldTransforms: {
       CustomerId: {
         fromModel: 'customer',
@@ -764,7 +773,27 @@ export default {
         linkTo: (matched) => linkTo('invoice', matched.uuid)
       },
     },
-    readView: __path.join('tailwindcss', 'invoice', 'read'),
+    // The record page (recordPageService): synced from KashFlow, so no Edit.
+    sections: [
+      { key: 'amounts', label: 'Amounts', icon: 'bi-cash-stack', fields: ['NetAmount', 'VATAmount', 'GrossAmount', 'AmountPaid'] },
+      { key: 'dates', label: 'Dates', icon: 'bi-calendar3', fields: ['IssuedDate', 'DueDate', 'PaidDate', 'LastPaymentDate'] },
+    ],
+    page: {
+      title: (item) => `Invoice #${item.Number}`,
+      status: 'Status',
+      subtitle: (item, locals) => [
+        locals.relatedCustomer
+          ? { icon: 'bi-building', text: locals.relatedCustomer.Name, href: linkTo('customer', locals.relatedCustomer.uuid) }
+          : { icon: 'bi-building', text: item.CustomerName || '—' },
+        item.CustomerReference && { icon: 'bi-tag', text: `Ref ${item.CustomerReference}` },
+      ].filter(Boolean),
+      actions: [{
+        label: 'Open in KashFlow', icon: 'bi-box-arrow-up-right', external: true,
+        href: (item) => `https://app.kashflow.com/#invoices/${encodeURIComponent(item.Number)}`,
+      }],
+      cards: ['amounts', 'dates', { key: 'lineitems', label: 'Items', view: __path.join('tailwindcss', 'partials', 'record', '_card-lineitems') }, { key: 'payments', label: 'Payments', view: __path.join('tailwindcss', 'partials', 'record', '_card-payments') }],
+      other: false,
+    },
     readLocals: async (item) => {
       const customer = item.CustomerId && mdb.REST?.customer
         ? await mdb.REST.customer.findOne({ Id: item.CustomerId }).select('uuid Name Code').lean()
