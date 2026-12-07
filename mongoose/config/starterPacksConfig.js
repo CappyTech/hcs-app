@@ -72,7 +72,7 @@ export default [
     requires: [],
     needsModules: [],
     layer: {
-      modules: { cis: false, cdm: false, 'health-safety': false, 'job-register': false },
+      modules: { fleet: true, cis: false, cdm: false, 'health-safety': false, 'job-register': false },
       models: {
         site: { one: 'Job', many: 'Jobs' },
       },

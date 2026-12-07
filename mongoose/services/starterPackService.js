@@ -409,6 +409,9 @@ export function plan(choice) {
   if (dropped.length) logger.warn(`[starterPacks] left out of the pack layer: ${dropped.join(', ')}`);
   const cur = companyConfig.current();
   const change = diff(cur.pack, layer);
+  // A module the old pack switched on and the new one says nothing about is
+  // still on (on is the usual): not a change anyone would see.
+  change.removed = change.removed.filter((e) => !(e.path[0] === 'modules' && e.value === true));
   const clashes = conflicts(layer, cur.company).map((c) => ({
     ...c,
     packWords: valueWords(c.path, c.pack),

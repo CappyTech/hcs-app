@@ -86,6 +86,9 @@ function install(doc) {
     pack: normaliseLayer(doc?.pack),
     company: normaliseLayer(doc?.company),
     packs: cleanPacks(doc?.packs),
+    // The company layer exactly as stored, so a pack change that keeps it
+    // writes it back unchanged (not even the empty parts normalising adds).
+    rawCompany: doc?.company && typeof doc.company === 'object' ? JSON.parse(JSON.stringify(doc.company)) : emptyLayer(),
     createdAt: doc?.createdAt || null,
     byName: doc?.byName || '',
     summary: doc?.summary || '',
@@ -109,7 +112,10 @@ async function load() {
   return current;
 }
 
-const snapshot = () => ({ ...current, merged: state.getMerged() });
+const snapshot = () => {
+  const { rawCompany, ...rest } = current;
+  return { ...rest, merged: state.getMerged() };
+};
 
 const who = (user) => ({
   byName: String(user?.username || user?.name || user?.email || 'system').slice(0, 120),
@@ -295,7 +301,7 @@ async function setPack(pack, user, summary = 'Switched on a starter pack', { pac
   if (problems.length) throw new ChangeError(problems[0].why);
   await writeVersion({
     pack: layer,
-    company: company ? normaliseLayer(company) : current.company,
+    company: company ? normaliseLayer(company) : current.rawCompany,
     packs: packs || current.packs,
     summary,
     kind: 'pack',
