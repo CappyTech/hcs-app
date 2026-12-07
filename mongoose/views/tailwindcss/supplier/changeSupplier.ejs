@@ -9,6 +9,18 @@
       Edit CIS withholding tax rate and HMRC references for this supplier. A valid Verification Number is required for a supplier to appear on CIS reports.
     </div>
 
+    <% if (supplier.CISDetailsSetAt) { %>
+    <div class="mb-6 rounded-xl border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-900/20 px-4 py-3 text-sm text-green-800 dark:text-green-300">
+      <i class="bi bi-shield-check"></i>
+      Set here<%= supplier.CISDetailsSetBy ? ` by ${supplier.CISDetailsSetBy}` : '' %> on <%= new Date(supplier.CISDetailsSetAt).toLocaleDateString('en-GB') %>. The sync keeps these values and won't replace them with the accounting system's.
+    </div>
+    <% } else { %>
+    <div class="mb-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
+      <i class="bi bi-arrow-repeat"></i>
+      These values currently come from the accounting system. Saving here makes them yours, and the sync will stop changing them.
+    </div>
+    <% } %>
+
     <!-- Withholding Tax Fields -->
     <div class="space-y-6">
       <div>
@@ -46,6 +58,13 @@
         <% }); %>
       </fieldset>
     </div>
+
+    <% if (supplier.CISDetailsSetAt) { %>
+    <label class="mt-6 flex items-start gap-2 text-sm text-gray-600 dark:text-gray-300">
+      <input type="checkbox" name="useAccountingValues" class="mt-0.5 rounded border-gray-300 dark:border-gray-600">
+      <span>Use the accounting system's values again. The next sync replaces the rate and references above.</span>
+    </label>
+    <% } %>
 
     <button type="submit" class="mt-6 inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-2.5 rounded-lg transition shadow-sm">
       Save Changes
