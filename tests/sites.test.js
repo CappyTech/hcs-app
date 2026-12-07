@@ -135,16 +135,18 @@ describe('site form', () => {
 });
 
 describe('site page', () => {
-  const page = (extra = {}) => ejs.renderFile(path.join(VIEWS, 'site/read.ejs'), {
-    item: { uuid: 'c-uuid', title: 'A site', status: 'In Progress' },
-    isAdmin: true, isAuthenticated: true, canUpdate: true, canDelete: true, basePath: 'site',
-    slimDateTime: () => 'a date', csrfToken: 't', assignments: [], siteManagers: [], safety: null,
-    ...extra,
-  });
-
-  it('links New to the assignment form with this site', async () => {
-    assert.match(await page(), /id="site-new-assignment" href="\/assignments\/new\?siteId=c-uuid"/);
-  });
+  // The site's record page cards (the whole page is tested in recordPage.test.js).
+  const page = async (extra = {}) => {
+    const locals = {
+      item: { uuid: 'c-uuid', title: 'A site', status: 'In Progress' },
+      isAdmin: true, isAuthenticated: true, canUpdate: true, canDelete: true, basePath: 'site',
+      slimDateTime: () => 'a date', csrfToken: 't', assignments: [], siteManagers: [], safety: null,
+      ...extra,
+    };
+    const parts = await Promise.all(['site/_section-managers.ejs', 'site/_card-safety.ejs']
+      .map((v) => ejs.renderFile(path.join(VIEWS, v), locals)));
+    return parts.join('\n');
+  };
 
   it('names the site managers', async () => {
     const html = await page({ siteManagers: [{ uuid: 'u1', username: 'sam' }, { uuid: 'u2', username: 'alex' }] });

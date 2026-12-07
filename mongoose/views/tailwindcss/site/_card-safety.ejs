@@ -1,0 +1,47 @@
+<%
+  // Site page, Health & Safety card (read only): inductions, RAMS and
+  // briefings on this site. Locals from the site readLocals: safety.
+  const _safety = typeof safety !== 'undefined' ? safety : null;
+  const _siteQuery = `?f_siteId=${encodeURIComponent(item.uuid)}`;
+%>
+<% if (_safety) { %>
+<!-- Health & Safety on this site -->
+<div id="site-safety" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="h-1.5 bg-gradient-to-r from-amber-500 to-orange-400"></div>
+  <div class="p-6 sm:p-8 space-y-4">
+    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-cone-striped mr-2 text-amber-500"></i>Health &amp; Safety</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <% if (_safety.inductions) { %>
+        <a href="/inductions<%= _siteQuery %>" class="block px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl hover:ring-2 hover:ring-green-500 transition">
+          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Inductions</div>
+          <div class="text-lg font-semibold text-gray-900 dark:text-gray-100"><%= _safety.inductions.total %></div>
+          <div class="text-xs text-gray-500 dark:text-gray-400"><%= _safety.inductions.unsigned %> not signed · <%= _safety.inductions.due %> due again within 30 days</div>
+        </a>
+      <% } %>
+      <% if (_safety.rams) { %>
+        <a href="/rams<%= _siteQuery %>" class="block px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl hover:ring-2 hover:ring-green-500 transition">
+          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">RAMS</div>
+          <div class="text-lg font-semibold text-gray-900 dark:text-gray-100"><%= _safety.rams.total %></div>
+          <div class="text-xs text-gray-500 dark:text-gray-400"><%= _safety.rams.draft %> draft · <%= _safety.rams.reviewDue %> review due within 30 days</div>
+        </a>
+      <% } %>
+      <% if (_safety.briefings) { %>
+        <a href="/ramsbriefings<%= _siteQuery %>" class="block px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl hover:ring-2 hover:ring-green-500 transition">
+          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">RAMS briefings</div>
+          <div class="text-lg font-semibold text-gray-900 dark:text-gray-100"><%= _safety.briefings.total %></div>
+        </a>
+      <% } %>
+    </div>
+    <% if (_safety.rams && _safety.rams.rows.length) { %>
+      <ul class="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+        <% _safety.rams.rows.forEach((r) => { %>
+          <li class="py-2 flex flex-wrap items-center justify-between gap-2">
+            <a href="<%= linkTo('rams', r.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline font-medium"><%= r.title %></a>
+            <span class="text-gray-500 dark:text-gray-400"><%= r.status %><% if (r.version) { %> · v<%= r.version %><% } %><% if (r.reviewDate) { %> · review <%= slimDateTime(r.reviewDate, ['displayFormat']) %><% } %></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</div>
+<% } %>

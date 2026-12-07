@@ -1,0 +1,40 @@
+<%
+  // Vehicle page, "who has it" section: the employee or subcontractor it's
+  // assigned to, the project, the department and the mileage. The names come
+  // from the vehicle readLocals (a project may be linked by its KashFlow Id).
+  const _sec = typeof section === 'function' ? section(item, 'use') : null;
+  const _employee      = (typeof relatedEmployee      !== 'undefined') ? relatedEmployee      : null;
+  const _subcontractor = (typeof relatedSubcontractor !== 'undefined') ? relatedSubcontractor : null;
+  const _project       = (typeof relatedProject       !== 'undefined') ? relatedProject       : null;
+  const _nobody = !_employee && !_subcontractor;
+%>
+<section id="section-use" data-section-card="use" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
+  <div class="flex items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-person-badge mr-2 text-gray-400" aria-hidden="true"></i>Who has it</h2>
+    <%- include('../partials/section/_edit-button', { s: _sec }) %>
+  </div>
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+      <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Assigned To</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
+        <% if (_employee) { %><a href="<%= linkTo('employee', _employee.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _employee.name %></a>
+        <% } else if (_subcontractor) { %><a href="<%= linkTo('supplier', _subcontractor.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _subcontractor.Name %></a>
+        <% } else { %>—<% } %>
+      </div>
+    </div>
+    <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+      <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Project</div>
+      <div class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
+        <% if (_project) { %><a href="<%= linkTo('project', _project.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _project.Name || ('#' + _project.Number) %></a><% } else { %>—<% } %>
+      </div>
+    </div>
+    <%- include('../partials/_meta-tile', { label: 'Department', value: item.assignedDepartment }) %>
+    <%- include('../partials/_meta-tile', { label: 'Mileage', value: item.currentMileage != null ? Number(item.currentMileage).toLocaleString() + ' mi' : null }) %>
+  </div>
+  <% if (_nobody && _sec && _sec.canEdit) { %>
+    <div class="flex flex-wrap items-center gap-3" data-section-empty>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Nobody has this vehicle.</p>
+      <%- include('../partials/section/_edit-button', { s: _sec, text: 'Give it to someone', icon: 'bi-plus-lg', primary: true }) %>
+    </div>
+  <% } %>
+</section>

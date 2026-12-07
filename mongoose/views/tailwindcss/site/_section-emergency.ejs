@@ -1,0 +1,44 @@
+<%
+  // Site page, emergency and welfare section: a custom editor on its own page
+  // (/site/:uuid/emergency). Locals from the site readLocals: emergency.
+  const _em = typeof emergency !== 'undefined' ? emergency : null;
+  const _custom = (key, href) => (typeof section === 'function' && section(item, key)) || { key, label: key, canEdit: true, editHref: href, modal: false };
+%>
+<% if (_em) { %>
+<!-- Emergency and welfare -->
+<div id="site-emergency" data-section-card="emergency" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="h-1.5 bg-gradient-to-r from-red-500 to-orange-400"></div>
+  <div class="p-6 sm:p-8 space-y-4">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-hospital mr-2 text-red-500"></i>Emergency and welfare</h2>
+      <% if (_em.canEdit) { %>
+        <%- include('../partials/section/_edit-button', { s: _custom('emergency', `/site/${item.uuid}/emergency`), text: _em.started ? 'Edit' : 'Fill in', id: 'site-emergency-edit', primary: true }) %>
+      <% } %>
+    </div>
+    <% if (!_em.started) { %>
+      <p class="text-sm text-amber-700 dark:text-amber-400">Not filled in yet: nearest A&amp;E, how emergency services get in, welfare, first aid and the assembly point.</p>
+    <% } else { %>
+      <% const _rows = [
+           ['Nearest A&E', [_em.aeName, _em.aeAddress].filter(Boolean).join(', ')],
+           ['Emergency access', _em.accessRoute],
+           ['Location', [_em.what3words, _em.gridReference].filter(Boolean).join(' · ')],
+           ['Welfare', _em.welfareLocation],
+           ['First aid kit', _em.firstAidLocation],
+           ['Assembly point', _em.assemblyPoint],
+           ['Also', _em.notes],
+         ].filter((r) => r[1]); %>
+      <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <% _rows.forEach(([label, value]) => { %>
+          <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+            <dt class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><%= label %></dt>
+            <dd class="text-sm text-gray-900 dark:text-gray-100 whitespace-pre-line"><%= value %></dd>
+          </div>
+        <% }) %>
+      </dl>
+      <% if (_em.missing.length) { %>
+        <p class="text-sm text-amber-700 dark:text-amber-400">Still to fill in: <%= _em.missing.join(', ') %>.</p>
+      <% } %>
+    <% } %>
+  </div>
+</div>
+<% } %>

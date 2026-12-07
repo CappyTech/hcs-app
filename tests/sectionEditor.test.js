@@ -418,12 +418,14 @@ describe('site page', () => {
     const item = { uuid: UUID, title: 'A site', status: 'Planned', location: 'Somewhere' };
     const entry = (key, label) => ({ key, label, canEdit: true, editHref: `/site/${UUID}/section/${key}`, modal: true });
     const entries = { details: entry('details', 'Details'), links: entry('links', 'Linked records'), managers: entry('managers', 'Site managers') };
-    const html = await ejs.renderFile(path.join(VIEWS, 'tailwindcss', 'site', 'read.ejs'), {
+    const locals = {
       item, isAdmin: true, isAuthenticated: true, canUpdate: true, canDelete: true,
       slimDateTime: (d) => String(d), siteManagers: [], assignments: [],
       section: (a, b) => entries[typeof a === 'string' ? a : b] || null,
-    });
-    assert.match(html, /data-section-edit="details"[^>]*>[\s\S]*?Edit details/);
+    };
+    const html = (await Promise.all(['_section-details', '_section-links', '_section-managers']
+      .map((v) => ejs.renderFile(path.join(VIEWS, 'tailwindcss', 'site', `${v}.ejs`), locals)))).join('\n');
+    assert.match(html, /data-section-edit="details"/);
     assert.match(html, /data-section-edit="links"/);
     assert.match(html, /id="site-name-manager"[^>]*data-section-edit="managers"|data-section-edit="managers"[^>]*id="site-name-manager"/);
     assert.match(html, /Name a site manager/);

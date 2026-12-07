@@ -12,6 +12,13 @@ import { emergencyStarted, missingEmergency } from '../services/siteEmergencySer
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 import { linkTo } from '../../services/linkService.js';
 
+// "3 Dec 2026" for header lines on record pages.
+const ukDate = (v) => {
+  const d = v ? new Date(v) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' }) : '';
+};
+
+
 /**
  * listControllerConfig.js
  * ─────────────────────────────────────────────────────────────────────────────
@@ -127,10 +134,26 @@ export default {
         linkTo: (matched) => linkTo('supplier', matched.uuid)
       }
     },
-    // Streamlined detail view (replaces the generic invoice-style form-read, whose
-    // empty Items/Payments sidebar wastes space for assignments).
-    readView: __path.join('tailwindcss', 'assignment', 'read'),
-    // Resolve ObjectId refs to display name + uuid so the custom view stays simple.
+    // The record page (recordPageService): two cards, each edited on its own,
+    // and the next status step in the header.
+    sections: [
+      { key: 'details', label: 'Details', icon: 'bi-info-circle',
+        fields: ['title', 'siteId', 'weekStart', 'estimatedHours', 'status', 'description'] },
+      { key: 'people', label: 'Who is on it', icon: 'bi-people',
+        fields: ['assignedEmployees', 'assignedSubcontractors'],
+        empty: { text: 'Nobody assigned yet.', action: 'Assign someone' } },
+    ],
+    page: {
+      title: 'title',
+      status: 'status',
+      statusFlow: { steps: ['Planned', 'In Progress', 'Done'], labels: { 'In Progress': 'Start', Done: 'Mark done' } },
+      subtitle: (item, locals) => [
+        locals.site && { icon: 'bi-folder2-open', text: locals.site.name, href: linkTo('site', locals.site.uuid) },
+        item.createdAt && { icon: 'bi-calendar-plus', text: `Added ${ukDate(item.createdAt)}` },
+      ].filter(Boolean),
+      other: false,
+    },
+    // Resolve ObjectId refs to display name + uuid for the header.
     readLocals: async (item) => {
       const pick = (ref) =>
         mdb.REST?.[ref] || mdb.INTERNAL?.[ref] || mdb.PAPERLESS?.[ref] || mdb[ref];
@@ -290,9 +313,42 @@ export default {
         emptyLabel: (row) => (row.status === 'Completed' ? '' : 'Nobody named'),
       },
     },
-    // Streamlined detail view (replaces the generic stacked form-read) with a compact
-    // header/meta grid plus a table of the assignments that belong to this site.
-    readView: __path.join('tailwindcss', 'site', 'read'),
+    // The record page (recordPageService): header with the next status step,
+    // the section cards (sections in CRUDControllerConfig), the site's Health &
+    // Safety, and the assignments that belong to it.
+    page: {
+      title: 'title',
+      status: 'status',
+      statusFlow: {
+        steps: ['Planned', 'In Progress', 'Completed'],
+        labels: { 'In Progress': 'Start work', Completed: 'Mark completed' },
+      },
+      subtitle: (item) => (item.location ? [{ icon: 'bi-geo-alt', text: item.location }] : []),
+      cards: [
+        'details', 'links', 'managers', 'emergency', 'cdm',
+        { key: 'safety', label: 'Health & Safety', view: __path.join('tailwindcss', 'site', '_card-safety') },
+      ],
+      related: [{
+        key: 'assignments',
+        label: 'Assignments',
+        icon: 'bi-calendar-week text-blue-500',
+        count: true,
+        rows: (item, locals) => locals.assignments || [],
+        empty: 'No assignments for this site yet.',
+        add: {
+          label: 'New', id: 'site-new-assignment',
+          href: (item) => linkTo('assignment', null, 'create', { query: { siteId: item.uuid } }),
+          show: (ctx) => ctx.canUpdate,
+        },
+        columns: [
+          { label: 'Title', value: (a) => a.title, href: (a) => linkTo('assignment', a.uuid) },
+          { label: 'Week Start', value: (a) => a.weekStart, format: 'date' },
+          { label: 'Status', badge: (a) => a.status || 'Planned' },
+          { label: 'Employees', value: (a) => a.empCount, align: 'right' },
+          { label: 'Subs', value: (a) => a.subCount, align: 'right' },
+        ],
+      }],
+    },
     readLocals: async (item, req) => {
       const pick = (ref) =>
         mdb.REST?.[ref] || mdb.INTERNAL?.[ref] || mdb.PAPERLESS?.[ref] || mdb[ref];
@@ -470,7 +526,62 @@ export default {
         linkTo: (matched) => linkTo('supplier', matched.uuid)
       }
     },
-    readView: __path.join('tailwindcss', 'employee', 'read'),
+    // The record page (recordPageService); the cards are the sections in
+    // CRUDControllerConfig. Payroll is only shown to people who can change it.
+    page: {
+      title: 'name',
+      status: 'status',
+      badges: (item) => [
+        item.type && { text: item.type, tone: 'blue' },
+        item.overhead && { text: 'Overhead', tone: 'gray' },
+        item.ir35 && { text: 'IR35', tone: 'violet' },
+      ].filter(Boolean),
+      subtitle: (item) => [
+        item.position && { icon: 'bi-briefcase', text: item.position },
+        item.email && { icon: 'bi-envelope', text: item.email, href: `mailto:${item.email}` },
+        item.phoneNumber && { icon: 'bi-telephone', text: item.phoneNumber },
+        item.createdAt && { icon: 'bi-calendar-plus', text: `Added ${ukDate(item.createdAt)}` },
+      ].filter(Boolean),
+      actions: [{
+        label: 'Attendance', icon: 'bi-calendar-week',
+        href: (item) => `/attendance/person/employee/${encodeURIComponent(item.uuid)}`,
+        show: (ctx) => typeof ctx.canRoute === 'function' && ctx.canRoute('/attendance/person'),
+      }],
+      cards: ['details', 'personal', 'contract', 'rates', 'holiday-policy', 'right-to-work', 'payroll',
+        { key: 'hr-records', label: 'HR Records', view: __path.join('tailwindcss', 'employee', '_card-hr-records') },
+        { key: 'policies', label: 'Policies', view: __path.join('tailwindcss', 'employee', '_card-policies') }],
+      other: false,
+      related: [
+        { key: 'vehicles', label: 'Vehicles', icon: 'bi-car-front text-blue-500', hideWhenEmpty: true,
+          rows: (item, locals) => locals.relatedVehicles,
+          columns: [
+            { label: 'Reg', value: (v) => v.registrationNumber, href: (v) => linkTo('vehicle', v.uuid), mono: true },
+            { label: 'Make / Model', value: (v) => [v.make, v.model].filter(Boolean).join(' ') },
+            { label: 'Year', value: (v) => v.year },
+            { label: 'Status', badge: (v) => v.availabilityStatus },
+          ] },
+        { key: 'entitlements', label: 'Holiday Entitlements', icon: 'bi-calendar-check text-green-500', hideWhenEmpty: true,
+          rows: (item, locals) => locals.relatedHolidayEntitlements,
+          viewAll: (item) => `/employeeHolidays?employeeId=${item._id}`,
+          columns: [
+            { label: 'Period', value: (h) => `${ukDate(h.periodStart)} – ${ukDate(h.periodEnd)}`, href: (h) => linkTo('employeeHoliday', h.uuid) },
+            { label: 'Entitlement', value: (h) => h.entitlementDays, format: 'days', align: 'right' },
+            { label: 'Accrued', value: (h) => h.accruedDays, format: 'days', align: 'right' },
+            { label: 'Taken', value: (h) => h.takenDays, format: 'days', align: 'right' },
+            { label: 'Carry Over', value: (h) => h.carryOverDays, format: 'days', align: 'right' },
+          ] },
+        { key: 'holiday-requests', label: 'Holiday Requests', icon: 'bi-clock-history text-amber-500', hideWhenEmpty: true,
+          rows: (item, locals) => locals.relatedHolidayRequests,
+          viewAll: (item) => `/holidayRequests?employeeId=${item._id}`,
+          columns: [
+            { label: 'From', value: (r) => r.startDate, format: 'date', href: (r) => linkTo('holidayRequest', r.uuid) },
+            { label: 'To', value: (r) => r.endDate, format: 'date' },
+            { label: 'Days', value: (r) => r.daysRequested, align: 'right' },
+            { label: 'Type', value: (r) => r.leaveType },
+            { label: 'Status', badge: (r) => r.status },
+          ] },
+      ],
+    },
     // Read view locals live here only: a readLocals in CRUDControllerConfig
     // would replace this one (merged config, CRUD wins).
     readLocals: async (item, req) => {
@@ -1309,7 +1420,59 @@ export default {
         linkTo: (matched) => linkTo('project', matched.uuid)
       }
     },
-    readView: __path.join('tailwindcss', 'vehicle', 'read'),
+    // The record page (recordPageService); the cards are the sections in
+    // CRUDControllerConfig, the logs are related tables.
+    page: {
+      title: 'registrationNumber',
+      status: 'availabilityStatus',
+      badges: (item) => (item.vehicleUsage ? [{ text: item.vehicleUsage, tone: 'blue' }] : []),
+      subtitle: (item) => [
+        { text: [item.make, item.model, item.year].filter(Boolean).join(' ') },
+        item.color && { text: item.color },
+        { text: [item.fuelType, item.bodyType, item.transmission, item.engineSize].filter(Boolean).join(' · ') },
+      ].filter((x) => x && x.text),
+      actions: [
+        { label: 'Log Fuel', icon: 'bi-fuel-pump', primary: true, href: (item) => linkTo('vehicleFuelLog', null, 'create', { query: { vehicleId: item._id } }) },
+        { label: 'Log Trip', icon: 'bi-car-front', href: (item) => linkTo('vehicleMileageLog', null, 'create', { query: { vehicleId: item._id } }) },
+        { label: 'Log Service', icon: 'bi-wrench-adjustable', href: (item) => linkTo('vehicleService', null, 'create', { query: { vehicleId: item._id } }) },
+      ],
+      other: false,
+      related: [
+        { key: 'services', label: 'Service History', icon: 'bi-wrench-adjustable text-violet-500',
+          rows: (item) => item.serviceHistory, empty: 'No service records yet.',
+          columns: [
+            { label: 'Date', value: (r) => r.date, format: 'date', href: (r) => linkTo('vehicleService', r.uuid) },
+            { label: 'Type', value: (r) => r.serviceType },
+            { label: 'Provider', value: (r) => r.provider },
+            { label: 'Status', badge: (r) => r.status },
+            { label: 'Mileage', value: (r) => r.mileageAtService, format: 'number', align: 'right' },
+            { label: 'Cost', value: (r) => (Number(r.totalCost) > 0 ? r.totalCost : null), format: 'money', align: 'right' },
+            { label: 'Result', pill: (r) => (r.serviceType === 'MOT' && r.passed != null ? { text: r.passed ? 'PASS' : 'FAIL', tone: r.passed ? 'green' : 'red' } : null) },
+          ] },
+        { key: 'fuel', label: 'Fuel Logs', icon: 'bi-fuel-pump text-green-500',
+          rows: (item) => item.fuelLogs, empty: 'No fuel logs yet.',
+          columns: [
+            { label: 'Date', value: (r) => r.date, format: 'date', href: (r) => linkTo('vehicleFuelLog', r.uuid) },
+            { label: 'Fuel', value: (r) => r.fuelType },
+            { label: 'Litres', value: (r) => (r.litres == null ? null : Number(String(r.litres?.$numberDecimal ?? r.litres)).toFixed(2)), align: 'right' },
+            { label: 'Cost', value: (r) => (Number(r.totalCost) > 0 ? r.totalCost : null), format: 'money', align: 'right' },
+            { label: 'Mileage', value: (r) => r.mileageAtFillUp, format: 'number', align: 'right' },
+            { label: 'Station', value: (r) => r.station },
+            { label: 'Payment', value: (r) => r.paymentMethod },
+          ] },
+        { key: 'mileage', label: 'Mileage / Trip Logs', icon: 'bi-speedometer2 text-blue-500',
+          rows: (item) => item.mileageLogs, empty: 'No mileage logs yet.',
+          columns: [
+            { label: 'Date', value: (r) => r.date, format: 'date', href: (r) => linkTo('vehicleMileageLog', r.uuid) },
+            { label: 'Purpose', value: (r) => r.tripPurpose },
+            { label: 'Start', value: (r) => r.startMileage, format: 'number', align: 'right' },
+            { label: 'End', value: (r) => r.endMileage, format: 'number', align: 'right' },
+            { label: 'Distance', value: (r) => (r.distance == null ? null : `${Number(r.distance).toLocaleString('en-GB')} mi`), align: 'right' },
+            { label: 'Route', value: (r) => [r.startLocation, r.endLocation].filter(Boolean).join(' → ') },
+            { label: 'Claim', value: (r) => (r.claimable && Number(String(r.claimAmount?.$numberDecimal ?? r.claimAmount)) > 0 ? Number(String(r.claimAmount?.$numberDecimal ?? r.claimAmount)) : null), format: 'money', align: 'right' },
+          ] },
+      ],
+    },
     readLocals: async (item) => {
       const [relatedEmployee, relatedSubcontractor, relatedProject] = await Promise.all([
         item.employeeId && mdb.INTERNAL?.employee

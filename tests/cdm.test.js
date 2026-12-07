@@ -171,7 +171,8 @@ describe('CDM views', () => {
     assert.doesNotMatch(html, /<script/);
   });
 
-  const page = (extra = {}) => ejs.renderFile(path.join(VIEWS, 'site/read.ejs'), {
+  // The CDM card on the site's record page.
+  const page = (extra = {}) => ejs.renderFile(path.join(VIEWS, 'site/_section-cdm.ejs'), {
     item: { uuid: 'c-uuid', title: 'A site', status: 'In Progress' },
     isAdmin: true, isAuthenticated: true, canUpdate: true, canDelete: true, basePath: 'site',
     slimDateTime: () => 'a date', csrfToken: 't', assignments: [], siteManagers: [], safety: null,
