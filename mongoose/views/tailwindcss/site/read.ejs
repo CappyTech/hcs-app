@@ -61,19 +61,19 @@
         <% if (_project) { %>
         <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
           <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Project</div>
-          <div class="text-sm font-medium"><a href="/project/read/<%= _project.uuid %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _project.name %></a></div>
+          <div class="text-sm font-medium"><a href="<%= linkTo('project', _project.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _project.name %></a></div>
         </div>
         <% } %>
         <% if (_location) { %>
         <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
           <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Saved location</div>
-          <div class="text-sm font-medium"><a href="/location/read/<%= _location.uuid %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _location.name %></a></div>
+          <div class="text-sm font-medium"><a href="<%= linkTo('location', _location.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _location.name %></a></div>
         </div>
         <% } %>
         <% if (_quote) { %>
         <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
           <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Quote</div>
-          <div class="text-sm font-medium"><a href="/quote/read/<%= _quote.uuid %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _quote.label %></a></div>
+          <div class="text-sm font-medium"><a href="<%= linkTo('quote', _quote.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _quote.label %></a></div>
         </div>
         <% } %>
       </div>
@@ -83,7 +83,7 @@
         <h2 class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><i class="bi bi-person-badge mr-1"></i>Site managers / supervisors</h2>
         <% if (_managers.length) { %>
           <p class="text-sm text-gray-800 dark:text-gray-200">
-            <% _managers.forEach((m, i) => { %><% if (isAdmin) { %><a href="/user/read/<%= m.uuid %>" class="text-green-600 dark:text-green-400 hover:underline"><%= m.username %></a><% } else { %><%= m.username %><% } %><%= i < _managers.length - 1 ? ', ' : '' %><% }) %>
+            <% _managers.forEach((m, i) => { %><% if (isAdmin) { %><a href="<%= linkTo('user', m.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= m.username %></a><% } else { %><%= m.username %><% } %><%= i < _managers.length - 1 ? ', ' : '' %><% }) %>
           </p>
         <% } else if (_status !== 'Completed') { %>
           <p class="text-sm text-amber-700 dark:text-amber-400">Nobody named. Site managers and supervisors can't see this site until someone is.</p>
@@ -227,7 +227,7 @@
         <ul class="divide-y divide-gray-100 dark:divide-gray-800 text-sm">
           <% _safety.rams.rows.forEach((r) => { %>
             <li class="py-2 flex flex-wrap items-center justify-between gap-2">
-              <a href="/rams/read/<%= r.uuid %>" class="text-green-600 dark:text-green-400 hover:underline font-medium"><%= r.title %></a>
+              <a href="<%= linkTo('rams', r.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline font-medium"><%= r.title %></a>
               <span class="text-gray-500 dark:text-gray-400"><%= r.status %><% if (r.version) { %> · v<%= r.version %><% } %><% if (r.reviewDate) { %> · review <%= slimDateTime(r.reviewDate, ['displayFormat']) %><% } %></span>
             </li>
           <% }) %>
@@ -244,7 +244,7 @@
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-calendar-week mr-2 text-blue-500"></i>Assignments<% if (_asgs.length) { %> <span class="text-sm font-normal text-gray-400">(<%= _asgs.length %>)</span><% } %></h2>
         <% if (isAuthenticated && _canUpdate) { %>
-          <a id="site-new-assignment" href="/assignment/create?siteId=<%= encodeURIComponent(item.uuid) %>" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 transition shadow-sm"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">New</span></a>
+          <a id="site-new-assignment" href="<%= linkTo('assignment', null, 'create', { query: { siteId: item.uuid } }) %>" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 transition shadow-sm"><i class="bi bi-plus-lg"></i><span class="hidden sm:inline">New</span></a>
         <% } %>
       </div>
       <% if (_asgs.length) { %>
@@ -262,7 +262,7 @@
             <tbody class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
               <% _asgs.forEach(a => { %>
                 <tr>
-                  <td class="px-4 py-2"><a href="/assignment/read/<%= a.uuid %>" class="text-green-600 dark:text-green-400 hover:underline font-medium"><%= a.title %></a></td>
+                  <td class="px-4 py-2"><a href="<%= linkTo('assignment', a.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline font-medium"><%= a.title %></a></td>
                   <td class="px-4 py-2 text-gray-800 dark:text-gray-200"><%= a.weekStart ? slimDateTime(a.weekStart, ['displayFormat']) : '—' %></td>
                   <td class="px-4 py-2"><%- include('../partials/_status-badge', { status: a.status || 'Planned' }) %></td>
                   <td class="px-4 py-2 text-right text-gray-800 dark:text-gray-200"><%= a.empCount %></td>

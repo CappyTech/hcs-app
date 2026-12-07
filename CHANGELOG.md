@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.189.8] - 2026-12-07
+
+### Changed
+- **Every link to a record page is built in one place.** Links to a record's page, its edit and delete pages and the create page (in pages, lists, search, overviews, the home tasks card, redirects after saving and the document suggestions) now come from one helper, `services/linkService.js`, available to every page as `linkTo`. The addresses are the same as before, so nothing looks or behaves differently; this is groundwork so the address scheme can later change in that one file. A test now fails if a page, controller, service or config file writes a `/<model>/read/…`, `/update/…`, `/delete/…` or `/<model>/create` link by hand.
+
 ## [6.189.7] - 2026-12-07
 
 ### Fixed

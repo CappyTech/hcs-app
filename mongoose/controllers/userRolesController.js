@@ -8,6 +8,7 @@
 import mdb from '../services/mongooseDatabaseService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import auditLog from '../../services/auditLogService.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * Normalise the posted `roles` field to available job role slugs.
@@ -62,7 +63,7 @@ export const postUserRoles = async (req, res, next) => {
     if (typeof req.flash === 'function') {
       req.flash('success', changed ? 'Job roles updated.' : 'Job roles unchanged.');
     }
-    return res.redirect(`/user/update/${encodeURIComponent(uuid)}`);
+    return res.redirect(linkTo('user', uuid, 'update'));
   } catch (err) {
     return next(err);
   }

@@ -9,6 +9,7 @@ import { readLocals as ramsTaskReadLocals } from '../controllers/ramsTaskControl
 import { readLocals as ramsReadLocals } from '../controllers/ramsBuilderController.js';
 import { emergencyStarted, missingEmergency } from '../services/siteEmergencyService.js';
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * listControllerConfig.js
@@ -59,7 +60,7 @@ export async function loadEmployeeHrRecords(item, user) {
     const Model = mdb.INTERNAL?.[def.model];
     if (!Model || !rbac.canAccess(roles, def.model, 'l', user.customPermissions).allowed) return null;
     const count = await Model.countDocuments({ employeeId: item._id });
-    return { ...def, count, href: `${def.listPath}?employeeId=${item._id}`, createHref: `/${def.model}/create` };
+    return { ...def, count, href: `${def.listPath}?employeeId=${item._id}`, createHref: linkTo(def.model, null, 'create') };
   }));
   return rows.filter(Boolean);
 }
@@ -98,13 +99,13 @@ export default {
         fromModel: 'site',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/site/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('site', matched.uuid)
       },
       assignedEmployees: {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       // assignedSubcontractors are stored as supplier _ids (subcontractors live in the
       // supplier collection) — resolved to Name for display.
@@ -112,7 +113,7 @@ export default {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => `/supplier/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('supplier', matched.uuid)
       }
     },
     // Streamlined detail view (replaces the generic invoice-style form-read, whose
@@ -201,25 +202,25 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorId: {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => `/supplier/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('supplier', matched.uuid)
       },
       locationId: {
         fromModel: 'location',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/location/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('location', matched.uuid)
       },
       projectId: {
         fromModel: 'project',
         matchField: ['_id', 'Id'],
         returnField: 'Name',
-        linkTo: (matched) => `/project/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('project', matched.uuid)
       }
     }
   },
@@ -262,13 +263,13 @@ export default {
         fromModel: 'project',
         matchField: ['_id', 'Id'],
         returnField: 'Name',
-        linkTo: (matched) => `/project/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('project', matched.uuid)
       },
       locationId: {
         fromModel: 'location',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/location/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('location', matched.uuid)
       },
       siteManagers: {
         fromModel: 'user',
@@ -449,13 +450,13 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorSupplierId: {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => `/supplier/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('supplier', matched.uuid)
       }
     },
     readView: __path.join('tailwindcss', 'employee', 'read'),
@@ -568,13 +569,13 @@ export default {
         fromModel: 'customer',
         matchField: 'Id',
         returnField: 'Name',
-        linkTo: (matched) => `/customer/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('customer', matched.uuid)
       },
       Number: {
         fromModel: 'invoice',
         matchField: 'Number',
         returnField: 'Number',
-        linkTo: (matched) => `/invoice/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('invoice', matched.uuid)
       },
     },
     readView: __path.join('tailwindcss', 'invoice', 'read'),
@@ -645,7 +646,7 @@ export default {
         fromModel: 'customer',
         matchField: 'Code',
         returnField: 'Name',
-        linkTo: (matched) => `/customer/read/${matched.uuid}`,
+        linkTo: (matched) => linkTo('customer', matched.uuid),
       }
     },
     filters: [
@@ -724,7 +725,7 @@ export default {
         fromModel: 'customer',
         matchField: 'Id',
         returnField: 'Name',
-        linkTo: (matched) => `/customer/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('customer', matched.uuid)
       }
     },
     readView: __path.join('tailwindcss', 'quote', 'read'),
@@ -813,7 +814,7 @@ export default {
         fromModel: 'supplier',
         matchField: 'Id',
         returnField: 'Name',
-        linkTo: (matched) => `/supplier/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('supplier', matched.uuid)
       }
     },
     readView: __path.join('tailwindcss', 'purchase', 'read'),
@@ -1034,13 +1035,13 @@ export default {
         fromModel: 'user',
         matchField: '_id',
         returnField: 'username',
-        linkTo: (matched) => `/user/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('user', matched.uuid)
       },
       siteId: {
         fromModel: 'site',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/site/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('site', matched.uuid)
       }
     }
   },
@@ -1091,19 +1092,19 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorId: {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => `/supplier/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('supplier', matched.uuid)
       },
       clientId: {
         fromModel: 'customer',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => `/customer/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('customer', matched.uuid)
       }
     }
   },
@@ -1149,7 +1150,7 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       }
     },
     description: {
@@ -1190,7 +1191,7 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       reviewedBy: {
         fromModel: 'user',
@@ -1279,19 +1280,19 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorId: {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => `/supplier/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('supplier', matched.uuid)
       },
       projectId: {
         fromModel: 'project',
         matchField: ['_id', 'Id'],
         returnField: 'Name',
-        linkTo: (matched) => `/project/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('project', matched.uuid)
       }
     },
     readView: __path.join('tailwindcss', 'vehicle', 'read'),
@@ -1339,13 +1340,13 @@ export default {
         fromModel: 'user',
         matchField: '_id',
         returnField: 'username',
-        linkTo: (matched) => `/user/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('user', matched.uuid)
       },
       holidayId: {
         fromModel: 'holiday',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/holiday/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('holiday', matched.uuid)
       }
     }
   },
@@ -1792,19 +1793,19 @@ export default {
         fromModel: 'vehicle',
         matchField: '_id',
         returnField: 'registrationNumber',
-        linkTo: (matched) => `/vehicle/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('vehicle', matched.uuid)
       },
       employeeId: {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorId: {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => `/supplier/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('supplier', matched.uuid)
       }
     },
     tabsby: 'fuelType',
@@ -1855,25 +1856,25 @@ export default {
         fromModel: 'vehicle',
         matchField: '_id',
         returnField: 'registrationNumber',
-        linkTo: (matched) => `/vehicle/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('vehicle', matched.uuid)
       },
       employeeId: {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorId: {
         fromModel: 'supplier',
         matchField: '_id',
         returnField: 'Name',
-        linkTo: (matched) => `/supplier/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('supplier', matched.uuid)
       },
       projectId: {
         fromModel: 'project',
         matchField: ['_id', 'Id'],
         returnField: 'Name',
-        linkTo: (matched) => `/project/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('project', matched.uuid)
       }
     },
     tabsby: 'tripPurpose',
@@ -1917,7 +1918,7 @@ export default {
         fromModel: 'site',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/site/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('site', matched.uuid)
       },
       approvedBy: {
         fromModel: 'user',
@@ -2000,19 +2001,19 @@ export default {
         fromModel: 'rams',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/rams/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('rams', matched.uuid)
       },
       siteId: {
         fromModel: 'site',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/site/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('site', matched.uuid)
       },
       employeeId: {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorId: {
         fromModel: 'supplier',
@@ -2059,13 +2060,13 @@ export default {
         fromModel: 'site',
         matchField: '_id',
         returnField: 'title',
-        linkTo: (matched) => `/site/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('site', matched.uuid)
       },
       employeeId: {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorId: {
         fromModel: 'supplier',
@@ -2106,7 +2107,7 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
     },
   },
@@ -2135,7 +2136,7 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
     },
     tabsby: 'type',
@@ -2173,7 +2174,7 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
     },
     tabsby: 'status',
@@ -2208,7 +2209,7 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
     },
     tabsby: 'type',
@@ -2260,7 +2261,7 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
     },
     tabsby: 'type',
@@ -2291,7 +2292,7 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
     },
   },
@@ -2325,7 +2326,7 @@ export default {
         fromModel: 'employee',
         matchField: '_id',
         returnField: 'name',
-        linkTo: (matched) => `/employee/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('employee', matched.uuid)
       },
       subcontractorId: {
         fromModel: 'supplier',
@@ -2375,7 +2376,7 @@ export default {
         fromModel: 'vehicle',
         matchField: '_id',
         returnField: 'registrationNumber',
-        linkTo: (matched) => `/vehicle/read/${matched.uuid}`
+        linkTo: (matched) => linkTo('vehicle', matched.uuid)
       }
     },
     tabsby: 'serviceType',

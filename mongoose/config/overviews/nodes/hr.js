@@ -1,3 +1,4 @@
+import { linkTo } from '../../../../services/linkService.js';
 // HR records: sickness absence, family leave, disciplinary and grievance
 // cases, reviews, and starter/leaver checklists. Reminders come from
 // hrComplianceService; these figures show the same rows. Absence, family
@@ -25,7 +26,7 @@ export default [
         { field: 'workRelated', label: 'Work-related' },
       ],
     },
-    actions: [{ label: 'Record sickness', href: '/absenceRecord/create', op: 'c' }],
+    actions: [{ label: 'Record sickness', href: linkTo('absenceRecord', null, 'create'), op: 'c' }],
     figures: {
       off: { label: 'Off sick now', severity: 'warning', where: { endDate: { $set: false } } },
       fitNoteNeeded: {
@@ -75,7 +76,7 @@ export default [
         { field: 'kitDaysUsed', label: 'KIT days' },
       ],
     },
-    actions: [{ label: 'Record family leave', href: '/familyLeave/create', op: 'c' }],
+    actions: [{ label: 'Record family leave', href: linkTo('familyLeave', null, 'create'), op: 'c' }],
     figures: {
       onLeave: {
         label: 'On leave now',
@@ -115,7 +116,7 @@ export default [
         { field: 'warningExpiryDate', label: 'Warning expires' },
       ],
     },
-    actions: [{ label: 'Open a case', href: '/hrCase/create', op: 'c' }],
+    actions: [{ label: 'Open a case', href: linkTo('hrCase', null, 'create'), op: 'c' }],
     figures: {
       open: { label: 'Open cases', severity: 'warning', where: { status: { $ne: 'Closed' } } },
       hearingsSoon: { label: 'Hearings in 14 days', severity: 'warning', where: { hearingDate: { $withinNextDays: 14 } } },
@@ -150,7 +151,7 @@ export default [
         { field: 'nextReviewDate', label: 'Next review' },
       ],
     },
-    actions: [{ label: 'Record a review', href: '/employeeReview/create', op: 'c' }],
+    actions: [{ label: 'Record a review', href: linkTo('employeeReview', null, 'create'), op: 'c' }],
     figures: {
       overdue: { label: 'Next review overdue', severity: 'critical', where: { nextReviewDate: { $beforeNow: true } } },
       dueSoon: { label: 'Reviews due in 30 days', severity: 'warning', where: { nextReviewDate: { $withinNextDays: 30 } } },
@@ -183,7 +184,7 @@ export default [
         { field: 'completedDate', label: 'Completed' },
       ],
     },
-    actions: [{ label: 'Start a checklist', href: '/employeeChecklist/create', op: 'c' }],
+    actions: [{ label: 'Start a checklist', href: linkTo('employeeChecklist', null, 'create'), op: 'c' }],
     figures: {
       open: { label: 'Open checklists', severity: 'warning', where: { completedDate: { $set: false } } },
       starters: { label: 'Open starters', where: { type: 'Starter', completedDate: { $set: false } } },

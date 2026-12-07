@@ -21,6 +21,7 @@ import { scopeQuery } from '../../services/dataScopingService.js';
 import { canUseAction } from '../routes/CRUDRoutes.js';
 import { endOfToday, endOfWeek, endOfMonth } from 'date-fns';
 import { returnTo } from '../../services/returnToService.js';
+import { linkTo } from '../../services/linkService.js';
 
 const denyGuard = (config, op) =>
   Array.isArray(config.deny) && config.deny.includes(op);
@@ -164,7 +165,7 @@ const getCreateModels = (userRole) => {
         model,
         title,
         description: config.description?.create || `Create a new ${model}.`,
-        link: config.createPath || `/${model}/create`,
+        link: config.createPath || linkTo(model, null, 'create'),
         // These tiles link to a create form, not a list — the CTA must say so.
         cta: `New ${title}`,
         icon: "bi-plus-circle",
@@ -233,8 +234,8 @@ export const renderIndex = async (req, res, next) => {
     const taskLinks = req.user
       ? {
           list: canUseAction(req.user, "task", "read", "/tasks"),
-          create: canUseAction(req.user, "task", "create", "/task/create"),
-          read: canUseAction(req.user, "task", "read", "/task/read/x"),
+          create: canUseAction(req.user, "task", "create", linkTo('task', null, 'create')),
+          read: canUseAction(req.user, "task", "read", linkTo('task', 'x')),
         }
       : { list: false, create: false, read: false };
 

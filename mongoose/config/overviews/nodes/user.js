@@ -1,3 +1,4 @@
+import { linkTo } from '../../../../services/linkService.js';
 // Users: the Admin area's main node. Sign-in health (verified email, two-factor),
 // roles, and accounts waiting for a role.
 export default {
@@ -20,7 +21,7 @@ export default {
       { field: 'clientId', label: 'Client' },
     ],
   },
-  actions: [{ label: 'Add user', href: '/user/create', op: 'c' }],
+  actions: [{ label: 'Add user', href: linkTo('user', null, 'create'), op: 'c' }],
   figures: {
     all: { label: 'Users', where: {} },
     awaitingRole: { label: 'Waiting for a role', hint: 'Signed up but have no role yet', severity: 'warning', where: { role: 'none' } },

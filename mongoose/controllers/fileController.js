@@ -5,6 +5,7 @@ import sanitize from 'sanitize-filename';
 import logger from '../../services/loggerService.js';
 import mdb from '../services/mongooseDatabaseService.js';
 import fileStorage from '../../services/fileStorage.js';
+import { linkTo } from '../../services/linkService.js';
 
 const { getRecordDir, resolveFilePath } = fileStorage;
 
@@ -118,7 +119,7 @@ export const uploadFiles = async (req, res, next) => {
     }
 
     req.flash('success', 'File uploaded successfully.');
-    res.redirect(`/${modelName}/read/${uuid}`);
+    res.redirect(linkTo(modelName, uuid));
   } catch (err) {
     logger.error(`[fileController] Upload error for ${modelName}: ${err.message}`);
     req.flash('error', 'The file could not be uploaded. Try again in a minute; if it keeps failing, try a smaller file.');
@@ -166,7 +167,7 @@ export const deleteFile = async (req, res, next) => {
     await fsp.unlink(filePath);
     logger.info(`[fileController] Deleted: ${sanitizedFile} from ${modelName}/${dirName}`);
     req.flash('success', 'File deleted successfully.');
-    res.redirect(`/${modelName}/read/${uuid}`);
+    res.redirect(linkTo(modelName, uuid));
   } catch (err) {
     logger.error(`[fileController] Delete error for ${modelName}: ${err.message}`);
     req.flash('error', 'Failed to delete file.');

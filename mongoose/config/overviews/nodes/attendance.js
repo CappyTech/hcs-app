@@ -1,3 +1,4 @@
+import { linkTo } from '../../../../services/linkService.js';
 export default {
   id: 'attendance',
   model: 'attendance',
@@ -22,7 +23,7 @@ export default {
       { field: 'notes', label: 'Notes' },
     ],
   },
-  actions: [{ label: 'Log attendance', href: '/attendance/create', op: 'c' }],
+  actions: [{ label: 'Log attendance', href: linkTo('attendance', null, 'create'), op: 'c' }],
 
   figures: {
     planned: { label: 'Planned, day passed, not confirmed', severity: 'warning', where: { status: 'planned', date: { $withinPastDays: 60 } } },

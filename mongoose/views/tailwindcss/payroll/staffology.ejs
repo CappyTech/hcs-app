@@ -87,7 +87,7 @@
               <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition align-top">
                 <td class="px-4 py-3 text-gray-900 dark:text-white">
                   <% if (r.employee) { %>
-                    <a href="/employee/read/<%= r.employee.uuid %>" class="font-medium text-green-700 dark:text-green-400 hover:underline"><%= r.name %></a>
+                    <a href="<%= linkTo('employee', r.employee.uuid) %>" class="font-medium text-green-700 dark:text-green-400 hover:underline"><%= r.name %></a>
                   <% } else { %>
                     <span class="font-medium"><%= r.name || '—' %></span>
                   <% } %>

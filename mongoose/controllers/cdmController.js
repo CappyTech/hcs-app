@@ -6,6 +6,7 @@ import { writeScopeFor } from './inductionController.js';
 import {
   assessCdm, parseCdmForm, CLIENT_TYPES, CONTRACTOR_COUNTS, PARTIES, DOC_STATUSES,
 } from '../services/cdmService.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * /site/:uuid/cdm — the CDM 2015 section of a site: five questions, then
@@ -85,7 +86,7 @@ export const postCdm = async (req, res, next) => {
     logger.info(`[cdmController] CDM section saved on site ${site.uuid} by ${req.user?._id}`);
     const { complete } = assessCdm(cdm);
     req.flash('success', complete ? 'CDM section saved.' : 'Saved. Some questions are still unanswered.');
-    return res.redirect(req.body?.done === '1' ? `/site/read/${site.uuid}` : back);
+    return res.redirect(req.body?.done === '1' ? linkTo('site', site.uuid) : back);
   } catch (err) {
     if (err.name === 'ValidationError' || err.name === 'CastError') {
       req.flash('error', err.message);

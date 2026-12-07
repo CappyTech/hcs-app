@@ -3,6 +3,7 @@ import mdb from '../services/mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
 import { canEditCdm } from './cdmController.js';
 import { EMERGENCY_FIELDS, parseEmergencyForm, missingEmergency } from '../services/siteEmergencyService.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * /site/:uuid/emergency — a site's emergency and welfare details: nearest
@@ -62,7 +63,7 @@ export const postEmergency = async (req, res, next) => {
     logger.info(`[siteEmergencyController] emergency details saved on site ${site.uuid} by ${req.user?._id}`);
     const missing = missingEmergency(emergency);
     req.flash('success', missing.length ? `Saved. Still to fill in: ${missing.join(', ')}.` : 'Emergency details saved.');
-    return res.redirect(`/site/read/${site.uuid}`);
+    return res.redirect(linkTo('site', site.uuid));
   } catch (err) {
     if (err.name === 'ValidationError') {
       req.flash('error', err.message);

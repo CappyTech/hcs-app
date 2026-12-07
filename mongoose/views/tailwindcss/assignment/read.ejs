@@ -23,7 +23,7 @@
           <% if (_site) { %>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
               <i class="bi bi-folder2-open mr-1"></i>
-              <a href="/site/read/<%= _site.uuid %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _site.name %></a>
+              <a href="<%= linkTo('site', _site.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _site.name %></a>
             </p>
           <% } %>
         </div>
@@ -57,7 +57,7 @@
           <% if (_emps.length) { %>
             <div class="flex flex-wrap gap-1.5">
               <% _emps.forEach(e => { %>
-                <a href="/employee/read/<%= e.uuid %>" class="inline-flex items-center gap-1.5 rounded-full bg-green-100 dark:bg-green-800/20 text-green-800 dark:text-green-400 px-3 py-1 text-sm font-medium hover:underline">
+                <a href="<%= linkTo('employee', e.uuid) %>" class="inline-flex items-center gap-1.5 rounded-full bg-green-100 dark:bg-green-800/20 text-green-800 dark:text-green-400 px-3 py-1 text-sm font-medium hover:underline">
                   <i class="bi bi-person-fill"></i><%= e.name %>
                 </a>
               <% }) %>
@@ -71,7 +71,7 @@
           <% if (_subs.length) { %>
             <div class="flex flex-wrap gap-1.5">
               <% _subs.forEach(s => { %>
-                <a href="/supplier/read/<%= s.uuid %>" class="inline-flex items-center gap-1.5 rounded-full bg-blue-100 dark:bg-blue-800/20 text-blue-800 dark:text-blue-400 px-3 py-1 text-sm font-medium hover:underline">
+                <a href="<%= linkTo('supplier', s.uuid) %>" class="inline-flex items-center gap-1.5 rounded-full bg-blue-100 dark:bg-blue-800/20 text-blue-800 dark:text-blue-400 px-3 py-1 text-sm font-medium hover:underline">
                   <i class="bi bi-person-badge-fill"></i><%= s.name %>
                 </a>
               <% }) %>

@@ -75,13 +75,13 @@
         <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
           <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Manager</div>
           <div class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
-            <% if (_manager) { %><a href="/employee/read/<%= _manager.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _manager.name %></a><% } else { %>—<% } %>
+            <% if (_manager) { %><a href="<%= linkTo('employee', _manager.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _manager.name %></a><% } else { %>—<% } %>
           </div>
         </div>
         <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
           <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Linked Supplier</div>
           <div class="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">
-            <% if (_linkedSupp) { %><a href="/supplier/read/<%= _linkedSupp.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _linkedSupp.Name %></a><% } else { %>—<% } %>
+            <% if (_linkedSupp) { %><a href="<%= linkTo('supplier', _linkedSupp.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _linkedSupp.Name %></a><% } else { %>—<% } %>
           </div>
         </div>
         <%- include('../partials/_meta-tile', { label: 'Added', value: _date(item.createdAt) }) %>
@@ -121,7 +121,7 @@
           <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
             <% _vehicles.forEach(v => { %>
               <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                <td class="px-4 py-3"><a href="/vehicle/read/<%= v.uuid %>" class="text-green-700 dark:text-green-400 hover:underline font-mono font-medium"><%= v.registrationNumber %></a></td>
+                <td class="px-4 py-3"><a href="<%= linkTo('vehicle', v.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline font-mono font-medium"><%= v.registrationNumber %></a></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= [v.make, v.model].filter(Boolean).join(' ') || '—' %></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= v.year || '—' %></td>
                 <td class="px-4 py-3"><%- include('../partials/_status-badge', { status: v.availabilityStatus }) %></td>
@@ -154,7 +154,7 @@
           <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
             <% _entitlements.forEach(h => { %>
               <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                <td class="px-4 py-3"><a href="/employeeHoliday/read/<%= h.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _date(h.periodStart) %> – <%= _date(h.periodEnd) %></a></td>
+                <td class="px-4 py-3"><a href="<%= linkTo('employeeHoliday', h.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _date(h.periodStart) %> – <%= _date(h.periodEnd) %></a></td>
                 <td class="px-4 py-3 text-right text-gray-700 dark:text-gray-300"><%= h.entitlementDays != null ? h.entitlementDays + ' days' : '—' %></td>
                 <td class="px-4 py-3 text-right text-gray-700 dark:text-gray-300"><%= h.accruedDays != null ? h.accruedDays + ' days' : '—' %></td>
                 <td class="px-4 py-3 text-right text-gray-700 dark:text-gray-300"><%= h.takenDays != null ? h.takenDays + ' days' : '—' %></td>
@@ -188,7 +188,7 @@
           <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
             <% _requests.forEach(hr => { %>
               <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-                <td class="px-4 py-3"><a href="/holidayRequest/read/<%= hr.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _date(hr.startDate) %></a></td>
+                <td class="px-4 py-3"><a href="<%= linkTo('holidayRequest', hr.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _date(hr.startDate) %></a></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= _date(hr.endDate) %></td>
                 <td class="px-4 py-3 text-right text-gray-700 dark:text-gray-300"><%= hr.daysRequested != null ? hr.daysRequested : '—' %></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= hr.leaveType || '—' %></td>

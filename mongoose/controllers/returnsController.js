@@ -5,6 +5,7 @@ import cisMappings from '../config/cisMappings.js';
 import { whtRateLabel } from '../../services/cisService.js';
 import { formatInTimeZone } from 'date-fns-tz';
 import org from '../../services/organisationService.js';
+import { linkTo } from '../../services/linkService.js';
 
 // Tax months run April(1) → March(12)
 const TAX_MONTH_NAMES = ["April", "May", "June", "July", "August", "September",
@@ -40,7 +41,7 @@ const RETURNS_FORM = { label: 'Monthly Returns', href: '/CIS/returns/form' };
 const isSubcontractor = (req) => !!(req.user && req.user.role === 'subcontractor');
 const returnsCrumbs = (req, ...rest) =>
   isSubcontractor(req) ? [CIS_HUB, ...rest.map((c) => (c.subOk ? c : { label: c.label }))] : [CIS_HUB, RETURNS_FORM, ...rest];
-const supplierCrumb = (supplier) => ({ label: supplier.Name, href: `/supplier/read/${supplier.uuid}` });
+const supplierCrumb = (supplier) => ({ label: supplier.Name, href: linkTo('supplier', supplier.uuid) });
 const yearCrumb = (supplier, year) => ({
   label: `${year}-${(Number(year) + 1).toString().slice(-2)}`,
   href: `/CIS/returns/${supplier.uuid}/yearly/${year}`,

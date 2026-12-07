@@ -12,7 +12,7 @@
   const em = site.emergency || {};
 %>
 <div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
-  <a href="/rams/read/<%= rams.uuid %>" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> Back to the RAMS</a>
+  <a href="<%= linkTo('rams', rams.uuid) %>" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> Back to the RAMS</a>
 
   <div>
     <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= rams.title %> · draft v<%= rams.version %></h1>
@@ -23,7 +23,7 @@
   <div class="<%= card %> space-y-3">
     <h2 class="<%= h2 %>">From the site</h2>
     <div class="grid sm:grid-cols-4 gap-3 text-sm">
-      <div><div class="text-xs text-gray-500 dark:text-gray-400">Site</div><a href="/site/read/<%= site.uuid %>" class="text-green-700 dark:text-green-400 underline"><%= site.title %></a><div class="text-gray-700 dark:text-gray-300"><%= site.location %></div></div>
+      <div><div class="text-xs text-gray-500 dark:text-gray-400">Site</div><a href="<%= linkTo('site', site.uuid) %>" class="text-green-700 dark:text-green-400 underline"><%= site.title %></a><div class="text-gray-700 dark:text-gray-300"><%= site.location %></div></div>
       <div><div class="text-xs text-gray-500 dark:text-gray-400">Dates</div><div class="text-gray-900 dark:text-gray-100"><%= fmt(site.startDate) %> – <%= fmt(site.endDate) %></div></div>
       <div><div class="text-xs text-gray-500 dark:text-gray-400">Our CDM role</div><div class="text-gray-900 dark:text-gray-100"><%= cdm.roleLabel %></div></div>
       <div><div class="text-xs text-gray-500 dark:text-gray-400">Notifiable (F10)</div><div class="text-gray-900 dark:text-gray-100"><%= cdm.notifiable === null ? 'Not known yet' : cdm.notifiable ? ((site.cdm && site.cdm.f10Reference) || 'Yes, no reference yet') : 'No' %></div></div>

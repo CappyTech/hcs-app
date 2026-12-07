@@ -1,3 +1,4 @@
+import { linkTo } from '../../../../services/linkService.js';
 // Projects area: hcs-app sites and their weekly assignments, and the
 // KashFlow projects they're billed against (REST, written by hcs-sync).
 const OPEN_SITE = { status: { $ne: 'Completed' } };
@@ -31,7 +32,7 @@ export default [
         { field: 'notes', label: 'Notes' },
       ],
     },
-    actions: [{ label: 'New site', href: '/site/create', op: 'c' }],
+    actions: [{ label: 'New site', href: linkTo('site', null, 'create'), op: 'c' }],
     figures: {
       inProgress: { label: 'In progress', where: { status: 'In Progress' } },
       planned: { label: 'Planned', where: { status: 'Planned' } },
@@ -77,7 +78,7 @@ export default [
         { field: 'assignedSubcontractors', label: 'Assigned Subcontractors' },
       ],
     },
-    actions: [{ label: 'New assignment', href: '/assignment/create', op: 'c' }],
+    actions: [{ label: 'New assignment', href: linkTo('assignment', null, 'create'), op: 'c' }],
     figures: {
       thisWeek: { label: 'Assignments this week', where: { weekStart: { $withinPastDays: 7 } } },
       upcoming: { label: 'Booked for the next 4 weeks', where: { weekStart: { $withinNextDays: 28 } } },

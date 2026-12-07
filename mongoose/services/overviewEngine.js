@@ -13,6 +13,7 @@ import taxService from '../../services/taxService.js';
 import { formatInTimeZone } from 'date-fns-tz';
 import weeklyFlowService from './weeklyFlowService.js';
 import staffologyMode from '../../services/staffologyModeService.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * Overview engine: turns the definitions in config/overviews into page data.
@@ -153,7 +154,7 @@ function figureHref(node, figureId) {
 // A row's detail page: `readPath` with :uuid for custom pages, else the generic read page.
 function readHref(node, row) {
   if (!row?.uuid || node.readPath === false) return null;
-  return node.readPath ? node.readPath.replace(':uuid', encodeURIComponent(row.uuid)) : `/${node.model}/read/${row.uuid}`;
+  return node.readPath ? node.readPath.replace(':uuid', encodeURIComponent(row.uuid)) : linkTo(node.model, row.uuid);
 }
 
 // ── Breadcrumbs ──────────────────────────────────────────────────────────
@@ -362,7 +363,7 @@ const customPanels = {
       title: 'Active employees with no current assignment',
       severity: null,
       columns: ['Name', 'Role'],
-      rows: rows.map((r) => ({ href: `/employee/read/${r.uuid}`, cells: [formatValue(r.name), formatValue(r.position)] })),
+      rows: rows.map((r) => ({ href: linkTo('employee', r.uuid), cells: [formatValue(r.name), formatValue(r.position)] })),
       total,
       href: '/assignments',
       linkLabel: 'Open assignments',
@@ -391,7 +392,7 @@ customPanels.subcontractorRecentPurchases = async (req, now) => {
     severity: null,
     columns: ['Number', 'Subcontractor', 'Date', 'Gross'],
     rows: rows.map((r) => ({
-      href: r.uuid ? `/purchase/read/${r.uuid}` : null,
+      href: r.uuid ? linkTo('purchase', r.uuid) : null,
       cells: [formatValue(r.Number), formatValue(r.SupplierName), formatValue(r.IssuedDate, 'date'), formatValue(r.GrossAmount, 'money')],
     })),
     total,
@@ -457,7 +458,7 @@ customPanels.sitesWithoutAssignments = async (req) => {
     title: 'In progress with no current assignments',
     severity: 'warning',
     columns: ['Site', 'Ends'],
-    rows: rows.map((r) => ({ href: `/site/read/${r.uuid}`, cells: [formatValue(r.title), formatValue(r.endDate, 'date')] })),
+    rows: rows.map((r) => ({ href: linkTo('site', r.uuid), cells: [formatValue(r.title), formatValue(r.endDate, 'date')] })),
     total,
     href: '/assignments',
     linkLabel: 'Open assignments',
@@ -549,7 +550,7 @@ customPanels.holidayBalances = async (req, now) => {
     severity: low ? 'warning' : null,
     columns: ['Employee', 'Entitlement', 'Taken', 'Remaining'],
     rows: rows.slice(0, 15).map((r) => ({
-      href: r.uuid ? `/employeeHoliday/read/${r.uuid}` : null,
+      href: r.uuid ? linkTo('employeeHoliday', r.uuid) : null,
       cells: [r.name, `${r.entitlement}${r.unit}`, `${r.taken}${r.unit}`, `${r.remaining}${r.unit}`],
     })),
     total: rows.length,

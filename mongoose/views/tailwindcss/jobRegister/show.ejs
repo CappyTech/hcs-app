@@ -42,7 +42,7 @@
     if (s.state === 'ok') return '<span class="inline-flex items-center gap-1 text-green-700 dark:text-green-400"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Agrees</span>';
     if (s.state === 'converted') {
       const n = Number(s.invoice.number);
-      const inv = s.invoice.id ? `<a href="/invoice/read/${encodeURIComponent(s.invoice.id)}" class="hover:underline">invoice ${n}</a>` : `invoice ${n}`;
+      const inv = s.invoice.id ? `<a href="${linkTo('invoice', s.invoice.id)}" class="hover:underline">invoice ${n}</a>` : `invoice ${n}`;
       return `<span class="inline-flex items-center gap-1 text-green-700 dark:text-green-400" title="Converted to invoice ${n} in KashFlow"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Quote ${Number(s.number)} → ${inv}</span>`;
     }
     if (s.state === 'missing' && s.deleted) return '<span class="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"><i class="bi bi-trash" aria-hidden="true"></i>Deleted in KashFlow</span>';
@@ -96,7 +96,7 @@
         <div><dt class="<%= label %>">Contact</dt><dd><%= job.contact || '—' %></dd></div>
         <div><dt class="<%= label %>">Description</dt><dd><%= job.description || '—' %></dd></div>
         <div><dt class="<%= label %>">Client order / PO ref</dt><dd class="font-mono"><%= job.clientRef || '—' %></dd></div>
-        <div><dt class="<%= label %>">Site record</dt><dd><% if (job.siteId?.uuid) { %><a href="/site/read/<%= job.siteId.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= job.siteId.title %></a><% } else { %>None yet<% } %></dd></div>
+        <div><dt class="<%= label %>">Site record</dt><dd><% if (job.siteId?.uuid) { %><a href="<%= linkTo('site', job.siteId.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= job.siteId.title %></a><% } else { %>None yet<% } %></dd></div>
         <% if (job.oneDriveFolderUrl || job.oneDriveFolderId || locals.oneDriveOn) { %>
         <div>
           <dt class="<%= label %>">OneDrive folder</dt>
@@ -128,7 +128,7 @@
       <p class="text-xs text-gray-600 dark:text-gray-400 mt-0.5"><%= stateText[match.project.state] %></p>
       <% if (match.project.record) { const r = match.project.record; %>
         <p class="text-xs text-gray-700 dark:text-gray-300 mt-2"><%= r.Name || '' %> · <%= r.CustomerName || '' %><%= r.Status ? ' · ' + r.Status : '' %></p>
-        <a href="/project/read/<%= r.uuid %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Open in hcs-app</a>
+        <a href="<%= linkTo('project', r.uuid) %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Open in hcs-app</a>
       <% } %>
       <% match.project.issues.forEach((issue) => { %><p class="text-xs text-red-700 dark:text-red-400 mt-1"><%= issue %></p><% }) %>
       <% if (job.projectSentAt) { %>
@@ -186,8 +186,8 @@
 
   <!-- KashFlow quotes and invoices on this job's project, not on the job here -->
   <% const extras = match.extras || { quotes: [], invoices: [] }; const extraRows = [
-       ...extras.quotes.map((r) => ({ kind: 'quote', Kind: 'Quote', r, date: r.Date, href: `/quote/read/${r.uuid}` })),
-       ...extras.invoices.map((r) => ({ kind: 'invoice', Kind: 'Invoice', r, date: r.IssuedDate, href: `/invoice/read/${r.uuid}` })),
+       ...extras.quotes.map((r) => ({ kind: 'quote', Kind: 'Quote', r, date: r.Date, href: linkTo('quote', r.uuid) })),
+       ...extras.invoices.map((r) => ({ kind: 'invoice', Kind: 'Invoice', r, date: r.IssuedDate, href: linkTo('invoice', r.uuid) })),
      ]; %>
   <% if (extraRows.length) { %>
     <div id="kashflow-extras" class="rounded-2xl border p-4 mb-6 scroll-mt-20 border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20">
@@ -257,7 +257,7 @@
                 <td class="<%= td %>"><span class="text-[11px] px-2 py-0.5 rounded-full border <%= statusPill[x.status] || statusPill.quoted %>"><%= quoteStatusLabels[x.status] || x.status %></span></td>
                 <td class="<%= td %> text-xs">
                   <%- check(s) %>
-                  <% if (s && s.record) { %> <a href="/quote/read/<%= s.record.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">Open</a><% } %>
+                  <% if (s && s.record) { %> <a href="<%= linkTo('quote', s.record.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">Open</a><% } %>
                   <% (s ? s.issues : []).forEach((issue) => { %><p class="text-red-700 dark:text-red-400 mt-0.5"><%= issue %></p><% }) %>
                   <% if (s && s.state === 'converted') { %>
                     <p class="text-gray-600 dark:text-gray-400 mt-0.5">Converted to invoice <%= s.invoice.number %> in KashFlow, which deletes the quote.<% if (!s.invoice.onJob) { %> The invoice isn't on this job here yet<% if (job.projectNumber != null) { %>: <a href="#kashflow-extras" class="text-green-700 dark:text-green-400 hover:underline">add it</a><% } %>.<% } %></p>
@@ -359,7 +359,7 @@
                 <td class="<%= td %>"><%= x.notes || '' %></td>
                 <td class="<%= td %> text-xs">
                   <%- check(s) %>
-                  <% if (s && s.record) { %> <a href="/invoice/read/<%= s.record.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">Open</a><% } %>
+                  <% if (s && s.record) { %> <a href="<%= linkTo('invoice', s.record.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">Open</a><% } %>
                   <% (s ? s.issues : []).forEach((issue) => { %><p class="text-red-700 dark:text-red-400 mt-0.5"><%= issue %></p><% }) %>
                 </td>
                 <td class="<%= td %> text-right">

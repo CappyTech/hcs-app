@@ -47,21 +47,21 @@
             <%- include('../partials/_status-badge', { status: item.status || 'Draft' }) %>
             <span class="text-sm text-gray-500 dark:text-gray-400">version <%= item.version || 1 %><%= item.reference ? ` · ${item.reference}` : '' %></span>
           </div>
-          <% if (_site) { %><p class="mt-1 text-sm text-gray-500 dark:text-gray-400"><a href="/site/read/<%= _site.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _site.title %></a> · <%= _site.location %> · <%= fmt(_site.startDate) %> – <%= fmt(_site.endDate) %></p><% } %>
+          <% if (_site) { %><p class="mt-1 text-sm text-gray-500 dark:text-gray-400"><a href="<%= linkTo('site', _site.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _site.title %></a> · <%= _site.location %> · <%= fmt(_site.startDate) %> – <%= fmt(_site.endDate) %></p><% } %>
         </div>
         <div class="flex flex-wrap gap-2">
           <% if (_built && _canEdit && item.status === 'Draft') { %>
             <a id="rams-open-builder" href="/rams/build/<%= item.uuid %>" class="<%= btnPrimary %>"><i class="bi bi-pencil"></i> Open in the builder</a>
           <% } %>
           <% if (!_built && typeof canUpdate !== 'undefined' && canUpdate) { %>
-            <a href="/rams/update/<%= item.uuid %>" class="<%= btnPrimary %>"><i class="bi bi-pencil"></i> Edit</a>
+            <a href="<%= linkTo('rams', item.uuid, 'update') %>" class="<%= btnPrimary %>"><i class="bi bi-pencil"></i> Edit</a>
           <% } %>
           <a id="rams-print" href="/rams/<%= item.uuid %>/print" class="<%= btnOutline %>"><i class="bi bi-printer"></i> Print</a>
           <% if (item.status === 'Approved' && _canEdit) { %>
             <a id="rams-brief" href="/rams/brief?rams=<%= item.uuid %>" class="<%= btnOutline %>"><i class="bi bi-clipboard2-check"></i> Record a briefing</a>
           <% } %>
           <% if (typeof canDelete !== 'undefined' && canDelete && (!_built || item.status === 'Draft')) { %>
-            <a href="/rams/delete/<%= item.uuid %>" class="<%= btnOutline %>"><i class="bi bi-trash"></i> Delete</a>
+            <a href="<%= linkTo('rams', item.uuid, 'delete') %>" class="<%= btnOutline %>"><i class="bi bi-trash"></i> Delete</a>
           <% } %>
         </div>
       </div>
@@ -93,8 +93,8 @@
 
   <% if (_prev || _newer) { %>
   <p id="rams-versions" class="text-sm text-gray-700 dark:text-gray-300">
-    <% if (_newer) { %><i class="bi bi-info-circle text-blue-600"></i> <% if (_newer.status === 'Draft') { %>Version <%= _newer.version %> is being written: <a href="<%= _newer.builder ? `/rams/build/${_newer.uuid}` : `/rams/read/${_newer.uuid}` %>" class="text-green-700 dark:text-green-400 hover:underline">open it</a>. This version stays in use until it is approved.<% } else { %>Replaced by <a href="/rams/read/<%= _newer.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">version <%= _newer.version %></a> (<%= _newer.status.toLowerCase() %>).<% } %><% } %>
-    <% if (_prev) { %> Replaces <a href="/rams/read/<%= _prev.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">version <%= _prev.version %></a><%= item.status === 'Draft' ? ', which stays in use until this one is approved' : '' %>.<% } %>
+    <% if (_newer) { %><i class="bi bi-info-circle text-blue-600"></i> <% if (_newer.status === 'Draft') { %>Version <%= _newer.version %> is being written: <a href="<%= _newer.builder ? `/rams/build/${_newer.uuid}` : linkTo('rams', _newer.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">open it</a>. This version stays in use until it is approved.<% } else { %>Replaced by <a href="<%= linkTo('rams', _newer.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">version <%= _newer.version %></a> (<%= _newer.status.toLowerCase() %>).<% } %><% } %>
+    <% if (_prev) { %> Replaces <a href="<%= linkTo('rams', _prev.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline">version <%= _prev.version %></a><%= item.status === 'Draft' ? ', which stays in use until this one is approved' : '' %>.<% } %>
   </p>
   <% } %>
 

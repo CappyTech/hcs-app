@@ -10,6 +10,7 @@
  */
 import org from '../../services/organisationService.js';
 import { paperlessUiBase } from '../services/paperless/documentQueueService.js';
+import { linkTo } from '../../services/linkService.js';
 
 export default {
     // ── Admin ─────────────────────────────────────────────────────────
@@ -200,7 +201,7 @@ export default {
     MyHolidayRequest: {
         title: 'Request holiday',
         description: 'Ask for time off. It stays pending until it is approved.',
-        link: '/holidayRequest/create',
+        link: linkTo('holidayRequest', null, 'create'),
         department: ['attendance', 'user'],
         onlyRoles: ['employee'],
         needsOwnRecord: true,

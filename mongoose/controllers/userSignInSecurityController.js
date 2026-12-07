@@ -13,6 +13,7 @@ import mdb from '../services/mongooseDatabaseService.js';
 import auditLog from '../../services/auditLogService.js';
 import logger from '../../services/loggerService.js';
 import { parseFlag } from './userRolesController.js';
+import { linkTo } from '../../services/linkService.js';
 
 /**
  * Clear the ticked factors from `user` in place. Returns what was cleared.
@@ -35,7 +36,7 @@ export function clearFactors(user, { totp, passkeys }) {
 
 export const postClearTwoFactor = async (req, res, next) => {
   const { uuid } = req.params;
-  const back = `/user/update/${encodeURIComponent(uuid)}#sign-in-security`;
+  const back = linkTo('user', uuid, 'update', { section: 'sign-in-security' });
   try {
     const totp = parseFlag(req.body?.totp);
     const passkeys = parseFlag(req.body?.passkeys);

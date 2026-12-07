@@ -84,7 +84,7 @@
         <h2 class="<%= h2 %>">1. Sites running this week</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">Planned or in progress, with dates covering this week. Each should be linked to its KashFlow project so time is costed to the job.</p>
       </div>
-      <a href="/site/create" class="<%= secondaryBtn %> flex-none"><i class="bi bi-plus-lg"></i> New site</a>
+      <a href="<%= linkTo('site', null, 'create') %>" class="<%= secondaryBtn %> flex-none"><i class="bi bi-plus-lg"></i> New site</a>
     </div>
     <% if (!flow.sites.length) { %>
       <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">
@@ -104,7 +104,7 @@
             <% flow.sites.forEach(({ site: c, project, warnings }) => { %>
               <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition align-top">
                 <td class="px-4 py-3">
-                  <a href="/site/read/<%= c.uuid %>" class="font-medium text-green-700 dark:text-green-400 hover:underline"><%= c.title %></a>
+                  <a href="<%= linkTo('site', c.uuid) %>" class="font-medium text-green-700 dark:text-green-400 hover:underline"><%= c.title %></a>
                   <% warnings.forEach((w) => { %>
                     <div class="text-xs text-amber-700 dark:text-amber-400 mt-1"><i class="bi bi-exclamation-triangle-fill"></i> <%= w %></div>
                   <% }) %>
@@ -112,14 +112,14 @@
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= c.location %></td>
                 <td class="px-4 py-3">
                   <% if (project) { %>
-                    <a href="/project/read/<%= project.uuid %>" class="text-green-700 dark:text-green-400 hover:underline"><span class="font-mono text-xs"><%= project.Number %></span> <%= project.Name %></a>
+                    <a href="<%= linkTo('project', project.uuid) %>" class="text-green-700 dark:text-green-400 hover:underline"><span class="font-mono text-xs"><%= project.Number %></span> <%= project.Name %></a>
                   <% } else { %>
                     <span class="text-amber-700 dark:text-amber-400">Not linked</span>
                   <% } %>
                 </td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300 whitespace-nowrap"><%= fmt(c.startDate) || '—' %> – <%= fmt(c.endDate) || 'open' %></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= c.status %></td>
-                <td class="px-4 py-3 text-right"><a href="/site/update/<%= c.uuid %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Edit</a></td>
+                <td class="px-4 py-3 text-right"><a href="<%= linkTo('site', c.uuid, 'update') %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Edit</a></td>
               </tr>
             <% }) %>
           </tbody>
@@ -158,7 +158,7 @@
                 <span class="text-sm font-medium text-gray-800 dark:text-gray-200"><%= a.title %></span>
                 <span class="flex items-center gap-2">
                   <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700"><%= a.status %></span>
-                  <a href="/assignment/update/<%= a.uuid %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Edit</a>
+                  <a href="<%= linkTo('assignment', a.uuid, 'update') %>" class="text-xs text-green-700 dark:text-green-400 hover:underline">Edit</a>
                 </span>
               </div>
               <div class="flex flex-wrap gap-1 mt-1">
@@ -245,7 +245,7 @@
                 <% grid.forEach(({ person: p, cells }) => { %>
                   <tr>
                     <td class="px-4 py-2 whitespace-nowrap">
-                      <a href="/<%= p.kind === 'employee' ? 'employee' : 'supplier' %>/read/<%= p.uuid %>" class="text-gray-900 dark:text-gray-100 hover:underline"><%= p.name %></a>
+                      <a href="<%= linkTo(p.kind === 'employee' ? 'employee' : 'supplier', p.uuid) %>" class="text-gray-900 dark:text-gray-100 hover:underline"><%= p.name %></a>
                       <span class="ml-1 text-[11px] text-gray-400"><%= p.kind === 'employee' ? 'employee' : 'subcontractor' %></span>
                     </td>
                     <td class="px-2 py-2">
@@ -261,7 +261,7 @@
                           <input type="checkbox" name="days[<%= p.key %>]" value="<%= cell.day %>" <%= cell.suggest && !lockedRun ? 'checked' : '' %> class="rounded text-green-600" aria-label="<%= p.name %> worked <%= fmtDay(cell.day) %>">
                           <% if (cell.closure) { %><span class="block text-[11px] text-gray-400 dark:text-gray-500" title="<%= cell.closure %>">Bank hol.</span><% } %>
                         <% } else if (!cell.records.length && cell.leave) { %>
-                          <a href="<%= cell.leave.uuid ? `/holidayRequest/read/${cell.leave.uuid}` : '#' %>" class="block text-[11px] px-1.5 py-0.5 rounded border bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-900/40 dark:text-sky-300 dark:border-sky-700 hover:underline"><%= cell.leave.label %></a>
+                          <a href="<%= cell.leave.uuid ? linkTo('holidayRequest', cell.leave.uuid) : '#' %>" class="block text-[11px] px-1.5 py-0.5 rounded border bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-900/40 dark:text-sky-300 dark:border-sky-700 hover:underline"><%= cell.leave.label %></a>
                         <% } else { %>
                           <% cell.records.forEach((r) => { %>
                             <span class="block text-[11px] px-1.5 py-0.5 rounded border <%= statusPill[r.status] || statusPill.pending %>" title="<%= r.status %>"><%= recordLabel(r) %></span>
