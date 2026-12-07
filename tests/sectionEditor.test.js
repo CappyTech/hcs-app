@@ -235,7 +235,8 @@ describe('sections as config', () => {
     const item = seed();
     const req = { user: ADMIN, path: '/' };
     const { pageSections, section } = await ss.pageSections({ req, model: NAME, Model: modelOf(NAME), config: fm.mergedConfigFor(NAME), item });
-    assert.equal(section('main').editHref, `/${NAME}/${UUID}/section/main`);
+    // The friendly address of the section, which opens the section endpoint
+    assert.equal(section('main').editHref, `/${NAME.toLowerCase()}s/${UUID}/edit/main`);
     assert.equal(section(item, 'main').modal, true, 'section(item, key) works too');
     assert.equal(section('custom').editHref, `/${NAME}/${UUID}/custom`);
     assert.equal(section('custom').modal, false);
@@ -253,7 +254,7 @@ describe('section editor endpoint', () => {
       body: { _form: '1', _version: version(), title: 'New', notes: 'fresh', status: 'closed', secret: 'hack', locked: 'hack', uuid: 'hack', people: [String(PERSON_B)] },
     });
     assert.equal(out.status, 302);
-    assert.equal(out.to, `/${NAME}/read/${UUID}#section-main`);
+    assert.equal(out.to, `/${NAME.toLowerCase()}s/${UUID}#section-main`);
     const d = store[0];
     assert.equal(d.title, 'New');
     assert.equal(d.notes, 'fresh');
@@ -426,7 +427,7 @@ describe('site page', () => {
     assert.match(html, /data-section-edit="links"/);
     assert.match(html, /id="site-name-manager"[^>]*data-section-edit="managers"|data-section-edit="managers"[^>]*id="site-name-manager"/);
     assert.match(html, /Name a site manager/);
-    assert.doesNotMatch(html, new RegExp(`/site/update/${UUID}`), 'the whole-record Update button is gone');
+    assert.doesNotMatch(html, new RegExp(`/site/update/${UUID}|/sites/${UUID}/edit"`), 'the whole-record Update button is gone');
     // named managers: no warning
     const named = await ejs.renderFile(path.join(VIEWS, 'tailwindcss', 'site', '_section-managers.ejs'), {
       item, isAdmin: true, siteManagers: [{ uuid: 'x', username: 'someone' }],

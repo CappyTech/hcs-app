@@ -154,7 +154,7 @@ describe('buildNodeOverview', () => {
     assert.deepStrictEqual(byHours.segments.map((s) => s.label), ['Full-time', 'Part-time']);
     assert.equal(byHours.segments[0].href, '/employees?f_type=full-time'); // reuses the list's own filter
     const ended = page.lists.find((l) => l.title === 'Fixed-term contracts ended');
-    assert.equal(ended.rows[0].href, '/employee/read/e-1');
+    assert.equal(ended.rows[0].href, '/employees/e-1');
     assert.equal(ended.rows[0].cells[2], '01/09/2026');
     assert.equal(ended.href, '/employees?view=employee.contractsExpired');
     assert.deepStrictEqual(page.related.map((f) => f.ref), ['holidayRequest.pending', 'attendance.pending', 'vehicle.withEmployee', 'task.employeeReminders']);
@@ -207,7 +207,7 @@ describe('subcontractors (alias list + KashFlow join)', () => {
     const rates = page.breakdowns[0];
     assert.deepStrictEqual(rates.segments.map((s) => [s.label, s.href]), [['20%', '/subcontractors?tab=20'], ['30%', '/subcontractors?tab=30']]);
     const purchases = page.lists.find((l) => l.title.startsWith('Subcontractor purchases'));
-    assert.equal(purchases.rows[0].href, '/purchase/read/p-1');
+    assert.equal(purchases.rows[0].href, '/purchases/p-1');
     assert.equal(purchases.rows[0].cells[3], '£1,200.00');
     const find = calls.find((c) => c.name === 'purchase' && c.op === 'find');
     assert.deepStrictEqual(find.filter.SupplierCode, { $in: ['SUB1', 'SUB2'] });
@@ -296,7 +296,7 @@ describe('projects', () => {
   it('lists in-progress sites nobody is assigned to', async () => {
     const page = await engine.buildNodeOverview(admin, 'site');
     const panel = page.lists.find((l) => l.title === 'In progress with no current assignments');
-    assert.equal(panel.rows[0].href, '/site/read/c-1');
+    assert.equal(panel.rows[0].href, '/sites/c-1');
   });
 });
 
@@ -394,7 +394,7 @@ describe('holiday (a group node with its own overview)', () => {
     assert.deepStrictEqual(page.crumbs.map((c) => c.label), ['Home', 'Human Resources']);
     assert.equal(page.figures[0].href, '/holidayRequests?view=holidayRequest.pending');
     const pending = page.lists.find((l) => l.title === 'Holiday requests to approve');
-    assert.equal(pending.rows[0].href, '/holidayRequest/read/r-1');
+    assert.equal(pending.rows[0].href, '/holidayrequests/r-1');
     assert.equal(pending.rows[0].cells[0], 'Sample A');
     assert.equal(page.listHref, null); // a group has no single list
     assert.equal(page.actions[0].label, 'New holiday record');

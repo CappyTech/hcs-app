@@ -82,6 +82,7 @@ export const GROUPS = [
       { key: 'ICO_NUMBER', label: 'ICO registration number', type: 'text', help: 'Shown in the privacy policy.' },
       { key: 'INCORPORATION_YEAR', label: 'Incorporation year', type: 'number', help: 'First year of the copyright range in the footer.' },
       { key: 'PUBLIC_HOME_HIDDEN', label: 'Leave off the public home page', type: 'text', help: `Comma-separated features the signed-out home page should not mention, for modules this company doesn't use. Ids: ${PUBLIC_FEATURE_IDS}.` },
+      { key: 'RECORD_ADDRESSES', label: 'Record address names', type: 'text', restart: true, help: 'Rename the word at the start of record addresses, comma-separated: `site=jobs, employee=people` puts sites at /jobs/<name>. Blank keeps the defaults (/sites, /employees, /vehicles…). Old addresses redirect to the new ones.' },
       { key: 'BASE_URL', label: 'This app\'s public URL', type: 'text', help: 'Where users reach this app, e.g. https://app.example.com. Absolute links in emails and the Content-Security-Policy\'s own-origin entries derive from it. Seeded from the first-run page, or from the first signed-in request when blank.' },
     ],
   },

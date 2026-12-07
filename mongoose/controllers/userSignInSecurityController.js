@@ -36,7 +36,7 @@ export function clearFactors(user, { totp, passkeys }) {
 
 export const postClearTwoFactor = async (req, res, next) => {
   const { uuid } = req.params;
-  const back = linkTo('user', uuid, 'update', { section: 'sign-in-security' });
+  const back = linkTo('user', uuid, 'update', { anchor: 'sign-in-security' });
   try {
     const totp = parseFlag(req.body?.totp);
     const passkeys = parseFlag(req.body?.passkeys);

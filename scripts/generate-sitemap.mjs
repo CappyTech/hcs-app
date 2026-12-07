@@ -92,6 +92,9 @@ function collect(router, source, mount) {
     }
     const paths = [].concat(layer.route.path);
     const handlers = layer.route.stack.map((l) => l.handle);
+    // addressRoutes labels its routes: a friendly address that opens an
+    // internal one, or an old address that redirects to a friendly one
+    const address = handlers.find((h) => h?.__address)?.__address;
     const methods = Object.keys(layer.route.methods).filter((m) => m !== '_all').map((m) => m.toUpperCase());
     for (const p of paths) {
       if (typeof p !== 'string') {
@@ -107,6 +110,7 @@ function collect(router, source, mount) {
             ? { access: 'public', roles: [] }
             : resolveAccess(fullPath, [...routerGuards, ...handlers])),
           source: `${source}.js`,
+          ...(address ? { address: { ...address } } : {}),
           ...(mount.condition ? { condition: mount.condition } : {}),
         });
       }
@@ -138,6 +142,14 @@ routes.sort((a, b) =>
   a.path.localeCompare(b.path, 'en', { sensitivity: 'base' }) ||
   METHOD_ORDER.indexOf(a.method) - METHOD_ORDER.indexOf(b.method));
 
+// A friendly address opens its internal route, so it has that route's access
+// (the rewritten request meets the same guards). Matched by path pattern.
+for (const r of routes) {
+  if (r.address?.kind !== 'rewrite') continue;
+  const target = routes.find((t) => t.method === r.method && t.path === r.address.to && !t.address);
+  if (target) Object.assign(r, { access: target.access, roles: [...target.roles] });
+}
+
 // Same method and path declared twice: Express serves whichever was mounted
 // first, so the other is unreachable unless the first calls next('route').
 const seen = new Map();
@@ -145,7 +157,9 @@ for (const r of routes) {
   const key = `${r.method} ${r.path}`;
   const prev = seen.get(key);
   // Two conditional routers (e.g. the database wizard and the first-run page) are never mounted together
-  if (prev && !(prev.condition && r.condition)) warnings.push(`${key} is declared in both ${prev.source} and ${r.source}`);
+  // An old address redirecting to its friendly one shadows the old route on purpose
+  const redirect = prev?.address?.kind === 'redirect' || r.address?.kind === 'redirect';
+  if (prev && !(prev.condition && r.condition) && !redirect) warnings.push(`${key} is declared in both ${prev.source} and ${r.source}`);
   else if (!prev) seen.set(key, r);
 }
 
@@ -159,6 +173,11 @@ function who(r) {
   if (r.access === 'signed-in') return 'Any signed-in user';
   if (r.access === 'nobody') return 'Nobody (admin custom grants only)';
   return r.roles.join(', ');
+}
+function note(r) {
+  if (r.address?.kind === 'redirect') return `. Redirects to \`${r.address.to}\``;
+  if (r.address?.kind === 'rewrite') return `. Opens \`${r.address.to}\``;
+  return '';
 }
 function section(p) {
   const first = p.split('/')[1] || '';
@@ -189,7 +208,7 @@ const md = [
     '',
     '| Method | Path | Who can open | Declared in |',
     '|---|---|---|---|',
-    ...rs.map((r) => `| ${r.method} | \`${r.path}\` | ${who(r)}${r.condition ? `. ${r.condition}` : ''} | ${r.source} |`),
+    ...rs.map((r) => `| ${r.method} | \`${r.path}\` | ${who(r)}${note(r)}${r.condition ? `. ${r.condition}` : ''} | ${r.source} |`),
     '',
   ]),
 ].join('\n');

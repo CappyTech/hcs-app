@@ -115,7 +115,7 @@ describe('searchService', () => {
       const c = r.groups.find((g) => g.key === 'customer');
       assert.equal(c.items.length, 2);
       assert.equal(c.more, true);
-      assert.deepEqual(c.items[0], { title: 'Acme Builders', subtitle: 'ACM', href: '/customer/read/c1' });
+      assert.deepEqual(c.items[0], { title: 'Acme Builders', subtitle: 'ACM', href: '/customers/c1' });
       assert.equal(customer.calls[0].limit, 3);
       assert.equal(customer.calls[0].maxTimeMS, 3000);
       const inv = r.groups.find((g) => g.key === 'invoice');

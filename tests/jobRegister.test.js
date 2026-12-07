@@ -678,7 +678,7 @@ describe('The job page', () => {
     assert.match(html, /51801[\s\S]*Extra wall[\s\S]*£250\.00/);
     assert.match(html, /id="invoices"/);
     assert.match(html, /1700/);
-    assert.match(html, /href="\/quote\/read\/q4"/);
+    assert.match(html, /href="\/quotes\/q4"/);
     assert.match(html, /href="\/job-register\/f\/edit"/);
     assert.match(html, /action="\/job-register\/f\/quotes"/);
     assert.match(html, /action="\/job-register\/f\/invoices"/);
@@ -983,7 +983,7 @@ describe('KashFlow extras on the pages', () => {
     assert.match(html, /In KashFlow on this job, not here/);
     assert.match(html, /action="\/job-register\/f\/kashflow-add"/);
     assert.match(html, /name="kind" value="quote">\s*<input type="hidden" name="number" value="51802">/);
-    assert.match(html, /href="\/quote\/read\/qx"/);
+    assert.match(html, /href="\/quotes\/qx"/);
     assert.match(html, /£75\.00/);
     assert.match(html, /On <a href="\/job-register\/o"[^>]*>job 41013<\/a> here/);
     assert.doesNotMatch(html, /name="number" value="1701"/);

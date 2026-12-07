@@ -215,13 +215,13 @@ describe('RAMS review: routes and page', () => {
     assert.match(html, /action="\/rams\/r1\/new-version"/);
     assert.match(html, /action="\/rams\/r1\/reviewed"/);
     assert.match(html, /action="\/rams\/r1\/review-needed"/);
-    assert.match(html, /href="\/rams\/read\/p1"/);
+    assert.match(html, /href="\/rams\/p1"/);
 
     const quiet = await ejs.renderFile(path.join(VIEWS, 'healthSafety/ramsRead.ejs'), {
       ...base, item: { ...item, status: 'Superseded' }, reviewFlags: [{ source: 'manual', label: 'x', reason: 'Old flag', at: new Date() }], newerVersion: { uuid: 'n1', version: 3, status: 'Approved' },
     });
     assert.doesNotMatch(quiet, /id="rams-review"/);
     assert.doesNotMatch(quiet, /Old flag/);
-    assert.match(quiet, /Replaced by <a href="\/rams\/read\/n1"/);
+    assert.match(quiet, /Replaced by <a href="\/rams\/n1"/);
   });
 });

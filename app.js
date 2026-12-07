@@ -565,6 +565,15 @@ const main = async () => {
       logger.error('[migration] Removing empty vehicle VINs failed', { error: migrationErr.message });
     }
 
+    // Readable addresses (6.192.0): sites, employees and vehicles without a
+    // slug get one, and the slug book linkTo reads is filled. Idempotent
+    try {
+      const { backfillSlugs } = await import('./mongoose/services/slugService.js');
+      await backfillSlugs(mdb.INTERNAL);
+    } catch (migrationErr) {
+      logger.error('[migration] Giving records readable addresses failed', { error: migrationErr.message });
+    }
+
     // Plain text the old request sanitiser stored entity-encoded (&lt; &gt;)
     // goes back to what was typed. Once; recorded in jobState
     try {
@@ -871,6 +880,12 @@ const main = async () => {
     // would evaluate them against empty namespaces and register no routes.
     const __CRUDRoutes = (await import('./mongoose/routes/CRUDRoutes.js')).default;
     const __listRoutes = (await import('./mongoose/routes/listRoutes.js')).default;
+    // Friendly record addresses (/sites/<name>) and redirects from the old
+    // /<model>/read/<uuid> ones. First, so a rewritten request meets every
+    // router after it exactly as the old address did.
+    const __addressRoutes = (await import('./mongoose/routes/addressRoutes.js')).default;
+
+    appRouter.use('/', __addressRoutes);
 
     appRouter.use('/', __userRoutes);
     appRouter.use('/', __microsoftSsoRoutes);

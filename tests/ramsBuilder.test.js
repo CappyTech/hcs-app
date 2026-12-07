@@ -315,7 +315,7 @@ describe('RAMS builder: model, routes and pages', () => {
       ...common, item: { uuid: 'r2', title: 'Old', status: 'Approved', hazards: 'Old hazards text' }, built: false, canUpdate: true,
     });
     assert.match(legacy, /Old hazards text/);
-    assert.match(legacy, /href="\/rams\/update\/r2"/);
+    assert.match(legacy, /href="\/rams\/r2\/edit"/);
     assert.doesNotMatch(legacy, /rams-approve/);
   });
 });

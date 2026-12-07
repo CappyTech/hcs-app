@@ -55,7 +55,7 @@ describe('per-model read views render', () => {
       relatedCustomer: { uuid: 'c1', Name: 'Acme Ltd', Code: 'ACM01' }
     });
     assert.ok(html.includes('Invoice #1234'));
-    assert.ok(html.includes('/customer/read/c1'));
+    assert.ok(html.includes('/customers/c1'));
     assert.ok(html.includes('£600.00'));
     assert.ok(html.includes('Labour'));
     assert.ok(html.includes('BACS'));
@@ -83,7 +83,7 @@ describe('per-model read views render', () => {
       relatedSupplier: { uuid: 's1', Name: 'Subbie Ltd', Code: 'SUB01', WithholdingTaxRate: 20 }
     });
     assert.ok(html.includes('Purchase #555'));
-    assert.ok(html.includes('/supplier/read/s1'));
+    assert.ok(html.includes('/suppliers/s1'));
     assert.ok(html.includes('CIS 20%'));
   });
 
@@ -131,9 +131,9 @@ describe('per-model read views render', () => {
       relatedProjects: [{ uuid: 'p1', Number: 7, Name: 'Garden', Status: 'Active', StartDate: '2025-02-01' }]
     });
     assert.ok(html.includes('Acme Ltd'));
-    assert.ok(html.includes('/invoice/read/i1'));
-    assert.ok(html.includes('/quote/read/q1'));
-    assert.ok(html.includes('/project/read/p1'));
+    assert.ok(html.includes('/invoices/i1'));
+    assert.ok(html.includes('/quotes/q1'));
+    assert.ok(html.includes('/projects/p1'));
     assert.ok(html.includes('Key account'));
   });
 
@@ -161,7 +161,7 @@ describe('per-model read views render', () => {
       relatedSites: [{ uuid: 'k1', title: 'Phase 1', status: 'In Progress', startDate: '2025-03-01' }]
     });
     assert.ok(html.includes('New Build'));
-    assert.ok(html.includes('/site/read/k1'));
+    assert.ok(html.includes('/sites/k1'));
     assert.ok(html.includes('plan.pdf'));
     assert.ok(html.includes('Full landscaping works'));
   });
@@ -190,8 +190,8 @@ describe('per-model read views render', () => {
       relatedHolidayEntitlements: [{ uuid: 'he1', periodStart: '2025-01-01', periodEnd: '2025-12-31', entitlementDays: 28, takenDays: 5, accruedDays: 14, carryOverDays: 2 }]
     });
     assert.ok(html.includes('Jane Doe'));
-    assert.ok(html.includes('/employee/read/m1'));
-    assert.ok(html.includes('/supplier/read/s9'));
+    assert.ok(html.includes('/employees/m1'));
+    assert.ok(html.includes('/suppliers/s9'));
     assert.ok(html.includes('AB12 CDE'));
     assert.ok(html.includes('£150.00'), 'Decimal128-style dailyRate should format');
     assert.ok(!html.includes('payroll'), 'payroll settings must not leak into the employee view');
@@ -227,7 +227,7 @@ describe('per-model read views render', () => {
     assert.ok(html.includes('CIS 20%'));
     assert.ok(html.includes('CIS Calendar — Paid'));
     assert.ok(html.includes('CIS Calendar — Issued'));
-    assert.ok(html.includes('/purchase/read/pp1'));
+    assert.ok(html.includes('/purchases/pp1'));
     assert.ok(html.includes('/CIS/Dashboard/'));
     assert.ok(html.includes('Groundworks crew'));
   });
@@ -264,12 +264,12 @@ describe('per-model read views render', () => {
       relatedProject: { uuid: 'p1', Name: 'New Build', Number: 101 }
     });
     assert.ok(html.includes('AB12 CDE'));
-    assert.ok(html.includes('/employee/read/e1'));
-    assert.ok(html.includes('/project/read/p1'));
+    assert.ok(html.includes('/employees/e1'));
+    assert.ok(html.includes('/projects/p1'));
     assert.ok(html.includes('PASS'));
     assert.ok(html.includes('Shell'));
     assert.ok(html.includes('Yard → Site A'));
-    assert.ok(html.includes('/vehicleFuelLog/create?vehicleId=v1'));
+    assert.ok(html.includes('/vehiclefuellogs/new?vehicleId=v1'));
     assert.ok(html.includes('Roof rack fitted'));
   });
 

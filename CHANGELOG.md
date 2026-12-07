@@ -2,6 +2,18 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.192.0] - 2026-12-07
+
+### Added
+- **Records have friendly addresses that name the thing, not the operation.** A site is now at `/sites/<its name>`, an employee at `/employees/<name>`, a vehicle at `/vehicles/<registration>`, and every other record at `/<plural>/<uuid>`. Adding one is `/<plural>/new`, editing is `/<plural>/<ref>/edit`, and `/<plural>/<ref>/edit/<section>` opens one section's editor (the record page with `#edit-<section>` opens it as a pop-up). The section save and undo endpoints keep their paths. Lists stay at `/sites` and so on. `linkTo` builds the new addresses everywhere.
+- **Readable slugs for sites, employees and vehicles.** Each gets a slug made from its title, name or registration, unique per model (a clash gets `-2`, `-3`…). When the name changes the slug follows it and the old one is kept, so links with the old name still arrive. Existing records get theirs at start-up (runs itself, safe to repeat). A uuid still opens any record and moves to the slug.
+- **Record address names are configurable.** The new `RECORD_ADDRESSES` setting (Settings → Organisation) renames the first word per model, e.g. `site=jobs` puts sites at `/jobs/<name>`; the old addresses redirect. Takes effect on restart.
+
+### Changed
+- **Every old address keeps working.** `/<model>/read/<uuid>`, `/<model>/update/<uuid>` and `/<model>/create` (and a renamed list) answer with a permanent redirect to the new address, so emails, bookmarks and tasks still land. Forms still post to the same paths and delete is unchanged, so nothing about CSRF or methods moves.
+- The friendly addresses hand each request to the existing routes and controllers, so the same role guards, job-role grants and own-record scoping apply; a test asks every role the same question at the old and new address. A redirect only names a record to someone the page would let in.
+- The sitemap lists the new addresses (and which internal page each opens) and marks the old ones as redirects.
+
 ## [6.191.0] - 2026-12-07
 
 ### Added

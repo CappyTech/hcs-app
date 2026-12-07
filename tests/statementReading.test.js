@@ -421,7 +421,7 @@ describe('the views', () => {
     assert.match(html, /On the statement, not in KashFlow \(3\)/);
     assert.match(html, /SI-4418/);
     assert.match(html, /In KashFlow, not on the statement \(1\)/);
-    assert.match(html, /href="\/purchase\/read\/u5"/);
+    assert.match(html, /href="\/purchases\/u5"/);
     assert.match(html, /Matched \(1\)/);
     assert.doesNotMatch(html, /lines make/);
     const inParts = svc.parseStatement('02/09/2026 SI-4401 Screws 1.50 1.50\n02/09/2026 SI-4401 Delivery 8.50 10.00');

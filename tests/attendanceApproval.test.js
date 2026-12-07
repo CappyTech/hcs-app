@@ -434,15 +434,15 @@ describe('daily view', () => {
     assert.match(html, /Waiting for a contracts manager to approve\./);
     // Site-limited viewer: the record form, not the generic create/edit links
     assert.match(html, /action="\/daily\/2026-11-04\/record"/);
-    assert.doesNotMatch(html, /\/attendance\/create\?date=/);
-    assert.doesNotMatch(html, /\/attendance\/update\/a1/);
+    assert.doesNotMatch(html, /\/attendances\/new\?date=/);
+    assert.doesNotMatch(html, /\/attendances\/a1\/edit/);
   });
 
   it('renders without the new locals (no buttons, no form)', async () => {
     const html = await render({ attendance: [{ uuid: 'a1', status: 'pending' }] });
     assert.doesNotMatch(html, /\/approve"/);
     assert.doesNotMatch(html, /\/record"/);
-    assert.match(html, /\/attendance\/create\?date=/);
+    assert.match(html, /\/attendances\/new\?date=/);
   });
 
   it('explains an empty form', async () => {
