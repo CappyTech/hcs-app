@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.199.5] - 2026-12-07
+
+### Fixed
+- **The last inline styles in the views are classes now.** The CSP blocks inline `style` attributes, so they never applied. The rich-text editor on the policy and website forms now gets its 260px minimum height from `min-h-[260px]`. The quantity, unit price and VAT inputs on the document line table get their minimum widths from `min-w-[4rem]`, `min-w-[6rem]` and `min-w-[5rem]`.
+- The guard test is now `tests/inlineStyle.test.js` and fails on any inline `style="..."` attribute in a view, not just `display`.
+
 ## [6.199.4] - 2026-12-07
 
 ### Fixed
