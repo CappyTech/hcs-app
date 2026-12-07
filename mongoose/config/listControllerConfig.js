@@ -933,7 +933,10 @@ export default {
     tabsDynamic: true,
     labelOverrides: {
       Number: 'Quote Ref',
-      CustomerId: 'Customer'
+      CustomerId: 'Customer',
+      NetAmount: 'Net',
+      VATAmount: 'VAT',
+      GrossAmount: 'Gross',
     },
     fieldTransforms: {
       CustomerId: {
@@ -943,7 +946,27 @@ export default {
         linkTo: (matched) => linkTo('customer', matched.uuid)
       }
     },
-    readView: __path.join('tailwindcss', 'quote', 'read'),
+    // The record page (recordPageService): synced from KashFlow, so no Edit.
+    sections: [
+      { key: 'amounts', label: 'Amounts', icon: 'bi-cash-stack', fields: ['NetAmount', 'VATAmount', 'GrossAmount', 'Date'] },
+    ],
+    page: {
+      title: (item) => `Quote #${item.Number}`,
+      status: 'Status',
+      badges: (item) => [item.Category?.Name && { text: item.Category.Name, tone: 'blue' }].filter(Boolean),
+      subtitle: (item, locals) => [
+        locals.relatedCustomer
+          ? { icon: 'bi-building', text: locals.relatedCustomer.Name, href: linkTo('customer', locals.relatedCustomer.uuid) }
+          : { icon: 'bi-building', text: item.CustomerName || '—' },
+        item.CustomerReference && { icon: 'bi-tag', text: `Ref ${item.CustomerReference}` },
+      ].filter(Boolean),
+      actions: [{
+        label: 'Open in KashFlow', icon: 'bi-box-arrow-up-right', external: true,
+        href: (item) => `https://app.kashflow.com/#quotes/${encodeURIComponent(item.Number)}`,
+      }],
+      cards: ['amounts', { key: 'lineitems', label: 'Items', view: __path.join('tailwindcss', 'partials', 'record', '_card-lineitems') }],
+      other: false,
+    },
     readLocals: async (item) => {
       const customer = item.CustomerId && mdb.REST?.customer
         ? await mdb.REST.customer.findOne({ Id: item.CustomerId }).select('uuid Name Code').lean()
