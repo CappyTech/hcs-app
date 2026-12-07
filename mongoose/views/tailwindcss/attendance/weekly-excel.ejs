@@ -318,7 +318,7 @@
           <% (activeSites || []).forEach(function(c) { %><option value="<%= c._id %>"><%= c.title || '' %></option><% }) %>
         </select>
       </div>
-      <p id="att-err" class="text-xs text-red-600 dark:text-red-400" style="display:none"></p>
+      <p id="att-err" class="hidden text-xs text-red-600 dark:text-red-400"></p>
     </div>
     <div class="px-5 py-3 border-t border-gray-200 dark:border-gray-700 flex items-center gap-2">
       <button type="button" id="att-save" class="px-4 py-1.5 rounded text-sm font-medium bg-green-600 hover:bg-green-700 text-white transition-colors">Save</button>
@@ -368,7 +368,7 @@
       _state.date            = d.date;
 
       titleEl.textContent = (_state.isNew ? 'Add Attendance' : 'Edit Attendance') + ' — ' + d.date;
-      errEl.style.display = 'none';
+      errEl.classList.add('hidden');
       saveBtn.disabled = false;
       saveBtn.textContent = 'Save';
 
@@ -382,7 +382,7 @@
     });
 
     saveBtn.addEventListener('click', function () {
-      errEl.style.display = 'none';
+      errEl.classList.add('hidden');
       saveBtn.disabled = true;
       saveBtn.textContent = '…';
 
@@ -410,13 +410,13 @@
           saveBtn.disabled = false;
           saveBtn.textContent = 'Save';
           errEl.textContent = data.error || 'Save failed.';
-          errEl.style.display = '';
+          errEl.classList.remove('hidden');
         })
         .catch(function () {
           saveBtn.disabled = false;
           saveBtn.textContent = 'Save';
           errEl.textContent = 'Network error. Please try again.';
-          errEl.style.display = '';
+          errEl.classList.remove('hidden');
         });
     });
   })();

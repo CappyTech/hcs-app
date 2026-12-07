@@ -118,7 +118,7 @@
 
           <!-- Edit form row (hidden) -->
           <% if (_canEdit) { %>
-            <tr id="ar-<%= asgn.uuid %>" style="display:none" class="print:hidden">
+            <tr id="ar-<%= asgn.uuid %>" class="hidden print:hidden">
               <td colspan="<%= _colspan %>" class="border-l-4 border-green-400 dark:border-green-600 bg-gray-50 dark:bg-gray-800/50 px-4 py-3">
                 <form class="asgn-form" data-uuid="<%= asgn.uuid %>" data-is-new="false">
                   <div class="flex flex-wrap gap-2 mb-3">
@@ -161,7 +161,7 @@
                   <div class="flex items-center gap-2">
                     <button type="submit" class="px-3 py-1.5 rounded text-xs font-medium bg-green-600 hover:bg-green-700 text-white transition-colors">Save changes</button>
                     <button type="button" class="asgn-cancel px-3 py-1.5 rounded text-xs font-medium bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 transition-colors" data-target="ar-<%= asgn.uuid %>">Cancel</button>
-                    <span class="asgn-err text-xs text-red-600 dark:text-red-400" style="display:none"></span>
+                    <span class="asgn-err hidden text-xs text-red-600 dark:text-red-400"></span>
                   </div>
                 </form>
               </td>
@@ -172,7 +172,7 @@
 
       <!-- Add assignment (hidden form + trigger) -->
       <% if (_canEdit) { %>
-        <tr id="ar-new-<%= _cid %>" style="display:none" class="print:hidden">
+        <tr id="ar-new-<%= _cid %>" class="hidden print:hidden">
           <td colspan="<%= _colspan %>" class="border-l-4 border-green-400 dark:border-green-600 bg-gray-50 dark:bg-gray-800/50 px-4 py-3">
             <form class="asgn-form" data-site-id="<%= _cid %>" data-week-start="<%= _ws %>" data-is-new="true">
               <div class="flex flex-wrap gap-2 mb-3">
@@ -215,7 +215,7 @@
               <div class="flex items-center gap-2">
                 <button type="submit" class="px-3 py-1.5 rounded text-xs font-medium bg-green-600 hover:bg-green-700 text-white transition-colors">Add Assignment</button>
                 <button type="button" class="asgn-cancel px-3 py-1.5 rounded text-xs font-medium bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 transition-colors" data-target="ar-new-<%= _cid %>">Cancel</button>
-                <span class="asgn-err text-xs text-red-600 dark:text-red-400" style="display:none"></span>
+                <span class="asgn-err hidden text-xs text-red-600 dark:text-red-400"></span>
               </div>
             </form>
           </td>
@@ -247,15 +247,15 @@
     btn.addEventListener('click', function () {
       var row = document.getElementById(btn.dataset.target);
       if (!row) return;
-      var open = row.style.display !== 'none';
-      row.style.display = open ? 'none' : '';
+      var open = !row.classList.contains('hidden');
+      row.classList.toggle('hidden', open);
       if (!open) { var f = row.querySelector('input[type="text"]'); if (f) f.focus(); }
     });
   });
   document.querySelectorAll('.asgn-cancel').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var row = document.getElementById(btn.dataset.target);
-      if (row) row.style.display = 'none';
+      if (row) row.classList.add('hidden');
     });
   });
   document.querySelectorAll('.asgn-form').forEach(function (form) {
@@ -264,7 +264,7 @@
       var sub   = form.querySelector('[type="submit"]');
       var err   = form.querySelector('.asgn-err');
       var isNew = form.dataset.isNew === 'true';
-      if (err) { err.textContent = ''; err.style.display = 'none'; }
+      if (err) { err.textContent = ''; err.classList.add('hidden'); }
       if (sub) { sub.disabled = true; sub.textContent = '…'; }
       var fd = new FormData(form);
       var payload = {
@@ -286,11 +286,11 @@
         .then(function (d) {
           if (d.success) { window.location.reload(); return; }
           if (sub) { sub.disabled = false; sub.textContent = isNew ? 'Add Assignment' : 'Save changes'; }
-          if (err) { err.textContent = d.error || 'Save failed.'; err.style.display = ''; }
+          if (err) { err.textContent = d.error || 'Save failed.'; err.classList.remove('hidden'); }
         })
         .catch(function () {
           if (sub) { sub.disabled = false; sub.textContent = isNew ? 'Add Assignment' : 'Save changes'; }
-          if (err) { err.textContent = 'Network error.'; err.style.display = ''; }
+          if (err) { err.textContent = 'Network error.'; err.classList.remove('hidden'); }
         });
     });
   });
