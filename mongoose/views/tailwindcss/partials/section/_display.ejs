@@ -21,6 +21,8 @@
   <%- include('../_status-badge', { status: value }) %>
 <% } else if (f.display === 'date') { %>
   <%= typeof slimDateTime === 'function' ? slimDateTime(value, ['displayFormat']) : new Date(value).toLocaleDateString('en-GB') %>
+<% } else if (f.display === 'percent') { %>
+  <%= Number(value) %>%
 <% } else if (f.display === 'yesno') { %>
   <%= value === true || value === 'true' ? 'Yes' : 'No' %>
 <% } else if (f.display === 'currency') { %>

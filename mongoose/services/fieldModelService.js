@@ -86,12 +86,17 @@ const MONEY_NAME = /(amount|price|cost|rate|pay|salary|wage|total|net|gross|vat|
 const NOT_MONEY_NAME = /entitlementValue$/i;
 // Text fields whose name says they hold a paragraph.
 const LONGTEXT_NAME = /(notes?|description|comments?|reason|details|summary)$/i;
+// displayHints a config may set, and the kind each one is.
+const DISPLAY_KINDS = { percent: "number", number: "number", currency: "money", date: "date", text: "text", paragraph: "longtext", yesno: "boolean" };
 // People-shaped refs: a list of them is drawn as people, not as plain links.
 const PEOPLE_REFS = new Set(["user", "employee", "supplier"]);
 
 /** What kind of field this is, and how a page should show it (pure). */
 export function kindOf(field, d, config = {}) {
   const leaf = field.split(".").pop();
+  // A model can say how a field reads (a WHT rate is a percentage, not money).
+  const hint = config.displayHints?.[field];
+  if (hint && DISPLAY_KINDS[hint]) return { kind: DISPLAY_KINDS[hint], display: hint };
   if (d.isMap || d.isSubdoc) return { kind: "nested", display: "table" };
   if (d.ref && d.isArray) return { kind: "ref-list", display: PEOPLE_REFS.has(d.ref) ? "people" : "chips" };
   if (d.ref) return { kind: "ref", display: "link" };

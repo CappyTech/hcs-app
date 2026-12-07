@@ -45,8 +45,15 @@
             <button type="submit" id="record-next-step" class="<%= _btn %> bg-green-600 hover:bg-green-700 text-white"><i class="bi bi-arrow-right-circle" aria-hidden="true"></i> <%= _h.next.label %></button>
           </form>
         <% } %>
-        <% (_h.actions || []).forEach((a) => { %>
-          <a href="<%= a.href %>" <% if (a.id) { %>id="<%= a.id %>"<% } %> class="<%= a.primary ? `${_btn} bg-blue-600 hover:bg-blue-700 text-white` : _secondary %>"><% if (a.icon) { %><i class="bi <%= a.icon %>" aria-hidden="true"></i><% } %> <%= a.label %></a>
+        <% (_h.actions || []).forEach((a) => { const _cls = a.primary ? `${_btn} bg-blue-600 hover:bg-blue-700 text-white` : _secondary; %>
+          <% if (a.post) { %>
+            <form method="post" action="<%= a.href %>" class="contents">
+              <%- include('../csrfHidden') %>
+              <button type="submit" <% if (a.id) { %>id="<%= a.id %>"<% } %> class="<%= _cls %>"><% if (a.icon) { %><i class="bi <%= a.icon %>" aria-hidden="true"></i><% } %> <%= a.label %></button>
+            </form>
+          <% } else { %>
+            <a href="<%= a.href %>" <% if (a.id) { %>id="<%= a.id %>"<% } %> <% if (a.external) { %>target="_blank" rel="noopener noreferrer"<% } %> class="<%= _cls %>"><% if (a.icon) { %><i class="bi <%= a.icon %>" aria-hidden="true"></i><% } %> <%= a.label %><% if (a.external) { %><span class="sr-only"> (opens in a new tab)</span><% } %></a>
+          <% } %>
         <% }) %>
         <% if (_h.fullEdit && _h.fullEdit.prominent) { %>
           <a href="<%= _h.fullEdit.href %>" class="<%= _btn %> bg-green-600 hover:bg-green-700 text-white"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Update</a>
