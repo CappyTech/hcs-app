@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.199.2] - 2026-12-07
+
+### Fixed
+- **Section cards show the name given in Customise mode.** The site cards (Details, Linked records, Site managers / supervisors, Emergency and welfare, CDM 2015) and the vehicle's Who has it card wrote their headings out, so a renamed section kept its old heading while the chip and history showed the new one. They now take the section's label. A new test (`tests/sectionHeadings.test.js`) fails if any section card writes its heading out.
+- **No CSP report on list pages.** The arrow on the list's Show select was an inline `style`, which the CSP's `style-src-attr` blocks (so the arrow never showed). It is now the `hcs-select-arrow` class. The `style-src-elem` reports seen on record pages and the jobs page came from the in-app browser pane, not the app: a plain browser shows none there.
+
 ## [6.199.1] - 2026-12-07
 
 ### Fixed

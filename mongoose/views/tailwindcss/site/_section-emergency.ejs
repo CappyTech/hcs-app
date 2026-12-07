@@ -4,13 +4,15 @@
   const _em = typeof emergency !== 'undefined' ? emergency : null;
   const _custom = (key, href) => (typeof section === 'function' && section(item, key)) || { key, label: key, canEdit: true, editHref: href, modal: false };
 %>
+<%# Its heading is the section's label, so a name given in Customise mode shows here. %>
+<% const _heading = (typeof card !== 'undefined' && card && card.label) || (typeof section === 'function' && (section(item, 'emergency') || {}).label) || 'Emergency and welfare'; %>
 <% if (_em) { %>
 <!-- Emergency and welfare -->
 <div id="site-emergency" data-section-card="emergency" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
   <div class="h-1.5 bg-gradient-to-r from-red-500 to-orange-400"></div>
   <div class="p-6 sm:p-8 space-y-4">
     <div class="flex items-center justify-between gap-3">
-      <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-hospital mr-2 text-red-500"></i>Emergency and welfare</h2>
+      <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-hospital mr-2 text-red-500"></i><%= _heading %></h2>
       <% if (_em.canEdit) { %>
         <%- include('../partials/section/_edit-button', { s: _custom('emergency', `/site/${item.uuid}/emergency`), text: _em.started ? 'Edit' : 'Fill in', id: 'site-emergency-edit', primary: true }) %>
       <% } %>

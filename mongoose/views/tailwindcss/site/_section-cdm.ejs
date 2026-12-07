@@ -4,13 +4,15 @@
   const _cdm = typeof cdm !== 'undefined' ? cdm : null;
   const _custom = (key, href) => (typeof section === 'function' && section(item, key)) || { key, label: key, canEdit: true, editHref: href, modal: false };
 %>
+<%# Its heading is the section's label, so a name given in Customise mode shows here. %>
+<% const _heading = (typeof card !== 'undefined' && card && card.label) || (typeof section === 'function' && (section(item, 'cdm') || {}).label) || 'CDM 2015'; %>
 <% if (_cdm) { %>
 <!-- CDM 2015 -->
 <div id="site-cdm" data-section-card="cdm" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
   <div class="h-1.5 bg-gradient-to-r from-amber-500 to-orange-400"></div>
   <div class="p-6 sm:p-8 space-y-4">
     <div class="flex items-center justify-between gap-3">
-      <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-clipboard-check mr-2 text-amber-500"></i>CDM 2015</h2>
+      <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-clipboard-check mr-2 text-amber-500"></i><%= _heading %></h2>
       <% if (_cdm.canEdit) { %>
         <%- include('../partials/section/_edit-button', { s: _custom('cdm', `/site/${item.uuid}/cdm`), text: _cdm.started ? 'Edit' : 'Answer the questions', id: 'site-cdm-edit', primary: true }) %>
       <% } %>

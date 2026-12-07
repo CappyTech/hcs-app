@@ -10,9 +10,11 @@
   const _notes = item.notes && String(item.notes).trim() ? item.notes : '';
   const _blank = !item.startDate && !item.endDate && !_notes;
 %>
+<%# Its heading is the section's label, so a name given in Customise mode shows here. %>
+<% const _heading = (typeof card !== 'undefined' && card && card.label) || (typeof section === 'function' && (section(item, 'details') || {}).label) || 'Details'; %>
 <section id="section-details" data-section-card="details" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
   <div class="flex items-center justify-between gap-3">
-    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-info-circle mr-2 text-gray-400" aria-hidden="true"></i>Details</h2>
+    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-info-circle mr-2 text-gray-400" aria-hidden="true"></i><%= _heading %></h2>
     <%- include('../partials/section/_edit-button', { s: _sec, id: 'site-edit-details' }) %>
   </div>
 

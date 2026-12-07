@@ -6,9 +6,11 @@
   const _status = item.status || 'Planned';
   const _admin = typeof isAdmin !== 'undefined' && isAdmin;
 %>
+<%# Its heading is the section's label, so a name given in Customise mode shows here. %>
+<% const _heading = (typeof card !== 'undefined' && card && card.label) || (typeof section === 'function' && (section(item, 'managers') || {}).label) || 'Site managers / supervisors'; %>
 <section id="section-managers" data-section-card="managers" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 sm:p-6 space-y-3">
   <div class="flex items-center justify-between gap-3">
-    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-person-badge mr-2 text-gray-400" aria-hidden="true"></i>Site managers / supervisors</h2>
+    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-person-badge mr-2 text-gray-400" aria-hidden="true"></i><%= _heading %></h2>
     <% if (_managers.length) { %><%- include('../partials/section/_edit-button', { s: _sec }) %><% } %>
   </div>
   <% if (_managers.length) { %>
