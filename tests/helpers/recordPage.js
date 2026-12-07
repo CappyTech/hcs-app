@@ -66,7 +66,7 @@ export function entriesFor(sections, Model, config, model, item, canEdit = true)
  *   canEdit   true | false | [section keys]
  *   locals    the model's readLocals (and anything else)
  */
-export async function renderRecordPage(model, item, { user = { role: 'admin' }, canEdit = true, canUpdate = true, canDelete = true, locals = {}, config: override } = {}) {
+export async function renderRecordPage(model, item, { user = { role: 'admin' }, canEdit = true, canUpdate = true, canDelete = true, locals = {}, archive = null, config: override } = {}) {
   const { mdb, page, sections, fm } = await loadModels();
   const Model = mdb.INTERNAL[model] || mdb.REST[model];
   const config = override || fm.mergedConfigFor(model);
@@ -81,6 +81,7 @@ export async function renderRecordPage(model, item, { user = { role: 'admin' }, 
   const recordPage = await page.recordPageLocals({
     req, model, Model, config, item, schema, entries,
     locals: { ...base, ...locals, canUpdate, canDelete },
+    archive,
     singular: model,
   });
   const section = (a, b) => entries[typeof a === 'string' ? a : b] || null;

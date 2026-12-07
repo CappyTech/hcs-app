@@ -178,6 +178,16 @@ describe('record page: generic models (no page of their own)', () => {
     assert.match(part.html, /Not filled in:/);
   });
 
+  it('offers Archive (or Restore) in place of Delete where the record is archived, not deleted', async () => {
+    const item = { _id: oid(), uuid: 'l1', name: 'A place' };
+    const archive = { archivable: true, archived: false, canArchive: true, archiveUrl: '/locations/l1/archive' };
+    const { html } = await render('location', item, { archive });
+    assert.match(html, /<form method="POST" action="\/locations\/l1\/archive"[^>]*data-archive-form/);
+    assert.doesNotMatch(html, /href="[^"]*\/delete"/);
+    const restored = await render('location', item, { archive: { archivable: true, archived: true, canRestore: true, restoreUrl: '/locations/l1/restore' } });
+    assert.match(restored.html, /action="\/locations\/l1\/restore"/);
+  });
+
   it('shows no Edit, Delete or fallback to someone who can only read', async () => {
     const { html } = await render('location', { _id: oid(), uuid: 'c1', name: 'Wales day' },
       { user: { role: 'employee' }, canEdit: false, canUpdate: false, canDelete: false });
