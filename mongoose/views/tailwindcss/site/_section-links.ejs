@@ -1,0 +1,38 @@
+<%
+  // Site page, linked records section: the saved location, project and quote.
+  const _sec = typeof section === 'function' ? section(item, 'links') : null;
+  const _project = (typeof project !== 'undefined') ? project : null;
+  const _location = (typeof location !== 'undefined') ? location : null;
+  const _quote = (typeof quote !== 'undefined') ? quote : null;
+  const _none = !_project && !_location && !_quote;
+%>
+<div id="section-links" data-section-card="links">
+  <div class="flex items-center justify-between gap-3 mb-2">
+    <h2 class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400"><i class="bi bi-link-45deg mr-1"></i>Linked records</h2>
+    <%- include('../partials/section/_edit-button', { s: _sec }) %>
+  </div>
+  <% if (_none) { %>
+    <p class="text-sm text-gray-500 dark:text-gray-400">No saved location, project or quote linked.</p>
+  <% } else { %>
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+    <% if (_location) { %>
+    <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+      <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Saved location</div>
+      <div class="text-sm font-medium"><a href="<%= linkTo('location', _location.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _location.name %></a></div>
+    </div>
+    <% } %>
+    <% if (_project) { %>
+    <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+      <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Project</div>
+      <div class="text-sm font-medium"><a href="<%= linkTo('project', _project.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _project.name %></a></div>
+    </div>
+    <% } %>
+    <% if (_quote) { %>
+    <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
+      <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Quote</div>
+      <div class="text-sm font-medium"><a href="<%= linkTo('quote', _quote.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _quote.label %></a></div>
+    </div>
+    <% } %>
+  </div>
+  <% } %>
+</div>

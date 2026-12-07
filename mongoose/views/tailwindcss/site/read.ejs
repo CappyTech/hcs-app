@@ -2,23 +2,15 @@
   // Streamlined site detail view. Resolved refs (project, location, quote) and
   // the related assignments list are provided by the site config's readLocals.
   const _status = item.status || 'Planned';
-  const _project = (typeof project !== 'undefined') ? project : null;
-  const _location = (typeof location !== 'undefined') ? location : null;
-  const _quote = (typeof quote !== 'undefined') ? quote : null;
   const _asgs = (typeof assignments !== 'undefined' && Array.isArray(assignments)) ? assignments : [];
-  const _managers = (typeof siteManagers !== 'undefined' && Array.isArray(siteManagers)) ? siteManagers : [];
   const _safety = typeof safety !== 'undefined' ? safety : null;
   const _cdm = typeof cdm !== 'undefined' ? cdm : null;
   const _em = typeof emergency !== 'undefined' ? emergency : null;
   const _siteQuery = `?f_siteId=${encodeURIComponent(item.uuid)}`;
   const _canUpdate = typeof canUpdate !== 'undefined' ? canUpdate : isAdmin;
-
-  // Duration in days (inclusive) when both dates are present.
-  let _durationDays = null;
-  if (item.startDate && item.endDate) {
-    const ms = new Date(item.endDate).getTime() - new Date(item.startDate).getTime();
-    if (!Number.isNaN(ms) && ms >= 0) _durationDays = Math.round(ms / 86400000) + 1;
-  }
+  // The Emergency and CDM sections are custom editors on their own pages; their
+  // canEdit comes from readLocals, the address from the section config.
+  const _custom = (key, href) => (typeof section === 'function' && section(item, key)) || { key, label: key, canEdit: true, editHref: href, modal: false };
 %>
 <div class="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
   <a href="/sites" class="inline-flex items-center gap-1.5 text-sm text-green-600 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> Go Back</a>
@@ -28,77 +20,11 @@
     <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
     <div class="p-6 sm:p-8 space-y-6">
 
-      <!-- Header -->
-      <div class="flex items-start justify-between gap-4">
-        <div class="min-w-0">
-          <div class="flex items-center gap-3 flex-wrap">
-            <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100 break-words"><%= item.title %></h1>
-            <%- include('../partials/_status-badge', { status: _status }) %>
-          </div>
-          <% if (item.location) { %>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400"><i class="bi bi-geo-alt mr-1"></i><%= item.location %></p>
-          <% } %>
-        </div>
-        <%- include('../partials/_detail-actions', { basePath: 'site', item }) %>
-      </div>
-
-      <!-- Meta grid -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
-          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Start Date</div>
-          <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= item.startDate ? slimDateTime(item.startDate, ['displayFormat']) : '—' %></div>
-        </div>
-        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
-          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">End Date</div>
-          <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= item.endDate ? slimDateTime(item.endDate, ['displayFormat']) : '—' %></div>
-        </div>
-        <% if (_durationDays != null) { %>
-        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
-          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Duration</div>
-          <div class="text-sm font-medium text-gray-900 dark:text-gray-100"><%= _durationDays %> day<%= _durationDays === 1 ? '' : 's' %></div>
-        </div>
-        <% } %>
-        <% if (_project) { %>
-        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
-          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Project</div>
-          <div class="text-sm font-medium"><a href="<%= linkTo('project', _project.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _project.name %></a></div>
-        </div>
-        <% } %>
-        <% if (_location) { %>
-        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
-          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Saved location</div>
-          <div class="text-sm font-medium"><a href="<%= linkTo('location', _location.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _location.name %></a></div>
-        </div>
-        <% } %>
-        <% if (_quote) { %>
-        <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800 rounded-xl">
-          <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Quote</div>
-          <div class="text-sm font-medium"><a href="<%= linkTo('quote', _quote.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= _quote.label %></a></div>
-        </div>
-        <% } %>
-      </div>
-
-      <!-- Site managers -->
-      <div id="site-managers-card">
-        <h2 class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><i class="bi bi-person-badge mr-1"></i>Site managers / supervisors</h2>
-        <% if (_managers.length) { %>
-          <p class="text-sm text-gray-800 dark:text-gray-200">
-            <% _managers.forEach((m, i) => { %><% if (isAdmin) { %><a href="<%= linkTo('user', m.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= m.username %></a><% } else { %><%= m.username %><% } %><%= i < _managers.length - 1 ? ', ' : '' %><% }) %>
-          </p>
-        <% } else if (_status !== 'Completed') { %>
-          <p class="text-sm text-amber-700 dark:text-amber-400">Nobody named. Site managers and supervisors can't see this site until someone is.</p>
-        <% } else { %>
-          <p class="text-sm text-gray-500 dark:text-gray-400">Nobody named.</p>
-        <% } %>
-      </div>
-
-      <!-- Notes -->
-      <% if (item.notes && String(item.notes).trim()) { %>
-        <div>
-          <h2 class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><i class="bi bi-card-text mr-1"></i>Notes</h2>
-          <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed"><%= item.notes %></p>
-        </div>
-      <% } %>
+      <%# Each part is a section card (sectionService): its own Edit button
+          opens a modal for just that part, and the card is redrawn in place after a save. %>
+      <%- include('_section-details') %>
+      <%- include('_section-links') %>
+      <%- include('_section-managers') %>
 
     </div>
   </div>
@@ -111,7 +37,7 @@
       <div class="flex items-center justify-between gap-3">
         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-hospital mr-2 text-red-500"></i>Emergency and welfare</h2>
         <% if (_em.canEdit) { %>
-          <a id="site-emergency-edit" href="/site/<%= item.uuid %>/emergency" class="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 transition shadow-sm"><i class="bi bi-pencil"></i> <%= _em.started ? 'Edit' : 'Fill in' %></a>
+          <%- include('../partials/section/_edit-button', { s: _custom('emergency', `/site/${item.uuid}/emergency`), text: _em.started ? 'Edit' : 'Fill in', id: 'site-emergency-edit', primary: true }) %>
         <% } %>
       </div>
       <% if (!_em.started) { %>
@@ -150,7 +76,7 @@
       <div class="flex items-center justify-between gap-3">
         <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-clipboard-check mr-2 text-amber-500"></i>CDM 2015</h2>
         <% if (_cdm.canEdit) { %>
-          <a id="site-cdm-edit" href="/site/<%= item.uuid %>/cdm" class="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 transition shadow-sm"><i class="bi bi-pencil"></i> <%= _cdm.started ? 'Edit' : 'Answer the questions' %></a>
+          <%- include('../partials/section/_edit-button', { s: _custom('cdm', `/site/${item.uuid}/cdm`), text: _cdm.started ? 'Edit' : 'Answer the questions', id: 'site-cdm-edit', primary: true }) %>
         <% } %>
       </div>
       <% if (!_cdm.started) { %>

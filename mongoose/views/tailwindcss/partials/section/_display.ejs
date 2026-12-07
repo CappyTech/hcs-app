@@ -1,0 +1,31 @@
+<%
+  // One field's value for reading, by its display hint (fieldModelService).
+  // Locals: f (the field), value, refs (the records it links, from
+  // sectionService.resolveRefs), canLink (link to the linked records).
+  const _refs = (typeof refs !== 'undefined' && refs) || [];
+  const _link = typeof canLink !== 'undefined' ? canLink : false;
+  const _blank = value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length);
+%>
+<% if (f.ref) { %>
+  <% if (!_refs.length) { %><span class="text-gray-400">—</span><% } else { %>
+    <% _refs.forEach((r, i) => { %><% if (_link && r.uuid) { %><a href="<%= linkTo(r.ref, r.uuid) %>" class="text-green-600 dark:text-green-400 hover:underline"><%= r.label %></a><% } else { %><%= r.label %><% } %><%= i < _refs.length - 1 ? ', ' : '' %><% }) %>
+  <% } %>
+<% } else if (_blank) { %>
+  <span class="text-gray-400">—</span>
+<% } else if (f.display === 'badge') { %>
+  <%- include('../_status-badge', { status: value }) %>
+<% } else if (f.display === 'date') { %>
+  <%= typeof slimDateTime === 'function' ? slimDateTime(value, ['displayFormat']) : new Date(value).toLocaleDateString('en-GB') %>
+<% } else if (f.display === 'yesno') { %>
+  <%= value === true || value === 'true' ? 'Yes' : 'No' %>
+<% } else if (f.display === 'currency') { %>
+  £<%= Number(value).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+<% } else if (f.display === 'list') { %>
+  <%= (Array.isArray(value) ? value : [value]).join(', ') %>
+<% } else if (f.display === 'paragraph') { %>
+  <span class="whitespace-pre-line"><%= value %></span>
+<% } else if (typeof value === 'object') { %>
+  <span class="text-gray-400">(<%= Array.isArray(value) ? `${value.length} items` : 'details' %>)</span>
+<% } else { %>
+  <%= value %>
+<% } %>

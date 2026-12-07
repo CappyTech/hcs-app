@@ -1,0 +1,117 @@
+<%
+  // One form control for one field of the field model (fieldModelService), by
+  // its kind. Locals: f (the field), value, referenceData, suggestions, config,
+  // fieldErrors. Used by the section editors (modal and full page).
+  const _key = f.key;
+  const _name = _key.includes('.') ? _key.split('.').map((p, i) => (i ? `[${p}]` : p)).join('') : _key;
+  const _id = `sf-${_key.replace(/\./g, '-')}`;
+  const _err = (typeof fieldErrors !== 'undefined' && fieldErrors && fieldErrors[_key]) || '';
+  const _errId = `${_id}-error`;
+  const _a11y = _err ? `aria-invalid="true" aria-describedby="${_errId}"` : '';
+  const _req = f.required ? 'required' : '';
+  const _input = 'w-full rounded-xl border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500';
+  const _label = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+  const _refs = (typeof referenceData !== 'undefined' && referenceData && referenceData[_key]) || [];
+  const _labelOf = (r) => {
+    if (config && config.referenceLabelFormat && config.referenceLabelFormat[_key]) {
+      try { return String(config.referenceLabelFormat[_key](r)); } catch (e) { /* fall through */ }
+    }
+    return String(r.name || r.Name || r.title || r.username || r.Number || r.uuid || r._id);
+  };
+  const _dateValue = (v) => {
+    if (!v) return '';
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? String(v) : d.toISOString().slice(0, 10);
+  };
+  // Ids as text, without blanks (the "+ Add someone…" choice posts an empty value).
+  const _strs = (v) => [...new Set((Array.isArray(v) ? v : [v])
+    .filter((x) => x !== undefined && x !== null && x !== '')
+    .map((x) => String(x && x._id ? x._id : x)))];
+%>
+<div class="space-y-1" data-section-field="<%= _key %>">
+<% if (f.kind === 'ref-list') {
+     const _chosen = _strs(value);
+     const _byId = new Map(_refs.map((r) => [String(r._id), r]));
+     const _sugg = ((typeof suggestions !== 'undefined' && suggestions && suggestions[_key]) || []).filter((id) => _byId.has(id) && !_chosen.includes(id));
+     const _rest = _refs.filter((r) => !_chosen.includes(String(r._id)));
+     const _empty = config && config.referenceEmpty && config.referenceEmpty[_key];
+     const _chip = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm cursor-pointer select-none transition border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 has-[:checked]:border-green-500 has-[:checked]:bg-green-50 dark:has-[:checked]:bg-green-900/30 has-[:checked]:text-green-800 dark:has-[:checked]:text-green-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green-500';
+%>
+  <fieldset data-reflist="<%= _key %>" <%- _err ? `aria-describedby="${_errId}"` : '' %>>
+    <legend class="<%= _label %>"><%= f.label %></legend>
+    <div class="flex flex-wrap gap-2 min-h-[2.25rem]" data-reflist-chosen>
+      <% _chosen.forEach((id) => { const r = _byId.get(id); %>
+        <label class="group <%= _chip %>" data-reflist-chip="<%= id %>">
+          <input type="checkbox" name="<%= _name %>" value="<%= id %>" checked class="sr-only" aria-label="<%= r ? _labelOf(r) : 'Removed record' %>">
+          <span class="group-has-[:checked]:no-underline line-through"><%= r ? _labelOf(r) : 'Removed record' %></span>
+          <i class="bi bi-x-lg text-xs hidden group-has-[:checked]:inline" aria-hidden="true"></i>
+          <span class="sr-only group-has-[:checked]:hidden">(will be removed)</span>
+        </label>
+      <% }) %>
+      <% if (!_chosen.length) { %><p class="text-sm text-gray-500 dark:text-gray-400 py-1.5" data-reflist-none>Nobody yet.</p><% } %>
+    </div>
+    <% if (_sugg.length) { %>
+      <div class="mt-3" data-reflist-suggested>
+        <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1.5">Suggested: on this site this week</p>
+        <div class="flex flex-wrap gap-2">
+          <% _sugg.forEach((id) => { const r = _byId.get(id); %>
+            <label class="group <%= _chip %> border-dashed" data-reflist-chip="<%= id %>" data-reflist-suggestion>
+              <input type="checkbox" name="<%= _name %>" value="<%= id %>" class="sr-only" aria-label="Add <%= _labelOf(r) %>">
+              <i class="bi bi-plus-lg text-xs group-has-[:checked]:hidden" aria-hidden="true"></i>
+              <span><%= _labelOf(r) %></span>
+              <i class="bi bi-x-lg text-xs hidden group-has-[:checked]:inline" aria-hidden="true"></i>
+            </label>
+          <% }) %>
+        </div>
+      </div>
+    <% } %>
+    <div class="mt-3">
+      <label for="<%= _id %>-add" class="sr-only">Add to <%= f.label %></label>
+      <input type="search" id="<%= _id %>-search" placeholder="Search to add someone…" autocomplete="off" hidden data-reflist-search
+        class="<%= _input %> text-sm mb-1.5" aria-label="Search to add to <%= f.label %>">
+      <select id="<%= _id %>-add" name="<%= _name %>" data-reflist-add class="<%= _input %> text-sm" <%- _a11y %>>
+        <option value="">+ Add someone…</option>
+        <% _rest.forEach((r) => { %><option value="<%= r._id %>"><%= _labelOf(r) %></option><% }) %>
+      </select>
+      <% if (!_refs.length && _empty) { %>
+        <p class="mt-1.5 text-sm text-gray-500 dark:text-gray-400"><%= _empty.text %><% if (_empty.href) { %> <a href="<%= _empty.href %>" class="font-medium text-green-600 dark:text-green-400 hover:underline"><%= _empty.link %></a><% } %></p>
+      <% } %>
+    </div>
+  </fieldset>
+<% } else if (f.kind === 'boolean') { %>
+  <label class="inline-flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+    <input type="checkbox" id="<%= _id %>" name="<%= _name %>" value="true" <%= value === true || value === 'true' ? 'checked' : '' %> <%- _a11y %>
+      class="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500">
+    <%= f.label %>
+  </label>
+<% } else { %>
+  <label for="<%= _id %>" class="<%= _label %>"><%= f.label %><% if (f.required) { %> <span class="text-red-600" aria-hidden="true">*</span><% } %></label>
+  <% if (f.kind === 'longtext') { %>
+    <textarea id="<%= _id %>" name="<%= _name %>" rows="4" <%= _req %> <%- _a11y %> class="<%= _input %>"><%= value == null ? '' : value %></textarea>
+  <% } else if (f.kind === 'text-list') { %>
+    <textarea id="<%= _id %>" name="<%= _name %>" rows="3" <%- _a11y %> class="<%= _input %>" aria-describedby="<%= _id %>-hint"><%= _strs(value).join('\n') %></textarea>
+    <p id="<%= _id %>-hint" class="text-xs text-gray-500 dark:text-gray-400">One per line.</p>
+  <% } else if (f.kind === 'status' || f.kind === 'enum') { %>
+    <select id="<%= _id %>" name="<%= _name %>" <%= _req %> <%- _a11y %> class="<%= _input %>">
+      <% if (!f.required) { %><option value="">—</option><% } %>
+      <% (f.options || []).filter((o) => o !== null && o !== '').forEach((o) => { %>
+        <option value="<%= o %>" <%= String(value) === String(o) ? 'selected' : '' %>><%= o %></option>
+      <% }) %>
+    </select>
+  <% } else if (f.kind === 'ref') { const _cur = _strs(value)[0] || ''; %>
+    <select id="<%= _id %>" name="<%= _name %>" <%= _req %> <%- _a11y %> class="<%= _input %>">
+      <option value="">— None —</option>
+      <% _refs.forEach((r) => { %>
+        <option value="<%= r._id %>" <%= String(r._id) === _cur ? 'selected' : '' %>><%= _labelOf(r) %></option>
+      <% }) %>
+    </select>
+  <% } else if (f.kind === 'date') { %>
+    <input type="date" id="<%= _id %>" name="<%= _name %>" value="<%= _dateValue(value) %>" <%= _req %> <%- _a11y %> class="<%= _input %>">
+  <% } else if (f.kind === 'number' || f.kind === 'money') { %>
+    <input type="number" step="any" inputmode="decimal" id="<%= _id %>" name="<%= _name %>" value="<%= value == null ? '' : value %>" <%= _req %> <%- _a11y %> class="<%= _input %>">
+  <% } else { %>
+    <input type="text" id="<%= _id %>" name="<%= _name %>" value="<%= value == null ? '' : value %>" <%= _req %> <%- _a11y %> class="<%= _input %>">
+  <% } %>
+<% } %>
+<% if (_err) { %><p id="<%= _errId %>" class="text-sm text-red-600 dark:text-red-400"><%= _err %></p><% } %>
+</div>

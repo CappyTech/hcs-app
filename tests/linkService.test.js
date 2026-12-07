@@ -44,7 +44,7 @@ describe('linkTo builds today\'s record addresses', () => {
   });
   test('unknown actions are a programming error', () => {
     assert.throws(() => linkTo('site', U, 'edit'), /unknown action/);
-    assert.deepEqual([...ACTIONS], ['read', 'create', 'update', 'delete']);
+    assert.deepEqual([...ACTIONS], ['read', 'create', 'update', 'delete', 'section', 'section-undo']);
   });
   test('shorthands', () => {
     assert.equal(readLink('site', U), `/site/read/${U}`);

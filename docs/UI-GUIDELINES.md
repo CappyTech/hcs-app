@@ -12,6 +12,7 @@ Helmet enforces a strict CSP. This means:
 - **No `fetch()`, `XMLHttpRequest`, or `axios` in the browser**.
 - All interactivity must be **HTML forms** — `<form method="GET">` for filtering/search, `<form method="POST">` for mutations.
 - The one legitimate exception is Alpine.js, which is loaded globally via a CSP-approved `src=""` attribute. You may use `x-data`, `x-show`, `x-bind`, `x-on` etc. for purely presentational toggles (collapse, tab switching) that require no server round-trip. Do **not** use Alpine to make network requests.
+- The one script that does use `fetch()` is `public/js/section-modals.js`, the section editor. It only opens section forms and saves them, sending the CSRF token in `X-CSRF-Token`, and every Edit button it handles is also a plain link to the section's own page, so pages work without it. To make part of a record's page editable, give the model `sections` in its CRUD config and use `partials/section/_edit-button`; don't write new fetch code.
 
 ### CSRF
 Every POST/PUT/DELETE form must include a CSRF token. Use the partial:
