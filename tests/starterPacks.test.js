@@ -292,6 +292,7 @@ describe('recording an existing install as on the Construction pack', () => {
     await svc.apply({ op: 'reminder-save', reminder: { model: 'site', missing: 'siteManagers', who: 'admin', day: 'mon' } }, ADMIN);
     configService.setManagedSnapshot({ MODULE_FLEET: 'false' });
     const company = JSON.stringify(svc.current().company);
+    const storedCompany = JSON.stringify(versions.rows[versions.rows.length - 1].company);
     const before = effective();
     const count = versions.rows.length;
 
@@ -299,6 +300,7 @@ describe('recording an existing install as on the Construction pack', () => {
     assert.equal(versions.rows.length, count + 1);
     assert.deepEqual(svc.current().packs.map((x) => x.id), ['construction', 'site-safety', 'cis']);
     assert.equal(JSON.stringify(svc.current().company), company, 'the company layer is not rewritten');
+    assert.equal(JSON.stringify(versions.rows[versions.rows.length - 1].company), storedCompany, 'stored exactly as it was');
     assert.deepEqual(effective(), before, 'before and after are identical');
     assert.equal(modules.isEnabled('fleet'), false, 'their own switch still wins');
 

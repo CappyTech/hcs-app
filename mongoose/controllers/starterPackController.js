@@ -63,7 +63,8 @@ export async function getPage(req, res, next) {
       preview,
       previewError,
       asked,
-      lastIsPack: last?.kind === 'pack',
+      // The startup migration's own record (by "system") changed nothing, so it isn't offered for undo.
+      lastIsPack: last?.kind === 'pack' && last?.byName !== 'system',
       last,
     });
   } catch (err) {
