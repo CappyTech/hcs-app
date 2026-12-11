@@ -11,6 +11,8 @@ import taxService from '../../services/taxService.js';
 import auditLogService from '../../services/auditLogService.js';
 import provider from '../services/payrollProviderService.js';
 import payslips from '../../services/staffologyPayslipService.js';
+import bankCheck from '../services/payrollBankCheckService.js';
+import { canUserOpenPath } from '../services/overviewAccess.js';
 import { takeRates } from './payrollProviderController.js';
 
 const view = (...p) => path.join('tailwindcss', ...p);
@@ -18,7 +20,22 @@ const view = (...p) => path.join('tailwindcss', ...p);
 export const fmtMoney = (n) => (n == null ? '—' : `£${Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 export const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' }) : '—');
 export const taxYearLabel = (y) => (y ? `${y}/${String(Number(y) + 1).slice(-2)}` : '');
-const helpers = { fmtMoney, fmtDate, taxYearLabel, periodKey: provider.periodKey };
+/** A 'yyyy-MM-dd' day as "30 Oct". */
+export const fmtDay = (key) => (key ? new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—');
+const helpers = { fmtMoney, fmtDate, fmtDay, taxYearLabel, periodKey: provider.periodKey };
+
+/**
+ * Closed pay runs against the KashFlow bank (payrollBankCheckService), or
+ * null when it can't be worked out: the page then renders without it.
+ */
+async function bankCheckFor(taxYear) {
+  try {
+    return await bankCheck.loadCheck({ taxYear });
+  } catch (err) {
+    logger.warn(`[payroll] bank check failed: ${err.message}`);
+    return null;
+  }
+}
 
 const notFound = (res, message = 'Not found.') =>
   res.status(404).render(view('error'), { title: '404', error: { title: '404', message } });
@@ -36,12 +53,13 @@ export const renderDashboard = async (req, res, next) => {
   try {
     const years = await provider.listTaxYears();
     const taxYear = pickYear(req, years);
-    const [summary, breakdown] = years.length
-      ? await Promise.all([provider.dashboardSummary(taxYear), provider.paySummary(taxYear)])
-      : [null, null];
+    // Wage line warnings are about now, whichever year the page is showing.
+    const [summary, breakdown, check] = years.length
+      ? await Promise.all([provider.dashboardSummary(taxYear), provider.paySummary(taxYear), bankCheckFor(taxService.getCurrentTaxYear())])
+      : [null, null, null];
     res.render(view('payroll', 'staffologyDashboard'), {
       title: 'Payroll',
-      years, taxYear, summary, breakdown, FLAGS: provider.FLAGS, ...helpers,
+      years, taxYear, summary, breakdown, bankWarnings: check?.warnings || [], FLAGS: provider.FLAGS, ...helpers,
     });
   } catch (err) { next(err); }
 };
@@ -52,10 +70,15 @@ export const renderRuns = async (req, res, next) => {
   try {
     const years = await provider.listTaxYears();
     const taxYear = pickYear(req, years);
-    const runs = years.length ? await provider.listRuns({ taxYear }) : [];
+    const [runs, check] = years.length
+      ? await Promise.all([provider.listRuns({ taxYear }), bankCheckFor(taxYear)])
+      : [[], null];
     res.render(view('payroll', 'staffologyRuns'), {
       title: 'Pay runs',
-      years, taxYear, runs, ...helpers,
+      years, taxYear, runs,
+      bankByKey: check?.byKey || null,
+      canOpenBank: canUserOpenPath(req.user, '/bank'),
+      ...helpers,
     });
   } catch (err) { next(err); }
 };

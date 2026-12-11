@@ -1,0 +1,29 @@
+<%#
+  One pay run's cell in the "Bank line" column (staffologyRuns.ejs).
+  Locals: check (a payrollBankCheckService result, or null for a run that is not checked),
+          canOpenBank (link to the bank line only for someone who may open /bank), fmtMoney, fmtDay.
+%>
+<%
+  const lines = (check && check.lines) || [];
+  const hrefOf = (l) => `/bank/lines/${encodeURIComponent(l.accountId)}/${encodeURIComponent(l.id)}`;
+  const linkClass = 'text-green-700 dark:text-green-400 hover:underline';
+%>
+<% if (!check || check.result === 'not-due') { %>
+  <span class="text-gray-400 dark:text-gray-500">—</span>
+<% } else if (check.result === 'found') { const l = lines[0]; %>
+  <% if (canOpenBank && l) { %><a href="<%= hrefOf(l) %>" class="<%= linkClass %>">Found, <%= fmtDay(l.day) %></a><% } else { %>Found<%= l ? `, ${fmtDay(l.day)}` : '' %><% } %>
+<% } else if (check.result === 'found-split') { %>
+  Found in parts:
+  <% lines.forEach((l, i) => { %><% if (canOpenBank) { %><a href="<%= hrefOf(l) %>" class="<%= linkClass %>"><%= fmtDay(l.day) %></a><% } else { %><%= fmtDay(l.day) %><% } %><%= i < lines.length - 1 ? ', ' : '' %><% }) %>
+<% } else if (check.result === 'different') {
+     const l = lines[0];
+     const text = `${fmtMoney(Math.abs(check.differencePence) / 100)} ${check.differencePence < 0 ? 'over' : 'short'}${check.shortBy ? ` (${check.shortBy}'s pay)` : ''}`; %>
+  <% if (canOpenBank && l) { %><a href="<%= hrefOf(l) %>" class="text-amber-700 dark:text-amber-400 hover:underline"><%= text %></a><% } else { %><span class="text-amber-700 dark:text-amber-400"><%= text %></span><% } %>
+<% } else if (check.warns) { %>
+  <span class="text-[11px] px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700">Not in KashFlow</span>
+<% } else { %>
+  <span class="text-gray-500 dark:text-gray-400">Not entered yet</span>
+<% } %>
+<% if (check && check.payDateKnown === false) { %>
+  <span class="block text-xs text-gray-500 dark:text-gray-400">payment date not known</span>
+<% } %>
