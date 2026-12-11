@@ -82,7 +82,8 @@ const CASES = {
     full: {
       accounts: [account, { ...account, accountId: 999, accountName: 'Unknown account', known: false, isArchived: true }],
       totals: { transactions: 13429, confirmed: 438, suggested: 120, rejected: 3, outstanding: 12991, drifted: 2, progress: 3 },
-      recentSignOffs: [{ uuid: 's-1', accountId: 611594, accountName: 'Main', periodStart: new Date(), periodEnd: new Date(), status: 'signed', signedByName: 'A', signedAt: new Date(), variance: 0 }],      // Closed pay runs whose wage line is missing or different (payrollBankCheckService); made-up figures
+      recentSignOffs: [{ uuid: 's-1', accountId: 611594, accountName: 'Main', periodStart: new Date(), periodEnd: new Date(), status: 'signed', signedByName: 'A', signedAt: new Date(), variance: 0 }],      pullLive: { last: { at: new Date('2026-12-11T12:00:00Z'), by: 'Test Admin', fetched: 3, created: 1 } },
+      // Closed pay runs whose wage line is missing or different (payrollBankCheckService); made-up figures
       payrollLines: [
         { key: '2026-Weekly-30-1', PayPeriod: 'Weekly', Period: 30, Ordinal: 1, payDay: '2026-10-30', expectedPence: 123456, result: 'missing', lines: [], differencePence: null },
         { key: '2026-Weekly-31-1', PayPeriod: 'Weekly', Period: 31, Ordinal: 2, payDay: '2026-11-06', expectedPence: 120000, result: 'different', lines: [{ accountId: 1, id: 77, day: '2026-11-06', paidOutPence: 110000 }], differencePence: 10000 },
@@ -96,6 +97,7 @@ const CASES = {
       rows: [{ ...fullLine, strategy: 'direct', match: fullMatch },
         { ...fullLine, Id: 2, EntityName: 'banktransaction', strategy: 'unlinked', match: null }],
       total: 2, page: 1, pageSize: 50, pageCount: 3,
+      pullLive: { last: { at: new Date('2026-12-11T12:00:00Z'), by: 'Test Admin', fetched: 3, created: 1 } },
     },
     minimal: {
       account: { accountId: 1, accountName: 'X', known: false },
@@ -261,6 +263,29 @@ describe('bank views', () => {
       for (const payrollLines of [null, [], undefined]) {
         const html = await render('index', { ...CASES.index.full, payrollLines });
         assert.ok(!html.includes('Payroll lines'));
+      }
+    });
+  });
+
+  describe('pull live from KashFlow', () => {
+    it('is a button on the bank overview for all accounts, with when it was last used', async () => {
+      const html = await render('index', CASES.index.full);
+      assert.match(html, /<form[^>]*method="POST"[^>]*action="\/bank\/pull"/);
+      assert.ok(html.includes('Pull live from KashFlow'));
+      assert.match(html, /Last pulled live[\s\S]{0,120}by Test Admin/);
+    });
+
+    it('is a button on an account page for that account', async () => {
+      const html = await render('account', CASES.account.full);
+      assert.match(html, /<form[^>]*method="POST"[^>]*action="\/bank\/accounts\/611594\/pull"/);
+      assert.ok(html.includes('Pull live from KashFlow'));
+    });
+
+    it('shows the button without a note before it has ever been used', async () => {
+      for (const view of ['index', 'account']) {
+        const html = await render(view, CASES[view].minimal);
+        assert.ok(html.includes('Pull live from KashFlow'), view);
+        assert.ok(!html.includes('Last pulled live'), view);
       }
     });
   });

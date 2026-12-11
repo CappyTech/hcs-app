@@ -22,6 +22,10 @@ const qs = (over = {}) => {
     <% } %>
   </div>
 
+  <div class="mb-4">
+    <%- include('partials/_pullLive', { action: '/bank/accounts/' + account.accountId + '/pull' }) %>
+  </div>
+
   <!-- Filters -->
   <form method="GET" action="/bank/accounts/<%= account.accountId %>" class="flex gap-2 flex-wrap mb-4">
     <input name="search" value="<%= filters.search %>" aria-label="Search transactions" placeholder="Search description, party or number&hellip;"

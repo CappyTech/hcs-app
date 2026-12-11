@@ -51,6 +51,17 @@ describe('bank routes / permissions consistency', () => {
     }
   });
 
+  it('puts pull live behind the bank guard, as a POST, for all accounts and for one', () => {
+    for (const p of ['/bank/pull', '/bank/accounts/:accountId/pull']) {
+      const route = routes.find((r) => r.path === p);
+      assert.ok(route, `missing route ${p}`);
+      assert.equal(route.method, 'post');
+      assert.equal(route.guard, 'bankGuard');
+      const src = routesSrc.match(new RegExp(`router\\.post\\(\\s*'${p.replace(/[/:]/g, (c) => (c === '/' ? '\\/' : c))}'[^;]*;`))[0];
+      assert.match(src, /pullLimiter/, 'rate limited');
+    }
+  });
+
   it('validates CSRF after multer on the statement upload', () => {
     // The global CSRF middleware runs before the multipart body is parsed, so
     // it sees no token on this request. Validation has to run again once
