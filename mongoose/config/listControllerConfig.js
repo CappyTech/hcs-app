@@ -2717,6 +2717,7 @@ export default {
   // ── HR records (see CRUDControllerConfig for access) ────────────────
   absenceRecord: {
     title: 'Sickness Absence',
+    createTitle: 'Record sickness',
     listPath: '/absencerecords',
     description: {
       create: 'Record a spell of sickness, its fit note and the return-to-work conversation.',
@@ -2747,6 +2748,7 @@ export default {
   },
   familyLeave: {
     title: 'Family Leave',
+    createTitle: 'Record family leave',
     listPath: '/familyleaves',
     description: {
       create: 'Record maternity, paternity, adoption, shared parental, neonatal, carer\'s or bereavement leave.',
@@ -2784,6 +2786,7 @@ export default {
   },
   hrCase: {
     title: 'Disciplinary & Grievance',
+    createTitle: 'Open a case',
     listPath: '/hrcases',
     description: {
       create: 'Open a disciplinary, grievance or capability case.',
@@ -2824,6 +2827,7 @@ export default {
   },
   employeeReview: {
     title: 'Reviews',
+    createTitle: 'Record a review',
     listPath: '/employeereviews',
     description: {
       create: 'Record a probation review, appraisal or one-to-one.',
@@ -2856,6 +2860,7 @@ export default {
   },
   employeeChecklist: {
     title: 'Starter & Leaver Checklists',
+    createTitle: 'Start a checklist',
     listPath: '/employeechecklists',
     description: {
       create: 'Start a checklist for someone joining or leaving.',
@@ -2907,6 +2912,7 @@ export default {
   },
   healthSurveillance: {
     title: 'Health Surveillance',
+    createTitle: 'Record a health check',
     listPath: '/healthsurveillances',
     description: {
       create: 'Record a HAVS, skin, hearing or lung function check.',

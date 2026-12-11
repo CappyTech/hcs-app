@@ -391,6 +391,7 @@ describe('generic handlers go through the write check', () => {
       secret: String,
       locked: String,
       notes: String,
+      done: { type: Boolean, default: false },
       lines: [new mongoose.Schema({ amount: Number })],
       payroll: { rate: Number, source: String },
     }, { timestamps: true });
@@ -464,6 +465,20 @@ describe('generic handlers go through the write check', () => {
     assert.equal(hookCalls.length, 1);
     assert.equal(hookCalls[0].previous.title, 'Old');
     assert.deepEqual(hookCalls[0].changed.sort(), ['notes', 'payroll.rate', 'title']);
+  });
+
+  it('a ticked yes/no box saves yes, and an unticked one saves no', async () => {
+    const uuid = '22222222-2222-4222-8222-222222222222';
+    const post = (done) => run(crud.default.updateWriteCheckProbe, {
+      method: 'POST', path: `/writecheckprobe/${uuid}`, user: ADMIN, params: { uuid }, body: { title: 'T', done },
+    });
+    store.length = 0;
+    store.push({ uuid, title: 'T', done: false, lines: [], payroll: {} });
+    // The form sends a hidden "false", then "true" when the box is ticked.
+    assert.equal((await post(['false', 'true'])).status, 302);
+    assert.equal(String(store[0].done), 'true');
+    assert.equal((await post('false')).status, 302);
+    assert.equal(String(store[0].done), 'false');
   });
 
   it('update of a missing record is a 404, not a silent success', async () => {
