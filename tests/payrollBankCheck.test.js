@@ -278,6 +278,16 @@ describe('payrollBankCheck: loading', () => {
     assert.deepEqual(out.results.map((r) => [r.TaxYear, r.result, r.lines[0].id]), [[2027, 'found', 202], [2026, 'found', 201]]);
   });
 
+  it('reads the runs paid just either side of an older tax year, so a neighbour\'s line is not lent to it', async () => {
+    const db = fakeDb({ entries: [entry()], lines: [] });
+    await loadCheck({ taxYear: 2025, now: T, db });
+    const ranges = db.seen.entries[0].$or.map((c) => c.PaymentDate).filter((r) => r && r.$lte);
+    const covers = (day) => ranges.some((r) => r.$gte <= at(day) && r.$lte >= at(day));
+    assert.ok(covers('2026-04-10'), 'first run of the next tax year');
+    assert.ok(covers('2025-04-04'), 'last run of the tax year before');
+    assert.ok(!covers('2026-05-01') && !covers('2025-03-01'));
+  });
+
   it('does not read the bank when there are no pay entries', async () => {
     const db = fakeDb();
     assert.deepEqual(await loadCheck({ taxYear: 2026, now: T, db }), { results: [], byKey: {}, warnings: [] });

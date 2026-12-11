@@ -226,13 +226,16 @@ export function pickWarnings(results = []) {
 
 // ── Reads ────────────────────────────────────────────────────────────────────
 
+/** Runs paid within this many days of a tax year's start are settled with both years. */
+const EDGE_DAYS = CANDIDATE_BEFORE_DAYS + CANDIDATE_AFTER_DAYS + 1;
 const ENTRY_FIELDS = 'TaxYear PayPeriod Period Ordinal StartDate EndDate PaymentDate IsClosed PayrollCode EmployeeName Totals';
 const LINE_FIELDS = 'AccountId Id Date Type Comment PaidOut EntityName';
 
 /**
- * The check for one tax year. Runs paid in the last 90 days are always read
- * with it, so the warnings and a page showing the year agree on which run
- * owns a line, also across 6 April.
+ * The check for one tax year. Runs paid in the last 90 days, and those paid
+ * just either side of the year, are always read with it, so the warnings and
+ * a page showing any year agree on which run owns a line, also across 6 April.
+ * The results therefore include a few runs of the neighbouring years.
  *
  * @returns {Promise<{ results: object[], byKey: object, warnings: object[] } | null>}
  *          null when the Staffology copy or the bank lines are not connected
@@ -243,7 +246,14 @@ export async function loadCheck({ taxYear, now = new Date(), db = mdb } = {}) {
   if (!Entry || !BankTransaction) return null;
 
   const since = new Date(now.getTime() - (WARN_RANGE_DAYS + 1) * DAY_MS);
-  const entries = await Entry.find({ $or: [{ TaxYear: Number(taxYear) }, { PaymentDate: { $gte: since } }] })
+  // The runs paid just either side of the tax year are read too: the last run
+  // of one year and the first of the next can want the same bank line.
+  const edge = (year) => {
+    const start = Date.UTC(year, 3, 6);
+    return { PaymentDate: { $gte: new Date(start - EDGE_DAYS * DAY_MS), $lte: new Date(start + EDGE_DAYS * DAY_MS) } };
+  };
+  const year = Number(taxYear);
+  const entries = await Entry.find({ $or: [{ TaxYear: year }, { PaymentDate: { $gte: since } }, edge(year), edge(year + 1)] })
     .select(ENTRY_FIELDS).lean();
   const runs = groupRuns(entries);
   if (!runs.length) return { results: [], byKey: {}, warnings: [] };
