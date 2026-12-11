@@ -419,6 +419,9 @@ export default {
       'probation.outcome': 'Probation outcome',
       'writtenStatement.issuedDate': 'Written statement of terms issued',
       'writtenStatement.signedDate': 'Written statement signed',
+      // This list replaces the list config's on forms, so the emergency contact is named here too.
+      contactName: 'Emergency contact name',
+      contactNumber: 'Emergency contact phone',
       'leaving.noticeGivenDate': 'Notice given',
       'leaving.lastWorkingDate': 'Last working day',
       'leaving.reason': 'Reason for leaving',

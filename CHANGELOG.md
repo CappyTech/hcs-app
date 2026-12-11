@@ -17,6 +17,9 @@ All notable changes to hcs-app will be documented here. Format follows [Keep a C
 - HR reminders name the record to open, and in "what needs me" they open that record or the section to fill in.
 - "Add fit note" and "Mark as back" on a person's HR card open their own short forms.
 
+### Fixed
+- The emergency contact fields on an employee's Personal form read "Emergency contact name" and "Emergency contact phone". Since 6.204.0 the form showed them as "Contact Name" and "Contact Number".
+
 ## [6.204.0] - 2026-12-11
 
 ### Added
