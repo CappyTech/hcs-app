@@ -2,6 +2,16 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.206.0] - 2026-12-11
+
+### Added
+- **Pay runs checked against the KashFlow bank** (payroll run in Staffology). For each closed pay run hcs-app works out the wage line KashFlow should hold (what the staff took home, on the payment date) and looks for it in the bank lines.
+- **A "Bank line" column on the pay runs page.** It says Found (with a link to the line), Found in parts, how much a line is short or over (and whose pay it is, when the gap is exactly one person's pay), Not in KashFlow, or Not entered yet.
+- **A warning on the payroll dashboard** when closed pay runs have no matching wage line, and a **"Payroll lines" panel on the bank page** listing them with the date and amount to enter. The panel is only for people who may also open the payroll dashboard.
+- **A line in "What needs me" on the home page** for each pay run whose wages are not in KashFlow or are there at a different amount.
+- A missing or different line warns from 3 days after the payment date, for runs paid in the last 90 days. One bank line is never counted for two pay runs.
+- Worked out each time from the synced data: nothing is stored, and nothing is written to Staffology or KashFlow.
+
 ## [6.205.0] - 2026-12-11
 
 ### Added
