@@ -51,4 +51,63 @@ async function pullEntity(entityType, entityId) {
   return data;
 }
 
-export default { pullEntity, syncBaseUrl };
+/**
+ * Ask hcs-sync to fetch the recent bank lines from KashFlow now (its
+ * POST /api/bank/pull, hcs-sync 0.23.0+), for one bank account or all of
+ * them. Behind "Pull live from KashFlow" on the bank pages.
+ *
+ * Never throws: every way it can fail comes back as a reason and a plain
+ * message to show the person who pressed the button.
+ *
+ * @param {object} [p]
+ * @param {number|null} [p.accountId]  one account; null for every account
+ * @returns {Promise<
+ *   { ok: true, from: string, pulledAt: string, accounts: object[], fetched: number, created: number, updated: number, failed: number } |
+ *   { ok: false, reason: 'not-configured'|'busy'|'unavailable'|'failed', message: string }>}
+ */
+async function pullBankLines({ accountId = null } = {}, { http = axios } = {}) {
+  const apiKey = String(process.env.HCS_SYNC_API_KEY || '').trim();
+  const base = syncBaseUrl();
+  if (!apiKey || !base) {
+    return { ok: false, reason: 'not-configured', message: 'hcs-sync is not set up, so bank lines cannot be pulled.' };
+  }
+
+  let data;
+  try {
+    ({ data } = await http.post(
+      `${base}/api/bank/pull`,
+      accountId == null ? {} : { accountId },
+      { headers: { 'Content-Type': 'application/json', 'X-Sync-Api-Key': apiKey }, timeout: 60000 },
+    ));
+  } catch (err) {
+    const status = err?.response?.status;
+    logger.warn(`[hcsSyncService] bank pull failed: ${status || err?.code || ''} ${err?.message || err}`);
+    if (!err?.response) return { ok: false, reason: 'unavailable', message: 'hcs-sync could not be reached.' };
+    if (status === 409) return { ok: false, reason: 'busy', message: 'hcs-sync is busy with a sync. Try again in a minute.' };
+    if (status === 404) return { ok: false, reason: 'unavailable', message: 'This hcs-sync does not have pull live yet. It needs updating.' };
+    const told = typeof err.response.data?.message === 'string' ? err.response.data.message.trim() : '';
+    return { ok: false, reason: 'failed', message: told || 'The pull failed.' };
+  }
+
+  const accounts = Array.isArray(data?.accounts) ? data.accounts : [];
+  if (!data?.ok) {
+    const told = (typeof data?.message === 'string' && data.message.trim()) || accounts.find((a) => a?.error)?.error;
+    return { ok: false, reason: 'failed', message: told || 'The pull failed.' };
+  }
+  const good = accounts.filter((a) => !a?.error);
+  const sum = (key) => good.reduce((n, a) => n + (Number(a?.[key]) || 0), 0);
+  const out = {
+    ok: true,
+    from: data.from,
+    pulledAt: data.pulledAt,
+    accounts,
+    fetched: sum('fetched'),
+    created: sum('created'),
+    updated: sum('updated'),
+    failed: accounts.length - good.length,
+  };
+  logger.info(`[hcsSyncService] Pulled ${out.fetched} bank lines via hcs-sync (${out.created} new, ${out.failed} accounts failed)`);
+  return out;
+}
+
+export default { pullEntity, pullBankLines, syncBaseUrl };
