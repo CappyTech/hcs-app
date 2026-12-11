@@ -63,8 +63,11 @@ async function pullEntity(entityType, entityId) {
  * @param {number|null} [p.accountId]  one account; null for every account
  * @returns {Promise<
  *   { ok: true, from: string, pulledAt: string, accounts: object[], fetched: number, created: number, updated: number, failed: number } |
- *   { ok: false, reason: 'not-configured'|'busy'|'unavailable'|'failed', message: string }>}
+ *   { ok: false, reason: 'not-configured'|'busy'|'unavailable'|'timeout'|'failed', message: string }>}
  */
+// Under the 60 seconds a proxy in front of the app may allow the browser's request.
+const PULL_LIVE_TIMEOUT_MS = 45000;
+
 async function pullBankLines({ accountId = null } = {}, { http = axios } = {}) {
   const apiKey = String(process.env.HCS_SYNC_API_KEY || '').trim();
   const base = syncBaseUrl();
@@ -77,22 +80,35 @@ async function pullBankLines({ accountId = null } = {}, { http = axios } = {}) {
     ({ data } = await http.post(
       `${base}/api/bank/pull`,
       accountId == null ? {} : { accountId },
-      { headers: { 'Content-Type': 'application/json', 'X-Sync-Api-Key': apiKey }, timeout: 60000 },
+      { headers: { 'Content-Type': 'application/json', 'X-Sync-Api-Key': apiKey }, timeout: PULL_LIVE_TIMEOUT_MS },
     ));
   } catch (err) {
     const status = err?.response?.status;
     logger.warn(`[hcsSyncService] bank pull failed: ${status || err?.code || ''} ${err?.message || err}`);
-    if (!err?.response) return { ok: false, reason: 'unavailable', message: 'hcs-sync could not be reached.' };
-    if (status === 409) return { ok: false, reason: 'busy', message: 'hcs-sync is busy with a sync. Try again in a minute.' };
-    if (status === 404) return { ok: false, reason: 'unavailable', message: 'This hcs-sync does not have pull live yet. It needs updating.' };
+    if (!err?.response) {
+      // It was reached and may well finish: the pull carries on in hcs-sync.
+      if (err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT') {
+        return { ok: false, reason: 'timeout', message: 'hcs-sync is still pulling. Reload this page in a minute to see the lines.' };
+      }
+      return { ok: false, reason: 'unavailable', message: 'hcs-sync could not be reached.' };
+    }
     const told = typeof err.response.data?.message === 'string' ? err.response.data.message.trim() : '';
-    return { ok: false, reason: 'failed', message: told || 'The pull failed.' };
+    if (status === 409) return { ok: false, reason: 'busy', message: 'hcs-sync is busy with a sync. Try again in a minute.' };
+    // Before 0.23.0 the path does not exist, and hcs-sync's login guard answers
+    // for it first: 401 with no message.
+    if (status === 404 || (status === 401 && !told)) {
+      return { ok: false, reason: 'unavailable', message: 'This hcs-sync does not have pull live yet. It needs updating.' };
+    }
+    if (status === 401 || status === 503) {
+      return { ok: false, reason: 'not-configured', message: 'hcs-sync did not accept this app\u2019s key. Check HCS_SYNC_API_KEY is the same in both.' };
+    }
+    return { ok: false, reason: 'failed', message: told.slice(0, 200) || 'The pull failed.' };
   }
 
   const accounts = Array.isArray(data?.accounts) ? data.accounts : [];
   if (!data?.ok) {
     const told = (typeof data?.message === 'string' && data.message.trim()) || accounts.find((a) => a?.error)?.error;
-    return { ok: false, reason: 'failed', message: told || 'The pull failed.' };
+    return { ok: false, reason: 'failed', message: String(told || '').slice(0, 200) || 'The pull failed.' };
   }
   const good = accounts.filter((a) => !a?.error);
   const sum = (key) => good.reduce((n, a) => n + (Number(a?.[key]) || 0), 0);
