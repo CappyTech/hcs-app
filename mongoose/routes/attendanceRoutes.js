@@ -7,6 +7,18 @@ import sheet from '../controllers/weeklySheetController.js';
 import importCtrl from '../controllers/workbookImportController.js';
 import person from '../controllers/personAttendanceController.js';
 import signIn from '../controllers/siteSignInController.js';
+import rateLimit from 'express-rate-limit';
+import { getClientIp } from '../../services/ipService.js';
+
+// Each pull is a whole Staffology sync, run by hcs-sync.
+const staffologyPullLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 5,
+  message: 'Too many pulls from Staffology — please wait a few minutes before pulling again.',
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => getClientIp(req),
+});
 
 // Permission groups (accessGroupsConfig): Site Ops view reads the daily and
 // weekly views, edit records attendance and assignments, approve signs them
@@ -88,6 +100,14 @@ router.post(
   "/weekly-flow/:year/:week/record",
   authService.ensureGroup("siteOps", "edit", "admin", "accountant"),
   flow.postRecord,
+);
+// "Pull from Staffology" on step 5: hcs-sync runs its Staffology sync now.
+// Payroll edit, since it is the payroll run being checked.
+router.post(
+  "/weekly-flow/:year/:week/staffology-pull",
+  authService.ensureGroup("payroll", "edit", "admin", "accountant"),
+  staffologyPullLimiter,
+  flow.postStaffologyPull,
 );
 
 // Weekly sheet: the WEEKLY ATTENDANCE spreadsheet as one page (people by

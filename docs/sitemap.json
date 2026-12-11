@@ -39151,6 +39151,16 @@
       "source": "attendanceRoutes.js"
     },
     {
+      "method": "POST",
+      "path": "/weekly-flow/:year/:week/staffology-pull",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "accountant"
+      ],
+      "source": "attendanceRoutes.js"
+    },
+    {
       "method": "GET",
       "path": "/weekly-management/:year?/:week?",
       "access": "roles",

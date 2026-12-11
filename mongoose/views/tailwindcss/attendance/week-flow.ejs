@@ -1,6 +1,8 @@
 <%#
-  Weekly attendance flow: one payroll week, done in four steps.
-  Locals: week, flow, lockedRun, employees, subcontractors, dayLabels, canApprove, personKey, crumbs
+  Weekly attendance flow: one payroll week, done in four steps, plus a fifth
+  in Staffology mode: what to change in the Staffology pay run.
+  Locals: week, flow, lockedRun, employees, subcontractors, dayLabels, canApprove, personKey, crumbs,
+          staffologyChanges (or null), canPullStaffology
 %>
 <%
   const base = `/weekly-flow/${week.year}/${week.week}`;
@@ -61,8 +63,19 @@
   <% } %>
 
   <!-- Steps -->
-  <ol class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-    <% flow.steps.forEach((s) => { %>
+  <%
+    const staffologyChanges = locals.staffologyChanges || null;
+    const stepTiles = staffologyChanges ? [...flow.steps, {
+      n: 5,
+      label: 'Staffology',
+      done: !!staffologyChanges.period && staffologyChanges.period.state === 'open' && !staffologyChanges.rows.length,
+      summary: !staffologyChanges.period ? 'No pay period yet'
+        : staffologyChanges.rows.length ? `${staffologyChanges.rows.length} to look at`
+        : 'Nothing to change',
+    }] : flow.steps;
+  %>
+  <ol class="grid grid-cols-2 <%= stepTiles.length > 4 ? 'lg:grid-cols-5' : 'lg:grid-cols-4' %> gap-3 mb-8">
+    <% stepTiles.forEach((s) => { %>
       <li>
         <a href="#step-<%= s.n %>" class="flex items-start gap-3 p-3 rounded-xl border transition hover:shadow-sm <%= s.done ? 'border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900' %>">
           <span class="flex-none w-7 h-7 rounded-full flex items-center justify-center text-sm font-semibold <%= s.done ? 'bg-green-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300' %>">
@@ -343,4 +356,8 @@
       </div>
     </div>
   </section>
+
+  <% if (staffologyChanges) { %>
+    <%- include('./_staffologyChanges', { staffologyChanges, canPullStaffology: !!locals.canPullStaffology, week }) %>
+  <% } %>
 </div>
