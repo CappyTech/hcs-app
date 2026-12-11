@@ -9,6 +9,8 @@
   const _c = staffologyChanges;
   const _period = _c.period;
   const _preview = _period && _period.state === 'preview';
+  const _closed = _period && _period.state === 'closed';
+  const _closures = _c.closures || [];
   const _h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
   const _card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm';
   const _th = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
@@ -31,6 +33,8 @@
     'no-basis': 'Check by hand: no hours or days set in Staffology',
     'no-hours': `Check by hand: ${r.missingHours} day${r.missingHours === 1 ? ' has' : 's have'} no hours recorded`,
     unlinked: 'Check by hand: not linked to an hcs-app employee',
+    closure: 'Check by hand: bank holiday or company day in this period',
+    duplicate: 'Check by hand: more than one entry in the run, or more than one person with this payroll ID',
   }[r.kind] || 'Check by hand');
 %>
 <section id="step-5" class="mb-10 scroll-mt-24">
@@ -38,7 +42,9 @@
     <div class="min-w-0">
       <h2 class="<%= _h2 %>">5. Changes to make in Staffology</h2>
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        <% if (_period) { %>
+        <% if (_closed) { %>
+          The pay run for <%= _short(_period.from) %> to <%= _short(_period.to) %> is closed.
+        <% } else if (_period) { %>
           <%= _preview ? "Before the run is opened, against Staffology's defaults" : 'Against the open run' %>, <%= _short(_period.from) %> to <%= _short(_period.to) %>.
           Planned and confirmed days count as well as approved ones.
         <% } else { %>
@@ -60,7 +66,15 @@
     <% } %>
   </div>
 
-  <% if (_period && !_c.rows.length) { %>
+  <% if (_period && !_closed && _closures.length) { %>
+    <div class="mb-3 border rounded-2xl p-4 text-sm border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200">
+      <i class="bi bi-calendar-x" aria-hidden="true"></i>
+      This period includes <%= _closures.map((c) => `${_weekday(c.day)} (${c.title})`).join(', ') %>.
+      Attendance does not say how that day is paid, so differences are shown for you to check, not as changes to make.
+    </div>
+  <% } %>
+  <% if (_closed) { %>
+  <% } else if (_period && !_c.rows.length) { %>
     <div class="border rounded-2xl p-4 text-sm border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-300">
       <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
       Nothing to change. <%= _preview ? 'The defaults agree with attendance.' : 'The run agrees with attendance.' %>

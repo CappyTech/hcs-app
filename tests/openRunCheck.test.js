@@ -43,15 +43,23 @@ describe('pickPeriod', () => {
     assert.equal(pickPeriod({ entries: [entry('A', { PayPeriod: 'Monthly', StartDate: day('2026-12-01'), EndDate: day('2026-12-31') })], weekDays: WEEK }), null);
   });
 
-  test('when two open runs overlap the week, the later one wins', () => {
-    const p = pickPeriod({ entries: [entry('A'), entry('A', { StartDate: day('2026-12-10'), EndDate: day('2026-12-16') })], weekDays: WEEK });
-    assert.equal(p.from, '2026-12-10');
-    assert.equal(p.state, 'open');
+  test('a week shows the one period that ends in it, not every period it touches', () => {
+    // 10 to 16 Dec touches the week of 5 to 11 Dec but ends in the next one.
+    const next = entry('A', { StartDate: day('2026-12-10'), EndDate: day('2026-12-16') });
+    assert.equal(pickPeriod({ entries: [entry('A'), next], weekDays: WEEK }).from, '2026-12-03');
+    assert.equal(pickPeriod({ entries: [next], weekDays: WEEK }), null);
+    const before = ['2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'];
+    assert.equal(pickPeriod({ entries: [entry('A')], weekDays: before }), null);
   });
 
-  test('a closed run covering the week is not offered again as a preview of itself', () => {
-    const p = pickPeriod({ entries: [entry('A', { IsClosed: true })], weekDays: ['2026-12-05', '', '', '', '', '', '2026-12-09'] });
-    assert.equal(p, null);
+  test('once the run that ends in the week is closed, it says closed and does not move on to the next period', () => {
+    const p = pickPeriod({ entries: [entry('A', { IsClosed: true })], weekDays: WEEK });
+    assert.deepEqual(p, { from: '2026-12-03', to: '2026-12-09', state: 'closed', key: '2026-12-03_2026-12-09' });
+  });
+
+  test('a closed run with an open extra run on the same dates is open', () => {
+    const p = pickPeriod({ entries: [entry('A', { IsClosed: true }), entry('B')], weekDays: WEEK });
+    assert.equal(p.state, 'open');
   });
 });
 
@@ -174,12 +182,90 @@ describe('checkPeriod: check by hand', () => {
   });
 
   test('a missing or zero figure in Staffology is never a change row', () => {
-    for (const over of [{ PayAmountMultiplier: null }, { PayAmountMultiplier: 0 }, { PayBasis: 'Monthly' }, { PayBasis: null }]) {
+    for (const over of [{ PayAmountMultiplier: null }, { PayAmountMultiplier: 0 }, { PayBasis: null }]) {
       const row = only(check({ entries: [entry('A', over)], employees: [emp('A')], attendance: days('A', FOUR) }));
       assert.equal(row.kind, 'no-basis', JSON.stringify(over));
       assert.equal(row.action, 'check');
       assert.equal(row.to, null);
     }
+  });
+
+  test('a salaried person (a pay basis that is neither hourly nor daily) is never listed', () => {
+    assert.deepEqual(check({ entries: [entry('A', { PayBasis: 'Monthly', PayAmountMultiplier: 1 })], employees: [emp('A')], attendance: days('A', FOUR) }).rows, []);
+  });
+
+  test('a holiday request, a sickness record or family leave in the period means check by hand, even with no attendance row for it', () => {
+    const leave = [{ employeeId: 'e-A', from: '2026-12-08', to: '2026-12-12', type: 'holiday' }];
+    const row = only(check({ entries: [entry('A')], employees: [emp('A')], attendance: days('A', FOUR.slice(0, 3)), leave }));
+    assert.equal(row.kind, 'leave');
+    assert.equal(row.action, 'check');
+    assert.equal(row.to, null);
+    assert.deepEqual(row.leaveDays, [{ day: '2026-12-08', type: 'holiday' }, { day: '2026-12-09', type: 'holiday' }]);
+    const off = only(check({ entries: [entry('A')], employees: [emp('A')], leave: [{ employeeId: 'e-A', from: '2026-11-20', to: null, type: 'sick' }] }));
+    assert.equal(off.kind, 'leave');
+    assert.equal(off.leaveDays.length, 7);
+  });
+
+  test('leave outside the period, or someone else\'s, changes nothing', () => {
+    const leave = [{ employeeId: 'e-A', from: '2026-12-10', to: '2026-12-12', type: 'holiday' }, { employeeId: 'e-B', from: '2026-12-03', to: '2026-12-09', type: 'holiday' }];
+    assert.equal(only(check({ entries: [entry('A')], employees: [emp('A')], attendance: days('A', FOUR), leave })).kind, 'change-hours');
+  });
+
+  test('a day listed by both a leave record and an attendance row is listed once', () => {
+    const leave = [{ employeeId: 'e-A', from: '2026-12-09', to: '2026-12-09', type: 'holiday' }];
+    const row = only(check({ entries: [entry('A')], employees: [emp('A')], attendance: [...days('A', FOUR), att('A', '2026-12-09', { type: 'holiday' })], leave }));
+    assert.equal(row.leaveDays.length, 1);
+  });
+
+  test('a bank holiday or shutdown day in the period: figures are shown but not as an instruction', () => {
+    const closures = [{ day: '2026-12-07', title: 'Made-up bank holiday' }];
+    const res = check({ entries: [entry('A'), entry('B'), entry('C')], employees: [emp('A'), emp('B'), emp('C')], attendance: [...days('A', FOUR), ...days('C', FIVE)], closures });
+    assert.deepEqual(res.rows.map((r) => [r.name, r.kind, r.action, r.from, r.to]), [
+      ['Person A', 'closure', 'check', 40, 32],
+      ['Person B', 'closure', 'check', 40, 0],
+    ]);
+    assert.deepEqual(res.closures, closures);
+    assert.deepEqual(check({ entries: [entry('A')], employees: [emp('A')], attendance: days('A', FOUR), closures: [{ day: '2026-12-10', title: 'Outside' }] }).rows[0].kind, 'change-hours');
+  });
+
+  test('two entries in the run for one person: one row, no figure', () => {
+    const row = only(check({ entries: [entry('A'), entry('A', { PayAmountMultiplier: 2 })], employees: [emp('A')], attendance: days('A', FOUR) }));
+    assert.equal(row.kind, 'duplicate');
+    assert.equal(row.action, 'check');
+    assert.equal(row.to, null);
+  });
+
+  test('a closed entry beside an open extra run is not compared, and its person is not "not in the run"', () => {
+    const res = check({ entries: [entry('A', { IsClosed: true }), entry('B')], employees: [emp('A'), emp('B')], attendance: [...days('A', FOUR), ...days('B', FIVE)] });
+    assert.deepEqual(res.rows, []);
+  });
+
+  test('an entry the latest sync did not see again (taken out of the run) is not listed', () => {
+    const gone = entry('B', { SyncedAt: new Date('2026-12-11T07:00:00Z') });
+    const res = check({ entries: [entry('A'), gone], employees: [emp('A'), emp('B')], attendance: [...days('A', FIVE), ...days('B', FOUR)] });
+    assert.deepEqual(res.rows, []);
+    assert.equal(res.lastSyncedAt.toISOString(), '2026-12-11T09:00:00.000Z');
+  });
+
+  test('two hcs-app employees with one payroll code: check by hand, no figure', () => {
+    const twin = emp('A', { _id: 'e-A2', uuid: 'uuid-A2', name: 'Person A2' });
+    const res = check({ entries: [entry('A')], employees: [emp('A'), twin], attendance: [...days('A', FOUR), att('A', '2026-12-09', { employeeId: 'e-A2' })] });
+    const row = only(res);
+    assert.equal(row.kind, 'duplicate');
+    assert.equal(row.to, null);
+  });
+
+  test('a day with two records and no hours on either is one day without hours', () => {
+    const attendance = [...days('A', FOUR), att('A', '2026-12-09', { hoursWorked: 0 }), att('A', '2026-12-09', { hoursWorked: null })];
+    assert.equal(only(check({ entries: [entry('A')], employees: [emp('A')], attendance })).missingHours, 1);
+  });
+});
+
+describe('checkPeriod: a closed run', () => {
+  test('lists nothing', () => {
+    const res = checkPeriod({ period: { ...PERIOD, state: 'closed' }, entries: [entry('A', { IsClosed: true })], employees: [emp('A')], attendance: days('A', FOUR), payrollEmployees: [pe('A')] });
+    assert.deepEqual(res.rows, []);
+    assert.equal(res.period.state, 'closed');
   });
 });
 
@@ -255,17 +341,21 @@ describe('checkPeriod: the result', () => {
   });
 
   test('last synced is the newest sync time of what was compared', () => {
-    const res = check({ entries: [entry('A'), entry('B', { SyncedAt: new Date('2026-12-11T10:30:00Z') })], employees: [emp('A'), emp('B')] });
-    assert.equal(res.lastSyncedAt.toISOString(), '2026-12-11T10:30:00.000Z');
+    const res = check({ entries: [entry('A'), entry('B', { SyncedAt: new Date('2026-12-11T09:00:30Z') })], employees: [emp('A'), emp('B')] });
+    assert.equal(res.lastSyncedAt.toISOString(), '2026-12-11T09:00:00.000Z', 'the oldest, so a stale figure is never hidden behind a fresh time');
     assert.equal(check({}).lastSyncedAt, null);
   });
 });
 
 describe('loadForWeek', () => {
   const model = (rows, seen = []) => ({ seen, find: (filter) => { seen.push(filter); const chain = { select: () => chain, lean: async () => rows }; return chain; } });
-  const fakeDb = ({ entries = [], payrollEmployees = [], employees = [], attendance = [] } = {}) => ({
+  const fakeDb = ({ entries = [], payrollEmployees = [], employees = [], attendance = [], holidayRequests = [], absences = [], familyLeave = [], bankHolidays = [], companyDays = [] } = {}) => ({
     STAFFOLOGY: { payrollpayrunentry: model(entries), payrollemployee: model(payrollEmployees) },
-    INTERNAL: { employee: model(employees), attendance: model(attendance) },
+    INTERNAL: {
+      employee: model(employees), attendance: model(attendance),
+      holidayRequest: model(holidayRequests), absenceRecord: model(absences), familyLeave: model(familyLeave),
+      holiday: model(bankHolidays), holidayCustom: model(companyDays),
+    },
   });
   const on = () => true;
   const quiet = { warn: () => {} };
@@ -307,6 +397,55 @@ describe('loadForWeek', () => {
     assert.equal(f.PayPeriod, 'Weekly');
     assert.ok(f.EndDate.$gte < new Date('2026-12-05T00:00:00Z'));
     assert.ok(f.EndDate.$lte > new Date('2026-12-11T00:00:00Z'));
+  });
+
+  test('approved holiday requests, sickness records and family leave are read and stop a figure being suggested', async () => {
+    for (const extra of [
+      { holidayRequests: [{ employeeId: 'e-A', startDate: day('2026-12-09'), endDate: day('2026-12-09'), leaveType: 'annual' }] },
+      { absences: [{ employeeId: 'e-A', startDate: day('2026-12-09'), endDate: null }] },
+      { familyLeave: [{ employeeId: 'e-A', startDate: day('2026-12-01'), endDate: day('2026-12-20') }] },
+    ]) {
+      const db = fakeDb({ entries: [entry('A')], employees: [emp('A')], attendance: days('A', FOUR), ...extra });
+      const row = only(await loadForWeek({ weekDays: WEEK, db, staffologyOn: on, schedule: 'Weekly' }));
+      assert.equal(row.kind, 'leave', Object.keys(extra)[0]);
+      assert.equal(row.to, null);
+    }
+    const db = fakeDb({ entries: [entry('A')] });
+    await loadForWeek({ weekDays: WEEK, db, staffologyOn: on, schedule: 'Weekly' });
+    assert.equal(db.INTERNAL.holidayRequest.seen[0].status, 'approved');
+  });
+
+  test('bank holidays and company days in the period are read', async () => {
+    const db = fakeDb({ entries: [entry('A')], employees: [emp('A')], attendance: days('A', FOUR), bankHolidays: [{ date: '2026-12-07', title: 'Made-up bank holiday' }], companyDays: [{ date: day('2026-12-08'), title: 'Made-up shutdown' }] });
+    const res = await loadForWeek({ weekDays: WEEK, db, staffologyOn: on, schedule: 'Weekly' });
+    assert.equal(only(res).kind, 'closure');
+    assert.deepEqual(res.closures.map((c) => c.day), ['2026-12-07', '2026-12-08']);
+  });
+
+  test('it still works where the leave and holiday collections are not loaded', async () => {
+    const db = fakeDb({ entries: [entry('A')], employees: [emp('A')], attendance: days('A', FOUR) });
+    for (const k of ['holidayRequest', 'absenceRecord', 'familyLeave', 'holiday', 'holidayCustom']) delete db.INTERNAL[k];
+    assert.equal(only(await loadForWeek({ weekDays: WEEK, db, staffologyOn: on, schedule: 'Weekly' })).kind, 'change-hours');
+  });
+
+  test('a closed run: nothing is compared and attendance is not read', async () => {
+    const db = fakeDb({ entries: [entry('A', { IsClosed: true })], employees: [emp('A')], attendance: days('A', FOUR) });
+    const res = await loadForWeek({ weekDays: WEEK, db, staffologyOn: on, schedule: 'Weekly' });
+    assert.equal(res.period.state, 'closed');
+    assert.deepEqual(res.rows, []);
+    assert.equal(db.INTERNAL.attendance.seen.length, 0);
+  });
+
+  test('summer time: the period is read by London days', async () => {
+    const e = entry('A', { StartDate: new Date('2026-07-02T00:00:00Z'), EndDate: new Date('2026-07-08T00:00:00Z') });
+    const summer = ['2026-07-04', '2026-07-05', '2026-07-06', '2026-07-07', '2026-07-08', '2026-07-09', '2026-07-10'];
+    // Five days stored at London midnight (23:00Z the day before), one of them the period's last day.
+    const attendance = ['2026-07-02', '2026-07-03', '2026-07-06', '2026-07-07', '2026-07-08'].map((k) => ({ employeeId: 'e-A', date: new Date(new Date(`${k}T00:00:00Z`).getTime() - 3600000), type: 'work', status: 'approved', hoursWorked: 8 }));
+    const db = fakeDb({ entries: [e], employees: [emp('A')], attendance });
+    const res = await loadForWeek({ weekDays: summer, db, staffologyOn: on, schedule: 'Weekly' });
+    assert.equal(db.INTERNAL.attendance.seen[0].date.$gte.toISOString(), '2026-07-01T23:00:00.000Z');
+    assert.equal(db.INTERNAL.attendance.seen[0].date.$lte.toISOString(), '2026-07-08T22:59:59.999Z');
+    assert.deepEqual(res.rows, []);
   });
 
   test('a failed read answers null instead of breaking the page', async () => {

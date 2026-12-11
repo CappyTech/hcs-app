@@ -8,8 +8,11 @@ import openRunCheck from '../services/openRunCheckService.js';
 import hcsSync from '../services/hcsSyncService.js';
 import auditLog from '../../services/auditLogService.js';
 
+const PAYROLL_ROLES = ['admin', 'accountant'];
+/** Step 5 shows hours and pay rates, so only payroll people see it, not everyone who can open the page. */
+export const canSeeStaffologyChanges = (user) => !!user && (PAYROLL_ROLES.includes(user.role) || rbac.hasGroup(user, 'payroll', 'view'));
 /** Who may press "Pull from Staffology": the same people the route lets through. */
-const canPullStaffology = (user) => ['admin', 'accountant'].includes(user?.role) || rbac.hasGroup(user, 'payroll', 'edit');
+export const canPullStaffology = (user) => !!user && (PAYROLL_ROLES.includes(user.role) || rbac.hasGroup(user, 'payroll', 'edit'));
 
 const params = (req) => [parseInt(req.params.year), parseInt(req.params.week)];
 const back = (req, anchor) => `/weekly-flow/${parseInt(req.params.year)}/${parseInt(req.params.week)}${anchor ? `#${anchor}` : ''}`;
@@ -20,7 +23,7 @@ export const getWeekFlow = async (req, res, next) => {
   try {
     const { week, flow, lockedRun, employees, subcontractors } = await weeklyFlowService.loadWeek(...params(req));
     // Null outside Staffology mode, and when it cannot be worked out: the page still opens.
-    const staffologyChanges = await openRunCheck.loadForWeek({ weekDays: week.days });
+    const staffologyChanges = canSeeStaffologyChanges(req.user) ? await openRunCheck.loadForWeek({ weekDays: week.days }) : null;
     res.render(path.join('tailwindcss', 'attendance', 'week-flow'), {
       title: `Weekly attendance — Tax Week ${week.week}`,
       week,
@@ -106,7 +109,7 @@ export const postStaffologyPull = async (req, res, next) => {
       return res.redirect(back(req, 'step-5'));
     }
     auditLog.record('staffology_pulled_live', req, { meta: { payRuns: result.payRuns, problems: result.problems } });
-    req.flash('success', hcsSync.staffologyPullMessage(result));
+    req.flash(result.problems ? 'warning' : 'success', hcsSync.staffologyPullMessage(result));
     res.redirect(back(req, 'step-5'));
   } catch (err) {
     next(err);
