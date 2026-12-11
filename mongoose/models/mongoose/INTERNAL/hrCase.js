@@ -51,20 +51,19 @@ const hrCaseSchema = new mongoose.Schema({
 // confidential in the audit trail as the reasons.
 hrCaseSchema.set('auditRedact', [...CONFIDENTIAL_FIELDS, 'outcome', 'investigator', 'hearingChair', 'companion']);
 
-hrCaseSchema.pre('validate', function (next) {
+hrCaseSchema.pre('validate', function () {
   if (this.outcome && !this.outcomeDate) {
-    return next(new Error('Add the date the outcome was given.'));
+    throw new Error('Add the date the outcome was given.');
   }
   if (WARNING_OUTCOMES.includes(this.outcome) && !this.warningExpiryDate) {
-    return next(new Error('A written warning needs the date it expires.'));
+    throw new Error('A written warning needs the date it expires.');
   }
   if (this.status === 'Closed' && !this.closedDate) {
     this.closedDate = new Date();
   }
   if (this.outcomeDate && this.raisedDate && this.outcomeDate < this.raisedDate) {
-    return next(new Error('The outcome date is before the case was raised.'));
+    throw new Error('The outcome date is before the case was raised.');
   }
-  next();
 });
 
 hrCaseSchema.index({ employeeId: 1, raisedDate: -1 });

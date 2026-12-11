@@ -61,11 +61,10 @@ const bankSignOffSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-bankSignOffSchema.pre('validate', function (next) {
+bankSignOffSchema.pre('validate', function () {
   if (this.periodStart && this.periodEnd && this.periodEnd < this.periodStart) {
-    return next(new Error('Period end must be on or after the period start.'));
+    throw new Error('Period end must be on or after the period start.');
   }
-  next();
 });
 
 bankSignOffSchema.index({ accountId: 1, periodEnd: -1 });

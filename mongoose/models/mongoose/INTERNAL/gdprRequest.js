@@ -72,27 +72,25 @@ const gdprRequestSchema = new mongoose.Schema(
 );
 
 // Auto-set 30-day response deadline on first save
-gdprRequestSchema.pre('save', function (next) {
+gdprRequestSchema.pre('save', function () {
   if (this.isNew && !this.deadline) {
     const d = new Date();
     d.setDate(d.getDate() + 30);
     this.deadline = d;
   }
-  next();
 });
 
 // Core separation-of-duties guard: a user may never review their own request.
 // This runs on every save (save validates first) so it cannot be bypassed by a
 // direct findOneAndUpdate. A validation error rather than a plain Error, so a
 // form shows it beside the field instead of a 500 page.
-gdprRequestSchema.pre('validate', function (next) {
+gdprRequestSchema.pre('validate', function () {
   if (
     this.reviewedBy &&
     String(this.reviewedBy) === String(this.requestedBy)
   ) {
     this.invalidate('reviewedBy', 'A user may not review their own GDPR request.');
   }
-  next();
 });
 
 // Compound index: admin dashboard sorted by status + date

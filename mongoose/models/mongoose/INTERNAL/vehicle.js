@@ -121,9 +121,9 @@ vehicleSchema.virtual('displayName').get(function () {
 });
 
 // ── Pre-validate: XOR guard for employee / subcontractor ─────────────────
-vehicleSchema.pre('validate', function (next) {
+vehicleSchema.pre('validate', function () {
     if (this.employeeId && this.subcontractorId) {
-        return next(new Error('Vehicle must be assigned to either an employee or a subcontractor, not both.'));
+        throw new Error('Vehicle must be assigned to either an employee or a subcontractor, not both.');
     }
 
     // Warn when compliance dates are already past
@@ -135,7 +135,6 @@ vehicleSchema.pre('validate', function (next) {
         }
     }
 
-    next();
 });
 
 export default {

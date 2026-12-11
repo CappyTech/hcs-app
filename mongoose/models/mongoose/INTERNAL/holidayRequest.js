@@ -35,11 +35,10 @@ const holidayRequestSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-holidayRequestSchema.pre('validate', function (next) {
+holidayRequestSchema.pre('validate', function () {
   if (this.startDate && this.endDate && this.endDate < this.startDate) {
-    return next(new Error('End date must be on or after the start date.'));
+    throw new Error('End date must be on or after the start date.');
   }
-  next();
 });
 
 // Manager dashboard: pending first, newest first

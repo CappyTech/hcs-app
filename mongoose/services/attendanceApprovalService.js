@@ -225,7 +225,7 @@ export async function approveOne(req, uuid, db = mdb) {
   const updated = await db.INTERNAL.attendance.findOneAndUpdate(
     { _id: record._id, status: record.status || 'pending' },
     approvalUpdate(d.next, req.user._id),
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!updated) return { ok: false, reason: 'Someone else changed this record. Refresh and try again.', status: 409 };
   if (d.next === 'approved') {
@@ -244,7 +244,7 @@ export async function rejectOne(req, uuid, reason, db = mdb) {
   const updated = await db.INTERNAL.attendance.findOneAndUpdate(
     { _id: record._id, status: record.status || 'pending' },
     rejectionUpdate(req.user._id, reason),
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!updated) return { ok: false, reason: 'Someone else changed this record. Refresh and try again.', status: 409 };
   await personNotices.attendanceDecided({ action: 'rejected', records: [plain(updated)], actorId: req.user._id, db });
@@ -274,7 +274,7 @@ export async function notAttendedOne(req, uuid, db = mdb) {
   const updated = await db.INTERNAL.attendance.findOneAndUpdate(
     { _id: record._id, status: record.status || 'pending' },
     notAttendedUpdate(record, req.user._id),
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!updated) return { ok: false, reason: 'Someone else changed this record. Refresh and try again.', status: 409 };
   await personNotices.attendanceDecided({ action: 'not-attended', records: [plain(updated)], actorId: req.user._id, db });
@@ -289,7 +289,7 @@ export async function confirmOne(req, uuid, db = mdb) {
   const updated = await db.INTERNAL.attendance.findOneAndUpdate(
     { _id: record._id, status: 'planned' },
     { status: 'pending' },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!updated) return { ok: false, reason: 'Someone else changed this record. Refresh and try again.', status: 409 };
   return { ok: true, record: updated };

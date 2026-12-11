@@ -97,7 +97,7 @@ export async function runBackfill({ OcrDocument, NotificationLog, apply = false,
 
     if (plan.classify) {
       const updated = apply
-        ? await OcrDocument.findOneAndUpdate(plan.classify.filter, plan.classify.update, { new: true }).lean()
+        ? await OcrDocument.findOneAndUpdate(plan.classify.filter, plan.classify.update, { returnDocument: 'after' }).lean()
         : true;
       if (updated) {
         changed = true;

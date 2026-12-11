@@ -1008,7 +1008,7 @@ export const updateAttendance = async (req, res, next) => {
     const updated = await mdb.INTERNAL.attendance.findOneAndUpdate(
       { uuid: req.params.uuid, status: record.status },
       update,
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
 
     if (!updated) {
@@ -1227,7 +1227,7 @@ export const updateAssignment = async (req, res, next) => {
     }
 
     const updated = await mdb.INTERNAL.assignment
-      .findOneAndUpdate({ uuid: req.params.uuid }, update, { new: true, runValidators: true })
+      .findOneAndUpdate({ uuid: req.params.uuid }, update, { returnDocument: 'after', runValidators: true })
       .lean();
 
     if (!updated) return res.status(404).json({ success: false, error: 'Assignment not found.' });
@@ -1326,7 +1326,7 @@ export const updateVehicleDeployment = async (req, res, next) => {
     if (notes !== undefined) update.notes = String(notes || '').trim() || null;
 
     const updated = await mdb.INTERNAL.vehicleDeployment
-      .findOneAndUpdate({ uuid: req.params.uuid }, update, { new: true, runValidators: true })
+      .findOneAndUpdate({ uuid: req.params.uuid }, update, { returnDocument: 'after', runValidators: true })
       .populate('vehicleId', '_id uuid registrationNumber make model bodyType')
       .populate('driverEmployeeId', '_id uuid name')
       .populate({ path: 'driverSubcontractorId', select: '_id uuid Name', model: mdb.REST?.supplier })

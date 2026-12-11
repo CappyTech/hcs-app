@@ -156,7 +156,7 @@ async function setPreference(userId, typeKey, subscribed) {
   await EmailPreference.findOneAndUpdate(
     { userId: String(userId), typeKey: String(typeKey).toLowerCase() },
     { subscribed: !!subscribed },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
   return true;
 }
@@ -175,7 +175,7 @@ async function setChannelPreference(userId, typeKey, channel, on) {
   await EmailPreference.findOneAndUpdate(
     { userId: String(userId), typeKey: String(typeKey).toLowerCase() },
     { [PREF_FIELD[channel]]: !!on },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
   return true;
 }

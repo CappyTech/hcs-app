@@ -93,7 +93,7 @@ export const postLetterhead = [
         // Cache-busting query string so a replaced logo refreshes immediately.
         update.logoPath = `/company-docs/letterhead/logo?v=${Date.now()}`;
       }
-      await mdb.INTERNAL.letterhead.findOneAndUpdate({}, update, { upsert: true, new: true });
+      await mdb.INTERNAL.letterhead.findOneAndUpdate({}, update, { upsert: true, returnDocument: 'after' });
       req.session.successMessage = 'Letterhead settings saved.';
       res.redirect('/company-docs/letterhead');
     } catch (err) {

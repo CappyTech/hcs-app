@@ -32,9 +32,8 @@ const toolboxTalkRecordSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-toolboxTalkRecordSchema.pre('validate', function (next) {
-  if (!this.attendees?.length) return next(new Error('Tick who attended.'));
-  next();
+toolboxTalkRecordSchema.pre('validate', function () {
+  if (!this.attendees?.length) throw new Error('Tick who attended.');
 });
 
 toolboxTalkRecordSchema.index({ siteId: 1, date: -1 });

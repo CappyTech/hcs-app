@@ -33,7 +33,7 @@ async function record(name, { outcome = 'ok', result = null, error = null } = {}
     return await JobState.findOneAndUpdate(
       { name },
       { lastRunAt: new Date(), lastOutcome: outcome, lastResult: result, lastError: error },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     ).lean();
   } catch (err) {
     logger.warn(`[jobStateService] record(${name}) failed: ${err.message}`);

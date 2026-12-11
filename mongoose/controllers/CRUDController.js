@@ -445,13 +445,13 @@ export function splitListFields(Model, data) {
     // which an update read as "leave it as it was".
     if (Array.isArray(val) && val.includes("")) {
       const p = Model?.schema?.path?.(key);
-      if (p?.instance === "Array" && p.caster?.enumValues?.length) data[key] = val.filter((v) => v !== "");
+      if (p?.instance === "Array" && p.embeddedSchemaType?.enumValues?.length) data[key] = val.filter((v) => v !== "");
       continue;
     }
     if (typeof val !== "string") continue;
     const p = Model?.schema?.path?.(key);
     if (!p || p.instance !== "Array" || p.$isMongooseDocumentArray) continue;
-    const caster = p.caster;
+    const caster = p.embeddedSchemaType;
     if (!caster || caster.instance !== "String" || caster.options?.ref || caster.enumValues?.length) continue;
     data[key] = val.split(/[,\n]/).map((v) => v.trim()).filter(Boolean);
   }
@@ -1145,7 +1145,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             updated = await Model.findOneAndUpdate(
               { uuid: req.params.uuid },
               cleaned,
-              { new: true, runValidators: true, omitUndefined: true },
+              { returnDocument: 'after', runValidators: true, omitUndefined: true },
             );
           }
           if (updated) await afterUpdateHooks(modelName, config, { previous, updated, req, fields: access.fields });

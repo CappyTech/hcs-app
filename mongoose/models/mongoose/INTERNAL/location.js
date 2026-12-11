@@ -45,11 +45,10 @@ const locationSchema = new mongoose.Schema({
   timestamps: true
 });
 
-locationSchema.pre('validate', function (next) {
+locationSchema.pre('validate', function () {
   if (!this.name && !this.address && !this.city && !this.postalCode && !this.country) {
-    return next(new Error('At least one of name, address, city, postalCode, or country must be provided.'));
+    throw new Error('At least one of name, address, city, postalCode, or country must be provided.');
   }
-  next();
 });
 
 export default {

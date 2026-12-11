@@ -128,7 +128,7 @@ async function set(key, value, updatedBy = null) {
   await model().findOneAndUpdate(
     { key },
     { key, value: await encodeValue(key, raw), secret: registry.isSecret(key), updatedBy },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
   _snapshot.set(key, raw);
   applySnapshot(_snapshot);

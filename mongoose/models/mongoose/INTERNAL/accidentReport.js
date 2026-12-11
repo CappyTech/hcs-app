@@ -73,19 +73,18 @@ const accidentReportSchema = new mongoose.Schema({
 });
 accidentReportSchema.set('auditRedact', HEALTH_FIELDS);
 
-accidentReportSchema.pre('validate', function (next) {
+accidentReportSchema.pre('validate', function () {
   if (this.employeeId && this.subcontractorId) {
-    return next(new Error('Choose the employee or the subcontractor who was hurt, not both.'));
+    throw new Error('Choose the employee or the subcontractor who was hurt, not both.');
   }
   if (!this.siteId && !this.location) {
-    return next(new Error('Say where it happened: choose the site or describe the place.'));
+    throw new Error('Say where it happened: choose the site or describe the place.');
   }
   if (this.occurredAt && this.occurredAt > new Date(Date.now() + 5 * 60 * 1000)) {
-    return next(new Error('When it happened is in the future.'));
+    throw new Error('When it happened is in the future.');
   }
   if (this.status === 'Closed' && !this.closedAt) this.closedAt = new Date();
   if (this.status !== 'Closed') this.closedAt = null;
-  next();
 });
 
 accidentReportSchema.index({ occurredAt: -1 });

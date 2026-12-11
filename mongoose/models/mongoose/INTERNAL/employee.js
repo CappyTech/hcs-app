@@ -169,14 +169,13 @@ employeeSchema.add({
 // invalidate() rather than next(new Error()): a plain Error reached the generic
 // form as a 500 page, while a ValidationError re-shows the form with the
 // message beside the field.
-employeeSchema.pre('validate', function (next) {
+employeeSchema.pre('validate', function () {
   if (this.ir35 && !this.subcontractorSupplierId) {
     this.invalidate('subcontractorSupplierId', 'An IR35 employee must be linked to their supplier record. Choose one, or set IR35 to False.');
   }
   if (!this.ir35 && this.subcontractorSupplierId) {
     this.invalidate('subcontractorSupplierId', 'A supplier record can only be linked when IR35 is True.');
   }
-  next();
 });
 
 // Helper: convert Decimal128 to Number safely
@@ -250,7 +249,7 @@ function computeRatesFrom(baseKind, baseValue, ctx) {
 }
 
 // Pre-validate: enforce that only the definedRate numeric change is accepted; others are derived
-employeeSchema.pre('validate', function (next) {
+employeeSchema.pre('validate', function () {
   try {
     const defined = this.definedRate || 'weekly';
     // Determine if a rate field was modified
@@ -286,10 +285,10 @@ employeeSchema.pre('validate', function (next) {
       // If user changed a specific rate but didn't change definedRate accordingly, block with guidance
       const changedKind = modified.dailyRate ? 'daily' : modified.weeklyRate ? 'weekly' : modified.monthlyRate ? 'monthly' : modified.yearlyRate ? 'yearly' : modified.hourlyRate ? 'hourly' : null;
       if (changedKind && changedKind !== defined) {
-        return next(new Error(`To change ${changedKind} pay, set definedRate to '${changedKind}' first.`));
+        throw new Error(`To change ${changedKind} pay, set definedRate to '${changedKind}' first.`);
       }
       // Else proceed (create without base) — nothing to compute
-      return next();
+      return;
     }
 
     // Compute all rates from the base and overwrite non-defined fields
@@ -313,9 +312,9 @@ employeeSchema.pre('validate', function (next) {
       // No error; silently align to definedRate rule
     }
 
-    return next();
+    return;
   } catch (err) {
-    return next(err);
+    throw err;
   }
 });
 

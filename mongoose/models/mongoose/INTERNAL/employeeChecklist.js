@@ -59,11 +59,10 @@ export function outstandingSteps(doc) {
   return Object.keys(stepsFor(doc?.type)).filter((k) => !doc?.[k]);
 }
 
-employeeChecklistSchema.pre('validate', function (next) {
+employeeChecklistSchema.pre('validate', function () {
   const done = outstandingSteps(this).length === 0;
   if (done && !this.completedDate) this.completedDate = new Date();
   if (!done) this.completedDate = null;
-  next();
 });
 
 employeeChecklistSchema.index({ employeeId: 1, type: 1 });

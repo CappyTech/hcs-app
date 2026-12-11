@@ -169,7 +169,7 @@ async function completeTask(uuid, userId) {
   const task = await Task.findOneAndUpdate(
     { uuid, userId, completed: false },
     { completed: true, completedAt, completedBy: userId },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!task) return null;
   const obj = task.toObject();

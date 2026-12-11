@@ -130,12 +130,11 @@ const ramsSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-ramsSchema.pre('validate', function (next) {
+ramsSchema.pre('validate', function () {
   if (this.documentUrl && !/^https?:\/\//i.test(this.documentUrl)) {
-    return next(new Error('The document link must start with http:// or https://.'));
+    throw new Error('The document link must start with http:// or https://.');
   }
   if (this.status === 'Approved' && !this.approvedDate) this.approvedDate = new Date();
-  next();
 });
 
 // A builder RAMS is written and approved only through /rams/build and its

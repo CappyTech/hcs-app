@@ -346,7 +346,7 @@ export async function update(req, uuid, body = {}) {
     }
   }
   if (!Object.keys(set).length) return decorate(view, req.user);
-  const next = await M.findOneAndUpdate({ uuid }, { $set: set }, { new: true, runValidators: true }).lean();
+  const next = await M.findOneAndUpdate({ uuid }, { $set: set }, { returnDocument: 'after', runValidators: true }).lean();
   return decorate(next, req.user);
 }
 

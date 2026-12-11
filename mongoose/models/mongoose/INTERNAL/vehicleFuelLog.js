@@ -47,11 +47,10 @@ vehicleFuelLogSchema.index({ employeeId: 1 });
 vehicleFuelLogSchema.index({ date: -1 });
 
 // ── Pre-validate: XOR guard for driver ───────────────────────────────────
-vehicleFuelLogSchema.pre('validate', function (next) {
+vehicleFuelLogSchema.pre('validate', function () {
     if (this.employeeId && this.subcontractorId) {
-        return next(new Error('Fuel log driver must be either an employee or a subcontractor, not both.'));
+        throw new Error('Fuel log driver must be either an employee or a subcontractor, not both.');
     }
-    next();
 });
 
 export default {
