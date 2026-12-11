@@ -149,7 +149,7 @@ export const postPullLive = async (req, res, next) => {
     }
 
     const u = req.user || {};
-    const by = [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || u.name || u.username || '';
+    const by = u.name || u.username || '';
     await jobState.record(PULL_LIVE_JOB, {
       outcome: 'ok',
       result: { at: new Date(), by, accountId, fetched: result.fetched, created: result.created },

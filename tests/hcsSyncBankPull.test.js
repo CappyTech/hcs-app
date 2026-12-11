@@ -36,14 +36,15 @@ function fakeHttp({ data = GOOD, error = null } = {}) {
 const status = (code, data) => Object.assign(new Error(`Request failed with status code ${code}`), { response: { status: code, data } });
 
 describe('hcsSyncService.pullBankLines', () => {
-  it('posts to hcs-sync with the shared key and a 60 second limit', async () => {
+  it('posts to hcs-sync with the shared key and a 45 second limit', async () => {
     const http = fakeHttp();
     await hcsSync.pullBankLines({}, { http });
     const [call] = http.calls;
     assert.equal(call.url, 'https://sync.example.test/api/bank/pull');
     assert.deepEqual(call.body, {});
     assert.equal(call.config.headers['X-Sync-Api-Key'], 'test-key');
-    assert.equal(call.config.timeout, 60000);
+    // Under the 60 seconds a proxy in front of the app may allow a request
+    assert.equal(call.config.timeout, 45000);
   });
 
   it('names the account when one is given', async () => {
@@ -83,14 +84,38 @@ describe('hcsSyncService.pullBankLines', () => {
   });
 
   it('says hcs-sync could not be reached when there is no answer', async () => {
-    const out = await hcsSync.pullBankLines({}, { http: fakeHttp({ error: Object.assign(new Error('timeout of 60000ms exceeded'), { code: 'ECONNABORTED' }) }) });
+    const out = await hcsSync.pullBankLines({}, { http: fakeHttp({ error: Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }) }) });
     assert.deepEqual(out, { ok: false, reason: 'unavailable', message: 'hcs-sync could not be reached.' });
+  });
+
+  it('says the pull is still going when hcs-sync takes too long to answer', async () => {
+    for (const code of ['ECONNABORTED', 'ETIMEDOUT']) {
+      const out = await hcsSync.pullBankLines({}, { http: fakeHttp({ error: Object.assign(new Error('timeout of 45000ms exceeded'), { code }) }) });
+      assert.deepEqual(out, { ok: false, reason: 'timeout', message: 'hcs-sync is still pulling. Reload this page in a minute to see the lines.' });
+    }
+  });
+
+  it('says hcs-sync needs updating when an older one asks for a login instead', async () => {
+    // Before 0.23.0 the path is not exempt from the login guard, so the answer is 401 with no message
+    const out = await hcsSync.pullBankLines({}, { http: fakeHttp({ error: status(401, { ok: false, error: 'Not authenticated', login: '/login' }) }) });
+    assert.deepEqual(out, { ok: false, reason: 'unavailable', message: 'This hcs-sync does not have pull live yet. It needs updating.' });
+  });
+
+  it('says the key is wrong when hcs-sync refuses it, or has none of its own', async () => {
+    const expected = { ok: false, reason: 'not-configured', message: 'hcs-sync did not accept this app\u2019s key. Check HCS_SYNC_API_KEY is the same in both.' };
+    assert.deepEqual(await hcsSync.pullBankLines({}, { http: fakeHttp({ error: status(401, { ok: false, message: 'Unauthorized' }) }) }), expected);
+    assert.deepEqual(await hcsSync.pullBankLines({}, { http: fakeHttp({ error: status(503, { ok: false, message: 'API not configured' }) }) }), expected);
+  });
+
+  it('keeps a long reason from hcs-sync short', async () => {
+    const out = await hcsSync.pullBankLines({}, { http: fakeHttp({ error: status(500, { ok: false, message: 'x'.repeat(900) }) }) });
+    assert.equal(out.message.length, 200);
   });
 
   it('passes on the reason hcs-sync gave for any other failure', async () => {
     const told = await hcsSync.pullBankLines({}, { http: fakeHttp({ error: status(500, { ok: false, message: 'MongoDB is not configured' }) }) });
     assert.deepEqual(told, { ok: false, reason: 'failed', message: 'MongoDB is not configured' });
-    const untold = await hcsSync.pullBankLines({}, { http: fakeHttp({ error: status(401, {}) }) });
+    const untold = await hcsSync.pullBankLines({}, { http: fakeHttp({ error: status(502, '<html>Bad gateway</html>') }) });
     assert.deepEqual(untold, { ok: false, reason: 'failed', message: 'The pull failed.' });
   });
 
@@ -137,5 +162,60 @@ describe('POST /bank/accounts/:accountId/pull with a bad account id', () => {
     } finally {
       hcsSync.pullBankLines = original;
     }
+  });
+});
+
+describe('POST /bank/pull', () => {
+  /** Run the handler with hcs-sync, the job state store and the audit log stubbed. */
+  async function press(result, { params = {}, body = {} } = {}) {
+    const { postPullLive } = await import('../mongoose/controllers/bankController.js');
+    const { default: jobState } = await import('../mongoose/services/jobStateService.js');
+    const { default: auditLog } = await import('../services/auditLogService.js');
+    const saved = [hcsSync.pullBankLines, jobState.record, auditLog.record];
+    const seen = { asked: [], recorded: [], audited: [], flashes: [], redirected: null };
+    hcsSync.pullBankLines = async (args) => { seen.asked.push(args); return result; };
+    jobState.record = async (name, state) => { seen.recorded.push([name, state]); };
+    auditLog.record = (type, _req, extra) => { seen.audited.push([type, extra]); };
+    try {
+      const req = { params, body, query: {}, user: { username: 'test.admin' }, flash: (t, m) => seen.flashes.push([t, m]) };
+      await postPullLive(req, { redirect: (to) => { seen.redirected = to; } }, (err) => { throw err; });
+    } finally {
+      [hcsSync.pullBankLines, jobState.record, auditLog.record] = saved;
+    }
+    return seen;
+  }
+  const PULLED = { ok: true, from: '2026-10-12', pulledAt: '2026-12-11T12:00:00.000Z', accounts: [], fetched: 12, created: 2, updated: 1, failed: 0 };
+
+  it('pulls every account, says what came back and notes who pulled', async () => {
+    const seen = await press(PULLED);
+    assert.deepEqual(seen.asked, [{ accountId: null }]);
+    assert.deepEqual(seen.flashes, [['success', 'Pulled 12 bank lines from KashFlow (2 new).']]);
+    assert.equal(seen.redirected, '/bank');
+    const [[name, state]] = seen.recorded;
+    assert.equal(name, 'bank-pull-live');
+    assert.equal(state.outcome, 'ok');
+    assert.ok(state.result.at instanceof Date);
+    assert.deepEqual({ ...state.result, at: null }, { at: null, by: 'test.admin', accountId: null, fetched: 12, created: 2 });
+    assert.equal(seen.audited[0][0], 'bank_lines_pulled_live');
+  });
+
+  it('pulls one account from its page and goes back there', async () => {
+    const seen = await press(PULLED, { params: { accountId: '5' } });
+    assert.deepEqual(seen.asked, [{ accountId: 5 }]);
+    assert.equal(seen.redirected, '/bank/accounts/5');
+    assert.equal(seen.recorded[0][1].result.accountId, 5);
+  });
+
+  it('goes back to the page the button was pressed on, but nowhere outside the app', async () => {
+    assert.equal((await press(PULLED, { body: { returnTo: '/bank/exceptions' } })).redirected, '/bank/exceptions');
+    assert.equal((await press(PULLED, { body: { returnTo: '//evil.example' } })).redirected, '/bank');
+  });
+
+  it('shows the reason and notes nothing when the pull did not happen', async () => {
+    const seen = await press({ ok: false, reason: 'busy', message: 'hcs-sync is busy with a sync. Try again in a minute.' });
+    assert.deepEqual(seen.flashes, [['error', 'hcs-sync is busy with a sync. Try again in a minute.']]);
+    assert.equal(seen.redirected, '/bank');
+    assert.deepEqual(seen.recorded, []);
+    assert.deepEqual(seen.audited, []);
   });
 });
