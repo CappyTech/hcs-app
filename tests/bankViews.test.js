@@ -82,7 +82,11 @@ const CASES = {
     full: {
       accounts: [account, { ...account, accountId: 999, accountName: 'Unknown account', known: false, isArchived: true }],
       totals: { transactions: 13429, confirmed: 438, suggested: 120, rejected: 3, outstanding: 12991, drifted: 2, progress: 3 },
-      recentSignOffs: [{ uuid: 's-1', accountId: 611594, accountName: 'Main', periodStart: new Date(), periodEnd: new Date(), status: 'signed', signedByName: 'A', signedAt: new Date(), variance: 0 }],
+      recentSignOffs: [{ uuid: 's-1', accountId: 611594, accountName: 'Main', periodStart: new Date(), periodEnd: new Date(), status: 'signed', signedByName: 'A', signedAt: new Date(), variance: 0 }],      // Closed pay runs whose wage line is missing or different (payrollBankCheckService); made-up figures
+      payrollLines: [
+        { key: '2026-Weekly-30-1', PayPeriod: 'Weekly', Period: 30, Ordinal: 1, payDay: '2026-10-30', expectedPence: 123456, result: 'missing', lines: [], differencePence: null },
+        { key: '2026-Weekly-31-1', PayPeriod: 'Weekly', Period: 31, Ordinal: 2, payDay: '2026-11-06', expectedPence: 120000, result: 'different', lines: [{ accountId: 1, id: 77, day: '2026-11-06', paidOutPence: 110000 }], differencePence: 10000 },
+      ],
     },
     minimal: { accounts: [], totals: {}, recentSignOffs: [] },
   },
@@ -240,6 +244,26 @@ describe('bank views', () => {
       });
     });
   }
+
+  describe('index: payroll lines', () => {
+    it('lists the pay runs whose wage line is missing or different', async () => {
+      const html = await render('index', CASES.index.full);
+      assert.ok(html.includes('Payroll lines'));
+      assert.ok(html.includes('1,234.56'), 'expected amount of the missing run');
+      assert.ok(html.includes('Not in KashFlow'));
+      assert.ok(html.includes('30 Oct'));
+      assert.match(html, /href="\/bank\/lines\/1\/77"[^>]*>\s*£100\.00 short/);
+      assert.ok(html.includes('Weekly 31 (run 2)'));
+      assert.ok(html.includes('href="/payroll/runs"'));
+    });
+
+    it('leaves the panel out when there is nothing to show or the person may not see pay', async () => {
+      for (const payrollLines of [null, [], undefined]) {
+        const html = await render('index', { ...CASES.index.full, payrollLines });
+        assert.ok(!html.includes('Payroll lines'));
+      }
+    });
+  });
 
   it('includes a CSRF token in every mutating form', async () => {
     for (const [view, cases] of Object.entries(CASES)) {

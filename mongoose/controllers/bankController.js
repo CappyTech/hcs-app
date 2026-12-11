@@ -14,6 +14,11 @@ import transferService from '../services/bankTransferService.js';
 import threeWay from '../services/bankThreeWayService.js';
 import { resolveBankLine, signedAmount, bankLineKey, claimedLines } from '../services/bankLinkService.js';
 import { returnTo } from '../../services/returnToService.js';
+import payrollBankCheck from '../services/payrollBankCheckService.js';
+import { canUserOpenPath } from '../services/overviewAccess.js';
+import { isStaffologyMode } from '../../services/staffologyModeService.js';
+import taxService from '../../services/taxService.js';
+import logger from '../../services/loggerService.js';
 
 /**
  * HTTP layer for bank reconciliation. Thin by design: parse and validate,
@@ -35,11 +40,28 @@ function backTo(req, fallback = '/bank') {
 
 /* ── overview ─────────────────────────────────────────────────────── */
 
+/**
+ * Closed Staffology pay runs whose wage line is missing from KashFlow or
+ * entered at a different amount (payrollBankCheckService). The panel shows pay
+ * totals, so it is only for someone who may also open the payroll dashboard;
+ * null for anyone else, outside Staffology mode, or when it can't be worked out.
+ */
+async function payrollLinesFor(user) {
+  if (!isStaffologyMode() || !canUserOpenPath(user, '/payroll/dashboard')) return null;
+  try {
+    const check = await payrollBankCheck.loadCheck({ taxYear: taxService.getCurrentTaxYear() });
+    return check ? check.warnings : null;
+  } catch (err) {
+    logger.warn(`[bank] payroll lines check failed: ${err.message}`);
+    return null;
+  }
+}
+
 export const getOverview = async (req, res, next) => {
   try {
     await mdb.connect();
-    const overview = await worklist.getOverview();
-    res.render(VIEW('index'), { title: 'Bank Reconciliation', ...overview });
+    const [overview, payrollLines] = await Promise.all([worklist.getOverview(), payrollLinesFor(req.user)]);
+    res.render(VIEW('index'), { title: 'Bank Reconciliation', ...overview, payrollLines });
   } catch (err) { next(err); }
 };
 

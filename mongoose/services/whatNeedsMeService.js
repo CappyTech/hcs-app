@@ -12,6 +12,9 @@ import { scopeQuery as realScopeQuery } from '../../services/dataScopingService.
 import { linkTo } from '../../services/linkService.js';
 import CRUDControllerConfig from '../config/CRUDControllerConfig.js';
 import logger from '../../services/loggerService.js';
+import payrollBankCheck from './payrollBankCheckService.js';
+import { isStaffologyMode } from '../../services/staffologyModeService.js';
+import taxService from '../../services/taxService.js';
 
 /**
  * "What needs me": the top of home. Three short lists, each line an action:
@@ -26,6 +29,9 @@ import logger from '../../services/loggerService.js';
  *            a site past its end date, a vehicle with no MOT date, an
  *            employee with no right to work check); someone who may only
  *            view a site (a Site Manager) gets its site lines read-only
+ *            and, for whoever may open the payroll dashboard while payroll
+ *            is run in Staffology, closed pay runs whose wage line is
+ *            missing from KashFlow or different (payrollBankCheckService)
  *
  * Role-aware by construction: every query is ANDed with the person's data
  * scope for that model (dataScopingService) and only runs when they may use
@@ -86,6 +92,8 @@ export function createWhatNeedsMe({
   canUseAction = null,
   canOpenPath = canUserOpenPath,
   moduleOn = (m) => modules.isModelEnabled(m),
+  payrollBank = payrollBankCheck,
+  staffologyOn = isStaffologyMode,
 } = {}) {
   // CRUDRoutes imports a lot; load it lazily so this module stays light for tests.
   let crud = canUseAction;
@@ -343,6 +351,27 @@ export function createWhatNeedsMe({
     return out;
   }
 
+  /** Closed pay runs whose wage line is not in KashFlow, or is there at a different amount. */
+  async function wagesNotInBank(req, now) {
+    if (!staffologyOn() || !canOpenPath(req.user, '/payroll/dashboard')) return [];
+    const check = await payrollBank.loadCheck({ taxYear: taxService.getCurrentTaxYear(), now });
+    return (check?.warnings || []).map((w) => {
+      const paid = new Date(`${w.payDay}T12:00:00Z`);
+      return {
+        id: `wages:${w.key}`,
+        kind: 'gap',
+        bucket: 'waiting',
+        title: w.result === 'different'
+          ? `Wages paid ${format(paid, 'd MMM')} are in KashFlow at a different amount`
+          : `Wages paid ${format(paid, 'd MMM')} are not in KashFlow`,
+        detail: '',
+        when: paid,
+        severity: 'warning',
+        action: { label: 'See pay runs', href: '/payroll/runs' },
+      };
+    });
+  }
+
   /**
    * @returns {Promise<{ today: object[], week: object[], waiting: object[], total: number }>}
    */
@@ -355,6 +384,7 @@ export function createWhatNeedsMe({
       ['leave', leaveToDecide(req, now)],
       ...gaps(req, now).map((p, i) => [`gap${i}`, p]),
       ['upcoming', comingUp(req, now)],
+      ['wages', wagesNotInBank(req, now)],
     ];
     const settled = await Promise.allSettled(sources.map(([label, p]) => within(Promise.resolve(p), SOURCE_TIMEOUT_MS, label)));
     const items = [];
@@ -373,7 +403,7 @@ export function createWhatNeedsMe({
     return out;
   }
 
-  return { build, myTasks, attendanceApprovals, leaveToDecide, gap, comingUp, recordLinks };
+  return { build, myTasks, attendanceApprovals, leaveToDecide, gap, comingUp, wagesNotInBank, recordLinks };
 }
 
 const instance = createWhatNeedsMe();
