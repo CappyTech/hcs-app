@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  takeHomePence, isWageLike, groupRuns,
+  takeHomePence, isWageLike, groupRuns, checkRuns, pickWarnings,
 } from '../mongoose/services/payrollBankCheckService.js';
 
 // Made-up people and figures throughout.
@@ -80,3 +80,147 @@ describe('payrollBankCheck: expected wage line', () => {
   });
 });
 
+
+const T = new Date('2026-12-11T12:00:00Z');
+const check = (entries, lines, today = T) => checkRuns({ entries, lines, today });
+const at = (day) => new Date(`${day}T00:00:00Z`);
+const TRANSFER = { Type: 'Transfer', Comment: '' };
+
+describe('payrollBankCheck: settling runs against bank lines', () => {
+  it('finds the exact line on the pay day', () => {
+    const [r] = check([entry()], [line()]);
+    assert.equal(r.result, 'found');
+    assert.deepEqual(r.lines, [{ accountId: 1, id: 100, day: '2026-10-30', paidOutPence: 48000, text: 'AE BE wages' }]);
+    assert.equal(r.differencePence, null);
+    assert.equal(r.daysSincePay, 42);
+    assert.equal(r.warns, false);
+  });
+
+  it('finds an exact line a day early or a few days late, but not eight days late', () => {
+    assert.equal(check([entry()], [line({ Date: at('2026-10-29') })])[0].result, 'found');
+    assert.equal(check([entry()], [line({ Date: at('2026-11-04') })])[0].result, 'found');
+    assert.equal(check([entry()], [line({ Date: at('2026-11-07') })])[0].result, 'missing');
+  });
+
+  it('counts an exact line whatever its text says', () => {
+    assert.equal(check([entry()], [line(TRANSFER)])[0].result, 'found');
+  });
+
+  it('gives two equal weeks a line each, newest run first', () => {
+    const out = check([week(0), week(1)], [line(), line({ Id: 101, Date: at('2026-11-06') })]);
+    assert.deepEqual(out.map((r) => [r.Period, r.result, r.lines[0].id]), [[31, 'found', 101], [30, 'found', 100]]);
+  });
+
+  it('never lends the second week\'s line to an equal first week', () => {
+    const out = check([week(0), week(1)], [line({ Id: 101, Date: at('2026-11-06') })]);
+    assert.deepEqual(out.map((r) => [r.Period, r.result]), [[31, 'found'], [30, 'missing']]);
+  });
+
+  it('does not judge a week with no line against the next week\'s line', () => {
+    const out = check([week(0), week(1)], [line({ Id: 101, Date: at('2026-11-06'), PaidOut: 450 })]);
+    assert.deepEqual(out.map((r) => [r.Period, r.result]), [[31, 'different'], [30, 'missing']]);
+  });
+
+  it('finds a total split across two wage lines', () => {
+    const [r] = check([entry(), p2()], [line(), line({ Id: 101, PaidOut: 300.10 })]);
+    assert.equal(r.result, 'found-split');
+    assert.deepEqual(r.lines.map((l) => l.id).sort(), [100, 101]);
+  });
+
+  it('finds the weekly line plus a later top-up of exactly one person\'s pay', () => {
+    const [r] = check([entry(), p2()], [line(), line({ Id: 101, PaidOut: 300.10, Date: at('2026-11-16'), ...TRANSFER })]);
+    assert.equal(r.result, 'found-split');
+    assert.equal(r.lines.length, 2);
+  });
+
+  it('does not count a top-up more than 30 days late', () => {
+    const [r] = check([entry(), p2()], [line(), line({ Id: 101, PaidOut: 300.10, Date: at('2026-11-30'), ...TRANSFER })]);
+    assert.equal(r.result, 'different');
+    assert.equal(r.shortBy, 'Blake Example');
+  });
+
+  it('never settles a run on a lone non-wage line', () => {
+    const [r] = check([entry(), p2()], [line({ PaidOut: 300.10, ...TRANSFER })]);
+    assert.equal(r.result, 'missing');
+  });
+
+  it('says how much a different line is short by', () => {
+    const [r] = check([entry(), p2()], [line({ PaidOut: 680.10 })]);
+    assert.equal(r.result, 'different');
+    assert.equal(r.differencePence, 10000);
+    assert.equal(r.shortBy, null);
+    assert.deepEqual(r.lines.map((l) => l.id), [100]);
+  });
+
+  it('names the person when the line is short by exactly their pay', () => {
+    const [r] = check([entry(), p2()], [line()]);
+    assert.equal(r.differencePence, 30010);
+    assert.equal(r.shortBy, 'Blake Example');
+  });
+
+  it('names nobody when two people are paid the missing amount', () => {
+    const p3 = entry({ PayrollCode: 'P3', EmployeeName: 'Casey Example' });
+    const [r] = check([entry(), p2(), p3], [line({ PaidOut: 780.10 })]);
+    assert.equal(r.differencePence, 48000);
+    assert.equal(r.shortBy, null);
+  });
+
+  it('reports a line over the total as a negative difference', () => {
+    const [r] = check([entry()], [line({ PaidOut: 500 })]);
+    assert.equal(r.differencePence, -2000);
+    assert.equal(r.shortBy, null);
+  });
+
+  it('is missing when there are no lines', () => {
+    assert.equal(check([entry()], [])[0].result, 'missing');
+  });
+
+  it('warns about a missing line only after three days', () => {
+    assert.equal(check([entry()], [], new Date('2026-11-01T12:00:00Z'))[0].warns, false);
+    assert.equal(check([entry()], [], new Date('2026-11-02T12:00:00Z'))[0].warns, false);
+    assert.equal(check([entry()], [], new Date('2026-11-03T12:00:00Z'))[0].warns, true);
+  });
+
+  it('is not due on or before the pay day', () => {
+    for (const today of ['2026-10-30T09:00:00Z', '2026-10-20T09:00:00Z']) {
+      const [r] = check([entry()], [], new Date(today));
+      assert.equal(r.result, 'not-due');
+      assert.equal(r.warns, false);
+    }
+  });
+
+  it('never counts a deleted line, a paid-in line or a document line', () => {
+    const lines = [
+      line({ deletedAt: new Date() }),
+      line({ Id: 101, PaidOut: 0, PaidIn: 480 }),
+      line({ Id: 102, EntityName: 'purchase' }),
+    ];
+    assert.equal(check([entry()], lines)[0].result, 'missing');
+  });
+
+  it('copes with a line that has no type or comment', () => {
+    assert.equal(check([entry()], [line({ Type: null, Comment: null, PaidOut: 450 })])[0].result, 'missing');
+  });
+
+  it('checks a run with no payment date against its end date plus two days', () => {
+    const [r] = check([entry({ PaymentDate: null })], [line()]);
+    assert.equal(r.result, 'found');
+    assert.equal(r.payDateKnown, false);
+  });
+
+  it('gives no result for an open run or a run that expects nothing', () => {
+    const nothing = week(1, { Totals: { NetPay: 0, EmployeePension: 0, TakeHomePay: 0 } });
+    assert.deepEqual(check([entry({ IsClosed: false }), nothing], [line()]), []);
+  });
+
+  it('picks warnings from the last 90 days only', () => {
+    const recent = check([entry(), week(1)], [line()], new Date('2026-11-16T12:00:00Z'));
+    assert.deepEqual(pickWarnings(recent).map((r) => r.Period), [31]);
+    const old = check([entry()], [], new Date('2027-01-28T12:00:00Z'));
+    assert.equal(old[0].daysSincePay, 90);
+    assert.equal(pickWarnings(old).length, 1);
+    const older = check([entry()], [], new Date('2027-01-29T12:00:00Z'));
+    assert.equal(older[0].warns, true);
+    assert.deepEqual(pickWarnings(older), []);
+  });
+});

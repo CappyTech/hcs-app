@@ -95,3 +95,131 @@ export function groupRuns(entries = []) {
   }
   return runs.sort((a, b) => a.payDay.localeCompare(b.payDay) || a.key.localeCompare(b.key));
 }
+
+// ── Settling ─────────────────────────────────────────────────────────────────
+
+/** Most wage lines near one pay day that the parts search will combine. */
+const MAX_NEAR_LINES = 8;
+
+/** Bank lines that could be a wage payment, in the shape the passes use. */
+function usableLines(lines = []) {
+  const out = [];
+  const seen = new Set();
+  for (const l of lines) {
+    if (!l || l.deletedAt || l.EntityName !== 'banktransaction') continue;
+    const amount = pence(l.PaidOut);
+    const key = bankLineKey(l);
+    const day = dayKey(l.Date);
+    if (amount <= 0 || !key || !day || seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      key, amount, dayNo: dayNumber(day), wageLike: isWageLike(l),
+      ref: { accountId: l.AccountId, id: l.Id, day, paidOutPence: amount, text: l.Type || l.Comment || '' },
+    });
+  }
+  return out;
+}
+
+/** Every non-empty subset of a short list, smallest first. */
+function subsets(list) {
+  const out = [];
+  for (let mask = 1; mask < (1 << list.length); mask += 1) out.push(list.filter((_, i) => mask & (1 << i)));
+  return out.sort((a, b) => a.length - b.length);
+}
+
+/**
+ * Settle every closed pay run against the bank lines. One line is only ever
+ * given to one run, so two weeks with the same total need a line each.
+ *
+ *  1. exact      a line for the expected amount near the pay day; where two
+ *                runs want one line, the run paid closer to it gets it
+ *  2. parts      wage lines around the pay day, plus at most one later line
+ *                for exactly one person's pay, adding up to the amount
+ *  3. different  a wage line around the pay day at another amount
+ *  4. missing    none of those
+ *
+ * @param {object} p
+ * @param {object[]} p.entries  pay run entries (lean)
+ * @param {object[]} p.lines    bank lines (lean)
+ * @param {Date} p.today
+ * @returns {object[]} one result per closed run that expects a line, newest pay day first
+ */
+export function checkRuns({ entries = [], lines = [], today = new Date() } = {}) {
+  const todayNo = dayNumber(dayKey(today));
+  const runs = groupRuns(entries)
+    .filter((r) => r.closed && r.expectedPence > 0)
+    .map((r) => ({ run: r, payNo: dayNumber(r.payDay), result: null, took: [] }));
+  const pool = usableLines(lines);
+  const taken = new Set();
+  const take = (state, result, picked) => {
+    state.result = result;
+    state.took = picked;
+    for (const l of picked) taken.add(l.key);
+  };
+  const free = (l) => !taken.has(l.key);
+  const due = runs.filter((s) => s.payNo < todayNo);
+  for (const s of runs) if (s.payNo >= todayNo) s.result = 'not-due';
+
+  // 1. Exact
+  const pairs = [];
+  for (const s of due) {
+    for (const l of pool) {
+      const off = l.dayNo - s.payNo;
+      if (l.amount === s.run.expectedPence && off >= -CANDIDATE_BEFORE_DAYS && off <= CANDIDATE_AFTER_DAYS) pairs.push({ s, l, distance: Math.abs(off) });
+    }
+  }
+  pairs.sort((a, b) => a.distance - b.distance || a.s.payNo - b.s.payNo || a.l.dayNo - b.l.dayNo || a.l.key.localeCompare(b.l.key));
+  for (const { s, l } of pairs) if (!s.result && free(l)) take(s, 'found', [l]);
+
+  const nearWage = (s) => pool
+    .filter((l) => free(l) && l.wageLike && Math.abs(l.dayNo - s.payNo) <= NEAR_DAYS)
+    .sort((a, b) => Math.abs(a.dayNo - s.payNo) - Math.abs(b.dayNo - s.payNo) || a.key.localeCompare(b.key));
+
+  // 2. Parts
+  for (const s of due) {
+    if (s.result) continue;
+    const near = nearWage(s).slice(0, MAX_NEAR_LINES);
+    if (!near.length) continue;
+    const pays = new Set(s.run.people.map((p) => p.takeHomePence).filter((n) => n > 0));
+    const topUps = pool.filter((l) => free(l) && !near.includes(l) && pays.has(l.amount) && l.dayNo >= s.payNo && l.dayNo <= s.payNo + TOPUP_DAYS);
+    const sum = (list) => list.reduce((n, l) => n + l.amount, 0);
+    let picked = null;
+    for (const set of subsets(near)) {
+      const total = sum(set);
+      if (set.length > 1 && total === s.run.expectedPence) { picked = set; break; }
+      const topUp = topUps.find((l) => total + l.amount === s.run.expectedPence);
+      if (topUp) { picked = [...set, topUp]; break; }
+    }
+    if (picked) take(s, 'found-split', picked);
+  }
+
+  // 3. Different, 4. Missing
+  for (const s of due) {
+    if (s.result) continue;
+    const [closest] = nearWage(s);
+    if (closest) take(s, 'different', [closest]);
+    else s.result = 'missing';
+  }
+
+  return runs
+    .map((s) => {
+      const differencePence = s.result === 'different' ? s.run.expectedPence - s.took[0].amount : null;
+      const fits = differencePence > 0 ? s.run.people.filter((p) => p.takeHomePence === differencePence) : [];
+      const daysSincePay = todayNo - s.payNo;
+      return {
+        ...s.run,
+        result: s.result,
+        lines: s.took.map((l) => l.ref).sort((a, b) => a.day.localeCompare(b.day)),
+        differencePence,
+        shortBy: fits.length === 1 && fits[0].name ? fits[0].name : null,
+        daysSincePay,
+        warns: (s.result === 'missing' || s.result === 'different') && daysSincePay > WARN_AFTER_DAYS,
+      };
+    })
+    .reverse();
+}
+
+/** The results worth a warning: missing or different, paid in the last 90 days. Oldest first. */
+export function pickWarnings(results = []) {
+  return results.filter((r) => r.warns && r.daysSincePay <= WARN_RANGE_DAYS).sort((a, b) => a.payDay.localeCompare(b.payDay));
+}
