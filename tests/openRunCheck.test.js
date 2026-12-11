@@ -2,7 +2,7 @@
 // Everyone and every figure here is made up.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickPeriod, checkPeriod, HOURS_TOLERANCE, RATE_TOLERANCE } from '../mongoose/services/openRunCheckService.js';
+import { pickPeriod, checkPeriod, loadForWeek, HOURS_TOLERANCE, RATE_TOLERANCE } from '../mongoose/services/openRunCheckService.js';
 
 const day = (k) => new Date(`${k}T12:00:00Z`);
 const WEEK = ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'];
@@ -258,5 +258,60 @@ describe('checkPeriod: the result', () => {
     const res = check({ entries: [entry('A'), entry('B', { SyncedAt: new Date('2026-12-11T10:30:00Z') })], employees: [emp('A'), emp('B')] });
     assert.equal(res.lastSyncedAt.toISOString(), '2026-12-11T10:30:00.000Z');
     assert.equal(check({}).lastSyncedAt, null);
+  });
+});
+
+describe('loadForWeek', () => {
+  const model = (rows, seen = []) => ({ seen, find: (filter) => { seen.push(filter); const chain = { select: () => chain, lean: async () => rows }; return chain; } });
+  const fakeDb = ({ entries = [], payrollEmployees = [], employees = [], attendance = [] } = {}) => ({
+    STAFFOLOGY: { payrollpayrunentry: model(entries), payrollemployee: model(payrollEmployees) },
+    INTERNAL: { employee: model(employees), attendance: model(attendance) },
+  });
+  const on = () => true;
+  const quiet = { warn: () => {} };
+
+  test('outside Staffology mode it reads nothing and answers null', async () => {
+    const db = fakeDb({ entries: [entry('A')] });
+    assert.equal(await loadForWeek({ weekDays: WEEK, db, staffologyOn: () => false, schedule: 'Weekly' }), null);
+    assert.equal(db.STAFFOLOGY.payrollpayrunentry.seen.length, 0);
+  });
+
+  test('on another pay schedule, or without the Staffology data, it answers null', async () => {
+    assert.equal(await loadForWeek({ weekDays: WEEK, db: fakeDb(), staffologyOn: on, schedule: 'Monthly' }), null);
+    assert.equal(await loadForWeek({ weekDays: WEEK, db: { INTERNAL: fakeDb().INTERNAL }, staffologyOn: on, schedule: 'Weekly' }), null);
+  });
+
+  test('no period for the week: an empty answer, and attendance is not read', async () => {
+    const db = fakeDb();
+    const res = await loadForWeek({ weekDays: WEEK, db, staffologyOn: on, schedule: 'Weekly' });
+    assert.equal(res.period, null);
+    assert.deepEqual(res.rows, []);
+    assert.deepEqual(res.counts, { change: 0, check: 0, total: 0 });
+    assert.equal(db.INTERNAL.attendance.seen.length, 0);
+  });
+
+  test('attendance is read for the pay period\'s own dates, not the page week', async () => {
+    const db = fakeDb({ entries: [entry('A')], employees: [emp('A')], attendance: days('A', FOUR) });
+    const res = await loadForWeek({ weekDays: WEEK, db, staffologyOn: on, schedule: 'Weekly' });
+    const { date } = db.INTERNAL.attendance.seen[0];
+    assert.equal(date.$gte.toISOString(), '2026-12-03T00:00:00.000Z');
+    assert.equal(date.$lte.toISOString(), '2026-12-09T23:59:59.999Z');
+    assert.equal(res.period.state, 'open');
+    assert.equal(only(res).kind, 'change-hours');
+  });
+
+  test('entries are read for the weekly schedule around the week only', async () => {
+    const db = fakeDb();
+    await loadForWeek({ weekDays: WEEK, db, staffologyOn: on, schedule: 'Weekly' });
+    const f = db.STAFFOLOGY.payrollpayrunentry.seen[0];
+    assert.equal(f.PayPeriod, 'Weekly');
+    assert.ok(f.EndDate.$gte < new Date('2026-12-05T00:00:00Z'));
+    assert.ok(f.EndDate.$lte > new Date('2026-12-11T00:00:00Z'));
+  });
+
+  test('a failed read answers null instead of breaking the page', async () => {
+    const db = fakeDb();
+    db.STAFFOLOGY.payrollpayrunentry.find = () => { throw new Error('connection lost'); };
+    assert.equal(await loadForWeek({ weekDays: WEEK, db, staffologyOn: on, schedule: 'Weekly', log: quiet }), null);
   });
 });
