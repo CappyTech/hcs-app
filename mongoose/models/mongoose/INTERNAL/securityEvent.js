@@ -31,6 +31,7 @@ const EVENT_TYPES = [
   'bank_match_bulk_confirmed',
   'bank_match_rejected',
   'bank_match_unconfirmed',
+  'bank_lines_pulled_live',
   'bank_rule_created',
   'bank_rule_updated',
   'bank_rule_autoconfirm',
