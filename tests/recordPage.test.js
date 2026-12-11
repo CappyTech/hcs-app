@@ -259,7 +259,7 @@ describe('record page: employee', () => {
     position: 'Operative', email: 'person@example.test', phoneNumber: '0100', createdAt: new Date(),
     hourlyRate: mongoose.Types.Decimal128.fromString('12.50'), ...extra,
   });
-  const locals = (extra = {}) => ({ relatedVehicles: [], relatedHolidayRequests: [], relatedHolidayEntitlements: [], hrRecords: [], employeePolicies: null, ...extra });
+  const locals = (extra = {}) => ({ relatedVehicles: [], relatedHolidayRequests: [], relatedHolidayEntitlements: [], hrCard: { open: [], history: [], menu: [] }, employeePolicies: null, ...extra });
 
   it('has the name, status, badges and contact line in the header, and Attendance', async () => {
     const { html } = await render('employee', emp(), { locals: locals() });
@@ -304,7 +304,7 @@ describe('record page: employee', () => {
       relatedVehicles: [{ uuid: 'v1', registrationNumber: 'TE57 AAA', make: 'Ford', model: 'Transit', availabilityStatus: 'Available' }],
       relatedHolidayEntitlements: [{ uuid: 'h1', periodStart: new Date(), periodEnd: new Date(), entitlementDays: 28 }],
       relatedHolidayRequests: [{ uuid: 'r1', startDate: new Date(), endDate: new Date(), daysRequested: 2, leaveType: 'Annual', status: 'Approved' }],
-      hrRecords: [{ href: '/absenceRecords?f=1', icon: 'bi-x', label: 'Absences', count: 3 }],
+      hrCard: { open: [], menu: [], history: [{ href: '/absencerecords?f_employeeId=e1', icon: 'bi-x', label: 'Absences', count: 3 }] },
     }) });
     assert.match(html, /href="\/vehicles\/v1"[^>]*>TE57 AAA/);
     assert.match(html, /Ford Transit/);

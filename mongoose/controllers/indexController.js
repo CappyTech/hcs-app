@@ -126,17 +126,12 @@ const getDashboardModels = async (department, userRole, req = null) => {
   return tileMeta.sortByGroup(department, tiles);
 };
 
-// Helper: get all creatable models, filtered by role
-const getCreateModels = (userRole) => {
+// The Create page's tiles: every model `can(model)` may create, named by its
+// action where it has one ("Record sickness"). A model with createPage: false
+// is started somewhere else (a checklist, from the person's page).
+export const createTiles = (can) => {
   return Object.entries(listConfig)
-    .filter(
-      ([model, config]) =>
-        !denyGuard(config, "c") &&
-        // Same bug as getDashboardModels above. Currently masked because the
-        // 'create' department is admin-only and admin short-circuits, but it
-        // would open the moment that department is opened up.
-        rbac.canAccess(userRole, model, "c").allowed,
-    )
+    .filter(([model, config]) => !denyGuard(config, "c") && config.createPage !== false && can(model))
     .map(([model, config]) => {
       const title = config.title || model.charAt(0).toUpperCase() + model.slice(1);
       return {
@@ -145,11 +140,17 @@ const getCreateModels = (userRole) => {
         description: config.description?.create || `Create a new ${model}.`,
         link: config.createPath || linkTo(model, null, 'create'),
         // These tiles link to a create form, not a list — the CTA must say so.
-        cta: `New ${title}`,
+        cta: config.createTitle || `New ${title}`,
         icon: "bi-plus-circle",
       };
     });
 };
+
+// Helper: get all creatable models, filtered by role.
+// Same bug as getDashboardModels above. Currently masked because the
+// 'create' department is admin-only and admin short-circuits, but it
+// would open the moment that department is opened up.
+const getCreateModels = (userRole) => createTiles((model) => rbac.canAccess(userRole, model, "c").allowed);
 
 // Home / Index Page
 export const renderIndex = async (req, res, next) => {

@@ -2,6 +2,19 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.203.0] - 2026-12-11
+
+### Added
+- **A "Record" menu on each employee's page.** Record sickness, Record family leave, Record a review, Open a case, Record a health check and Start a checklist, each opening its form with the person already chosen and coming back to their page after saving. Only the records the viewer may create are listed.
+- **"Start leaving" on the employee page.** It asks for notice given, last working day and reason, now a "Leaving" card of their own. Saving a last working day for the first time starts the person's leaver checklist, unless one is already open.
+- **A live HR card on the employee page** in place of the list of counts. It shows what is open for the person now, each with its next step: off sick (add fit note, mark as back), back with no return-to-work conversation, leave that is running or booked, cases not yet closed, checklists and how far along they are, and a probation review due within 30 days. The history lists sit underneath.
+- Record pages can have a header menu (`page.menus`).
+
+### Changed
+- HR history links from a person narrow the list by the person's public id (`f_employeeId`), not their database id, and the list says it is showing one person only.
+- The Create page names HR links by their action ("Record sickness", "Open a case"). Starter and leaver checklists are no longer on it: they start from the person's page.
+- A create form opened with a `returnTo` path goes back to that page after saving (same-site paths only).
+
 ## [6.202.3] - 2026-12-11
 
 ### Changed

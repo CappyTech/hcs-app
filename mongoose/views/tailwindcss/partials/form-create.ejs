@@ -33,6 +33,8 @@
 
       <form action="<%= formAction %>" method="POST" novalidate>
     <%- include('./csrfHidden.ejs') %>
+    <%# Opened from another record's page: go back there after saving (afterCreatePath checks it). %>
+    <% if (formData && typeof formData.returnTo === 'string' && formData.returnTo) { %><input type="hidden" name="returnTo" value="<%= formData.returnTo %>"><% } %>
     <%
       const xorGroups = config?.xorGroups || [];
       const xorGroupMap = {};

@@ -12,6 +12,7 @@ import { ramsView } from '../services/ramsViewService.js';
 import { emergencyStarted, missingEmergency } from '../services/siteEmergencyService.js';
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 import { linkTo, linkToList } from '../../services/linkService.js';
+import hrPerson from '../services/hrPersonService.js';
 import { moves as settingsMoves } from './settingsAreasConfig.js';
 import { projectStatusFilter, withProjectStatus, moneyStatusFilter, PROJECT_STATUSES } from '../services/restStatusService.js';
 import { lineItemRefs } from '../services/lineItemRefsService.js';
@@ -89,36 +90,58 @@ const ukDate = (v) => {
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-// HR records card on the employee page: one row per HR record type the
-// viewer may list, with this employee's count and a link to their records.
-// Types the viewer can't list (e.g. absence below HR approve) aren't shown.
-export const EMPLOYEE_HR_RECORDS = [
-  { model: 'absenceRecord', label: 'Sickness absence', icon: 'bi-thermometer-half', listPath: '/absenceRecords' },
-  { model: 'familyLeave', label: 'Family leave', icon: 'bi-balloon-heart', listPath: '/familyLeaves' },
-  { model: 'employeeReview', label: 'Reviews', icon: 'bi-clipboard-check', listPath: '/employeeReviews' },
-  { model: 'employeeChecklist', label: 'Starter & leaver checklists', icon: 'bi-list-check', listPath: '/employeeChecklists' },
-  { model: 'hrCase', label: 'Disciplinary & grievance', icon: 'bi-shield-exclamation', listPath: '/hrCases' },
-  { model: 'trainingRecord', label: 'Training & cards', icon: 'bi-person-vcard', listPath: '/trainingRecords' },
-  { model: 'healthSurveillance', label: 'Health surveillance', icon: 'bi-heart-pulse', listPath: '/healthSurveillances' },
-];
+// The HR card and Record menu on the employee page (hrPersonService): what is
+// open for the person now, the history lists, and what the viewer may start.
+// A record type the viewer can't list for this person (e.g. absence below HR
+// approve) adds nothing: no rows, no history line.
+export const EMPLOYEE_HR_RECORDS = hrPerson.PERSON_HR_RECORDS;
 
-export async function loadEmployeeHrRecords(item, user) {
-  if (!item?._id || !user) return [];
+const OPEN_ROWS = {
+  absenceRecord: { key: 'absences', select: 'uuid startDate endDate fitNote.receivedDate returnToWork.date', sort: { startDate: -1 } },
+  familyLeave: { key: 'leaves', select: 'uuid type startDate endDate expectedReturnDate', sort: { startDate: 1 } },
+  hrCase: { key: 'cases', select: 'uuid type status', filter: { status: { $ne: 'Closed' } }, sort: { raisedDate: -1 } },
+  employeeChecklist: { key: 'checklists', filter: { completedDate: null }, sort: { createdAt: -1 } },
+};
+
+async function mayListFor(def, item, user, roles) {
+  const Model = mdb.INTERNAL?.[def.model];
+  if (!Model || !rbac.canAccess(roles, def.model, 'l', user.customPermissions).allowed) return null;
+  // Only the records the viewer may list: an employee role lists its own, so
+  // an unscoped count showed how many sickness or leave records someone
+  // else had. Nothing they may list for this person: nothing shown.
+  const scope = await scopeQuery({ user }, def.model, 'l', { project: false });
+  if (scope === null) return null;
+  const own = { employeeId: item._id };
+  if (Object.keys(scope).length && !matchesFilter(own, scope)) return null;
+  return Model;
+}
+
+export async function loadEmployeeHrCard(item, user, now = new Date()) {
+  if (!item?._id || !user) return { open: [], history: [], menu: [] };
   const roles = rbac.rolesOf(user);
-  const rows = await Promise.all(EMPLOYEE_HR_RECORDS.map(async (def) => {
-    const Model = mdb.INTERNAL?.[def.model];
-    if (!Model || !rbac.canAccess(roles, def.model, 'l', user.customPermissions).allowed) return null;
-    // Only the records the viewer may list: an employee role lists its own, so
-    // an unscoped count showed how many sickness or leave records someone
-    // else had. Nothing they may list for this person: no row.
-    const scope = await scopeQuery({ user }, def.model, 'l', { project: false });
-    if (scope === null) return null;
-    const own = { employeeId: item._id };
-    if (Object.keys(scope).length && !matchesFilter(own, scope)) return null;
-    const count = await Model.countDocuments(own);
-    return { ...def, count, href: `${def.listPath}?employeeId=${item._id}`, createHref: linkTo(def.model, null, 'create') };
+  const own = { employeeId: item._id };
+  const data = { employee: item };
+  const counted = [];
+  await Promise.all(EMPLOYEE_HR_RECORDS.map(async (def) => {
+    const Model = await mayListFor(def, item, user, roles);
+    if (!Model) return;
+    const open = OPEN_ROWS[def.model];
+    const [count, rows] = await Promise.all([
+      Model.countDocuments(own),
+      open ? Model.find({ ...own, ...(open.filter || {}) }).select(open.select || '').sort(open.sort).limit(20).lean() : null,
+    ]);
+    counted.push({ model: def.model, count });
+    if (open) data[open.key] = rows || [];
   }));
-  return rows.filter(Boolean);
+  counted.sort((a, b) => EMPLOYEE_HR_RECORDS.findIndex((r) => r.model === a.model) - EMPLOYEE_HR_RECORDS.findIndex((r) => r.model === b.model));
+  // Probation is on the employee record itself: shown to whoever may list reviews.
+  if (!counted.some((c) => c.model === 'employeeReview')) data.employee = { ...item, probation: null };
+  const mayCreate = (model) => !(listControllerConfig[model]?.deny || []).includes('c')
+    && rbac.canAccess(roles, model, 'c', user.customPermissions).allowed;
+  const open = hrPerson.openHrRows(data, now).map((row) => (
+    row.kind === 'probation' && !mayCreate('employeeReview') ? { ...row, actions: [] } : row
+  ));
+  return { open, history: hrPerson.historyRows(item, counted), menu: hrPerson.recordMenu(item, mayCreate) };
 }
 
 
@@ -196,7 +219,7 @@ function logEntries(model, title, linkField, { page } = {}) {
  */
 export const NO_LINK_LIST_MODELS = Object.freeze({});
 
-export default {
+const listControllerConfig = {
   assignment: {
     title: 'Assignments',
     layout: 'rows',
@@ -730,9 +753,17 @@ export default {
         label: 'Attendance', icon: 'bi-calendar-week',
         href: (item) => `/attendance/person/employee/${encodeURIComponent(item.uuid)}`,
         show: (ctx) => typeof ctx.canRoute === 'function' && ctx.canRoute('/attendance/person'),
+      }, {
+        // Notice given, last working day and reason; saving a last working
+        // day starts the leaver checklist (CRUDControllerConfig afterUpdate).
+        label: 'Start leaving', icon: 'bi-box-arrow-right',
+        href: (item) => linkTo('employee', item.uuid, 'update', { section: 'leaving' }),
+        show: (ctx) => !!ctx.canUpdate && !ctx.item?.leaving?.lastWorkingDate,
       }],
-      cards: ['details', 'personal', 'contract', 'rates', 'holiday-policy', 'right-to-work', 'payroll',
-        { key: 'hr-records', label: 'HR Records', view: __path.join('tailwindcss', 'employee', '_card-hr-records') },
+      // What the viewer may record for this person (hrPersonService.recordMenu).
+      menus: [{ label: 'Record', icon: 'bi-plus-circle', items: (item, ctx) => ctx.locals?.hrCard?.menu || [] }],
+      cards: ['details', 'personal', 'contract', 'leaving', 'rates', 'holiday-policy', 'right-to-work', 'payroll',
+        { key: 'hr-records', label: 'HR', view: __path.join('tailwindcss', 'employee', '_card-hr-records') },
         { key: 'policies', label: 'Policies', view: __path.join('tailwindcss', 'employee', '_card-policies') }],
       other: false,
       related: [
@@ -782,8 +813,8 @@ export default {
         // Policies card: documents assigned to this employee in Company Docs.
         loadEmployeePolicies(item, req?.user),
       ]);
-      const hrRecords = await loadEmployeeHrRecords(item, req?.user);
-      return { relatedVehicles, relatedHolidayRequests, relatedHolidayEntitlements, relatedManager, relatedLinkedSupplier, employeePolicies, hrRecords };
+      const hrCard = await loadEmployeeHrCard(item, req?.user);
+      return { relatedVehicles, relatedHolidayRequests, relatedHolidayEntitlements, relatedManager, relatedLinkedSupplier, employeePolicies, hrCard };
     },
   },
   holiday: {
@@ -2717,6 +2748,8 @@ export default {
   // ── HR records (see CRUDControllerConfig for access) ────────────────
   absenceRecord: {
     title: 'Sickness Absence',
+    // Narrowed to one person from their page (f_employeeId=<their uuid>).
+    filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Record sickness',
     listPath: '/absencerecords',
     description: {
@@ -2748,6 +2781,8 @@ export default {
   },
   familyLeave: {
     title: 'Family Leave',
+    // Narrowed to one person from their page (f_employeeId=<their uuid>).
+    filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Record family leave',
     listPath: '/familyleaves',
     description: {
@@ -2786,6 +2821,8 @@ export default {
   },
   hrCase: {
     title: 'Disciplinary & Grievance',
+    // Narrowed to one person from their page (f_employeeId=<their uuid>).
+    filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Open a case',
     listPath: '/hrcases',
     description: {
@@ -2827,6 +2864,8 @@ export default {
   },
   employeeReview: {
     title: 'Reviews',
+    // Narrowed to one person from their page (f_employeeId=<their uuid>).
+    filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Record a review',
     listPath: '/employeereviews',
     description: {
@@ -2860,6 +2899,9 @@ export default {
   },
   employeeChecklist: {
     title: 'Starter & Leaver Checklists',
+    createPage: false, // started from the person's page, not the Create page
+    // Narrowed to one person from their page (f_employeeId=<their uuid>).
+    filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Start a checklist',
     listPath: '/employeechecklists',
     description: {
@@ -2912,6 +2954,8 @@ export default {
   },
   healthSurveillance: {
     title: 'Health Surveillance',
+    // Narrowed to one person from their page (f_employeeId=<their uuid>).
+    filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Record a health check',
     listPath: '/healthsurveillances',
     description: {
@@ -2938,6 +2982,8 @@ export default {
   },
   trainingRecord: {
     title: 'Training & Cards',
+    // Narrowed to one person from their page (f_employeeId=<their uuid>).
+    filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     listPath: '/trainingrecords',
     description: {
       create: 'Record a site card, plant ticket, first aid certificate or course.',
@@ -3102,3 +3148,5 @@ export default {
   ...settingsOnly('navPreference', 'Navigation Preferences', '/user/account/navigation', { rowHref: () => null }),
   ...settingsOnly('layoutPreference', 'Layout Preferences', '/user/account/layout', { rowHref: () => null }),
 };
+
+export default listControllerConfig;

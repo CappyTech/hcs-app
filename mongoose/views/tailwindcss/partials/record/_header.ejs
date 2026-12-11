@@ -55,6 +55,16 @@
             <a href="<%= a.href %>" <% if (a.id) { %>id="<%= a.id %>"<% } %> <% if (a.external) { %>target="_blank" rel="noopener noreferrer"<% } %> class="<%= _cls %>"><% if (a.icon) { %><i class="bi <%= a.icon %>" aria-hidden="true"></i><% } %> <%= a.label %><% if (a.external) { %><span class="sr-only"> (opens in a new tab)</span><% } %></a>
           <% } %>
         <% }) %>
+        <% (_h.menus || []).forEach((m) => { %>
+          <details class="relative" data-record-menu>
+            <summary class="<%= _secondary %> cursor-pointer list-none [&::-webkit-details-marker]:hidden"><% if (m.icon) { %><i class="bi <%= m.icon %>" aria-hidden="true"></i><% } %> <%= m.label %> <i class="bi bi-chevron-down text-xs" aria-hidden="true"></i></summary>
+            <ul class="absolute right-0 z-20 mt-1 min-w-56 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg py-1">
+              <% m.items.forEach((i) => { %>
+                <li><a href="<%= i.href %>" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"><% if (i.icon) { %><i class="bi <%= i.icon %> text-gray-400" aria-hidden="true"></i><% } %><%= i.label %></a></li>
+              <% }) %>
+            </ul>
+          </details>
+        <% }) %>
         <% if (_h.fullEdit && _h.fullEdit.prominent) { %>
           <a href="<%= _h.fullEdit.href %>" class="<%= _btn %> bg-green-600 hover:bg-green-700 text-white"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Update</a>
         <% } %>
