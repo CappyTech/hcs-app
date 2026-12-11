@@ -20,7 +20,7 @@ const week = { year: 2026, week: 36, days: ['2026-12-05', '2026-12-06', '2026-12
 const row = (over) => ({ kind: 'change-hours', action: 'change', name: 'Person A', payrollCode: 'A', employeeUuid: 'uuid-a', basis: 'hours', from: 40, to: 32, rateDiffers: null, leaveDays: [], unsorted: 0, missingHours: 0, ...over });
 const changes = (rows, over = {}) => {
   const change = rows.filter((r) => r.action === 'change').length;
-  return { period: { from: '2026-12-03', to: '2026-12-09', state: 'open', key: 'k' }, rows, counts: { change, check: rows.length - change, total: rows.length }, lastSyncedAt: new Date('2026-12-11T09:00:00Z'), ...over };
+  return { period: { from: '2026-12-03', to: '2026-12-09', state: 'open', key: 'k' }, rows, counts: { change, check: rows.length - change, total: rows.length }, closures: [], lastSyncedAt: new Date('2026-12-11T09:00:00Z'), ...over };
 };
 const render = (locals) => ejs.renderFile(path.join(VIEWS, '_staffologyChanges.ejs'), {
   csrfToken: 'test-csrf-token', currentUrl: '/weekly-flow/2026/36', week, canPullStaffology: true,
@@ -109,6 +109,28 @@ describe('step 5 partial', () => {
     assert.doesNotMatch(text(html), /last synced/);
   });
 
+  it('a bank holiday in the period is named, and its rows show figures without telling anyone to change them', async () => {
+    const c = changes([row({ kind: 'closure', action: 'check' })], { closures: [{ day: '2026-12-07', title: 'Made-up bank holiday' }] });
+    const t = text(await render({ staffologyChanges: c }));
+    assert.match(t, /This period includes Mon 7 Dec \(Made-up bank holiday\)/);
+    assert.match(t, /Check by hand: bank holiday or company day in this period/);
+    assert.match(t, /40 hours/);
+    assert.match(t, /32 hours/);
+  });
+
+  it('two entries for one person is check by hand', async () => {
+    const t = text(await render({ staffologyChanges: changes([row({ kind: 'duplicate', action: 'check', from: null, to: null })]) }));
+    assert.match(t, /Check by hand: more than one entry in the run, or more than one person with this payroll ID/);
+  });
+
+  it('a closed run says so and lists nothing', async () => {
+    const c = changes([]);
+    c.period.state = 'closed';
+    const t = text(await render({ staffologyChanges: c }));
+    assert.match(t, /The pay run for 3 Dec to 9 Dec is closed\./);
+    assert.doesNotMatch(t, /Nothing to change/);
+  });
+
   it('has no inline script, style or handlers', async () => {
     const html = await render({ staffologyChanges: changes([row()]) });
     assert.doesNotMatch(html, /<script|<style|\sstyle=|\son[a-z]+=/i);
@@ -124,6 +146,23 @@ describe('week-flow page', () => {
     assert.match(src, /stepTiles/);
     assert.match(src, /lg:grid-cols-5/);
     assert.match(src, /label: 'Staffology'/);
+  });
+});
+
+describe('who sees step 5', () => {
+  it('only payroll people: it shows hours and rates', async () => {
+    const { canSeeStaffologyChanges, canPullStaffology } = await import('../mongoose/controllers/weeklyFlowController.js');
+    assert.equal(canSeeStaffologyChanges({ role: 'admin' }), true);
+    assert.equal(canSeeStaffologyChanges({ role: 'accountant' }), true);
+    assert.equal(canSeeStaffologyChanges({ role: 'employee' }), false);
+    assert.equal(canSeeStaffologyChanges(null), false);
+    assert.equal(canPullStaffology({ role: 'employee' }), false);
+    assert.equal(canPullStaffology({ role: 'accountant' }), true);
+  });
+
+  it('the page does not load the comparison for anyone else', () => {
+    const src = read('mongoose/controllers/weeklyFlowController.js');
+    assert.match(src, /canSeeStaffologyChanges\(req\.user\)\s*\?\s*await openRunCheck\.loadForWeek/);
   });
 });
 
@@ -155,6 +194,12 @@ describe('POST /weekly-flow/:year/:week/staffology-pull', () => {
     assert.deepEqual(seen.flashes, [['success', 'Pulled from Staffology.']]);
     assert.equal(seen.audited[0][0], 'staffology_pulled_live');
     assert.equal(seen.redirected, '/weekly-flow/2026/36#step-5');
+  });
+
+  it('a pull whose sync had problems is a warning, not a success', async () => {
+    const seen = await press({ ok: true, pulledAt: 'x', payRuns: {}, problems: 2 });
+    assert.deepEqual(seen.flashes, [['warning', 'Pulled from Staffology. 2 steps had problems; some figures may be old.']]);
+    assert.equal(seen.audited.length, 1);
   });
 
   it('a failure flashes the reason, is not audited, and returns to step 5', async () => {

@@ -135,6 +135,22 @@ and days bases, a period straddling two weeks, leave, rejected days, a person
 on another schedule, the predicted period. The pull's messages. The view with
 rows, with none, and outside Staffology mode. Route guards. Sitemap.
 
+## Changed while building
+
+- **Which period a week shows.** The one period that ends in the week, not
+  every period that overlaps it. When that period's run is closed the step
+  says so and lists nothing. The preview is the period after the latest run,
+  only when it ends in the week.
+- **Leave** is read from approved holiday requests, sickness records and family
+  leave as well as attendance rows.
+- **Bank holidays and company days** in the period turn differences into
+  "check by hand" rows that still show both figures.
+- **Not listed at all:** salaried people (a pay basis that is neither hourly
+  nor daily), and an entry the latest sync did not see again.
+- **Check by hand, added:** a counted day with no hours; more than one entry
+  for a person; one payroll ID on two hcs-app employees.
+- **Who sees the step:** payroll view, admin and accountant.
+
 ## Left to the builder
 
 - Whether the predicted next period should also be offered when the latest run

@@ -68,8 +68,9 @@
     const stepTiles = staffologyChanges ? [...flow.steps, {
       n: 5,
       label: 'Staffology',
-      done: !!staffologyChanges.period && staffologyChanges.period.state === 'open' && !staffologyChanges.rows.length,
+      done: !!staffologyChanges.period && staffologyChanges.period.state !== 'preview' && !staffologyChanges.rows.length,
       summary: !staffologyChanges.period ? 'No pay period yet'
+        : staffologyChanges.period.state === 'closed' ? 'Run closed'
         : staffologyChanges.rows.length ? `${staffologyChanges.rows.length} to look at`
         : 'Nothing to change',
     }] : flow.steps;
