@@ -43,6 +43,7 @@ function labelForPath(p) {
   if (createMatch) {
     const model = createMatch[1];
     const cfg = listConfig[model];
+    if (cfg?.createTitle) return cfg.createTitle;
     const name = cfg?.title || model.charAt(0).toUpperCase() + model.slice(1);
     return `Create ${name}`;
   }

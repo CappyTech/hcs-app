@@ -24,7 +24,7 @@ import crudConfig from '../config/CRUDControllerConfig.js';
 
 // Options honoured by listController (+ CRUDController's merged reads).
 const KNOWN_LIST_KEYS = new Set([
-  'title', 'description', 'layout', 'linkField',
+  'title', 'createTitle', 'description', 'layout', 'linkField',
   'hideFields', 'listOnlyHideFields', 'fieldOrder', 'strictOrder', 'labelOverrides',
   'sortField', 'sortOrder', 'deny', 'department',
   'filters', 'fieldTransforms', 'referenceFilters',
@@ -40,7 +40,7 @@ const KNOWN_LIST_KEYS = new Set([
 
 // Options honoured by CRUDController.
 const KNOWN_CRUD_KEYS = new Set([
-  'title', 'description',
+  'title', 'createTitle', 'description',
   'middleware', 'readOnly', 'validators', 'ownershipFields',
   'referenceFilters', 'referenceLabelFormat', 'xorGroups',
   'labelOverrides', 'hideFields', 'fieldOrder', 'strictOrder', 'fieldTransforms',

@@ -12,10 +12,14 @@
     return parts[0] + parts.slice(1).map(p => `[${p}]`).join('');
   };
 
-  const selectedValue = _getNestedValue(formData, key);
+  const readOnlyField = typeof readOnly === 'boolean' ? readOnly : false;
+  // A field nobody has answered yet starts on its default, so the default
+  // needs no words beside the label. A value that was cleared ('' or null) stays cleared.
+  const _storedValue = _getNestedValue(formData, key);
+  const _hasDefault = field.default != null && typeof field.default !== 'function' && field.default !== '' && !Array.isArray(field.default);
+  const selectedValue = (_storedValue === undefined && !readOnlyField && _hasDefault) ? field.default : _storedValue;
   const fieldName = _toBracketName(key);
   const isUuid = field.type === 'String';
-  const readOnlyField = typeof readOnly === 'boolean' ? readOnly : false;
   const showFieldTips = typeof showTips === 'boolean' ? showTips : true;
 
   // Strip group prefix from label when inside a grouped fieldset (e.g., 'Contract.Terms Type' → 'Terms Type')
@@ -25,15 +29,10 @@
     baseLabel = baseLabel.substring(baseLabel.indexOf('.') + 1).trim();
   }
 
-  let labelSuffix = '';
-  if (!readOnlyField) {
-    labelSuffix = field.required
-      ? '<span class="text-red-600 dark:text-red-400" aria-hidden="true">*</span>'
-      : '<small class="text-gray-500">(optional)</small>';
-    if (field.default != null && typeof field.default !== 'function' && field.default !== '') {
-      labelSuffix += ` <small class="text-gray-500">(default: ${field.default})</small>`;
-    }
-  }
+  // Only a field that must be filled in is marked; the rest need no note.
+  const labelSuffix = (!readOnlyField && field.required)
+    ? '<span class="text-red-600 dark:text-red-400" aria-hidden="true">*</span>'
+    : '';
   // The label is printed raw (the suffix is HTML), so escape the text part.
   const _labelText = String(baseLabel ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const label = _labelText + (labelSuffix ? ' ' + labelSuffix : '');
@@ -497,12 +496,21 @@
         </div>
       <% } %>
 
+    <% } else if (field.type === 'Boolean' && typeof field.default === 'boolean') { %>
+      <!-- Yes/no: a tick box. The hidden "false" goes first so an unticked box
+           still answers "no" (CRUDController.collapseTickBoxes keeps the last value). -->
+      <input type="hidden" name="<%= fieldName %>" value="false">
+      <span class="flex items-center gap-2">
+        <input type="checkbox" id="<%= key %>" name="<%= fieldName %>" value="true" <%= selectedValue === true || selectedValue === 'true' ? 'checked' : '' %> <%- _a11y %>class="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500">
+        <span class="text-sm text-gray-700 dark:text-gray-300" aria-hidden="true">Yes</span>
+      </span>
+
     <% } else if (field.type === 'Boolean') { %>
-      <!-- Boolean -->
+      <!-- Yes/no with no default: "not answered" is a real third answer -->
       <select id="<%= key %>" name="<%= fieldName %>" <%- _a11y %>class="w-full rounded-xl border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500">
         <option value="">-- Select --</option>
-        <option value="true" <%= selectedValue === true || selectedValue === 'true' ? 'selected' : '' %>>True</option>
-        <option value="false" <%= selectedValue === false || selectedValue === 'false' ? 'selected' : '' %>>False</option>
+        <option value="true" <%= selectedValue === true || selectedValue === 'true' ? 'selected' : '' %>>Yes</option>
+        <option value="false" <%= selectedValue === false || selectedValue === 'false' ? 'selected' : '' %>>No</option>
       </select>
 
     <% } else if (field.type === 'Date') { %>
@@ -556,7 +564,6 @@
         name="<%= fieldName %>"
         <%- _a11y %>
         value="<%= Array.isArray(selectedValue) ? selectedValue.join(', ') : (selectedValue || '') %>"
-        placeholder="<%= (field.default != null && typeof field.default !== 'function' && field.default !== '' && !(Array.isArray(field.default) && !field.default.length)) ? `Default: ${field.default}` : '' %>"
         class="w-full rounded-xl border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500"
       >
     <% } %>

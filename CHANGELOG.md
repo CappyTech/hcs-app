@@ -2,6 +2,16 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.202.3] - 2026-12-11
+
+### Changed
+- **Plainer generic forms.** Fields that may be left empty are no longer marked "(optional)"; only required fields carry the asterisk. Labels no longer print "(default: ...)": a field nobody has answered yet starts on its default instead, and a value that was cleared stays cleared.
+- **Yes/no questions are tick boxes.** A yes/no field with a default is a tick box on the generic create and edit forms, not a True/False dropdown. An unticked box saves "no". A yes/no field with no default keeps a three-way choice, worded Yes and No.
+- **HR forms are titled by what you are doing.** "Record sickness", "Record family leave", "Open a case", "Record a review", "Start a checklist" and "Record a health check" replace "Create Sickness Absence" and the like. Any model can set its own wording with `createTitle`.
+
+### Added
+- Tests that guard the form wording: no "(optional)", no printed defaults, no True/False dropdown.
+
 ## [6.202.2] - 2026-12-11
 
 ### Security

@@ -458,6 +458,33 @@ export function splitListFields(Model, data) {
   return data;
 }
 
+/**
+ * A yes/no tick box on the generic form sends a hidden "false" and, when
+ * ticked, "true" after it, so an unticked box still says "no" (a bare
+ * checkbox sends nothing, which an update read as "leave it as it was").
+ * A ticked box therefore arrives as ["false", "true"]: keep the last value.
+ */
+export function collapseTickBoxes(Model, data) {
+  if (!data || typeof data !== "object" || !Model?.schema?.eachPath) return data;
+  Model.schema.eachPath((dotPath, schemaType) => {
+    if (schemaType.instance !== "Boolean") return;
+    const parts = dotPath.split(".");
+    const leaf = parts.pop();
+    let holder = data;
+    for (const part of parts) {
+      holder = holder?.[part];
+      if (!holder || typeof holder !== "object" || Array.isArray(holder)) return;
+    }
+    if (Array.isArray(holder[leaf]) && holder[leaf].length) holder[leaf] = holder[leaf][holder[leaf].length - 1];
+  });
+  return data;
+}
+
+/** The create page's title: the model's own action wording, else "Create <one record>". */
+export function createTitle(config = {}, baseName = "") {
+  return config.createTitle || `Create ${singularTitle(config.title || humanName(baseName))}`;
+}
+
 // For update: remove empty strings entirely so unchanged fields are not overwritten
 function cleanBodyForUpdate(obj) {
   if (typeof obj !== "object" || obj === null || Array.isArray(obj)) return obj;
@@ -481,7 +508,7 @@ function cleanBodyForUpdate(obj) {
  */
 export async function prepareUpdateBody(Model, schema, body, access, modelName = "") {
   const { body: preClean, dropped } = filterBody(
-    splitListFields(Model, cleanBodyForUpdate({ ...(body || {}) })),
+    splitListFields(Model, collapseTickBoxes(Model, cleanBodyForUpdate({ ...(body || {}) }))),
     access.fields,
   );
   logDropped(modelName, "update", dropped);
@@ -935,7 +962,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           return res.render(
             path.join("tailwindcss", "partials", "form-create"),
             {
-              title: `Create ${singularTitle(config.title || humanName(baseName))}`,
+              title: createTitle(config, baseName),
               formData,
               schema,
               referenceData,
@@ -957,7 +984,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
               return res
                 .status(400)
                 .render(path.join("tailwindcss", "partials", "form-create"), {
-                  title: `Create ${singularTitle(config.title || humanName(baseName))}`,
+                  title: createTitle(config, baseName),
                   formData: req.body,
                   schema,
                   referenceData,
@@ -981,7 +1008,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             return res.status(403).render(path.join("tailwindcss", "error"), { title: '403 - Forbidden', error: { title: '403 - Forbidden', message: 'You do not have permission to create this record.' } });
           }
           const { body: cleanedData, dropped } = filterBody(
-            splitListFields(Model, cleanBodyForCreate(req.body)),
+            splitListFields(Model, collapseTickBoxes(Model, cleanBodyForCreate(req.body))),
             access.fields,
           );
           logDropped(modelName, "create", dropped);
@@ -1019,7 +1046,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             return res.status(400).render(
               path.join('tailwindcss', 'partials', 'form-create'),
               {
-                title: `Create ${singularTitle(config.title || humanName(baseName))}`,
+                title: createTitle(config, baseName),
                 formData: req.body,
                 schema,
                 referenceData,
