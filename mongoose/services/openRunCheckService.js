@@ -11,8 +11,11 @@
  * with no hours, a person who is not linked) the row says "check by hand" and
  * suggests nothing.
  */
-import { formatInTimeZone } from 'date-fns-tz';
-import { employeesByPayrollCode, payrollName } from './payrollProviderService.js';
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
+import mdb from './mongooseDatabaseService.js';
+import logger from '../../services/loggerService.js';
+import { isStaffologyMode } from '../../services/staffologyModeService.js';
+import { employeesByPayrollCode, payrollName, payFrequency } from './payrollProviderService.js';
 
 const TZ = 'Europe/London';
 
@@ -187,4 +190,50 @@ export function checkPeriod({ period, entries = [], payrollEmployees = [], emplo
   };
 }
 
-export default { pickPeriod, checkPeriod };
+const EMPTY = { period: null, rows: [], counts: { change: 0, check: 0, total: 0 }, lastSyncedAt: null };
+/** How far either side of the week a run may end and still matter. */
+const LOOK_DAYS = 21;
+
+/**
+ * The changes for the week on the weekly attendance page.
+ *
+ * Null when there is nothing to show at all: not in Staffology mode, not paid
+ * weekly, the Staffology data is not loaded, or a read failed (logged, so the
+ * page still opens). Attendance is read for the pay period's own dates, which
+ * are not the page's week.
+ */
+export async function loadForWeek({ weekDays = [], db = mdb, staffologyOn = isStaffologyMode, schedule = payFrequency(), log = logger } = {}) {
+  if (!staffologyOn() || schedule !== 'Weekly') return null;
+  const Entry = db.STAFFOLOGY?.payrollpayrunentry;
+  const PayrollEmployee = db.STAFFOLOGY?.payrollemployee;
+  const Employee = db.INTERNAL?.employee;
+  const Attendance = db.INTERNAL?.attendance;
+  const weekFrom = weekDays[0];
+  const weekTo = weekDays[weekDays.length - 1];
+  if (!Entry || !PayrollEmployee || !Employee || !Attendance || !weekFrom || !weekTo) return null;
+
+  try {
+    const entries = await Entry.find({
+      PayPeriod: schedule,
+      EndDate: { $gte: fromZonedTime(addDays(weekFrom, -LOOK_DAYS), TZ), $lte: fromZonedTime(addDays(weekTo, LOOK_DAYS), TZ) },
+    }).select('ExternalId PayrollCode EmployeeName PayPeriod StartDate EndDate IsClosed PayBasis BaseHourlyRate BaseDailyRate PayAmountMultiplier SyncedAt').lean();
+
+    const period = pickPeriod({ entries, weekDays, schedule });
+    if (!period) return { ...EMPTY };
+
+    const [payrollEmployees, employees, attendance] = await Promise.all([
+      PayrollEmployee.find({}).select('PayrollCode FirstName LastName Status PayPeriod PayBasis BaseHourlyRate BaseDailyRate PayAmountMultiplier SyncedAt').lean(),
+      Employee.find({}).select('name uuid status hourlyRate dailyRate payroll.payrollId').lean(),
+      Attendance.find({
+        employeeId: { $ne: null },
+        date: { $gte: fromZonedTime(period.from, TZ), $lte: fromZonedTime(`${period.to}T23:59:59.999`, TZ) },
+      }).select('employeeId date type status hoursWorked').lean(),
+    ]);
+    return checkPeriod({ period, entries, payrollEmployees, employees, attendance, schedule });
+  } catch (err) {
+    log.warn(`[openRunCheckService] could not work out the Staffology changes: ${err?.message || err}`);
+    return null;
+  }
+}
+
+export default { pickPeriod, checkPeriod, loadForWeek };
