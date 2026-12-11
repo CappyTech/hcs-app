@@ -46,6 +46,16 @@ const generateLimiter = rateLimit({
   keyGenerator: (req) => getClientIp(req),
 });
 
+// A pull is several KashFlow requests per bank account, made by hcs-sync.
+const pullLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 5,
+  message: 'Too many pulls from KashFlow — please wait a few minutes before pulling again.',
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => getClientIp(req),
+});
+
 // Finance department: admin and accountant.
 // Finance manage (Director) as well, under separationOfDutiesService.
 const bankGuard = [
@@ -77,6 +87,10 @@ router.post('/bank/matches/:uuid/reject', ...bankGuard, ctrl.postReject);
 router.post('/bank/matches/:uuid/unconfirm', ...adminGuard, ctrl.postUnconfirm);
 
 router.post('/bank/generate', ...bankGuard, generateLimiter, ctrl.postGenerate);
+
+// "Pull live from KashFlow": the recent bank lines now, through hcs-sync.
+router.post('/bank/pull', ...bankGuard, pullLimiter, ctrl.postPullLive);
+router.post('/bank/accounts/:accountId/pull', ...bankGuard, pullLimiter, ctrl.postPullLive);
 
 router.get('/bank/rules', ...bankGuard, ctrl.getRules);
 router.post('/bank/rules', ...bankGuard, ctrl.postRuleCreate);

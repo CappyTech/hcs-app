@@ -99,3 +99,43 @@ describe('hcsSyncService.pullBankLines', () => {
     assert.deepEqual(out, { ok: false, reason: 'failed', message: 'KashFlow ignored the date filter' });
   });
 });
+
+describe('pullLiveMessage', () => {
+  const msg = (o) => hcsSync.pullLiveMessage({ fetched: 0, created: 0, updated: 0, failed: 0, ...o });
+
+  it('says how many lines were pulled and how many are new', () => {
+    assert.equal(msg({ fetched: 12, created: 2 }), 'Pulled 12 bank lines from KashFlow (2 new).');
+    assert.equal(msg({ fetched: 1, created: 0 }), 'Pulled 1 bank line from KashFlow (0 new).');
+  });
+
+  it('says when there was nothing recent to pull', () => {
+    assert.equal(msg({}), 'No bank lines dated in the last 60 days were found in KashFlow.');
+  });
+
+  it('adds the accounts that could not be read', () => {
+    assert.equal(msg({ fetched: 12, created: 2, failed: 1 }), 'Pulled 12 bank lines from KashFlow (2 new). 1 account could not be read.');
+    assert.equal(msg({ failed: 2 }), 'No bank lines dated in the last 60 days were found in KashFlow. 2 accounts could not be read.');
+  });
+});
+
+describe('POST /bank/accounts/:accountId/pull with a bad account id', () => {
+  it('is refused with a plain message, without calling hcs-sync', async () => {
+    const { postPullLive } = await import('../mongoose/controllers/bankController.js');
+    const original = hcsSync.pullBankLines;
+    let called = 0;
+    hcsSync.pullBankLines = async () => { called += 1; return { ok: false, reason: 'failed', message: 'x' }; };
+    try {
+      for (const bad of ['abc', '5; drop', '0', '-3', '1.5']) {
+        const flashes = [];
+        let redirected = null;
+        const req = { params: { accountId: bad }, body: {}, query: {}, flash: (type, msg) => flashes.push([type, msg]) };
+        await postPullLive(req, { redirect: (to) => { redirected = to; } }, (err) => { throw err; });
+        assert.deepEqual(flashes, [['error', 'That account id is not valid.']], bad);
+        assert.equal(redirected, '/bank', bad);
+      }
+      assert.equal(called, 0);
+    } finally {
+      hcsSync.pullBankLines = original;
+    }
+  });
+});

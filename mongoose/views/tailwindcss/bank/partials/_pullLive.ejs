@@ -1,0 +1,23 @@
+<%#
+  "Pull live from KashFlow": asks hcs-sync for the bank lines dated in the last
+  60 days now, instead of waiting for the scheduled sync (bankController.postPullLive).
+  Locals: action (the POST path: /bank/pull or /bank/accounts/<id>/pull),
+          pullLive ({ last: { at, by } | null }, or absent).
+%>
+<% const _last = (typeof pullLive !== 'undefined' && pullLive && pullLive.last) || null; %>
+<form method="POST" action="<%= action %>" class="flex flex-wrap items-center gap-x-3 gap-y-2">
+  <%- include('../../partials/csrfHidden') %>
+  <%- include('../../partials/_returnTo') %>
+  <button type="submit"
+    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600
+           bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300
+           hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
+    <i class="bi bi-cloud-download" aria-hidden="true"></i> Pull live from KashFlow
+  </button>
+  <span class="text-sm text-gray-500 dark:text-gray-400">
+    Fetches bank lines dated in the last 60 days. Lines deleted in KashFlow clear on the next scheduled sync.
+    <% if (_last && _last.at) { %>
+      Last pulled live <%= slimDateTime(_last.at, ['includeTime']) %><% if (_last.by) { %> by <%= _last.by %><% } %>.
+    <% } %>
+  </span>
+</form>

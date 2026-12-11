@@ -78,6 +78,11 @@
     </div>
   <% } %>
 
+  <%# Pull live: the recent bank lines now, without waiting for the scheduled sync %>
+  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 mb-6">
+    <%- include('partials/_pullLive', { action: '/bank/pull' }) %>
+  </div>
+
   <!-- Generate suggestions -->
   <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 mb-6">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">

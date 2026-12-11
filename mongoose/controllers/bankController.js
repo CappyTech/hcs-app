@@ -19,6 +19,8 @@ import { canUserOpenPath } from '../services/overviewAccess.js';
 import { isStaffologyMode } from '../../services/staffologyModeService.js';
 import taxService from '../../services/taxService.js';
 import logger from '../../services/loggerService.js';
+import hcsSync from '../services/hcsSyncService.js';
+import jobState from '../services/jobStateService.js';
 
 /**
  * HTTP layer for bank reconciliation. Thin by design: parse and validate,
@@ -61,7 +63,7 @@ export const getOverview = async (req, res, next) => {
   try {
     await mdb.connect();
     const [overview, payrollLines] = await Promise.all([worklist.getOverview(), payrollLinesFor(req.user)]);
-    res.render(VIEW('index'), { title: 'Bank Reconciliation', ...overview, payrollLines });
+    res.render(VIEW('index'), { title: 'Bank Reconciliation', ...overview, payrollLines, pullLive: await pullLiveNote() });
   } catch (err) { next(err); }
 };
 
@@ -101,7 +103,62 @@ export const getAccount = async (req, res, next) => {
       account,
       filters,
       ...result,
+      pullLive: await pullLiveNote(),
     });
+  } catch (err) { next(err); }
+};
+
+/* ── pull live from KashFlow ──────────────────────────────────────── */
+
+/** The one stored thing about pulls: when the button was last used, and by whom. */
+const PULL_LIVE_JOB = 'bank-pull-live';
+
+/** { last: { at, by, ... } | null } for the note under the button. Never throws. */
+async function pullLiveNote() {
+  try {
+    const state = await jobState.get(PULL_LIVE_JOB);
+    const last = state?.lastResult;
+    return { last: last && last.at ? last : null };
+  } catch {
+    return { last: null };
+  }
+}
+
+/**
+ * POST /bank/pull and /bank/accounts/:accountId/pull — ask hcs-sync for the
+ * bank lines dated in the last 60 days now, for every account or one. Nothing
+ * is written to KashFlow, and no line is hidden: lines deleted there clear on
+ * the next scheduled sync.
+ */
+export const postPullLive = async (req, res, next) => {
+  try {
+    let accountId = null;
+    if (req.params.accountId !== undefined) {
+      accountId = /^\d+$/.test(String(req.params.accountId)) ? Number(req.params.accountId) : NaN;
+      if (!Number.isSafeInteger(accountId) || accountId <= 0) {
+        req.flash('error', 'That account id is not valid.');
+        return res.redirect('/bank');
+      }
+    }
+    const fallback = accountId == null ? '/bank' : `/bank/accounts/${accountId}`;
+
+    const result = await hcsSync.pullBankLines({ accountId });
+    if (!result.ok) {
+      req.flash('error', result.message);
+      return res.redirect(backTo(req, fallback));
+    }
+
+    const u = req.user || {};
+    const by = [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || u.name || u.username || '';
+    await jobState.record(PULL_LIVE_JOB, {
+      outcome: 'ok',
+      result: { at: new Date(), by, accountId, fetched: result.fetched, created: result.created },
+    });
+    auditLog.record('bank_lines_pulled_live', req, {
+      meta: { accountId, from: result.from, fetched: result.fetched, created: result.created, updated: result.updated, failed: result.failed },
+    });
+    req.flash('success', hcsSync.pullLiveMessage(result));
+    res.redirect(backTo(req, fallback));
   } catch (err) { next(err); }
 };
 

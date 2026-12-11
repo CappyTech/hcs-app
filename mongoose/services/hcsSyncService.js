@@ -110,4 +110,19 @@ async function pullBankLines({ accountId = null } = {}, { http = axios } = {}) {
   return out;
 }
 
-export default { pullEntity, pullBankLines, syncBaseUrl };
+/**
+ * The line shown after a successful pull.
+ * @param {{ fetched: number, created: number, failed: number }} result
+ */
+function pullLiveMessage(result) {
+  const fetched = Number(result?.fetched) || 0;
+  const created = Number(result?.created) || 0;
+  const failed = Number(result?.failed) || 0;
+  let msg = fetched > 0
+    ? `Pulled ${fetched.toLocaleString('en-GB')} bank line${fetched === 1 ? '' : 's'} from KashFlow (${created.toLocaleString('en-GB')} new).`
+    : 'No bank lines dated in the last 60 days were found in KashFlow.';
+  if (failed > 0) msg += ` ${failed} account${failed === 1 ? '' : 's'} could not be read.`;
+  return msg;
+}
+
+export default { pullEntity, pullBankLines, pullLiveMessage, syncBaseUrl };
