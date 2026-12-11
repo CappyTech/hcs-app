@@ -186,8 +186,27 @@ export function applyRecordLocks(schema, locks) {
 // also keeps its reference list (a picker of other people) off the page.
 export function applyFormHide(schema, config, req) {
   if (typeof config?.formHideFields !== "function") return schema;
-  for (const f of config.formHideFields(req) || []) delete schema[f];
+  // A name hides the field and everything under it ('fitNote' → 'fitNote.status').
+  for (const f of config.formHideFields(req) || []) {
+    for (const k of Object.keys(schema)) if (k === f || k.startsWith(`${f}.`)) delete schema[k];
+  }
   return schema;
+}
+
+// A field's choices narrowed to those that fit this record
+// (config.choicesFor: { field: (item) => [values] | null }), e.g. a
+// grievance's outcomes. Returns a copy: the schema is shared. Pure.
+export function applyChoices(schema, config, item) {
+  const hooks = config?.choicesFor;
+  if (!hooks || !item) return schema;
+  const out = { ...schema };
+  for (const [field, fn] of Object.entries(hooks)) {
+    if (!out[field]?.options || typeof fn !== 'function') continue;
+    let allow = null;
+    try { allow = fn(item); } catch { allow = null; }
+    if (Array.isArray(allow)) out[field] = { ...out[field], options: out[field].options.filter((o) => allow.includes(o)) };
+  }
+  return out;
 }
 
 // Pickers for these models hide retired records unless a model's own
@@ -920,7 +939,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
       crudController[`create${baseName}`] = async (req, res, next) => {
         const config = getMergedConfig(modelName);
         if (req.method === "GET") {
-          const schema = applyFormHide(extractSchema(Model, config), config, req);
+          const schema = applyChoices(applyFormHide(extractSchema(Model, config), config, req), config, req.query);
           const referenceData = await fetchReferenceData(schema, config);
 
           let formData = { ...req.query };
@@ -979,7 +998,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           {
             const xorErrors = formErrors(config, req.body);
             if (xorErrors.length > 0) {
-              const schema = applyFormHide(extractSchema(Model, config), config, req);
+              const schema = applyChoices(applyFormHide(extractSchema(Model, config), config, req), config, req.body);
               const referenceData = await fetchReferenceData(schema, config);
 
               return res
@@ -1043,7 +1062,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
           res.redirect(afterCreatePath(req, listPathFor(modelName)));
         } catch (err) {
           if (isValidationError(err)) {
-            const schema = applyFormHide(extractSchema(Model, config), config, req);
+            const schema = applyChoices(applyFormHide(extractSchema(Model, config), config, req), config, req.body);
             const { errors, fieldErrors } = describeValidationError(err, schema);
             const referenceData = await fetchReferenceData(schema, config);
             return res.status(400).render(
@@ -1079,7 +1098,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             if (!item) return res.status(404).render(path.join("tailwindcss", "error"), { title: '404 - Not Found', error: { title: '404 - Not Found', message: `${baseName} not found.` } });
             await recordSensitiveRead(modelName, item); // the edit form shows the record
 
-            const schema = applyRecordLocks(extractSchema(Model, config), await recordLocksFor(config, item, req));
+            const schema = applyChoices(applyRecordLocks(extractSchema(Model, config), await recordLocksFor(config, item, req)), config, item);
             const referenceData = await fetchReferenceData(schema, config, { keep: item });
 
             // Allow per-model custom update view + extra locals
@@ -1187,7 +1206,7 @@ for (const namespace of ["REST", "INTERNAL"]) {
             // field, rather than the error page (which loses the person's input).
             try {
               const current = await Model.findOne({ uuid: req.params.uuid }).setOptions(AUDIT_INTERNAL).lean();
-              const schema = applyRecordLocks(extractSchema(Model, config), await recordLocksFor(config, current, req));
+              const schema = applyChoices(applyRecordLocks(extractSchema(Model, config), await recordLocksFor(config, current, req)), config, current);
               const { errors, fieldErrors } = describeValidationError(err, schema);
               const referenceData = await fetchReferenceData(schema, config, { keep: current });
               return res

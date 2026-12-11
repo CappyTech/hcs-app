@@ -202,7 +202,23 @@ export function hrApproveJobRoles() {
  * already open, which keeps it going past the new-starter window.
  * Pure, so it can be tested without a database.
  */
-export function hrReminderItems({ employees = [], absences = [], reviews = [], checklists = [], statementRaised = new Set(), now = new Date() }) {
+// Which record an HR reminder is about, from its task key, so the home inbox
+// and emails open the record and not the HR area: { model, id, section }.
+const HR_TARGETS = {
+  fitnote: ['absenceRecord', 'fit-note'], rtw: ['absenceRecord', 'return-to-work'],
+  checklist: ['employeeChecklist', null], hearing: ['hrCase', 'hearing'], review: ['employeeReview', null],
+  probation: ['employee', 'contract'], statement: ['employee', 'contract'],
+};
+export function hrTaskTarget(key) {
+  const m = /^hr:([a-z]+):([0-9a-f]{24})(?::|$)/.exec(String(key || ''));
+  const t = m && HR_TARGETS[m[1]];
+  return t ? { model: t[0], id: m[2], section: t[1] } : null;
+}
+
+const HEARING_DAYS_AHEAD = 14;
+const at = (path) => `${notificationService.baseUrl()}${path}`;
+
+export function hrReminderItems({ employees = [], absences = [], reviews = [], checklists = [], cases = [], statementRaised = new Set(), now = new Date() }) {
   const items = [];
   const day = (d) => new Date(d).toISOString().slice(0, 10);
   const names = new Map(employees.map((e) => [String(e._id), e.name]));
@@ -248,7 +264,7 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], c
       items.push({
         key: `${HR_PREFIX}fitnote:${a._id}`,
         title: `[ACTION] Fit note needed – ${name}`,
-        description: `${name} has been off sick since ${day(a.startDate)}, more than 7 days. Ask for a fit note and record it on the absence; this task closes itself.`,
+        description: `${name} has been off sick since ${day(a.startDate)}, more than 7 days. Ask for a fit note and record it on the absence${a.uuid ? ` (${at(linkTo('absenceRecord', a.uuid))})` : ''}; this task closes itself.`,
         dueDate: new Date(new Date(a.startDate).getTime() + 7 * DAY_MS),
         priority: 'high',
         appearsOn: new Date(new Date(a.startDate).getTime() + 7 * DAY_MS),
@@ -259,7 +275,7 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], c
       items.push({
         key: `${HR_PREFIX}rtw:${a._id}`,
         title: `[ACTION] Return-to-work conversation – ${name}`,
-        description: `${name} came back on ${day(a.endDate)}. Hold a short return-to-work conversation and record it on the absence; this task closes itself.`,
+        description: `${name} came back on ${day(a.endDate)}. Hold a short return-to-work conversation and record it on the absence${a.uuid ? ` (${at(linkTo('absenceRecord', a.uuid))})` : ''}; this task closes itself.`,
         dueDate: a.endDate,
         priority: 'normal',
         appearsOn: new Date(a.endDate),
@@ -282,6 +298,23 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], c
       priority: overdue ? 'high' : 'normal',
       appearsOn: new Date(due.getTime() - REVIEW_DAYS_AHEAD * DAY_MS),
       alert: `${name} — ${r.type.toLowerCase()} due ${day(due)}`,
+    });
+  }
+
+  // A hearing coming up on a case with no outcome yet: { _id, uuid, type,
+  // hearingDate, outcome, employeeName }. Goes to the people who may open cases.
+  for (const c of cases) {
+    if (!c.hearingDate || c.outcome || c.closedDate) continue;
+    const when = new Date(c.hearingDate);
+    if (when < now || when > new Date(now.getTime() + HEARING_DAYS_AHEAD * DAY_MS)) continue;
+    items.push({
+      key: `${HR_PREFIX}hearing:${c._id}:${day(when)}`,
+      title: `[DUE] ${c.type} hearing – ${c.employeeName}`,
+      description: `${c.employeeName}'s ${String(c.type).toLowerCase()} hearing is on ${day(when)}. Open the case at ${at(linkTo('hrCase', c.uuid))}; this task closes itself once the outcome is recorded or the date has passed.`,
+      dueDate: when,
+      priority: 'normal',
+      appearsOn: new Date(when.getTime() - HEARING_DAYS_AHEAD * DAY_MS),
+      alert: `${c.employeeName} — ${String(c.type).toLowerCase()} hearing on ${day(when)}`,
     });
   }
 
@@ -324,7 +357,7 @@ async function collectHrRecordReminders({ now = new Date() } = {}) {
   const ids = employees.map((e) => e._id);
   const absences = Absence
     ? await Absence.find({ employeeId: { $in: ids }, $or: [{ endDate: null }, { 'returnToWork.date': null }] })
-      .select('_id employeeId startDate endDate fitNote.receivedDate returnToWork.date').lean()
+      .select('_id uuid employeeId startDate endDate fitNote.receivedDate returnToWork.date').lean()
     : [];
   // Each person's latest review of each type sets the next due date; a later
   // review (even without a next date) supersedes an earlier one's.
@@ -358,8 +391,18 @@ async function collectHrRecordReminders({ now = new Date() } = {}) {
     checklists.push({ ...c, employeeName: facts.employee.name, openSteps });
   }
 
+  // Open cases with a hearing date ahead of us.
+  const Case = mdb.INTERNAL?.hrCase;
+  const upcoming = Case
+    ? await Case.find({ closedDate: null, outcome: null, hearingDate: { $gte: now } }).select('_id uuid employeeId type hearingDate outcome closedDate').lean()
+    : [];
+  const caseNames = upcoming.length
+    ? new Map((await Employee.find({ _id: { $in: upcoming.map((c) => c.employeeId) } }).select('_id name').lean()).map((e) => [String(e._id), e.name]))
+    : new Map();
+  const cases = upcoming.map((c) => ({ ...c, employeeName: caseNames.get(String(c.employeeId)) || 'An employee' }));
+
   const userIds = people.map((u) => u._id);
-  const items = hrReminderItems({ employees, absences, reviews, checklists, statementRaised, now }).map((item) => ({ ...item, userIds }));
+  const items = hrReminderItems({ employees, absences, reviews, checklists, cases, statementRaised, now }).map((item) => ({ ...item, userIds }));
   return { items, people };
 }
 
@@ -425,6 +468,7 @@ export default {
   KEY_PREFIX,
   HR_PREFIX,
   hrReminderItems,
+  hrTaskTarget,
   hrApproveJobRoles,
 };
 

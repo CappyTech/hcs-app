@@ -12721,6 +12721,17 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/familyleaves/:uuid/kit-day",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director",
+        "payrollHr"
+      ],
+      "source": "checklistRoutes.js"
+    },
+    {
       "method": "GET",
       "path": "/familyleaves/new",
       "access": "signed-in",

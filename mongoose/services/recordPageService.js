@@ -20,6 +20,7 @@
  *     statusFlow: { steps: ['Planned', 'In Progress', 'Completed'],
  *                   labels: { 'In Progress': 'Start work' } },   // the next-step button
  *     badges: (item, locals) => [{ text, tone }],                 // tone: blue|gray|violet|amber|red|green
+ *     steps: (item, ctx) => [{ label, icon, href, post }],       // next steps worked out from the record (editors only)
  *     menus: [{ label, icon, items: (item, ctx) => [{ label, icon, href }] }],
  *     actions: [{ label, icon, href: (item, ctx) => url, show: (ctx) => bool, primary,
  *                 post: true,            // a button that POSTs (with the CSRF token)
@@ -197,6 +198,13 @@ export function buildHeader({ req, model, Model, config = {}, item, locals = {},
     if (a.show && !call(a.show, [ctx], `show ${a.label}`, false)) continue;
     const href = typeof a.href === 'function' ? call(a.href, [item, ctx], `href ${a.label}`, null) : a.href;
     if (href) actions.push({ label: a.label, icon: a.icon || null, href, primary: !!a.primary, id: a.id || null, post: !!a.post, external: !!a.external });
+  }
+  // Next steps worked out from the record (an absence's "Add fit note"),
+  // for people who may edit it: page.steps(item, ctx) → [{ label, icon, href, post }].
+  if (ctx.canUpdate && typeof p.steps === 'function') {
+    for (const s of call(p.steps, [item, ctx], 'steps', []) || []) {
+      if (s?.label && s.href) actions.push({ label: s.label, icon: s.icon || null, href: s.href, primary: false, id: null, post: !!s.post, external: false });
+    }
   }
   // Menus: a button that opens a short list of links (the person's "Record"
   // menu). One with nothing in it for this viewer is not drawn.

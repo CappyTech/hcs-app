@@ -17,6 +17,7 @@ import attendanceRates from '../services/attendanceRateService.js';
 import { linkTo } from '../../services/linkService.js';
 import hrPerson from '../services/hrPersonService.js';
 import checklists from '../services/checklistService.js';
+import hrStages from '../services/hrStageService.js';
 import permissionWords from '../../services/permissionWordsService.js';
 import { viewerOpens } from '../services/tileAccessService.js';
 
@@ -127,6 +128,14 @@ export async function siteManagerSuggestions(item) {
   if (!employeeIds.length) return [];
   return User.distinct('_id', { employeeId: { $in: employeeIds }, roles: { $in: ['siteManager', 'supervisor'] } });
 }
+
+// Staged HR records: the start form asks only for hrStages.START_FIELDS; the
+// rest is filled in later, one section at a time, from the record's own page.
+const SYSTEM_PATHS = ['_id', '__v', 'uuid', 'createdAt', 'updatedAt'];
+const hrStartOnly = (model) => () => {
+  const paths = Object.keys(mdb.INTERNAL?.[model]?.schema?.paths || {}).map((k) => k.split('.')[0]);
+  return hrStages.laterFields(model, [...new Set(paths)].filter((k) => !SYSTEM_PATHS.includes(k)));
+};
 
 export default {
   purchase: {
@@ -1133,7 +1142,14 @@ export default {
   // hrCase are HR approveModels (approve and up); reviews and checklists are
   // ordinary HR models. Employees read their own absence, leave and reviews.
   absenceRecord: {
-    readOnly: ['uuid', 'createdAt'],
+    readOnly: ['uuid', 'createdAt', 'selfCertified'], // selfCertified: worked out by the model
+    formHideFields: hrStartOnly('absenceRecord'),
+    sections: [
+      { key: 'absence', label: 'Absence', icon: 'bi-thermometer-half', fields: ['employeeId', 'startDate', 'reason', 'details', 'workRelated'] },
+      { key: 'fit-note', label: 'Fit note', icon: 'bi-file-medical', fields: ['fitNote'], empty: { text: 'No fit note recorded.', action: 'Add fit note' } },
+      { key: 'back', label: 'Back at work', icon: 'bi-box-arrow-in-right', fields: ['endDate'], empty: { text: 'Still off.', action: 'Mark as back' } },
+      { key: 'return-to-work', label: 'Return-to-work conversation', icon: 'bi-chat-dots', fields: ['returnToWork'], empty: { text: 'Not held yet.', action: 'Record it' } },
+    ],
     useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
     // Employees list their own (the list is scoped to them); without this the
     // list route was admin-only and the HR Records card's links answered 403.
@@ -1150,6 +1166,16 @@ export default {
   },
   familyLeave: {
     readOnly: ['uuid', 'createdAt'],
+    formHideFields: hrStartOnly('familyLeave'),
+    // Only the statutory pay that fits the leave's type.
+    choicesFor: { statutoryPay: (item) => (item?.type ? hrStages.payFor(item.type) : null) },
+    sections: [
+      { key: 'leave', label: 'Leave', icon: 'bi-calendar-heart', fields: ['employeeId', 'type', 'startDate', 'expectedReturnDate', 'dueDate', 'notes'] },
+      { key: 'pay', label: 'Statutory pay', icon: 'bi-cash-coin', fields: ['statutoryPay'] },
+      { key: 'notice', label: 'Notice', icon: 'bi-envelope-check', fields: ['noticeReceivedDate'], empty: { text: 'No notice recorded.', action: 'Record notice received' } },
+      { key: 'keeping-in-touch', label: 'Keeping-in-touch days', icon: 'bi-calendar-plus', fields: ['kitDaysUsed'] },
+      { key: 'back', label: 'Back at work', icon: 'bi-box-arrow-in-right', fields: ['endDate'], empty: { text: 'Still on leave.', action: 'Mark as back' } },
+    ],
     useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
     // Employees list their own (the list is scoped to them); without this the
     // list route was admin-only and the HR Records card's links answered 403.
@@ -1165,7 +1191,18 @@ export default {
     ownershipFields: { employee: 'employeeId' },
   },
   hrCase: {
-    readOnly: ['uuid', 'createdAt', 'closedDate'],
+    readOnly: ['uuid', 'createdAt', 'status'], // status: worked out by the model from the stages recorded
+    formHideFields: hrStartOnly('hrCase'),
+    // A disciplinary offers warnings and dismissal; a grievance upheld / not upheld.
+    choicesFor: { outcome: (item) => (item?.type ? hrStages.outcomesFor(item.type) : null) },
+    sections: [
+      { key: 'case', label: 'Case', icon: 'bi-shield-exclamation', fields: ['employeeId', 'type', 'raisedDate', 'summary'] },
+      { key: 'investigation', label: 'Investigation', icon: 'bi-search', fields: ['investigator', 'investigationFindings'], empty: { text: 'No investigation recorded.', action: 'Record investigation' } },
+      { key: 'hearing', label: 'Hearing', icon: 'bi-calendar-event', fields: ['hearingDate', 'hearingChair', 'companion'], empty: { text: 'No hearing arranged.', action: 'Arrange hearing' } },
+      { key: 'outcome', label: 'Outcome', icon: 'bi-clipboard-check', fields: ['outcome', 'outcomeDate', 'outcomeReasons', 'warningExpiryDate'], empty: { text: 'No outcome yet.', action: 'Record outcome' } },
+      { key: 'appeal', label: 'Appeal', icon: 'bi-arrow-repeat', fields: ['appealDate', 'appealOutcome'], empty: { text: 'No appeal.', action: 'Record appeal' } },
+      { key: 'close', label: 'Closed', icon: 'bi-check2-circle', fields: ['closedDate'], empty: { text: 'Still open.', action: 'Close' } },
+    ],
     useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
     validators: {
       'raisedDate': value => !value || !isNaN(Date.parse(value)),
@@ -1178,6 +1215,13 @@ export default {
   },
   employeeReview: {
     readOnly: ['uuid', 'createdAt'],
+    formHideFields: hrStartOnly('employeeReview'),
+    // Passed, extended and failed are for a probation review only.
+    choicesFor: { outcome: (item) => hrStages.reviewOutcomesFor(item?.type) },
+    sections: [
+      { key: 'review', label: 'Review', icon: 'bi-clipboard-check', fields: ['employeeId', 'type', 'reviewDate', 'reviewer', 'outcome', 'objectives', 'notes'] },
+      { key: 'next', label: 'Next review', icon: 'bi-calendar-plus', fields: ['nextReviewDate'], empty: { text: 'No next review set.', action: 'Set next review' } },
+    ],
     useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
     // Employees list their own (the list is scoped to them); without this the
     // list route was admin-only and the HR Records card's links answered 403.
@@ -1204,6 +1248,11 @@ export default {
   },
   healthSurveillance: {
     readOnly: ['uuid', 'createdAt'],
+    formHideFields: hrStartOnly('healthSurveillance'),
+    sections: [
+      { key: 'check', label: 'Check', icon: 'bi-heart-pulse', fields: ['employeeId', 'type', 'checkDate', 'provider', 'outcome', 'restrictions', 'notes'] },
+      { key: 'next', label: 'Next check', icon: 'bi-calendar-plus', fields: ['nextDueDate'], empty: { text: 'No next check set.', action: 'Set next due date' } },
+    ],
     useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
     // Employees list their own (the list is scoped to them); without this the
     // list route was admin-only and the HR Records card's links answered 403.

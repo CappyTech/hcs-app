@@ -14,6 +14,7 @@ import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 import { linkTo, linkToList } from '../../services/linkService.js';
 import hrPerson from '../services/hrPersonService.js';
 import checklists from '../services/checklistService.js';
+import hrStages from '../services/hrStageService.js';
 import { TICK_PATHS } from '../models/mongoose/INTERNAL/employeeChecklist.js';
 import { moves as settingsMoves } from './settingsAreasConfig.js';
 import { projectStatusFilter, withProjectStatus, moneyStatusFilter, PROJECT_STATUSES } from '../services/restStatusService.js';
@@ -229,6 +230,24 @@ function logEntries(model, title, linkField, { page } = {}) {
  * a settings list, a log list, or named here.
  */
 export const NO_LINK_LIST_MODELS = Object.freeze({});
+
+// A staged HR record's page: named by what it is, the person underneath, the
+// next steps worked out from the record (hrStageService), one card per stage.
+const hrRecordPage = (model, title, cards, extra = {}) => ({
+  page: {
+    title: (item) => title(item),
+    subtitle: (item, locals) => (locals.hrPerson
+      ? [{ icon: 'bi-person', text: locals.hrPerson.name, href: locals.canUpdate ? locals.hrPerson.href : undefined }] : []),
+    steps: (item) => hrStages.stageActions(model, item),
+    cards,
+    ...extra,
+  },
+  readLocals: async (item) => {
+    const e = item?.employeeId && mdb.INTERNAL?.employee
+      ? await mdb.INTERNAL.employee.findOne({ _id: item.employeeId }).select('uuid name').lean() : null;
+    return { hrPerson: e ? { name: e.name, href: linkTo('employee', e.uuid) } : null };
+  },
+});
 
 const listControllerConfig = {
   assignment: {
@@ -2761,6 +2780,8 @@ const listControllerConfig = {
   // ── HR records (see CRUDControllerConfig for access) ────────────────
   absenceRecord: {
     title: 'Sickness Absence',
+    ...hrRecordPage('absenceRecord', (item) => `Sickness from ${hrPerson.dayText(item.startDate)}`,
+      ['absence', 'fit-note', 'back', 'return-to-work'], { badges: (item) => hrStages.absenceBadges(item) }),
     // Narrowed to one person from their page (f_employeeId=<their uuid>).
     filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Record sickness',
@@ -2794,6 +2815,9 @@ const listControllerConfig = {
   },
   familyLeave: {
     title: 'Family Leave',
+    ...hrRecordPage('familyLeave', (item) => `${item.type} leave`, ['leave', 'pay', 'notice', 'keeping-in-touch', 'back']),
+    // Statutory pay written in full.
+    optionLabels: { statutoryPay: { ...hrStages.PAY_LABELS } },
     // Narrowed to one person from their page (f_employeeId=<their uuid>).
     filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Record family leave',
@@ -2834,6 +2858,7 @@ const listControllerConfig = {
   },
   hrCase: {
     title: 'Disciplinary & Grievance',
+    ...hrRecordPage('hrCase', (item) => `${item.type} case`, ['case', 'investigation', 'hearing', 'outcome', 'appeal', 'close']),
     // Narrowed to one person from their page (f_employeeId=<their uuid>).
     filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Open a case',
@@ -2877,6 +2902,7 @@ const listControllerConfig = {
   },
   employeeReview: {
     title: 'Reviews',
+    ...hrRecordPage('employeeReview', (item) => (/review|appraisal/i.test(item.type) ? item.type : `${item.type} review`), ['review', 'next']),
     // Narrowed to one person from their page (f_employeeId=<their uuid>).
     filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Record a review',
@@ -2956,6 +2982,7 @@ const listControllerConfig = {
   },
   healthSurveillance: {
     title: 'Health Surveillance',
+    ...hrRecordPage('healthSurveillance', (item) => `${item.type} check`, ['check', 'next']),
     // Narrowed to one person from their page (f_employeeId=<their uuid>).
     filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     createTitle: 'Record a health check',

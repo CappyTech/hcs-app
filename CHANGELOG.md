@@ -2,6 +2,21 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.205.0] - 2026-12-11
+
+### Added
+- **Short start forms for HR records.** Recording sickness asks for the person, first day off, reason and whether it is work-related. Family leave asks for person, type, from and expected back. Opening a case asks for person, type, date raised and summary. Reviews and health checks are shortened the same way.
+- **Named next steps on each record's page.** Sickness: Add fit note, Mark as back, Record return-to-work conversation. Family leave: Set statutory pay, Record notice received, Add a keeping-in-touch day, Mark as back. Cases: Record investigation, Arrange hearing, Record outcome, Record appeal, Close. Reviews: Set next review. Health checks: Set next due date, Add restrictions. Each opens a short form for that stage only, and each stage has its own card on the page.
+- **A reminder for a case hearing in the next 14 days**, for the people who may open cases.
+- Record pages can show next steps worked out from the record (`page.steps`), and a form can narrow a field's choices to those that fit the record (`choicesFor`).
+
+### Changed
+- **A case's status is worked out, not picked**: Raised, Investigating, Hearing arranged, Outcome given, Appeal or Closed, from what has been recorded. Closing a case is recording its closed date.
+- **Self-certified is worked out** from the length of the absence and whether a fit note is in. The sickness page says "Off sick" or "Back", and "Self-certified", "Fit note needed" or "Fit note received".
+- **Choices depend on type.** A disciplinary or capability case offers warnings and dismissal; a grievance offers upheld, partly upheld and not upheld. Family leave offers only the statutory pay that fits its type, written in full. A review offers Passed, Extended and Failed only for probation. A choice that does not fit is refused.
+- HR reminders name the record to open, and in "what needs me" they open that record or the section to fill in.
+- "Add fit note" and "Mark as back" on a person's HR card open their own short forms.
+
 ## [6.204.0] - 2026-12-11
 
 ### Added
