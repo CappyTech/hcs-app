@@ -230,6 +230,13 @@ describe('the emergency contact on the personal card', () => {
     assert.equal(listConfig.employee.labelOverrides.contactNumber, 'Emergency contact phone');
   });
 
+  it('reads that way on the form too (the form takes its labels from the merged config)', async () => {
+    const fm = await imp('mongoose/services/fieldModelService.js');
+    const schema = fm.formSchema(mdb.INTERNAL.employee, fm.mergedConfigFor('employee'));
+    assert.equal(schema.contactName.label, 'Emergency contact name');
+    assert.equal(schema.contactNumber.label, 'Emergency contact phone');
+  });
+
   it('is not a column in the employee list', () => {
     assert.ok(!(listConfig.employee.fieldOrder || []).includes('contactName'));
   });
