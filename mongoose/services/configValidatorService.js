@@ -49,6 +49,7 @@ const KNOWN_CRUD_KEYS = new Set([
   'readView', 'readLocals', 'updateView', 'updateLocals', 'recordLocks',
   'displayHints',
   'optionLabels',
+  'choicesFor', // { field: (item) => [values] }: choices that fit the record (CRUDController.applyChoices)
 ]);
 
 // Config keys that are intentionally NOT model names (special/fallback blocks).

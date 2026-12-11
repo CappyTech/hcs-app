@@ -57,7 +57,7 @@ describe('what is open for a person', () => {
     const [r] = rows({ absences: [{ uuid: 'a1', startDate: day('2026-12-07') }] });
     assert.equal(r.text, 'Off sick since Mon 7 Dec');
     assert.deepEqual(r.actions.map((a) => a.label), ['Add fit note', 'Mark as back']);
-    assert.ok(r.actions.every((a) => /\/absencerecords\/a1\/edit$/i.test(a.href)));
+    assert.deepEqual(r.actions.map((a) => a.href), ['/absencerecords/a1/edit/fit-note', '/absencerecords/a1/edit/back']);
     const [noted] = rows({ absences: [{ uuid: 'a1', startDate: day('2026-12-07'), fitNote: { receivedDate: day('2026-12-09') } }] });
     assert.deepEqual(noted.actions.map((a) => a.label), ['Mark as back'], 'a fit note already in is not asked for');
   });

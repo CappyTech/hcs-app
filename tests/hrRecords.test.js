@@ -100,9 +100,10 @@ describe('disciplinary and grievance cases', () => {
     await new HrCase(base).validate();
     await assert.rejects(() => new HrCase({ ...base, outcome: 'No action' }).validate(), /date the outcome/);
     await assert.rejects(() => new HrCase({ ...base, outcome: 'First written warning', outcomeDate: days(-1) }).validate(), /expires/);
-    const closed = new HrCase({ ...base, status: 'Closed' });
+    // Status follows the closed date, not the other way round (tests/hrStagedRecords.test.js).
+    const closed = new HrCase({ ...base, closedDate: days(-1) });
     await closed.validate();
-    assert.ok(closed.closedDate);
+    assert.equal(closed.status, 'Closed');
   });
 });
 

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import crypto from 'crypto';
+import { caseStatus, outcomesFor } from '../../../services/hrStageService.js';
 
 /**
  * Disciplinary, grievance and capability cases (HR).
@@ -58,9 +59,11 @@ hrCaseSchema.pre('validate', function () {
   if (WARNING_OUTCOMES.includes(this.outcome) && !this.warningExpiryDate) {
     throw new Error('A written warning needs the date it expires.');
   }
-  if (this.status === 'Closed' && !this.closedDate) {
-    this.closedDate = new Date();
+  if (this.outcome && !outcomesFor(this.type).includes(this.outcome)) {
+    throw new Error(`"${this.outcome}" is not an outcome of a ${String(this.type).toLowerCase()} case.`);
   }
+  // Where the case stands is worked out from what is recorded, never picked.
+  this.status = caseStatus(this);
   if (this.outcomeDate && this.raisedDate && this.outcomeDate < this.raisedDate) {
     throw new Error('The outcome date is before the case was raised.');
   }

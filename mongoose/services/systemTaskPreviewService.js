@@ -51,7 +51,7 @@ const AREAS = [
   },
   {
     id: 'hr',
-    label: 'HR records: probation, written statements, fit notes, return to work, reviews',
+    label: 'HR records: probation, written statements, fit notes, return to work, reviews, checklists, hearings',
     job: 'hr-records',
     prefixes: [hrCompliance.HR_PREFIX],
     collect: async (opts) => {

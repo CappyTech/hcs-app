@@ -106,18 +106,26 @@ export function createWhatNeedsMe({
   // 'vehicle:<id>:<field>:<date>' and 'employee:<id>:<field>:<date>' point at
   // the record whose date needs changing: open the section holding <field>.
   async function recordLinks(keys) {
-    const want = { vehicle: new Set(), employee: new Set() };
+    const want = { vehicle: new Set(), employee: new Set(), absenceRecord: new Set(), employeeChecklist: new Set(), hrCase: new Set(), employeeReview: new Set() };
     for (const k of keys) {
+      // 'hr:<kind>:<id>…' (HR record reminders) names its record and section itself.
+      const hr = hrCompliance.hrTaskTarget(k);
+      if (hr) { want[hr.model].add(hr.id); continue; }
       const m = /^(vehicle|employee):([0-9a-f]{24}):/.exec(k || '');
       if (m && (m[1] === 'vehicle' ? k.startsWith(vehicleCompliance.KEY_PREFIX) : k.startsWith(hrCompliance.KEY_PREFIX))) want[m[1]].add(m[2]);
     }
     const out = new Map();
-    for (const model of ['vehicle', 'employee']) {
+    for (const model of Object.keys(want)) {
       if (!want[model].size || !db.INTERNAL?.[model]) continue;
       const docs = await db.INTERNAL[model].find({ _id: { $in: [...want[model]] } }).select('_id uuid slug').lean();
       for (const d of docs) out.set(`${model}:${d._id}`, { model, doc: d });
     }
     return (key) => {
+      const hr = hrCompliance.hrTaskTarget(key);
+      if (hr) {
+        const rec = out.get(`${hr.model}:${hr.id}`);
+        return rec ? { ...rec, section: hr.section, open: hr.section === null } : null;
+      }
       const m = /^(vehicle|employee):([0-9a-f]{24}):([^:]*)/.exec(key || '');
       const rec = m ? out.get(`${m[1]}:${m[2]}`) : null;
       return rec ? { ...rec, section: sectionFor(rec.model, m[3]) } : null;
@@ -144,7 +152,10 @@ export function createWhatNeedsMe({
       const overdue = due < startOfDay(now);
       const rec = t.systemKey ? links(t.systemKey) : null;
       let action = null;
-      if (rec) action = await editAction(req, rec.model, rec.doc, rec.section, rec.model === 'vehicle' ? 'Update the vehicle' : 'Update the record');
+      if (rec?.open) {
+        // No one section to fix: open the record itself (a checklist, a review).
+        if (await can(req.user, rec.model, 'read', linkTo(rec.model, rec.doc.uuid))) action = { label: 'Open the record', href: linkTo(rec.model, rec.doc.uuid) };
+      } else if (rec) action = await editAction(req, rec.model, rec.doc, rec.section, rec.model === 'vehicle' ? 'Update the vehicle' : 'Update the record');
       if (!action && canRead) action = { label: 'Open', href: linkTo('task', t.uuid) };
       out.push({
         id: `task:${t.uuid}`,

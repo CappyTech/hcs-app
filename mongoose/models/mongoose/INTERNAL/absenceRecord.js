@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import crypto from 'crypto';
+import { isSelfCertified } from '../../../services/hrStageService.js';
 
 /**
  * Sickness absence (HR).
@@ -35,7 +36,7 @@ const absenceRecordSchema = new mongoose.Schema({
   reason: { type: String, enum: ABSENCE_REASONS, required: true },
   details: { type: String, trim: true, maxlength: 2000 },
   workRelated: { type: Boolean, default: false }, // also belongs in the accident book
-  selfCertified: { type: Boolean, default: false },
+  selfCertified: { type: Boolean, default: false }, // worked out (pre-validate), never asked
 
   fitNote: {
     receivedDate: { type: Date, default: null },
@@ -89,6 +90,8 @@ absenceRecordSchema.pre('validate', function () {
   if (this.returnToWork?.date && !this.endDate) {
     throw new Error('Add the end date before recording the return-to-work conversation.');
   }
+  // Up to 7 days with no fit note is self-certified: worked out, not asked.
+  this.selfCertified = isSelfCertified(this);
 });
 
 absenceRecordSchema.index({ employeeId: 1, startDate: -1 });

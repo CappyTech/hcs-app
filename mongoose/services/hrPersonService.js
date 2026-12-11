@@ -16,6 +16,7 @@
  * (listControllerConfig) loads the rows the viewer may see and passes them in.
  */
 import { linkTo, linkToList } from '../../services/linkService.js';
+import { stageActions } from './hrStageService.js';
 import { safeReturnPath } from '../../services/returnToService.js';
 import { stepsFor } from '../models/mongoose/INTERNAL/employeeChecklist.js';
 
@@ -83,17 +84,15 @@ export function openHrRows({ employee, absences = [], leaves = [], cases = [], c
   const today = startOfDay(now);
 
   for (const a of absences) {
-    const edit = linkTo('absenceRecord', a.uuid, 'update');
     if (!a.endDate) {
       rows.push({
         kind: 'absence', icon: 'bi-thermometer-half', text: `Off sick since ${dayText(a.startDate, now)}`,
-        // Both are on the record's form until it has its own stage actions.
-        actions: [...(a.fitNote?.receivedDate ? [] : [{ label: 'Add fit note', href: edit }]), { label: 'Mark as back', href: edit }],
+        actions: stageActions('absenceRecord', a).map(({ label, href }) => ({ label, href })),
       });
     } else if (!a.returnToWork?.date) {
       rows.push({
         kind: 'absence', icon: 'bi-thermometer-half', text: `Back from sickness on ${dayText(a.endDate, now)}`,
-        actions: [{ label: 'Record return-to-work conversation', href: edit }],
+        actions: stageActions('absenceRecord', a).map(({ label, href }) => ({ label, href })),
       });
     }
   }

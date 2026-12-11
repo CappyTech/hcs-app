@@ -30,7 +30,7 @@ import {
 } from '../services/sectionService.js';
 import {
   prepareUpdateBody, afterUpdateHooks, fetchReferenceData, refModelFor, formErrors,
-  describeValidationError, validateForForm, isValidationError, singularTitle, humanName,
+  describeValidationError, validateForForm, isValidationError, singularTitle, humanName, applyChoices,
 } from './CRUDController.js';
 import {
   sectionCardLocals, usesRecordPage, recordAccess, buildHeader, timelineFor, historyHrefFor, archiveStateOf,
@@ -91,7 +91,8 @@ async function formLocals({ req, model, Model, config, item, section, access, va
     model,
     item,
     section,
-    fields: keys.map((k) => fields[k]),
+    // Choices that fit this record (a grievance's outcomes): config.choicesFor.
+    fields: keys.map((k) => applyChoices({ [k]: fields[k] }, config, item)[k]),
     values: values || item,
     referenceData,
     suggestions,

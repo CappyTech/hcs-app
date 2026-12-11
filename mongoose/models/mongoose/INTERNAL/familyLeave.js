@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import crypto from 'crypto';
+import { payFor, PAY_LABELS } from '../../../services/hrStageService.js';
 
 /**
  * Family and statutory leave (HR).
@@ -63,6 +64,9 @@ familyLeaveSchema.pre('validate', function () {
     if (max && weeks > max) {
       throw new Error(`${this.type} leave is at most ${max} week${max === 1 ? '' : 's'} in one period.`);
     }
+  }
+  if (this.statutoryPay && !payFor(this.type).includes(this.statutoryPay)) {
+    throw new Error(`${PAY_LABELS[this.statutoryPay] || this.statutoryPay} does not apply to ${this.type} leave.`);
   }
   const kit = MAX_KIT_DAYS[this.type];
   if (this.kitDaysUsed > (kit ?? 0)) {
