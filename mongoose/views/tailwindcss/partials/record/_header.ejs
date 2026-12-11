@@ -15,8 +15,9 @@
   const _btn = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition shadow-sm';
   const _secondary = `${_btn} border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800`;
 %>
-<div id="record-header" data-section-card="_header" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-  <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+<div id="record-header" data-section-card="_header" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl">
+  <%# No overflow-hidden on the card: the menus below drop out of it. The bar rounds its own top. %>
+  <div class="h-1.5 rounded-t-2xl bg-gradient-to-r from-green-500 to-emerald-400"></div>
   <div class="p-6 sm:p-8 space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
       <div class="min-w-0">

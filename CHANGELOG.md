@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.206.1] - 2026-12-11
+
+### Fixed
+- **The Record menu on a record page was cut off after its first item.** The header card clipped anything that dropped below it, so on an employee only "Record sickness" could be seen. The menu now opens in full over the cards below.
+
 ## [6.206.0] - 2026-12-11
 
 ### Added
