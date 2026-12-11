@@ -1,7 +1,8 @@
 <%#
   Payroll dashboard in Staffology mode (staffologyPayrollController.renderDashboard).
   Locals: years, taxYear, summary { totals, runs, latest { ...run, comparison }, unlinked },
-          breakdown { periods, unit, heading, frequency, totals }, FLAGS, fmtMoney, fmtDate, taxYearLabel, periodKey.
+          breakdown { periods, unit, heading, frequency, totals }, FLAGS, fmtMoney, fmtDate, taxYearLabel, periodKey,
+          bankWarnings (closed pay runs whose wage line is missing from KashFlow or different; payrollBankCheckService).
 %>
 <%
   const th = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
@@ -35,6 +36,14 @@
       </select>
       <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Show</button>
     </form>
+
+    <% const wageWarnings = (typeof bankWarnings !== 'undefined' && bankWarnings) || []; %>
+    <% if (wageWarnings.length) { %>
+      <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 rounded-xl p-4 text-sm text-amber-800 dark:text-amber-300">
+        <%= wageWarnings.length %> <%= wageWarnings.length === 1 ? 'pay run has' : 'pay runs have' %> no matching wage line in KashFlow.
+        <a href="/payroll/runs" class="font-medium underline hover:no-underline">See pay runs</a>
+      </div>
+    <% } %>
 
     <% if (summary.unlinked) { %>
       <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 rounded-xl p-4 text-sm text-amber-800 dark:text-amber-300">

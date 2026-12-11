@@ -1,8 +1,11 @@
 <%#
   Pay runs in Staffology mode (staffologyPayrollController.renderRuns).
   Locals: years, taxYear, runs[{ TaxYear, PayPeriod, Period, Ordinal, StartDate, EndDate,
-          PaymentDate, people, closed, totals }], fmtMoney, fmtDate, taxYearLabel, periodKey.
+          PaymentDate, people, closed, totals }], fmtMoney, fmtDate, fmtDay, taxYearLabel, periodKey,
+          bankByKey (run key -> payrollBankCheckService result, or null to leave the Bank line
+          column out), canOpenBank.
 %>
+<% const showBank = typeof bankByKey !== 'undefined' && bankByKey; %>
 <% const th = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'; %>
 <div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
 
@@ -11,7 +14,7 @@
     <span class="text-gray-400">/</span>
     <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">Pay runs</h1>
   </div>
-  <p class="text-sm text-gray-700 dark:text-gray-300">Every pay run from Staffology. Open one to compare each person's pay with their approved attendance.</p>
+  <p class="text-sm text-gray-700 dark:text-gray-300">Every pay run from Staffology. Open one to compare each person's pay with their approved attendance<%= showBank ? ", and see whether each closed run's wage line is in KashFlow" : '' %>.</p>
 
   <% if (!years.length) { %>
     <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">
@@ -43,6 +46,7 @@
               <th class="<%= th %> text-right">Net</th>
               <th class="<%= th %> text-right">Total cost</th>
               <th class="<%= th %> text-left">State</th>
+              <% if (showBank) { %><th class="<%= th %> text-left">Bank line</th><% } %>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
@@ -64,6 +68,9 @@
                     <span class="text-[11px] px-2 py-0.5 rounded-full border bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700">Open</span>
                   <% } %>
                 </td>
+                <% if (showBank) { %>
+                  <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%- include('_bankLineCell', { check: bankByKey[periodKey(r)] || null, canOpenBank, fmtMoney, fmtDay }) %></td>
+                <% } %>
               </tr>
             <% }) %>
           </tbody>
