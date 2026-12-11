@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  takeHomePence, isWageLike, groupRuns, checkRuns, pickWarnings,
+  takeHomePence, isWageLike, groupRuns, checkRuns, pickWarnings, loadCheck,
 } from '../mongoose/services/payrollBankCheckService.js';
 
 // Made-up people and figures throughout.
@@ -222,5 +222,65 @@ describe('payrollBankCheck: settling runs against bank lines', () => {
     const older = check([entry()], [], new Date('2027-01-29T12:00:00Z'));
     assert.equal(older[0].warns, true);
     assert.deepEqual(pickWarnings(older), []);
+  });
+});
+
+/** A model whose find() records its filter and returns fixed rows. */
+function fakeModel(rows, seen) {
+  return { find: (filter) => { seen.push(filter); const chain = { select: () => chain, lean: async () => rows }; return chain; } };
+}
+function fakeDb({ entries = [], lines = [] } = {}) {
+  const seen = { entries: [], lines: [] };
+  return {
+    seen,
+    STAFFOLOGY: { payrollpayrunentry: fakeModel(entries, seen.entries) },
+    REST: { bankTransaction: fakeModel(lines, seen.lines) },
+  };
+}
+
+describe('payrollBankCheck: loading', () => {
+  it('is null when the Staffology copy or the bank lines are not connected', async () => {
+    const db = fakeDb();
+    assert.equal(await loadCheck({ taxYear: 2026, now: T, db: { REST: db.REST } }), null);
+    assert.equal(await loadCheck({ taxYear: 2026, now: T, db: { STAFFOLOGY: db.STAFFOLOGY, REST: {} } }), null);
+  });
+
+  it('returns the results by run key, with the warnings', async () => {
+    const db = fakeDb({ entries: [week(0), week(1)], lines: [line()] });
+    const out = await loadCheck({ taxYear: 2026, now: new Date('2026-11-16T12:00:00Z'), db });
+    assert.equal(out.byKey['2026-Weekly-30-1'].result, 'found');
+    assert.equal(out.results.length, 2);
+    assert.deepEqual(out.warnings.map((r) => r.key), ['2026-Weekly-31-1']);
+  });
+
+  it('only reads live, plain, paid-out bank lines around the pay days', async () => {
+    const db = fakeDb({ entries: [entry()], lines: [] });
+    await loadCheck({ taxYear: 2026, now: T, db });
+    const [filter] = db.seen.lines;
+    assert.equal(filter.deletedAt, null);
+    assert.equal(filter.EntityName, 'banktransaction');
+    assert.deepEqual(filter.PaidOut, { $gt: 0 });
+    assert.ok(filter.Date.$gte <= new Date('2026-10-27T00:00:00Z'));
+    assert.ok(filter.Date.$lte >= new Date('2026-11-29T23:59:59Z'));
+  });
+
+  it('settles the end of one tax year together with the start of the next', async () => {
+    const lastOfOld = entry({ TaxYear: 2026, Period: 52, PaymentDate: new Date('2027-04-02T00:00:00Z'), EndDate: new Date('2027-03-31T00:00:00Z') });
+    const firstOfNew = entry({ TaxYear: 2027, Period: 1, PaymentDate: new Date('2027-04-09T00:00:00Z'), EndDate: new Date('2027-04-07T00:00:00Z') });
+    const db = fakeDb({
+      entries: [lastOfOld, firstOfNew],
+      lines: [line({ Id: 201, Date: at('2027-04-02') }), line({ Id: 202, Date: at('2027-04-09') })],
+    });
+    const out = await loadCheck({ taxYear: 2027, now: new Date('2027-04-20T12:00:00Z'), db });
+    const [filter] = db.seen.entries;
+    assert.equal(filter.$or[0].TaxYear, 2027);
+    assert.ok(filter.$or[1].PaymentDate.$gte < new Date('2027-01-21T00:00:00Z'));
+    assert.deepEqual(out.results.map((r) => [r.TaxYear, r.result, r.lines[0].id]), [[2027, 'found', 202], [2026, 'found', 201]]);
+  });
+
+  it('does not read the bank when there are no pay entries', async () => {
+    const db = fakeDb();
+    assert.deepEqual(await loadCheck({ taxYear: 2026, now: T, db }), { results: [], byKey: {}, warnings: [] });
+    assert.equal(db.seen.lines.length, 0);
   });
 });

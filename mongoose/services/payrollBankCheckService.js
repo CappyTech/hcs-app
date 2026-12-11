@@ -223,3 +223,62 @@ export function checkRuns({ entries = [], lines = [], today = new Date() } = {})
 export function pickWarnings(results = []) {
   return results.filter((r) => r.warns && r.daysSincePay <= WARN_RANGE_DAYS).sort((a, b) => a.payDay.localeCompare(b.payDay));
 }
+
+// ── Reads ────────────────────────────────────────────────────────────────────
+
+const ENTRY_FIELDS = 'TaxYear PayPeriod Period Ordinal StartDate EndDate PaymentDate IsClosed PayrollCode EmployeeName Totals';
+const LINE_FIELDS = 'AccountId Id Date Type Comment PaidOut EntityName';
+
+/**
+ * The check for one tax year. Runs paid in the last 90 days are always read
+ * with it, so the warnings and a page showing the year agree on which run
+ * owns a line, also across 6 April.
+ *
+ * @returns {Promise<{ results: object[], byKey: object, warnings: object[] } | null>}
+ *          null when the Staffology copy or the bank lines are not connected
+ */
+export async function loadCheck({ taxYear, now = new Date(), db = mdb } = {}) {
+  const Entry = db.STAFFOLOGY?.payrollpayrunentry || null;
+  const BankTransaction = db.REST?.bankTransaction || null;
+  if (!Entry || !BankTransaction) return null;
+
+  const since = new Date(now.getTime() - (WARN_RANGE_DAYS + 1) * DAY_MS);
+  const entries = await Entry.find({ $or: [{ TaxYear: Number(taxYear) }, { PaymentDate: { $gte: since } }] })
+    .select(ENTRY_FIELDS).lean();
+  const runs = groupRuns(entries);
+  if (!runs.length) return { results: [], byKey: {}, warnings: [] };
+
+  // A day's slack either side: stored dates are London midnights held in UTC.
+  const first = dayNumber(runs[0].payDay) - CANDIDATE_BEFORE_DAYS - 1;
+  const last = dayNumber(runs[runs.length - 1].payDay) + TOPUP_DAYS + 2;
+  const lines = await BankTransaction.find({
+    ...LIVE_BANK_LINE,
+    EntityName: 'banktransaction',
+    PaidOut: { $gt: 0 },
+    Date: { $gte: new Date(first * DAY_MS), $lte: new Date(last * DAY_MS) },
+  }).select(LINE_FIELDS).lean();
+
+  const results = checkRuns({ entries, lines, today: now });
+  return {
+    results,
+    byKey: Object.fromEntries(results.map((r) => [r.key, r])),
+    warnings: pickWarnings(results),
+  };
+}
+
+export default {
+  WARN_AFTER_DAYS,
+  WARN_RANGE_DAYS,
+  CANDIDATE_BEFORE_DAYS,
+  CANDIDATE_AFTER_DAYS,
+  NEAR_DAYS,
+  TOPUP_DAYS,
+  NO_PAYDATE_OFFSET_DAYS,
+  pence,
+  takeHomePence,
+  isWageLike,
+  groupRuns,
+  checkRuns,
+  pickWarnings,
+  loadCheck,
+};
