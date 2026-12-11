@@ -4,6 +4,8 @@ import logger from '../../services/loggerService.js';
 import notificationService from '../../services/notificationService.js';
 import accessGroups from '../config/accessGroupsConfig.js';
 import { needsFitNote } from '../models/mongoose/INTERNAL/absenceRecord.js';
+import checklistService from './checklistService.js';
+import { linkTo } from '../../services/linkService.js';
 
 const DEFAULT_DAYS_AHEAD = 90; // give enough lead time to arrange contract/right-to-work renewals
 const KEY_PREFIX = 'employee:';
@@ -200,7 +202,7 @@ export function hrApproveJobRoles() {
  * already open, which keeps it going past the new-starter window.
  * Pure, so it can be tested without a database.
  */
-export function hrReminderItems({ employees = [], absences = [], reviews = [], statementRaised = new Set(), now = new Date() }) {
+export function hrReminderItems({ employees = [], absences = [], reviews = [], checklists = [], statementRaised = new Set(), now = new Date() }) {
   const items = [];
   const day = (d) => new Date(d).toISOString().slice(0, 10);
   const names = new Map(employees.map((e) => [String(e._id), e.name]));
@@ -282,6 +284,23 @@ export function hrReminderItems({ employees = [], absences = [], reviews = [], s
       alert: `${name} — ${r.type.toLowerCase()} due ${day(due)}`,
     });
   }
+
+  // A checklist past its date with steps still open: { _id, uuid, type,
+  // dueDate, employeeName, openSteps: [labels] }. Leavers are chased after
+  // they stop being active, so the name comes with the checklist.
+  for (const c of checklists) {
+    if (!c.dueDate || new Date(c.dueDate) >= now || !c.openSteps?.length) continue;
+    const kind = `${c.type} checklist`;
+    items.push({
+      key: `${HR_PREFIX}checklist:${c._id}`,
+      title: `[OVERDUE] ${kind} – ${c.employeeName}`,
+      description: `${c.employeeName}'s ${kind.toLowerCase()} was due on ${day(c.dueDate)} and still has ${c.openSteps.length} step(s) open: ${c.openSteps.join('; ')}. Open it at ${notificationService.baseUrl()}${linkTo('employeeChecklist', c.uuid)}; this task closes itself when every step is done.`,
+      dueDate: c.dueDate,
+      priority: 'high',
+      appearsOn: new Date(c.dueDate),
+      alert: `${c.employeeName} — ${kind.toLowerCase()}: ${c.openSteps.length} step(s) open`,
+    });
+  }
   return items;
 }
 
@@ -325,8 +344,22 @@ async function collectHrRecordReminders({ now = new Date() } = {}) {
     : [];
   const statementRaised = new Set(openStatements.map((t) => t.systemKey.slice(STATEMENT_PREFIX.length)));
 
+  // Open checklists past their date, with the steps still open. Read only:
+  // this also feeds the upcoming-tasks preview, so nothing is stamped here.
+  const Checklist = mdb.INTERNAL?.employeeChecklist;
+  const overdue = Checklist
+    ? await Checklist.find({ completedDate: null, dueDate: { $lt: now } }).select('_id uuid employeeId type dueDate ticks').lean()
+    : [];
+  const checklists = [];
+  for (const c of overdue) {
+    const facts = await checklistService.loadFacts(c.employeeId);
+    if (!facts.employee) continue;
+    const openSteps = checklistService.stepStates(c, facts, now).filter((s) => !s.done).map((s) => s.label);
+    checklists.push({ ...c, employeeName: facts.employee.name, openSteps });
+  }
+
   const userIds = people.map((u) => u._id);
-  const items = hrReminderItems({ employees, absences, reviews, statementRaised, now }).map((item) => ({ ...item, userIds }));
+  const items = hrReminderItems({ employees, absences, reviews, checklists, statementRaised, now }).map((item) => ({ ...item, userIds }));
   return { items, people };
 }
 

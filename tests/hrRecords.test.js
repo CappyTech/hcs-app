@@ -5,7 +5,7 @@ import absenceModel, { absenceDays, needsFitNote, bradfordFactor } from '../mong
 import familyLeaveModel from '../mongoose/models/mongoose/INTERNAL/familyLeave.js';
 import hrCaseModel from '../mongoose/models/mongoose/INTERNAL/hrCase.js';
 import reviewModel from '../mongoose/models/mongoose/INTERNAL/employeeReview.js';
-import checklistModel, { outstandingSteps, STARTER_STEPS } from '../mongoose/models/mongoose/INTERNAL/employeeChecklist.js';
+import checklistModel, { STARTER_STEPS, LEAVER_STEPS, TICK_PATHS } from '../mongoose/models/mongoose/INTERNAL/employeeChecklist.js';
 import surveillanceModel from '../mongoose/models/mongoose/INTERNAL/healthSurveillance.js';
 import employeeModel from '../mongoose/models/mongoose/INTERNAL/employee.js';
 import rbac from '../mongoose/config/rolePermissionsConfig.js';
@@ -144,23 +144,21 @@ describe('reviews', () => {
 });
 
 describe('starter and leaver checklists', () => {
-  it('completes itself when every step for its type is ticked, and reopens when one is unticked', async () => {
+  // Steps and completion are worked out from the records: tests/hrChecklists.test.js.
+  it('starts open, with no ticks, and keeps a hand tick with who and when', async () => {
     const c = new Checklist({ employeeId: oid(), type: 'Starter' });
     await c.validate();
     assert.equal(c.completedDate, null);
-    assert.equal(outstandingSteps(c).length, Object.keys(STARTER_STEPS).length);
-    for (const k of Object.keys(STARTER_STEPS)) c[k] = true;
+    assert.equal(c.ticks.ppeIssued.at, null);
+    c.ticks.ppeIssued = { at: new Date(), byName: 'Office Person' };
     await c.validate();
-    assert.ok(c.completedDate);
-    c.ppeIssued = false;
-    await c.validate();
-    assert.equal(c.completedDate, null);
+    assert.equal(c.ticks.ppeIssued.byName, 'Office Person');
   });
 
-  it('a leaver checklist ignores the starter steps', async () => {
-    const c = new Checklist({ employeeId: oid(), type: 'Leaver' });
-    assert.ok(!outstandingSteps(c).includes('ppeIssued'));
-    assert.ok(outstandingSteps(c).includes('p45Issued'));
+  it('starter and leaver steps are separate lists', () => {
+    assert.ok(!Object.keys(LEAVER_STEPS).includes('ppeIssued'));
+    assert.ok(Object.keys(LEAVER_STEPS).includes('p45Issued'));
+    assert.equal(Object.keys(STARTER_STEPS).length, 10);
   });
 });
 
@@ -228,7 +226,9 @@ describe('HR records access', () => {
     }
     for (const m of ['absenceRecord', 'familyLeave', 'hrCase', 'employeeReview', 'employeeChecklist', 'healthSurveillance']) {
       // hideFields also removes a field from the form, so only system fields.
-      assert.deepEqual(listConfig[m].hideFields, ['_id', 'createdAt', 'updatedAt', 'uuid'], `${m} hides no editable field`);
+      // A checklist's hand ticks are the exception: set on its own page, with who and when.
+      const ticks = m === 'employeeChecklist' ? TICK_PATHS : [];
+      assert.deepEqual(listConfig[m].hideFields, ['_id', 'createdAt', 'updatedAt', 'uuid', ...ticks], `${m} hides no editable field`);
     }
     const human = overviews.getArea('human');
     for (const m of ['absenceRecord', 'familyLeave', 'employeeReview', 'employeeChecklist', 'hrCase']) {

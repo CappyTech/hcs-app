@@ -173,7 +173,7 @@ export default [
     model: 'employeeChecklist',
     label: { one: 'Checklist', many: 'Starters & leavers' },
     icon: 'bi-list-check',
-    description: 'Starter and leaver checklists: contract, right to work, payroll, kit and accounts.',
+    description: 'Who is joining or leaving and what is still open. Most steps fill themselves in from the records.',
     parents: ['human'],
     overviewPath: '/overview/employeeChecklist',
     listPath: '/employeeChecklists',

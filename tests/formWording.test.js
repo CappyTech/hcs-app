@@ -172,13 +172,13 @@ describe('every generic form', () => {
     assert.ok(tickBoxes > 20, `rendered ${tickBoxes} tick boxes`);
   });
 
-  it('the starter and leaver checklist steps are tick boxes', async () => {
+  it('a yes/no on an HR form is a tick box', async () => {
     const fm = await import('../mongoose/services/fieldModelService.js');
-    const { default: { schema } } = await import('../mongoose/models/mongoose/INTERNAL/employeeChecklist.js');
-    const Model = mongoose.createConnection().model('employeeChecklist', schema);
-    const field = fm.formSchema(Model, fm.mergedConfigFor('employeeChecklist')).ppeIssued;
-    const html = await render(field, {}, 'ppeIssued');
-    assert.match(html, /type="checkbox"[^>]*id="ppeIssued"/s);
+    const { default: { schema } } = await import('../mongoose/models/mongoose/INTERNAL/absenceRecord.js');
+    const Model = mongoose.createConnection().model('absenceRecord', schema);
+    const field = fm.formSchema(Model, fm.mergedConfigFor('absenceRecord')).workRelated;
+    const html = await render(field, {}, 'workRelated');
+    assert.match(html, /type="checkbox"[^>]*id="workRelated"/s);
     assert.doesNotMatch(html, /<select/);
   });
 });

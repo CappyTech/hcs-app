@@ -118,11 +118,12 @@ export function openHrRows({ employee, absences = [], leaves = [], cases = [], c
   }
 
   for (const k of checklists) {
-    if (k.completedDate) continue;
-    const steps = Object.keys(stepsFor(k.type));
-    const done = steps.filter((s) => k[s] === true).length;
+    // progress: worked out from the records (checklistService), given by the caller.
+    if (k.completedDate || k.progress?.complete) continue;
+    const done = k.progress?.done ?? 0;
+    const total = k.progress?.total ?? Object.keys(stepsFor(k.type)).length;
     rows.push({
-      kind: 'checklist', icon: 'bi-list-check', text: `${k.type} checklist · ${done} of ${steps.length} done`,
+      kind: 'checklist', icon: 'bi-list-check', text: `${k.type} checklist · ${done} of ${total} done`,
       actions: [{ label: 'Open', href: linkTo('employeeChecklist', k.uuid) }],
     });
   }

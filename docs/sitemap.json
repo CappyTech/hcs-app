@@ -11158,6 +11158,18 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/employeechecklists/:uuid/steps/:step",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director",
+        "officeManager",
+        "payrollHr"
+      ],
+      "source": "checklistRoutes.js"
+    },
+    {
       "method": "GET",
       "path": "/employeechecklists/new",
       "access": "signed-in",

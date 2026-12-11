@@ -16,6 +16,7 @@ import staffologyRates from '../services/staffologyRateSyncService.js';
 import attendanceRates from '../services/attendanceRateService.js';
 import { linkTo } from '../../services/linkService.js';
 import hrPerson from '../services/hrPersonService.js';
+import checklists from '../services/checklistService.js';
 import permissionWords from '../../services/permissionWordsService.js';
 import { viewerOpens } from '../services/tileAccessService.js';
 
@@ -377,7 +378,7 @@ export default {
         fields: ['name', 'status', 'type', 'position', 'department', 'email', 'phoneNumber', 'hireDate',
           'managerId', 'subcontractorSupplierId', 'overhead', 'ir35'] },
       { key: 'personal', label: 'Personal', icon: 'bi-house',
-        fields: ['dateOfBirth', 'address'] }, // contactName/contactNumber are legacy and stay hidden
+        fields: ['dateOfBirth', 'address', 'contactName', 'contactNumber'] }, // contact*: the emergency contact
       { key: 'contract', label: 'Contract', icon: 'bi-file-earmark-text',
         fields: ['contract', 'probation', 'writtenStatement'] },
       // Its own card so "Start leaving" asks for these three things only.
@@ -431,6 +432,9 @@ export default {
     // A Payroll ID set or changed here is a (re-)link: take the rates now.
     afterCreate: async (doc) => {
       if (doc?.payroll?.payrollId) await staffologyRates.syncRates({ employeeUuid: doc.uuid });
+      // Someone added on the form gets a starter checklist. People brought in
+      // by an import are existing staff and do not.
+      await checklists.startStarterChecklist(doc, mdb.INTERNAL?.employeeChecklist);
     },
     afterUpdate: async (doc, req, { previous } = {}) => {
       const code = doc?.payroll?.payrollId || null;
@@ -1191,7 +1195,8 @@ export default {
   },
   employeeChecklist: {
     readOnly: ['uuid', 'createdAt', 'completedDate'],
-    useSave: true, // findOne+save: the model's own checks (dates in order, limits, completion) run on edit too
+    sections: [{ key: 'details', label: 'Details', icon: 'bi-list-check', fields: ['employeeId', 'type', 'dueDate', 'completedDate', 'notes'] }],
+    useSave: true,
     validators: {
       dueDate: value => !value || !isNaN(Date.parse(value)),
     },
