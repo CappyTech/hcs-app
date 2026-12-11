@@ -4,6 +4,12 @@ import logger from '../../services/loggerService.js';
 import weeklyFlowService from '../services/weeklyFlowService.js';
 import overviewEngine from '../services/overviewEngine.js';
 import rbac from '../config/rolePermissionsConfig.js';
+import openRunCheck from '../services/openRunCheckService.js';
+import hcsSync from '../services/hcsSyncService.js';
+import auditLog from '../../services/auditLogService.js';
+
+/** Who may press "Pull from Staffology": the same people the route lets through. */
+const canPullStaffology = (user) => ['admin', 'accountant'].includes(user?.role) || rbac.hasGroup(user, 'payroll', 'edit');
 
 const params = (req) => [parseInt(req.params.year), parseInt(req.params.week)];
 const back = (req, anchor) => `/weekly-flow/${parseInt(req.params.year)}/${parseInt(req.params.week)}${anchor ? `#${anchor}` : ''}`;
@@ -13,6 +19,8 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const getWeekFlow = async (req, res, next) => {
   try {
     const { week, flow, lockedRun, employees, subcontractors } = await weeklyFlowService.loadWeek(...params(req));
+    // Null outside Staffology mode, and when it cannot be worked out: the page still opens.
+    const staffologyChanges = await openRunCheck.loadForWeek({ weekDays: week.days });
     res.render(path.join('tailwindcss', 'attendance', 'week-flow'), {
       title: `Weekly attendance — Tax Week ${week.week}`,
       week,
@@ -22,6 +30,8 @@ export const getWeekFlow = async (req, res, next) => {
       subcontractors,
       dayLabels: week.days.map((d) => formatInTimeZone(new Date(`${d}T12:00:00Z`), 'Europe/London', 'EEE d')),
       canApprove: rbac.hasGroup(req.user, 'siteOps', 'approve'),
+      staffologyChanges,
+      canPullStaffology: canPullStaffology(req.user),
       personKey: weeklyFlowService.personKey,
       // Home › Projects › Weekly attendance (the overview), following the hierarchy
       crumbs: overviewEngine.breadcrumbs(req, 'weekly'),
@@ -84,4 +94,23 @@ export const postRecord = async (req, res, next) => {
   }
 };
 
-export default { getWeekFlow, postAssignment, postCopyPrevious, postRecord };
+/**
+ * POST /weekly-flow/:year/:week/staffology-pull
+ * Ask hcs-sync to sync Staffology now, so step 5 compares the run as it stands.
+ */
+export const postStaffologyPull = async (req, res, next) => {
+  try {
+    const result = await hcsSync.pullStaffology();
+    if (!result.ok) {
+      req.flash('error', result.message);
+      return res.redirect(back(req, 'step-5'));
+    }
+    auditLog.record('staffology_pulled_live', req, { meta: { payRuns: result.payRuns, problems: result.problems } });
+    req.flash('success', hcsSync.staffologyPullMessage(result));
+    res.redirect(back(req, 'step-5'));
+  } catch (err) {
+    next(err);
+  }
+};
+
+export default { getWeekFlow, postAssignment, postCopyPrevious, postRecord, postStaffologyPull };
