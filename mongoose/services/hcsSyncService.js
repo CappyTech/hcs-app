@@ -5,9 +5,14 @@ import logger from '../../services/loggerService.js';
  * Where hcs-sync answers, from HCS_SYNC_BASE_URL (Admin → Configuration →
  * Sessions & SSO). Read per call so a saved setting applies straight away.
  * No default: it is a different host for every company.
+ *
+ * A bare host ("sync.example.com") is taken as https: without a scheme the
+ * address is not a URL at all and every request fails before it is sent.
  */
 export function syncBaseUrl() {
-  return String(process.env.HCS_SYNC_BASE_URL || '').trim().replace(/\/+$/, '');
+  const raw = String(process.env.HCS_SYNC_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) return '';
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`;
 }
 
 /**
@@ -85,6 +90,9 @@ async function pullBankLines({ accountId = null } = {}, { http = axios } = {}) {
   } catch (err) {
     const status = err?.response?.status;
     logger.warn(`[hcsSyncService] bank pull failed: ${status || err?.code || ''} ${err?.message || err}`);
+    if (err?.code === 'ERR_INVALID_URL') {
+      return { ok: false, reason: 'not-configured', message: 'The hcs-sync address in settings is not a valid web address.' };
+    }
     if (!err?.response) {
       // It was reached and may well finish: the pull carries on in hcs-sync.
       if (err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT') {

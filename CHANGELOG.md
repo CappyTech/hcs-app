@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.207.1] - 2026-12-11
+
+### Fixed
+- **hcs-sync could not be reached when its address was saved without `https://`.** An address such as `sync.example.com` in Settings (hcs-sync base URL) is not a URL on its own, so every request to hcs-sync failed before it was sent: "Pull live from KashFlow" said hcs-sync could not be reached, and the per-item re-sync failed the same way. A bare host is now taken as `https://`.
+- An address that is still not a web address now says so, rather than "could not be reached".
+
 ## [6.207.0] - 2026-12-11
 
 ### Added

@@ -47,6 +47,22 @@ describe('hcsSyncService.pullBankLines', () => {
     assert.equal(call.config.timeout, 45000);
   });
 
+  it('reaches hcs-sync when the address in settings has no https:// in front', async () => {
+    process.env.HCS_SYNC_BASE_URL = 'sync.example.test';
+    const http = fakeHttp();
+    const out = await hcsSync.pullBankLines({}, { http });
+    assert.equal(http.calls[0].url, 'https://sync.example.test/api/bank/pull');
+    assert.equal(out.ok, true);
+    assert.equal(hcsSync.syncBaseUrl(), 'https://sync.example.test');
+    process.env.HCS_SYNC_BASE_URL = 'http://hcs-sync:3000/';
+    assert.equal(hcsSync.syncBaseUrl(), 'http://hcs-sync:3000');
+  });
+
+  it('says the address is wrong when it is not a web address at all', async () => {
+    const out = await hcsSync.pullBankLines({}, { http: fakeHttp({ error: Object.assign(new TypeError('Invalid URL'), { code: 'ERR_INVALID_URL' }) }) });
+    assert.deepEqual(out, { ok: false, reason: 'not-configured', message: 'The hcs-sync address in settings is not a valid web address.' });
+  });
+
   it('names the account when one is given', async () => {
     const http = fakeHttp();
     await hcsSync.pullBankLines({ accountId: 5 }, { http });
