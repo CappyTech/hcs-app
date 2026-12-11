@@ -4278,6 +4278,16 @@
       "source": "bankRoutes.js"
     },
     {
+      "method": "POST",
+      "path": "/bank/accounts/:accountId/pull",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "accountant"
+      ],
+      "source": "bankRoutes.js"
+    },
+    {
       "method": "GET",
       "path": "/bank/exceptions",
       "access": "roles",
@@ -4333,6 +4343,16 @@
       "access": "roles",
       "roles": [
         "admin"
+      ],
+      "source": "bankRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/bank/pull",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "accountant"
       ],
       "source": "bankRoutes.js"
     },

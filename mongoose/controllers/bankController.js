@@ -887,6 +887,7 @@ export const getExceptions = async (req, res, next) => {
 
 export default {
   getOverview,
+  postPullLive,
   getRules,
   postRuleCreate,
   postRuleUpdate,

@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.207.0] - 2026-12-11
+
+### Added
+- **Pull live from KashFlow on the bank pages.** A button on the bank overview (every account) and on each account page (that account) fetches the bank lines dated in the last 60 days now, instead of waiting for the next scheduled sync. The page reloads with a line saying how many were pulled and how many are new.
+- A pull only adds and updates lines. It never hides one: lines deleted in KashFlow still clear on the next scheduled sync. Nothing is written to KashFlow.
+- Plain messages when it cannot run: hcs-sync is busy with a sync, has not been updated yet, cannot be reached, or is not set up.
+- Under the button, "Last pulled live" with the time and who pressed it. Each pull is also written to the audit log.
+- Needs hcs-sync 0.23.0 or later (`POST /api/bank/pull`).
 ## [6.206.1] - 2026-12-11
 
 ### Fixed
