@@ -2,6 +2,21 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.204.0] - 2026-12-11
+
+### Added
+- **Starter and leaver checklists fill themselves in.** Ten of the eighteen steps are now worked out from the app's own records: written statement, right to work, starter details to payroll, emergency contact, company induction, cards and training, app account, notice recorded, vehicle returned and account disabled. Each done step says where the answer came from; each open one links to where it gets done.
+- **A checklist page** listing the steps and how many are done. The eight steps the app cannot see (pension assessment, policies acknowledged, PPE, final pay, holiday settled, P45, kit returned, exit conversation) are ticked there by hand, and each tick keeps who made it and when.
+- **Adding an employee on the form starts their starter checklist**, dated to their contract start date or hire date. Existing staff and people brought in by an import do not get one; "Start a checklist" on the person covers them.
+- **Emergency contact name and phone** are back on the employee's Personal card.
+- **Reminders for checklists past their date.** The daily HR check raises a task naming the open steps, with a link to the checklist, and closes it when every step is done. It shows in the upcoming system tasks preview too.
+- The vehicle list can be narrowed to one person (`f_employeeId`).
+
+### Changed
+- A checklist is finished when every step for its type is done, and then stays finished. The checklist record stores hand ticks only; the old yes/no step fields are no longer read.
+- The form for starting a checklist asks only for the person, the type and the date.
+- The HR card on a person's page counts checklist progress from the records.
+
 ## [6.203.0] - 2026-12-11
 
 ### Added

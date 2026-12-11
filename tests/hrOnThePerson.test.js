@@ -94,7 +94,7 @@ describe('what is open for a person', () => {
 
   it('shows how far along an open checklist is, counting only its own steps', () => {
     const out = rows({ checklists: [
-      { uuid: 'k1', type: 'Starter', writtenStatementIssued: true, rightToWorkChecked: true, leaverP45Issued: true },
+      { uuid: 'k1', type: 'Starter', progress: { done: 2, total: 10 } },
       { uuid: 'k2', type: 'Leaver', completedDate: day('2026-12-01') },
     ] });
     assert.deepEqual(out.map((r) => r.text), ['Starter checklist · 2 of 10 done']);

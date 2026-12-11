@@ -1,0 +1,46 @@
+<%
+  // Checklist page, steps card. Locals from the employeeChecklist readLocals:
+  // checklist { steps, progress, person } (checklistService.describe). A step
+  // worked out from the records says where the answer came from, or links to
+  // where it gets done; a hand step has a tick button for people who may edit.
+  const _cl = (typeof checklist !== 'undefined' && checklist) || { steps: [], progress: { done: 0, total: 0 } };
+  const _mayTick = typeof canUpdate !== 'undefined' && !!canUpdate && item && !item.completedDate;
+  const _stepUrl = (key) => `${linkTo('employeeChecklist', item.uuid)}/steps/${key}`;
+%>
+<section id="card-checklist-steps" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+  <div class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-list-check mr-2 text-green-600" aria-hidden="true"></i>Steps<% if (_cl.person) { %> for <a href="<%= _cl.person.href %>" class="text-green-700 dark:text-green-400 hover:underline"><%= _cl.person.name %></a><% } %></h2>
+    <span class="text-sm text-gray-500 dark:text-gray-400"><%= _cl.progress.done %> of <%= _cl.progress.total %> done</span>
+  </div>
+  <ul class="divide-y divide-gray-100 dark:divide-gray-700">
+    <% _cl.steps.forEach((s) => { %>
+      <li class="px-6 py-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 text-sm">
+        <div class="min-w-0">
+          <p class="text-gray-900 dark:text-gray-100">
+            <i class="bi <%= s.done ? 'bi-check-circle-fill text-green-600' : 'bi-circle text-gray-400' %> mr-1.5" aria-hidden="true"></i><span class="sr-only"><%= s.done ? 'Done:' : 'Open:' %></span>
+            <%= s.label %>
+          </p>
+          <% if (s.source) { %><p class="ml-6 text-xs text-gray-500 dark:text-gray-400"><%= s.source %></p><% } %>
+          <% if (s.note) { %><p class="ml-6 text-xs text-gray-500 dark:text-gray-400"><%= s.note %></p><% } %>
+        </div>
+        <div class="shrink-0">
+          <% if (s.hand && _mayTick) { %>
+            <form action="<%= _stepUrl(s.key) %>" method="POST">
+              <%- include('../partials/csrfHidden') %>
+              <input type="hidden" name="done" value="<%= s.done ? '0' : '1' %>">
+              <% if (s.done) { %>
+                <button type="submit" class="text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition">Untick</button>
+              <% } else { %>
+                <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">Mark as done</button>
+              <% } %>
+            </form>
+          <% } else if (!s.done && s.href) { %>
+            <a href="<%= s.href %>" class="font-medium text-green-700 dark:text-green-400 hover:underline"><%= s.hrefLabel %></a>
+          <% } else if (!s.done && s.hand) { %>
+            <span class="text-xs text-gray-500 dark:text-gray-400">Ticked by hand</span>
+          <% } %>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+</section>

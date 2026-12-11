@@ -13,6 +13,8 @@ import { emergencyStarted, missingEmergency } from '../services/siteEmergencySer
 import { loadEmployeePolicies } from '../controllers/companyDocsController.js';
 import { linkTo, linkToList } from '../../services/linkService.js';
 import hrPerson from '../services/hrPersonService.js';
+import checklists from '../services/checklistService.js';
+import { TICK_PATHS } from '../models/mongoose/INTERNAL/employeeChecklist.js';
 import { moves as settingsMoves } from './settingsAreasConfig.js';
 import { projectStatusFilter, withProjectStatus, moneyStatusFilter, PROJECT_STATUSES } from '../services/restStatusService.js';
 import { lineItemRefs } from '../services/lineItemRefsService.js';
@@ -132,6 +134,15 @@ export async function loadEmployeeHrCard(item, user, now = new Date()) {
     ]);
     counted.push({ model: def.model, count });
     if (open) data[open.key] = rows || [];
+    // Checklist progress is worked out from the person's records, once for all of theirs.
+    if (def.model === 'employeeChecklist' && rows?.length) {
+      const facts = await checklists.loadFacts(item._id);
+      for (const c of rows) {
+        const steps = checklists.stepStates(c, facts, now);
+        c.progress = checklists.progress(steps);
+        if (await checklists.syncCompletion(c, steps, Model, now)) c.completedDate = now;
+      }
+    }
   }));
   counted.sort((a, b) => EMPLOYEE_HR_RECORDS.findIndex((r) => r.model === a.model) - EMPLOYEE_HR_RECORDS.findIndex((r) => r.model === b.model));
   // Probation is on the employee record itself: shown to whoever may list reviews.
@@ -682,9 +693,6 @@ const listControllerConfig = {
     layout: 'rows',
     linkField: 'name',
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid',
-      // contactName / contactNumber — legacy emergency-contact fields, superseded
-      // by the linked user account; retained in the schema for existing data
-      'contactName', 'contactNumber',
       // site / holidayPolicy — embedded sub-documents with their own detail views;
       // showing them inline in the list would produce unreadable nested JSON
       'site', 'holidayPolicy'],
@@ -701,6 +709,9 @@ const listControllerConfig = {
     ],
     labelOverrides: {
       phoneNumber: 'Number',
+      // The person to ring if something happens to them (starter checklist step).
+      contactName: 'Emergency contact name',
+      contactNumber: 'Emergency contact phone',
       managerId: 'Manager',
       ir35: 'IR35',
       subcontractorSupplierId: 'Linked Supplier'
@@ -1729,6 +1740,8 @@ const listControllerConfig = {
   },
   vehicle: {
     title: 'Vehicles',
+    // Narrowed to one person from their leaver checklist (f_employeeId=<their uuid>).
+    filters: [{ field: 'employeeId', model: 'employee', label: 'person', type: 'ref' }],
     layout: 'rows',
     description: {
       create: 'Register a new vehicle in the fleet.',
@@ -2911,31 +2924,20 @@ const listControllerConfig = {
     linkField: 'type',
     // System fields only: hideFields also hides a field on the form. The
     // overview node's list.columns decides the list's columns.
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', ...TICK_PATHS], // ticks: set on the checklist page only
     fieldOrder: ['employeeId', 'type', 'dueDate', 'completedDate'],
     sortField: 'dueDate',
     sortOrder: -1,
     department: ['human-resources'],
-    labelOverrides: {
-      employeeId: 'Employee', dueDate: 'Start / last day', completedDate: 'Completed',
-      writtenStatementIssued: 'Written statement of terms issued (day one)',
-      rightToWorkChecked: 'Right to work checked and copy kept',
-      starterDetailsToPayroll: 'P45 or starter checklist, bank details and NI number to payroll',
-      emergencyContact: 'Emergency contact recorded',
-      pensionAssessed: 'Assessed for pension auto-enrolment',
-      policiesAcknowledged: 'Handbook and policies given and acknowledged',
-      inductionDone: 'Company and site induction done',
-      ppeIssued: 'PPE issued',
-      trainingRecorded: 'Cards and training recorded',
-      accountCreated: 'App account created',
-      resignationRecorded: 'Leaver: resignation or notice recorded in writing',
-      finalPayToPayroll: 'Leaver: final pay and leaving date to payroll',
-      holidaySettled: 'Leaver: holiday owed or overtaken worked out',
-      p45Issued: 'Leaver: P45 issued',
-      kitReturned: 'Leaver: PPE, tools and keys returned',
-      vehicleReturned: 'Leaver: vehicle and fuel card returned',
-      accountDisabled: 'Leaver: app and email accounts disabled',
-      exitInterview: 'Leaver: exit conversation held',
+    labelOverrides: { employeeId: 'Employee', dueDate: 'Start / last day', completedDate: 'Completed' },
+    // The steps card works each step out from the records (checklistService).
+    page: {
+      cards: [{ key: 'checklist-steps', label: 'Steps', view: __path.join('tailwindcss', 'employeeChecklist', '_card-steps') }, 'details'],
+    },
+    readLocals: async (item) => {
+      const { steps, progress, facts } = await checklists.describe(item);
+      const e = facts.employee;
+      return { checklist: { steps, progress, person: e ? { name: e.name, href: linkTo('employee', e.uuid) } : null } };
     },
     fieldTransforms: {
       employeeId: {
