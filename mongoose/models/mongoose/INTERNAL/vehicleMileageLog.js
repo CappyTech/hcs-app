@@ -44,15 +44,15 @@ vehicleMileageLogSchema.index({ date: -1 });
 vehicleMileageLogSchema.index({ tripPurpose: 1 });
 
 // ── Pre-validate ─────────────────────────────────────────────────────────
-vehicleMileageLogSchema.pre('validate', function (next) {
+vehicleMileageLogSchema.pre('validate', function () {
     // XOR: driver is employee or subcontractor, not both
     if (this.employeeId && this.subcontractorId) {
-        return next(new Error('Mileage log must reference either an employee or a subcontractor, not both.'));
+        throw new Error('Mileage log must reference either an employee or a subcontractor, not both.');
     }
 
     // endMileage must be >= startMileage
     if (this.endMileage != null && this.startMileage != null && this.endMileage < this.startMileage) {
-        return next(new Error('End mileage must be greater than or equal to start mileage.'));
+        throw new Error('End mileage must be greater than or equal to start mileage.');
     }
 
     // Auto-compute distance if not supplied
@@ -71,7 +71,6 @@ vehicleMileageLogSchema.pre('validate', function (next) {
         }
     }
 
-    next();
 });
 
 export default {

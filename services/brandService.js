@@ -212,7 +212,7 @@ export async function saveIcon(png, username = null) {
   await AppIcon.findOneAndUpdate(
     { singleton: 'global' },
     { $set: { data: png, mime: 'image/png', updatedBy: username } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
   await load();
 }

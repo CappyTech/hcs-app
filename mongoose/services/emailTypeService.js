@@ -56,7 +56,7 @@ async function update(key, data) {
     if (data[f] !== undefined) patch[f] = data[f];
   }
   if (patch.senderType && patch.senderType !== 'admin') patch.senderType = 'system';
-  return EmailType.findOneAndUpdate({ key: String(key).toLowerCase() }, patch, { new: true }).lean();
+  return EmailType.findOneAndUpdate({ key: String(key).toLowerCase() }, patch, { returnDocument: 'after' }).lean();
 }
 
 async function setEnabled(key, enabled) {
@@ -65,7 +65,7 @@ async function setEnabled(key, enabled) {
   return EmailType.findOneAndUpdate(
     { key: String(key).toLowerCase() },
     { enabled: !!enabled },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 }
 

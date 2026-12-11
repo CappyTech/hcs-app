@@ -111,7 +111,7 @@ export async function ingestStatements({ limit = 50, force = false } = {}) {
             deletedInPaperlessAt: null,
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       );
 
       // Unchanged text and already parsed: nothing to redo.

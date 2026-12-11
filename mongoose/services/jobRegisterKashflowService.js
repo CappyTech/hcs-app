@@ -275,7 +275,7 @@ async function claim(uuid, kind, quoteId) {
   const filter = kind === 'quote'
     ? { uuid: String(uuid || ''), quotes: { $elemMatch: { _id: quoteId, ...free('sentAt', 'sendingAt') } } }
     : { uuid: String(uuid || ''), ...free('projectSentAt', 'projectSendingAt') };
-  return mdb.INTERNAL.jobRegister.findOneAndUpdate(filter, { $set: { [CLAIM[kind]]: new Date() } }, { new: true }).lean();
+  return mdb.INTERNAL.jobRegister.findOneAndUpdate(filter, { $set: { [CLAIM[kind]]: new Date() } }, { returnDocument: 'after' }).lean();
 }
 const release = (uuid, kind, quoteId) => mdb.INTERNAL.jobRegister.updateOne(target(uuid, kind, quoteId), { $unset: { [CLAIM[kind]]: 1 } });
 

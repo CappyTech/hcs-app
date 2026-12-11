@@ -120,10 +120,10 @@ export function stripSubcontractorPay(data) {
 }
 
 // ── Pre-validate ─────────────────────────────────────────────────────────
-attendanceSchema.pre('validate', function (next) {
+attendanceSchema.pre('validate', function () {
     // XOR: must be employee or subcontractor, not both or neither
     if ((this.employeeId && this.subcontractorId) || (!this.employeeId && !this.subcontractorId)) {
-        return next(new Error('Attendance must reference either employee or subcontractor, not both or neither.'));
+        throw new Error('Attendance must reference either employee or subcontractor, not both or neither.');
     }
 
     // A subcontractor's record holds where and when only, never hours or pay
@@ -135,16 +135,15 @@ attendanceSchema.pre('validate', function (next) {
 
     // hoursWorked and dayRate are mutually exclusive
     if (this.hoursWorked && this.dayRate) {
-        return next(new Error('Attendance should have hoursWorked or dayRate, not both.'));
+        throw new Error('Attendance should have hoursWorked or dayRate, not both.');
     }
 
     // For work/training types, require at least a location, project, site or job
     const workTypes = ['work', 'training'];
     if (workTypes.includes(this.type) && !this.locationId && !this.projectId && !this.siteId && !this.jobRegisterId) {
-        return next(new Error('Work or training attendance must have at least a location, project, site or job.'));
+        throw new Error('Work or training attendance must have at least a location, project, site or job.');
     }
 
-    next();
 });
 
 export default {

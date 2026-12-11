@@ -49,9 +49,8 @@ describe('describeValidationError: list items', () => {
 describe('validateForForm', () => {
   it("turns a pre('validate') rule's plain Error into a ValidationError", async () => {
     const schema = new mongoose.Schema({ a: String, b: String });
-    schema.pre('validate', function (next) {
-      if (this.a && this.b) return next(new Error('Choose a or b, not both.'));
-      next();
+    schema.pre('validate', function () {
+      if (this.a && this.b) throw new Error('Choose a or b, not both.');
     });
     const Model = modelFor(schema);
     await assert.rejects(validateForForm(new Model({ a: '1', b: '2' })), (err) => {
@@ -148,10 +147,10 @@ describe('onlyPages', () => {
 describe('validateForForm: infrastructure errors', () => {
   it('lets a database failure in a hook through unchanged', async () => {
     const schema = new mongoose.Schema({ a: String });
-    schema.pre('validate', function (next) {
+    schema.pre('validate', function () {
       const err = new Error('connection refused');
       err.name = 'MongoNetworkError';
-      next(err);
+      throw err;
     });
     const Model = modelFor(schema);
     await assert.rejects(validateForForm(new Model({ a: '1' })), { name: 'MongoNetworkError' });

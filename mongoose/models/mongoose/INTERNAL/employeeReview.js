@@ -26,18 +26,17 @@ const employeeReviewSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-employeeReviewSchema.pre('validate', function (next) {
+employeeReviewSchema.pre('validate', function () {
   const probationOnly = ['Passed', 'Extended', 'Failed'];
   if (this.type !== 'Probation' && probationOnly.includes(this.outcome)) {
-    return next(new Error('Passed, extended and failed are outcomes of a probation review.'));
+    throw new Error('Passed, extended and failed are outcomes of a probation review.');
   }
   if (this.type === 'Probation' && this.outcome === 'Extended' && !this.nextReviewDate) {
-    return next(new Error('An extended probation needs the date of the next review.'));
+    throw new Error('An extended probation needs the date of the next review.');
   }
   if (this.nextReviewDate && this.reviewDate && this.nextReviewDate < this.reviewDate) {
-    return next(new Error('The next review is before this one.'));
+    throw new Error('The next review is before this one.');
   }
-  next();
 });
 
 employeeReviewSchema.index({ employeeId: 1, reviewDate: -1 });

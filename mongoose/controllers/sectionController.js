@@ -268,7 +268,7 @@ async function writeIfUnchanged({ Model, config, previous, set, unset = [] }) {
   const update = {};
   if (Object.keys(set).length) update.$set = set;
   if (unset.length) update.$unset = Object.fromEntries(unset.map((k) => [k, '']));
-  const updated = await Model.findOneAndUpdate(filter, update, { new: true, runValidators: true });
+  const updated = await Model.findOneAndUpdate(filter, update, { returnDocument: 'after', runValidators: true });
   return updated?.toObject ? updated.toObject() : updated;
 }
 

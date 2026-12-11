@@ -67,9 +67,8 @@ const ramsTaskSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-ramsTaskSchema.pre('validate', function (next) {
+ramsTaskSchema.pre('validate', function () {
   if (!this.family) this.family = this.uuid;
-  next();
 });
 
 ramsTaskSchema.index({ family: 1, version: -1 });

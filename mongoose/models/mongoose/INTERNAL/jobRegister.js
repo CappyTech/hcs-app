@@ -142,10 +142,9 @@ export function jobProblem(job) {
   return null;
 }
 
-jobRegisterSchema.pre('validate', function (next) {
+jobRegisterSchema.pre('validate', function () {
   const problem = jobProblem(this);
-  if (problem) return next(new Error(problem));
-  next();
+  if (problem) throw new Error(problem);
 });
 
 export default {

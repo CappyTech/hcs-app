@@ -43,7 +43,7 @@ describe('populate across connections', () => {
     for (const ns of ['INTERNAL', 'PAPERLESS']) {
       for (const m of await modelNames(ns)) {
         m.schema.eachPath((p, st) => {
-          const ref = st.options?.ref ?? st.caster?.options?.ref;
+          const ref = st.options?.ref ?? st.embeddedSchemaType?.options?.ref;
           if (typeof ref === 'string' && rest.has(ref.toLowerCase())) fields.add(p.split('.').pop());
         });
       }

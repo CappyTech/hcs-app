@@ -32,11 +32,10 @@ const taskSchema = new mongoose.Schema({
 });
 
 // Validation: if recurrence is not 'none', a dueDate must exist.
-taskSchema.pre('validate', function(next) {
+taskSchema.pre('validate', function() {
   if (this.recurrence && this.recurrence !== 'none' && !this.dueDate) {
-    return next(new Error('Recurring tasks must have a dueDate.'));
+    throw new Error('Recurring tasks must have a dueDate.');
   }
-  next();
 });
 
 // Helpful compound index to accelerate dashboard categorisation queries.

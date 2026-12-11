@@ -37,7 +37,7 @@ async function save(data) {
   return EmailBranding.findOneAndUpdate(
     { singleton: SINGLETON },
     { $set: patch, $setOnInsert: { singleton: SINGLETON } },
-    { new: true, upsert: true, setDefaultsOnInsert: true },
+    { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
   ).lean();
 }
 

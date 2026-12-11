@@ -99,7 +99,7 @@ export async function saveUpload(link, cards, photos, db = mdb, now = new Date()
   const claimed = await db.INTERNAL.cardUploadLink.findOneAndUpdate(
     { _id: link._id, usedAt: null, cancelledAt: null, expiresAt: { $gt: now } },
     { $set: { usedAt: now, recordCount: cards.length } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!claimed) return null;
   const note = `Uploaded by ${link.firmName || 'the firm'} with a card upload link on ${now.toISOString().slice(0, 10)}.`;

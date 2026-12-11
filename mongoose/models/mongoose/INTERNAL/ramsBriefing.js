@@ -52,14 +52,13 @@ const ramsBriefingSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-ramsBriefingSchema.pre('validate', function (next) {
+ramsBriefingSchema.pre('validate', function () {
   if (this.employeeId && this.subcontractorId) {
-    return next(new Error('A briefing is for an employee or a subcontractor, not both.'));
+    throw new Error('A briefing is for an employee or a subcontractor, not both.');
   }
   if (!this.employeeId && !this.subcontractorId) {
-    return next(new Error('Choose the employee or subcontractor who was briefed.'));
+    throw new Error('Choose the employee or subcontractor who was briefed.');
   }
-  next();
 });
 
 ramsBriefingSchema.index({ ramsId: 1, date: -1 });

@@ -71,20 +71,19 @@ const inductionSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-inductionSchema.pre('validate', function (next) {
+inductionSchema.pre('validate', function () {
   if (this.employeeId && this.subcontractorId) {
-    return next(new Error('An induction is for an employee or a subcontractor, not both.'));
+    throw new Error('An induction is for an employee or a subcontractor, not both.');
   }
   if (!this.employeeId && !this.subcontractorId) {
-    return next(new Error('Choose the employee or subcontractor who was inducted.'));
+    throw new Error('Choose the employee or subcontractor who was inducted.');
   }
   if (this.kind === 'company' && this.siteId) {
-    return next(new Error('A company induction is not for one site. Record a site induction instead.'));
+    throw new Error('A company induction is not for one site. Record a site induction instead.');
   }
   if (this.date && this.expiryDate && this.expiryDate < this.date) {
-    return next(new Error('The re-induction date is before the induction.'));
+    throw new Error('The re-induction date is before the induction.');
   }
-  next();
 });
 
 inductionSchema.index({ siteId: 1, date: -1 });

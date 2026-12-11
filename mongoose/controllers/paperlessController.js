@@ -1760,7 +1760,7 @@ export const createSupplier = async (req, res, next) => {
     const doc = await Supplier.findOneAndUpdate(
       kfId != null ? { Id: kfId } : { Code: finalCode },
       { $set: setFields },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
     ).lean();
 
     logger.info(

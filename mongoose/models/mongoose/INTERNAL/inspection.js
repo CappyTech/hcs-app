@@ -43,11 +43,10 @@ const inspectionSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-inspectionSchema.pre('validate', function (next) {
+inspectionSchema.pre('validate', function () {
   if (this.result === 'fail' && !(this.notes || '').trim()) {
-    return next(new Error('Say what is wrong.'));
+    throw new Error('Say what is wrong.');
   }
-  next();
 });
 
 inspectionSchema.index({ itemId: 1, inspectedAt: -1 });

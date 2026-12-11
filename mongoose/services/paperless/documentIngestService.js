@@ -171,7 +171,7 @@ export async function classifyDocument(OcrDocument, paperlessId, { now = new Dat
   const built = buildClassifyUpdate(doc, { now, requireLink: true });
   if (!built) return { classified: false, reason: 'nothing-to-set' };
 
-  const updated = await OcrDocument.findOneAndUpdate(built.filter, built.update, { new: true }).lean();
+  const updated = await OcrDocument.findOneAndUpdate(built.filter, built.update, { returnDocument: 'after' }).lean();
   if (!updated) return { classified: false, reason: 'already-classified' };
   return { classified: true, state: built.result };
 }

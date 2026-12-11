@@ -159,7 +159,7 @@ async function postPayrollJournal(runUuid) {
       $or: [{ journalPostingAt: null }, { journalPostingAt: { $lt: staleCutoff } }]
     },
     { $set: { journalPostingAt: new Date(), journalLastError: null } },
-    { new: true }
+    { returnDocument: 'after' }
   ).lean();
 
   if (!run) {

@@ -79,17 +79,16 @@ export function bradfordFactor(records, now = new Date()) {
   return spells * spells * days;
 }
 
-absenceRecordSchema.pre('validate', function (next) {
+absenceRecordSchema.pre('validate', function () {
   if (this.startDate && this.endDate && this.endDate < this.startDate) {
-    return next(new Error('The absence ends before it starts.'));
+    throw new Error('The absence ends before it starts.');
   }
   if (this.fitNote?.receivedDate && !this.fitNote?.status) {
-    return next(new Error('Say whether the fit note says "not fit" or "may be fit".'));
+    throw new Error('Say whether the fit note says "not fit" or "may be fit".');
   }
   if (this.returnToWork?.date && !this.endDate) {
-    return next(new Error('Add the end date before recording the return-to-work conversation.'));
+    throw new Error('Add the end date before recording the return-to-work conversation.');
   }
-  next();
 });
 
 absenceRecordSchema.index({ employeeId: 1, startDate: -1 });

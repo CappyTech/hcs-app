@@ -67,19 +67,17 @@ vehicleDeploymentSchema.index({ date: 1 });
 vehicleDeploymentSchema.index({ vehicleId: 1, date: 1 });
 
 // ── XOR: driverEmployeeId and driverSubcontractorId are mutually exclusive ─
-vehicleDeploymentSchema.pre('validate', function (next) {
+vehicleDeploymentSchema.pre('validate', function () {
   if (this.driverEmployeeId && this.driverSubcontractorId) {
-    return next(new Error('A vehicle deployment cannot have both a driver employee and a driver subcontractor.'));
+    throw new Error('A vehicle deployment cannot have both a driver employee and a driver subcontractor.');
   }
-  next();
 });
 
 // ── endMileage must be >= startMileage if both provided ─────────────
-vehicleDeploymentSchema.pre('validate', function (next) {
+vehicleDeploymentSchema.pre('validate', function () {
   if (this.startMileage != null && this.endMileage != null && this.endMileage < this.startMileage) {
-    return next(new Error('End mileage cannot be less than start mileage.'));
+    throw new Error('End mileage cannot be less than start mileage.');
   }
-  next();
 });
 
 export default {

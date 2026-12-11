@@ -70,7 +70,7 @@ async function claimSend(OcrDocument, paperlessId, { staleMs = SEND_CLAIM_STALE_
       ]
     },
     { $set: { kfSendLockedAt: new Date() } },
-    { new: true }
+    { returnDocument: 'after' }
   ).select('_id').lean();
 
   if (claimed) return { ok: true };

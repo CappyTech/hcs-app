@@ -129,7 +129,7 @@ export async function archiveRecord(Model, uuid, user) {
   return Model.findOneAndUpdate(
     { uuid: String(uuid), archivedAt: null },
     { $set: { archivedAt: new Date(), archivedBy: user?._id || null } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 }
 
@@ -138,7 +138,7 @@ export async function restoreRecord(Model, uuid) {
   return Model.findOneAndUpdate(
     { uuid: String(uuid), archivedAt: { $ne: null } },
     { $unset: { archivedAt: 1, archivedBy: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
 }
 

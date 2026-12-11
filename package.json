@@ -1,6 +1,6 @@
 {
   "name": "hcs-app",
-  "version": "6.202.1",
+  "version": "6.202.2",
   "requiredSchemasVersion": "3.0.0",
   "type": "module",
   "description": "Business platform for a construction company, deployed once per company: CIS compliance, HR, attendance, fleet, holidays, document management and finance dashboards. (Payroll and direct HMRC integration are in development, not production-ready.)",
@@ -37,7 +37,7 @@
     "@simplewebauthn/server": "^13.3.3",
     "axios": "^1.11.1",
     "bcrypt": "^6.0.0",
-    "connect-mongo": "^5.1.0",
+    "connect-mongo": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
@@ -53,7 +53,7 @@
     "get-port": "^7.1.0",
     "helmet": "^7.2.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.24.12",
+    "mongoose": "^9.13.4",
     "multer": "^2.0.2",
     "nodemailer": "^10.0.13",
     "otplib": "^12.0.1",
@@ -93,6 +93,7 @@
     "postcss-selector-parser": "^7.1.6",
     "shell-quote": "1.11.0",
     "uuid": "~11.1.1",
-    "glob": "^15.0.2"
+    "glob": "^15.0.2",
+    "unzipper": "0.12.5"
   }
 }

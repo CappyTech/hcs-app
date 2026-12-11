@@ -50,9 +50,8 @@ const NotificationLogSchema = new mongoose.Schema({
   lastAttemptAt: { type: Date, default: null },
 }, { timestamps: true });
 
-NotificationLogSchema.pre('validate', function setOneShot(next) {
+NotificationLogSchema.pre('validate', function setOneShot() {
   this.oneShot = ONE_SHOT_KINDS.includes(this.kind);
-  next();
 });
 
 // Partial: only one-shot rows are unique, so invoice_resend can repeat.

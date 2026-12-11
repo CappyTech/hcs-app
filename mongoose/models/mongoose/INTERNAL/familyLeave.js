@@ -51,26 +51,25 @@ const familyLeaveSchema = new mongoose.Schema({
 // audit trail too, which people without HR approve may read.
 familyLeaveSchema.set('auditRedact', ['notes', 'type', 'dueDate']);
 
-familyLeaveSchema.pre('validate', function (next) {
+familyLeaveSchema.pre('validate', function () {
   // The last day off: the end date, or the day before the expected return.
   const lastDay = this.endDate || (this.expectedReturnDate ? new Date(this.expectedReturnDate.getTime() - 864e5) : null);
   if (this.startDate && lastDay) {
-    if (lastDay < this.startDate) return next(new Error('The leave ends before it starts.'));
+    if (lastDay < this.startDate) throw new Error('The leave ends before it starts.');
     const max = MAX_WEEKS[this.type];
     // Both ends count: 2 weeks' paternity leave from a Monday ends on the
     // Sunday 13 days later (it used to let a 15th day through).
     const weeks = ((lastDay - this.startDate) / 864e5 + 1) / 7;
     if (max && weeks > max) {
-      return next(new Error(`${this.type} leave is at most ${max} week${max === 1 ? '' : 's'} in one period.`));
+      throw new Error(`${this.type} leave is at most ${max} week${max === 1 ? '' : 's'} in one period.`);
     }
   }
   const kit = MAX_KIT_DAYS[this.type];
   if (this.kitDaysUsed > (kit ?? 0)) {
-    return next(new Error(kit
+    throw new Error(kit
       ? `${this.type} leave allows up to ${kit} keeping-in-touch days.`
-      : `${this.type} leave has no keeping-in-touch days.`));
+      : `${this.type} leave has no keeping-in-touch days.`);
   }
-  next();
 });
 
 familyLeaveSchema.index({ employeeId: 1, startDate: -1 });

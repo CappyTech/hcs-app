@@ -140,7 +140,7 @@ export async function ensureSessionSecret(AppConfig, enc, { env = process.env, l
   await AppConfig.findOneAndUpdate(
     { key: SESSION_SECRET_DOC_KEY },
     { key: SESSION_SECRET_DOC_KEY, value: enc.encrypt(secret), secret: true, updatedBy: 'system' },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   );
   env.SESSION_SECRET = secret;
   log.warn('[bootstrap] No SESSION_SECRET in the environment — generated one and stored it (encrypted) in INTERNAL.appconfigs. It persists across restarts; set SESSION_SECRET in the environment to take it over.');

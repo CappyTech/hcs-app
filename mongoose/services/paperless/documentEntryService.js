@@ -564,7 +564,7 @@ export async function saveEntry(OcrDocument, paperlessId, entry, actor, { now = 
   const updated = await OcrDocument.findOneAndUpdate(
     { paperlessId, processingState: { $ne: 'sent' } },
     update,
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!updated) return { ok: false, reason: 'conflict', message: 'The document changed while you were working on it. Reload and try again.' };
   return { ok: true, doc: updated };

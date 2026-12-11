@@ -129,7 +129,7 @@ export async function transition(OcrDocument, paperlessId, action, actor, opts =
   if (!plan.ok) return plan;
 
   const { filter, update } = buildTransitionUpdate(paperlessId, plan, actor, opts);
-  const updated = await OcrDocument.findOneAndUpdate(filter, update, { new: true }).lean();
+  const updated = await OcrDocument.findOneAndUpdate(filter, update, { returnDocument: 'after' }).lean();
   if (!updated) {
     return { ok: false, reason: 'conflict', message: 'The document changed while you were working on it — reload and try again.' };
   }
@@ -156,7 +156,7 @@ export async function markStatementReviewed(OcrDocument, paperlessId, actor, { n
       $set: { statementReviewed: true, statementReviewedChanged: { at: now, by } },
       $push: { processingHistory: { field: 'statementReviewed', from: false, to: true, action: 'mark_reviewed', at: now, by, note } },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (updated) await refreshTypeCheck(OcrDocument, paperlessId, { now }).catch(() => {});
   return { ok: true, firstTime: !!updated };
@@ -202,7 +202,7 @@ export async function setExcludedReason(OcrDocument, paperlessId, reason, actor,
       $set: { excludedReason: reason, excludedReasonChanged: { at: now, by }, excludedNote: reason ? excludedNote : null },
       $push: { processingHistory: { field: 'excludedReason', from, to: reason, action: 'set_excluded', at: now, by, note } },
     },
-    { new: true },
+    { returnDocument: 'after' },
   ).lean();
   if (!updated) {
     return { ok: false, reason: 'conflict', message: 'The document changed while you were working on it — reload and try again.' };

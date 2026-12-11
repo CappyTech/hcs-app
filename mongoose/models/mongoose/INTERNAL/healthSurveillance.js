@@ -36,14 +36,13 @@ const healthSurveillanceSchema = new mongoose.Schema({
 });
 healthSurveillanceSchema.set('auditRedact', HEALTH_FIELDS);
 
-healthSurveillanceSchema.pre('validate', function (next) {
+healthSurveillanceSchema.pre('validate', function () {
   if (this.outcome === 'Fit with restrictions' && !this.restrictions) {
-    return next(new Error('Say what the restrictions are.'));
+    throw new Error('Say what the restrictions are.');
   }
   if (this.nextDueDate && this.checkDate && this.nextDueDate < this.checkDate) {
-    return next(new Error('The next check is before this one.'));
+    throw new Error('The next check is before this one.');
   }
-  next();
 });
 
 healthSurveillanceSchema.index({ employeeId: 1, checkDate: -1 });

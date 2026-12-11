@@ -705,7 +705,7 @@ async function processPayrollRun(runId) {
       const saved = await PayrollEntry.findOneAndUpdate(
         { runId: run._id, employeeId: employee._id },
         { $set: { ...entryData, runId: run._id, uuid: existingEntry?.uuid ?? undefined } },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
       );
 
       savedEntryIds.push(saved._id);
@@ -740,7 +740,7 @@ async function processPayrollRun(runId) {
         'totals.studentLoan':     roundHalfUp(totals.studentLoan)
       }
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   logger.info(`[payrollCalculationService] Run ${run.uuid} processed — ${employees.length} employees, gross ${gbp(Number(totals.grossPay) || 0)}`);

@@ -154,7 +154,7 @@ function describe(field, path, config, configFor) {
   // caster, not the array path.
   const options = path.enumValues?.length
     ? path.enumValues
-    : path.caster?.enumValues?.length ? path.caster.enumValues : undefined;
+    : path.embeddedSchemaType?.enumValues?.length ? path.embeddedSchemaType.enumValues : undefined;
   const system = SYSTEM_FIELDS.includes(field);
   const configReadOnly = !!config.readOnly?.includes?.(field);
   const d = {

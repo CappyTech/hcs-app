@@ -177,7 +177,7 @@ userSchema.index({ 'passkeys.credentialId': 1 }, { sparse: true });
 // Hash password before save.
 // Guard: if the value already looks like a bcrypt hash (set by a controller that
 // pre-hashes before calling save) skip re-hashing to prevent double-hashing.
-userSchema.pre('save', async function (next) {
+userSchema.pre('save', async function () {
     if (this.isModified('password')) {
         const alreadyHashed = typeof this.password === 'string' && this.password.startsWith('$2');
         if (!alreadyHashed) {
@@ -189,10 +189,9 @@ userSchema.pre('save', async function (next) {
     // Ensure only one of the foreign keys is set
     const count = [this.subcontractorId, this.clientId, this.employeeId].filter(Boolean).length;
     if (count > 1) {
-        return next(new Error('User can only be linked to one of subcontractor, client, or employee.'));
+        throw new Error('User can only be linked to one of subcontractor, client, or employee.');
     }
 
-    next();
 });
 
 export default {

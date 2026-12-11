@@ -2,6 +2,18 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.202.2] - 2026-12-11
+
+### Security
+- **Database driver upgraded to clear two critical advisories.** Mongoose moves from 8 to 9 (MongoDB driver 6.20 to 7.9) and the session store connect-mongo from 5 to 6. This fixes GHSA-qmhq-mh7j-xr7c (SRV address validation) and GHSA-77w5-j825-v4qm (a timed-out request could be handed another request's reply). The first has no fix on the old driver line.
+- **`unzipper` pinned to 0.12.5** (used by the spreadsheet reader through exceljs) for GHSA-2756-j7rr-9464, a zip path check that could be bypassed.
+- `npm audit --omit=dev --audit-level=high` passes again, which unblocks the build.
+
+### Changed
+- Model rules that ran before validating or saving (31 hooks across 28 models) no longer use a `next` callback, which Mongoose 9 removed; they throw the same messages instead.
+- Updates that returned the saved record with `new: true` now ask for `returnDocument: 'after'`, the non-deprecated form.
+- The form field model and list-field splitting read a list's choices from `embeddedSchemaType`, the new name for `caster`.
+
 ## [6.202.1] - 2026-12-07
 
 ### Fixed

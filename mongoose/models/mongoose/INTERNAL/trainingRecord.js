@@ -61,17 +61,16 @@ const trainingRecordSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-trainingRecordSchema.pre('validate', function (next) {
+trainingRecordSchema.pre('validate', function () {
   if (this.employeeId && this.subcontractorId) {
-    return next(new Error('A training record belongs to an employee or a subcontractor, not both.'));
+    throw new Error('A training record belongs to an employee or a subcontractor, not both.');
   }
   if (!this.employeeId && !this.subcontractorId) {
-    return next(new Error('Choose the employee or subcontractor who holds this card or training.'));
+    throw new Error('Choose the employee or subcontractor who holds this card or training.');
   }
   if (this.issuedDate && this.expiryDate && this.expiryDate < this.issuedDate) {
-    return next(new Error('The expiry date is before the issue date.'));
+    throw new Error('The expiry date is before the issue date.');
   }
-  next();
 });
 
 trainingRecordSchema.index({ employeeId: 1 });
