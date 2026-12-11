@@ -194,3 +194,53 @@ describe('whatNeedsMe: section links', () => {
     assert.equal(sectionFor('nomodel', 'x'), 'details');
   });
 });
+
+describe('whatNeedsMe: wages not in KashFlow', () => {
+  // Made-up pay runs, as payrollBankCheckService.loadCheck returns its warnings
+  const warning = (o = {}) => ({ key: '2026-Weekly-30-1', result: 'missing', payDay: '2026-10-30', ...o });
+  const WARNINGS = [warning(), warning({ key: '2026-Weekly-31-1', result: 'different', payDay: '2026-11-06' })];
+  function wagesDeps({ on = true, open = ['/payroll/dashboard'], loadCheck = async () => ({ results: [], byKey: {}, warnings: WARNINGS }) } = {}) {
+    const calls = [];
+    return {
+      calls,
+      ...deps({ sites: [{ uuid: 's1', title: 'Yard Lane' }] }),
+      canOpenPath: (user, path) => open.includes(path),
+      staffologyOn: () => on,
+      payrollBank: { loadCheck: async (args) => { calls.push(args); return loadCheck(args); } },
+    };
+  }
+  const wages = (out) => out.waiting.filter((i) => i.id.startsWith('wages:'));
+
+  it('lists each pay run whose wage line is missing or different', async () => {
+    const d = wagesDeps();
+    const out = await createWhatNeedsMe(d).build(req(), NOW);
+    assert.deepEqual(wages(out).map((i) => [i.id, i.title, i.action.href]), [
+      ['wages:2026-Weekly-30-1', 'Wages paid 30 Oct are not in KashFlow', '/payroll/runs'],
+      ['wages:2026-Weekly-31-1', 'Wages paid 6 Nov are in KashFlow at a different amount', '/payroll/runs'],
+    ]);
+    assert.equal(wages(out)[0].severity, 'warning');
+    assert.equal(wages(out)[0].action.label, 'See pay runs');
+    assert.equal(d.calls[0].now, NOW);
+  });
+
+  it('is only for someone who may open the payroll dashboard, and does not run the check for anyone else', async () => {
+    const d = wagesDeps({ open: [] });
+    const out = await createWhatNeedsMe(d).build(req('employee'), NOW);
+    assert.deepEqual(wages(out), []);
+    assert.equal(d.calls.length, 0);
+  });
+
+  it('is only there when payroll is run in Staffology', async () => {
+    const d = wagesDeps({ on: false });
+    assert.deepEqual(wages(await createWhatNeedsMe(d).build(req(), NOW)), []);
+    assert.equal(d.calls.length, 0);
+  });
+
+  it('drops out when the check is unavailable or fails, and the rest still shows', async () => {
+    const none = await createWhatNeedsMe(wagesDeps({ loadCheck: async () => null })).build(req(), NOW);
+    assert.deepEqual(wages(none), []);
+    const failed = await createWhatNeedsMe(wagesDeps({ loadCheck: async () => { throw new Error('down'); } })).build(req(), NOW);
+    assert.deepEqual(wages(failed), []);
+    assert.ok(failed.waiting.some((i) => i.title === 'Yard Lane has nobody in charge'));
+  });
+});
