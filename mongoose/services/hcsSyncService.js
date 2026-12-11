@@ -73,6 +73,34 @@ async function pullEntity(entityType, entityId) {
 // Under the 60 seconds a proxy in front of the app may allow the browser's request.
 const PULL_LIVE_TIMEOUT_MS = 45000;
 
+/**
+ * Why a pull request to hcs-sync failed, as a reason and a plain message.
+ * Shared by every pull so they cannot drift apart.
+ */
+function pullFailure(err, { what, still, busy, outdated }) {
+  const status = err?.response?.status;
+  logger.warn(`[hcsSyncService] ${what} failed: ${status || err?.code || ''} ${err?.message || err}`);
+  if (err?.code === 'ERR_INVALID_URL') {
+    return { ok: false, reason: 'not-configured', message: 'The hcs-sync address in settings is not a valid web address.' };
+  }
+  if (!err?.response) {
+    // It was reached and may well finish: the work carries on in hcs-sync.
+    if (err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT') return { ok: false, reason: 'timeout', message: still };
+    return { ok: false, reason: 'unavailable', message: 'hcs-sync could not be reached.' };
+  }
+  const told = typeof err.response.data?.message === 'string' ? err.response.data.message.trim() : '';
+  if (status === 409 && err.response.data?.notConfigured) {
+    return { ok: false, reason: 'not-configured', message: 'Staffology is not set up in hcs-sync.' };
+  }
+  if (status === 409) return { ok: false, reason: 'busy', message: busy };
+  // An hcs-sync without the path: its login guard answers first, 401 with no message.
+  if (status === 404 || (status === 401 && !told)) return { ok: false, reason: 'unavailable', message: outdated };
+  if (status === 401 || status === 503) {
+    return { ok: false, reason: 'not-configured', message: 'hcs-sync did not accept this app\u2019s key. Check HCS_SYNC_API_KEY is the same in both.' };
+  }
+  return { ok: false, reason: 'failed', message: told.slice(0, 200) || 'The pull failed.' };
+}
+
 async function pullBankLines({ accountId = null } = {}, { http = axios } = {}) {
   const apiKey = String(process.env.HCS_SYNC_API_KEY || '').trim();
   const base = syncBaseUrl();
@@ -88,29 +116,13 @@ async function pullBankLines({ accountId = null } = {}, { http = axios } = {}) {
       { headers: { 'Content-Type': 'application/json', 'X-Sync-Api-Key': apiKey }, timeout: PULL_LIVE_TIMEOUT_MS },
     ));
   } catch (err) {
-    const status = err?.response?.status;
-    logger.warn(`[hcsSyncService] bank pull failed: ${status || err?.code || ''} ${err?.message || err}`);
-    if (err?.code === 'ERR_INVALID_URL') {
-      return { ok: false, reason: 'not-configured', message: 'The hcs-sync address in settings is not a valid web address.' };
-    }
-    if (!err?.response) {
-      // It was reached and may well finish: the pull carries on in hcs-sync.
-      if (err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT') {
-        return { ok: false, reason: 'timeout', message: 'hcs-sync is still pulling. Reload this page in a minute to see the lines.' };
-      }
-      return { ok: false, reason: 'unavailable', message: 'hcs-sync could not be reached.' };
-    }
-    const told = typeof err.response.data?.message === 'string' ? err.response.data.message.trim() : '';
-    if (status === 409) return { ok: false, reason: 'busy', message: 'hcs-sync is busy with a sync. Try again in a minute.' };
-    // Before 0.23.0 the path does not exist, and hcs-sync's login guard answers
-    // for it first: 401 with no message.
-    if (status === 404 || (status === 401 && !told)) {
-      return { ok: false, reason: 'unavailable', message: 'This hcs-sync does not have pull live yet. It needs updating.' };
-    }
-    if (status === 401 || status === 503) {
-      return { ok: false, reason: 'not-configured', message: 'hcs-sync did not accept this app\u2019s key. Check HCS_SYNC_API_KEY is the same in both.' };
-    }
-    return { ok: false, reason: 'failed', message: told.slice(0, 200) || 'The pull failed.' };
+    return pullFailure(err, {
+      what: 'bank pull',
+      still: 'hcs-sync is still pulling. Reload this page in a minute to see the lines.',
+      busy: 'hcs-sync is busy with a sync. Try again in a minute.',
+      // Before 0.23.0 the path does not exist.
+      outdated: 'This hcs-sync does not have pull live yet. It needs updating.',
+    });
   }
 
   const accounts = Array.isArray(data?.accounts) ? data.accounts : [];
@@ -149,4 +161,49 @@ function pullLiveMessage(result) {
   return msg;
 }
 
-export default { pullEntity, pullBankLines, pullLiveMessage, syncBaseUrl };
+/**
+ * Ask hcs-sync to run its Staffology sync now and wait for it, so an open pay
+ * run is fresh. Read-only against Staffology. Never throws.
+ *
+ * A sync that finished with some steps failed is still a pull: `problems`
+ * says how many, so the page can warn that some figures may be old.
+ */
+async function pullStaffology({ http = axios } = {}) {
+  const apiKey = String(process.env.HCS_SYNC_API_KEY || '').trim();
+  const base = syncBaseUrl();
+  if (!apiKey || !base) {
+    return { ok: false, reason: 'not-configured', message: 'hcs-sync is not set up, so Staffology cannot be pulled.' };
+  }
+  let data;
+  try {
+    ({ data } = await http.post(
+      `${base}/api/staffology/pull`,
+      {},
+      { headers: { 'Content-Type': 'application/json', 'X-Sync-Api-Key': apiKey }, timeout: PULL_LIVE_TIMEOUT_MS },
+    ));
+  } catch (err) {
+    return pullFailure(err, {
+      what: 'Staffology pull',
+      still: 'hcs-sync is still syncing Staffology. Reload this page in a minute.',
+      busy: 'hcs-sync is already syncing Staffology. Try again in a minute.',
+      // Before 0.24.0 the path does not exist.
+      outdated: 'This hcs-sync does not have the Staffology pull yet. It needs updating.',
+    });
+  }
+  if (!data || !Array.isArray(data.errors)) {
+    const told = typeof data?.message === 'string' ? data.message.trim() : '';
+    return { ok: false, reason: 'failed', message: told.slice(0, 200) || 'The pull failed.' };
+  }
+  logger.info(`[hcsSyncService] Pulled Staffology via hcs-sync (${data.errors.length} problems)`);
+  return { ok: true, pulledAt: data.pulledAt, employees: data.employees, payRuns: data.payRuns, entries: data.entries, problems: data.errors.length };
+}
+
+/** The line shown after a Staffology pull. */
+function staffologyPullMessage(result) {
+  const problems = Number(result?.problems) || 0;
+  return problems > 0
+    ? `Pulled from Staffology. ${problems} step${problems === 1 ? '' : 's'} had problems; some figures may be old.`
+    : 'Pulled from Staffology.';
+}
+
+export default { pullEntity, pullBankLines, pullLiveMessage, pullStaffology, staffologyPullMessage, syncBaseUrl };
