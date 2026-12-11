@@ -15,6 +15,7 @@ import __holidayRequestService from '../services/holidayRequestService.js';
 import staffologyRates from '../services/staffologyRateSyncService.js';
 import attendanceRates from '../services/attendanceRateService.js';
 import { linkTo } from '../../services/linkService.js';
+import hrPerson from '../services/hrPersonService.js';
 import permissionWords from '../../services/permissionWordsService.js';
 import { viewerOpens } from '../services/tileAccessService.js';
 
@@ -378,7 +379,9 @@ export default {
       { key: 'personal', label: 'Personal', icon: 'bi-house',
         fields: ['dateOfBirth', 'address'] }, // contactName/contactNumber are legacy and stay hidden
       { key: 'contract', label: 'Contract', icon: 'bi-file-earmark-text',
-        fields: ['contract', 'probation', 'writtenStatement', 'leaving'] },
+        fields: ['contract', 'probation', 'writtenStatement'] },
+      // Its own card so "Start leaving" asks for these three things only.
+      { key: 'leaving', label: 'Leaving', icon: 'bi-box-arrow-right', fields: ['leaving'] },
       { key: 'rates', label: 'Rates', icon: 'bi-cash',
         fields: ['hourlyRate', 'dailyRate', 'weeklyRate', 'monthlyRate', 'yearlyRate', 'definedRate'],
         note: (item) => (item.payroll?.rateSource === 'staffology' ? 'From Staffology' : '') },
@@ -433,6 +436,10 @@ export default {
       const code = doc?.payroll?.payrollId || null;
       if (code && code !== (previous?.payroll?.payrollId || null)) {
         await staffologyRates.syncRates({ employeeUuid: doc.uuid });
+      }
+      // A last working day recorded for the first time starts the leaver checklist.
+      if (hrPerson.leaverChecklistNeeded(previous, doc)) {
+        await hrPerson.startLeaverChecklist(doc, mdb.INTERNAL?.employeeChecklist);
       }
     },
   },

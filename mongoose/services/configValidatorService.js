@@ -25,6 +25,7 @@ import crudConfig from '../config/CRUDControllerConfig.js';
 // Options honoured by listController (+ CRUDController's merged reads).
 const KNOWN_LIST_KEYS = new Set([
   'title', 'createTitle', 'description', 'layout', 'linkField',
+  'createPage', // false keeps the model off the Create page (started somewhere else)
   'hideFields', 'listOnlyHideFields', 'fieldOrder', 'strictOrder', 'labelOverrides',
   'sortField', 'sortOrder', 'deny', 'department',
   'filters', 'fieldTransforms', 'referenceFilters',

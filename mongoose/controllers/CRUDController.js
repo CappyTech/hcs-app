@@ -14,6 +14,7 @@ import { pageSections } from '../services/sectionService.js';
 import { recordSensitiveRead } from '../services/auditPlugin.js';
 import archive, { archiveRecord, restoreRecord, archiveRecords, restoreRecords, withArchived as withArchivedQuery } from '../services/archiveService.js';
 import { linkTo, naturalKeyFor } from '../../services/linkService.js';
+import { afterCreatePath } from '../services/hrPersonService.js';
 import { naturalFilter } from '../services/slugService.js';
 import { castCustomValues } from '../services/companyConfigLayer.js';
 
@@ -1037,7 +1038,9 @@ for (const namespace of ["REST", "INTERNAL"]) {
             }
           }
           req.flash('success', `${baseName} created successfully.`);
-          res.redirect(listPathFor(modelName));
+          // A form opened from another record's page (a person's Record menu)
+          // goes back there; otherwise to the list.
+          res.redirect(afterCreatePath(req, listPathFor(modelName)));
         } catch (err) {
           if (isValidationError(err)) {
             const schema = applyFormHide(extractSchema(Model, config), config, req);
