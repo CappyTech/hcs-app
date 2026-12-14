@@ -414,7 +414,7 @@ export default {
       'address.line2': 'Address line 2',
       'rightToWork.documentType': 'Document type',
       'rightToWork.checkedDate': 'Date checked',
-      'rightToWork.expiryDate': 'Expiry date',
+      'rightToWork.expiryDate': 'Right to work expires (leave blank if unlimited)',
       'probation.endDate': 'Probation ends',
       'probation.outcome': 'Probation outcome',
       'writtenStatement.issuedDate': 'Written statement of terms issued',

@@ -86,7 +86,7 @@ describe('field labels', () => {
     const Model = mdb.INTERNAL.employee;
     const { fields } = fm.fieldModel(Model, fm.mergedConfigFor('employee'));
     assert.equal(fields['rightToWork.documentType'].label, 'Document type');
-    assert.equal(fields['rightToWork.expiryDate'].label, 'Expiry date');
+    assert.equal(fields['rightToWork.expiryDate'].label, 'Right to work expires (leave blank if unlimited)');
     const html = await ejs.renderFile(path.join(VIEWS, 'partials', 'section', '_field.ejs'), {
       f: fields['rightToWork.documentType'], value: 'share-code', config: {}, referenceData: {}, fieldErrors: {},
     });
