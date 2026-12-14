@@ -372,8 +372,10 @@ async function collectHrRecordReminders({ now = new Date() } = {}) {
   const reviews = [...latest.values()].filter((r) => r.nextReviewDate);
 
   const Task = mdb.INTERNAL?.task;
+  // Open, or ticked by hand before Mark done was taken away from these: either
+  // way the issued date was never recorded. Not one the system closed itself.
   const openStatements = Task
-    ? await Task.find({ completed: false, systemKey: { $regex: `^${STATEMENT_PREFIX}` } }).select('systemKey').lean()
+    ? await Task.find({ autoResolved: { $ne: true }, systemKey: { $regex: `^${STATEMENT_PREFIX}` } }).select('systemKey').lean()
     : [];
   const statementRaised = new Set(openStatements.map((t) => t.systemKey.slice(STATEMENT_PREFIX.length)));
 
@@ -402,7 +404,9 @@ async function collectHrRecordReminders({ now = new Date() } = {}) {
   const cases = upcoming.map((c) => ({ ...c, employeeName: caseNames.get(String(c.employeeId)) || 'An employee' }));
 
   const userIds = people.map((u) => u._id);
-  const items = hrReminderItems({ employees, absences, reviews, checklists, cases, statementRaised, now }).map((item) => ({ ...item, userIds }));
+  // Every HR record reminder is dealt with by updating the record, which
+  // closes it; Mark done would only hide it (see taskService.ensureSystemTask).
+  const items = hrReminderItems({ employees, absences, reviews, checklists, cases, statementRaised, now }).map((item) => ({ ...item, userIds, closesItself: true }));
   return { items, people };
 }
 
@@ -420,10 +424,11 @@ async function checkHrRecords({ now = new Date() } = {}) {
         systemKey: item.key, title: item.title, description: item.description,
         dueDate: item.dueDate, priority: item.priority, userIds: item.userIds,
         dropOthers: true, // only people who still hold HR approve keep a copy
+        closesItself: item.closesItself,
       });
       stats.created += r.created;
       stats.skipped += r.skipped;
-      if (r.created > 0 || r.updated > 0) alerts.push(item.alert);
+      if (r.created > 0 || r.updated > 0 || r.reopened > 0) alerts.push(item.alert);
     } catch (err) {
       logger.error(`[hrComplianceService] Failed to create HR task ${item.key}: ${err.message}`);
       stats.errors++;

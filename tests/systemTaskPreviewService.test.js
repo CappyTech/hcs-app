@@ -25,6 +25,11 @@ describe('systemTaskPreview.classify', () => {
     assert.equal(classify(item, tasks).state, 'handled');
   });
 
+  it('a reminder that closes itself is never handled by a tick: it is raised again', () => {
+    const tasks = [{ userId: 'a', title: item.title, completed: true }, { userId: 'b', title: item.title, completed: true }];
+    assert.deepEqual(classify({ ...item, closesItself: true }, tasks), { state: 'new', missing: 2 });
+  });
+
   it('not handled when the system closed it itself: it is raised again', () => {
     const tasks = [{ userId: 'a', title: item.title, completed: true, autoResolved: true }];
     assert.deepEqual(classify(item, tasks), { state: 'new', missing: 2 });

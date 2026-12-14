@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.208.2] - 2026-12-14
+
+### Fixed
+- **An HR reminder could be ticked off without the work being done, and then never came back.** HR record reminders (written statement of terms, fit note, return-to-work, probation and other reviews, hearings, overdue checklists) say "this task closes itself" once the record is updated, but they still had a Mark done button. Ticking one closed every copy and the job then treated it as dealt with for good, even though the record still needed updating. The written statement reminder for a new starter was closed this way on 14 December with no issued date recorded.
+- These reminders no longer offer Mark done on the home page, in What needs me, or in the task list; they show "Closes itself" and the link to the record instead. Completing one some other way is refused with a message saying to update the record.
+- A reminder of this kind that was ticked by hand before this change opens again on the next HR records run while the record still needs it, and is in that day's HR email. A written statement reminder ticked by hand stays raised past the 90-day new-starter window, as an open one does.
+- Other system reminders (vehicle MOT, insurance and road tax; contract and right-to-work dates; training and H&S) are unchanged: ticking one still means "dealt with".
+
 ## [6.208.1] - 2026-12-14
 
 ### Changed

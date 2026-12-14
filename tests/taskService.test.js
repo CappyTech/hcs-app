@@ -281,6 +281,13 @@ describe('taskService', () => {
       assert.equal(store.filter((d) => !d.completed).length, 0);
       assert.equal(store.find((d) => d.userId === 'u2').completedBy, 'u1');
     });
+
+    it('will not mark done a reminder that closes itself, for anyone', async () => {
+      await ensureSystemTask({ systemKey: 'hr:statement:e1', title: '[MISSING] Written statement', userIds: ['u1', 'u2'], closesItself: true });
+      const mine = store.find((d) => d.userId === 'u1');
+      await assert.rejects(() => completeTask(mine.uuid, 'u1'), { code: 'CLOSES_ITSELF' });
+      assert.equal(store.filter((d) => d.completed).length, 0);
+    });
   });
 
   describe('processRecurringTasks', () => {
@@ -419,6 +426,46 @@ describe('taskService', () => {
       const r = await ensureSystemTask({ systemKey: k, title: 'T', userIds: ['u1', 'u2'] });
       assert.equal(r.handled, true);
       assert.equal(store.length, 1);
+    });
+  });
+
+  describe('reminders that close themselves', () => {
+    const k = 'hr:statement:e1';
+    const T = '[MISSING] Written statement of terms – Reece';
+
+    it('are created marked as closing themselves', async () => {
+      await ensureSystemTask({ systemKey: k, title: T, userIds: ['u1', 'u2'], closesItself: true });
+      assert.equal(store.length, 2);
+      assert.ok(store.every((d) => d.closesItself === true));
+    });
+
+    it('mark copies made before the flag existed', async () => {
+      await ensureSystemTask({ systemKey: k, title: T, userIds: ['u1'] });
+      assert.notEqual(store[0].closesItself, true);
+      await ensureSystemTask({ systemKey: k, title: T, userIds: ['u1'], closesItself: true });
+      assert.equal(store[0].closesItself, true);
+    });
+
+    it('open again while the record still needs it, even after a person ticked every copy', async () => {
+      // Every copy ticked by hand before the button was taken away, the issued
+      // date never recorded: the reminder comes back rather than staying silent.
+      await ensureSystemTask({ systemKey: k, title: T, userIds: ['u1', 'u2'] });
+      await completeTask(store[0].uuid, store[0].userId);
+      assert.equal(store.filter((d) => !d.completed).length, 0);
+
+      const r = await ensureSystemTask({ systemKey: k, title: T, userIds: ['u1', 'u2'], closesItself: true });
+      assert.equal(r.handled, false);
+      assert.equal(r.reopened, 2);
+      assert.equal(r.created, 0);
+      assert.equal(store.length, 2, 'reopened, not duplicated');
+      assert.ok(store.every((d) => !d.completed && !d.completedBy && !d.completedAt && d.closesItself === true));
+    });
+
+    it('still close themselves once the record is updated', async () => {
+      await ensureSystemTask({ systemKey: k, title: T, userIds: ['u1'], closesItself: true });
+      assert.equal(await resolveStaleSystemTasks('hr:', new Set()), 1);
+      assert.equal(store[0].completed, true);
+      assert.equal(store[0].autoResolved, true);
     });
   });
 

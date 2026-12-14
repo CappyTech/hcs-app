@@ -333,6 +333,7 @@ describe('HR record reminders', () => {
       assert.equal(stats.errors, 0);
       assert.equal(ensureCalls.length, 2);
       assert.deepEqual(ensureCalls[0].userIds, ['admin1']);
+      assert.ok(ensureCalls.every((c) => c.closesItself === true), 'HR record reminders close themselves, never by Mark done');
       assert.equal(resolved[0][0], 'hr:');
       assert.equal(emails.length, 1);
       assert.equal(emails[0].category, 'hr');
@@ -344,7 +345,10 @@ describe('HR record reminders', () => {
       mdb.INTERNAL.employee = { find: () => lean([late]) };
       mdb.INTERNAL.task = {
         find: (q) => {
-          assert.equal(q.completed, false);
+          // Open, or ticked by hand before Mark done was taken away; not one
+          // the system closed because the issued date was recorded.
+          assert.equal(q.completed, undefined);
+          assert.deepEqual(q.autoResolved, { $ne: true });
           assert.equal(q.systemKey.$regex, '^hr:statement:');
           return lean([{ systemKey: `hr:statement:${late._id}` }]);
         },
