@@ -331,7 +331,7 @@ async function scanSource(source, ctx) {
       });
       stats.created += r.created;
       stats.skipped += r.skipped;
-      if (r.created > 0 || r.updated > 0) {
+      if (r.fresh || r.updated > 0) {
         (source.bookOnly ? bookAlerts : source.approveOnly ? approveAlerts : newAlerts).push(item.alert);
         await notifyHolder(User, source, item.rec, { what: item.what, dateStr: item.dateStr, isExpired: item.isExpired });
       }

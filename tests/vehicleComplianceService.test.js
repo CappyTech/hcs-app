@@ -33,7 +33,7 @@ function patchMdb({ vehicles = [], admins = [], ensureResult = null } = {}) {
   resolveCalls = [];
   taskService.ensureSystemTask = mock.fn(async (args) => {
     ensureCalls.push(args);
-    return ensureResult || { created: args.userIds.length, updated: 0, skipped: 0 };
+    return ensureResult || { created: args.userIds.length, updated: 0, skipped: 0, fresh: args.userIds.length > 0 };
   });
   taskService.resolveStaleSystemTasks = mock.fn(async (prefix, keys) => {
     resolveCalls.push({ prefix, keys: [...keys] });

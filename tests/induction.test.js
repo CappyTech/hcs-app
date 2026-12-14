@@ -121,7 +121,7 @@ describe('re-induction reminders', () => {
   beforeEach(() => {
     saved = { INTERNAL: mdb.INTERNAL, REST: mdb.REST, ensure: taskService.ensureSystemTask, resolve: taskService.resolveStaleSystemTasks, enqueue: notificationService.enqueue };
     ensureCalls = []; emails = [];
-    taskService.ensureSystemTask = mock.fn(async (a) => { ensureCalls.push(a); return { created: 1, updated: 0, skipped: 0 }; });
+    taskService.ensureSystemTask = mock.fn(async (a) => { ensureCalls.push(a); return { created: 1, updated: 0, skipped: 0, fresh: true }; });
     taskService.resolveStaleSystemTasks = mock.fn(async () => 0);
     notificationService.enqueue = mock.fn(async (n) => { emails.push(n); return {}; });
     const chain = (v) => ({ select: () => ({ lean: async () => v }), lean: async () => v });

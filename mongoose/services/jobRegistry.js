@@ -377,14 +377,14 @@ function registerAll() {
   });
 
   scheduler.register('task-due-reminder', {
-    description: 'Email each user one daily digest of their open tasks that are overdue or due in the next 24 hours ("Task reminders" email type; users can unsubscribe).',
+    description: 'Email each user at most one digest a day, only when a task is due in the next 24 hours or went overdue in the last 24. Tasks overdue for longer are listed on Mondays and only counted on other days ("Task reminders" email type; users can unsubscribe).',
     intervalMs: 6 * HOUR,
     initialDelayMs: 5 * MINUTE,
     run: () => __taskReminderService.queueDueReminders(),
   });
 
   scheduler.register('policy-review-reminder', {
-    description: 'Email admins when company policies reach their review date (30-day warning).',
+    description: 'Email admins when a company policy comes into its review warning window (30 days by default) or reaches its review date, and every Monday with all policies still due.',
     intervalMs: DAY,
     run: () => __policyReviewReminderService.checkAndQueueReminders(),
   });

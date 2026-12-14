@@ -26,11 +26,18 @@ function patchAll({ policies = [] } = {}) {
 
 import { checkAndQueueReminders } from '../mongoose/services/policyReviewReminderService.js';
 
-function daysFromNow(days) {
-  const d = new Date();
+// Fixed dates away from a clock change. Mondays list every policy due;
+// other days only what changed since yesterday.
+const monday = new Date('2026-06-08T09:00:00Z');
+const friday = new Date('2026-06-05T09:00:00Z');
+
+function daysFrom(at, days) {
+  const d = new Date(at);
   d.setDate(d.getDate() + days);
   return d;
 }
+const daysFromNow = (days) => daysFrom(monday, days);
+const hoursFrom = (at, h) => new Date(at.getTime() + h * 3600 * 1000);
 
 describe('policyReviewReminderService', () => {
   beforeEach(() => patchAll());
@@ -46,12 +53,12 @@ describe('policyReviewReminderService', () => {
 
   it('queues nothing when no policies are due', async () => {
     patchAll({ policies: [] });
-    const stats = await checkAndQueueReminders();
+    const stats = await checkAndQueueReminders({ now: monday });
     assert.equal(stats.due, 0);
     assert.equal(enqueueCalls.length, 0);
   });
 
-  it('queues one admin summary listing due and overdue policies', async () => {
+  it('on Mondays, queues one admin summary listing every due and overdue policy', async () => {
     patchAll({
       policies: [
         { title: 'Data Protection Policy', version: '2.1', category: 'GDPR', reviewDate: daysFromNow(-3) },
@@ -59,7 +66,7 @@ describe('policyReviewReminderService', () => {
       ],
     });
 
-    const stats = await checkAndQueueReminders();
+    const stats = await checkAndQueueReminders({ now: monday });
     assert.equal(stats.due, 2);
     assert.equal(stats.queued, 1);
     assert.equal(enqueueCalls.length, 1);
@@ -77,7 +84,7 @@ describe('policyReviewReminderService', () => {
       ],
     });
 
-    const stats = await checkAndQueueReminders();
+    const stats = await checkAndQueueReminders({ now: monday });
     assert.equal(stats.due, 1);
     assert.ok(enqueueCalls[0].payload.text.includes('Soon Policy'));
     assert.ok(!enqueueCalls[0].payload.text.includes('Later Policy'));
@@ -93,9 +100,43 @@ describe('policyReviewReminderService', () => {
       ],
     });
 
-    const stats = await checkAndQueueReminders();
+    const stats = await checkAndQueueReminders({ now: monday });
     assert.equal(stats.due, 1);
     assert.ok(enqueueCalls[0].payload.text.includes('Long Lead Policy'));
     assert.ok(!enqueueCalls[0].payload.text.includes('Short Lead Policy'));
+  });
+
+  describe('on other days', () => {
+    it('sends nothing when no policy changed since yesterday', async () => {
+      patchAll({
+        policies: [
+          { title: 'Overdue a while', reviewDate: daysFrom(friday, -3) },
+          { title: 'In the window a while', reviewDate: daysFrom(friday, 10) },
+        ],
+      });
+      const stats = await checkAndQueueReminders({ now: friday });
+      assert.equal(stats.due, 2);
+      assert.equal(stats.listed, 0);
+      assert.equal(enqueueCalls.length, 0);
+    });
+
+    it('lists a policy that came into its window or reached its review date, and counts the rest', async () => {
+      patchAll({
+        policies: [
+          { title: 'Just reached review', reviewDate: hoursFrom(friday, -2) },
+          { title: 'Just entered window', reviewDate: hoursFrom(daysFrom(friday, 30), -2) },
+          { title: 'Overdue a while', reviewDate: daysFrom(friday, -3) },
+        ],
+      });
+      const stats = await checkAndQueueReminders({ now: friday });
+      assert.equal(stats.due, 3);
+      assert.equal(stats.listed, 2);
+      const { payload } = enqueueCalls[0];
+      assert.match(payload.subject, /2 policies/);
+      assert.ok(payload.text.includes('Just reached review'));
+      assert.ok(payload.text.includes('Just entered window'));
+      assert.ok(!payload.text.includes('Overdue a while'));
+      assert.ok(payload.text.includes("1 other policy is still due; Monday's reminder lists them all."));
+    });
   });
 });

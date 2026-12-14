@@ -79,7 +79,7 @@ describe('training expiry reminders', () => {
   beforeEach(() => {
     saved = { INTERNAL: mdb.INTERNAL, REST: mdb.REST, ensure: taskService.ensureSystemTask, resolve: taskService.resolveStaleSystemTasks, enqueue: notificationService.enqueue };
     ensureCalls = []; emails = [];
-    taskService.ensureSystemTask = mock.fn(async (args) => { ensureCalls.push(args); return { created: args.userIds.length, updated: 0, skipped: 0 }; });
+    taskService.ensureSystemTask = mock.fn(async (args) => { ensureCalls.push(args); return { created: args.userIds.length, updated: 0, skipped: 0, fresh: true }; });
     taskService.resolveStaleSystemTasks = mock.fn(async () => 0);
     notificationService.enqueue = mock.fn(async (n) => { emails.push(n); return {}; });
     const chain = (v) => ({ select: () => ({ lean: async () => v }), lean: async () => v });
@@ -119,6 +119,14 @@ describe('training expiry reminders', () => {
     const summaries = emails.filter((e) => /need attention/.test(e.subject));
     assert.deepEqual(summaries.map((e) => e.to).sort(), ['a@example.test', 'h@example.test']);
     assert.ok(emails.every((e) => e.category === 'health-safety'));
+  });
+
+  it('emails nobody, the holder included, when a reminder is only copied to someone new', async () => {
+    taskService.ensureSystemTask = mock.fn(async (args) => { ensureCalls.push(args); return { created: 1, updated: 0, skipped: 1, fresh: false }; });
+    const stats = await svc.checkExpiriesAndCreateTasks();
+    assert.equal(stats.errors, 0);
+    assert.equal(ensureCalls.length, 2);
+    assert.equal(emails.length, 0);
   });
 
   it('closes stale reminders only after a clean scan', async () => {

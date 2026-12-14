@@ -118,7 +118,7 @@ async function checkComplianceAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD, n
       });
       stats.created += r.created;
       stats.skipped += r.skipped;
-      if (r.created > 0 || r.updated > 0) newAlerts.push(item.alert);
+      if (r.fresh || r.updated > 0) newAlerts.push(item.alert);
     } catch (err) {
       logger.error(`[vehicleComplianceService] Failed to create task for ${item.logName}: ${err.message}`);
       stats.errors++;

@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.209.0] - 2026-12-14
+
+### Changed
+- **Fewer repeat emails.** The same unfinished item was emailed every day until it was done. Now:
+- **Task reminders** go out only when something is new: a task due in the next 24 hours, or one that went overdue in the last 24. A task overdue for longer is not listed again every day. The Monday reminder lists every overdue task, and on other days an email that goes out anyway says how many older overdue tasks there are. A day with nothing new sends no task reminder.
+- **Policy reviews** email admins only when a policy comes into its warning window or reaches its review date, plus a Monday email listing every policy still due. Before, the same list went out every day.
+- **HR, fleet and Health & Safety alerts** no longer email everyone (or, for H&S, the card holder again) when a still-open reminder is only copied to someone newly given the role. They still email when a reminder is new, escalates (expiring → expired) or, for HR records, opens again.
+
 ## [6.208.2] - 2026-12-14
 
 ### Fixed
