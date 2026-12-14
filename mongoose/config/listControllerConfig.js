@@ -1541,12 +1541,12 @@ const listControllerConfig = {
     title: 'Tasks',
     layout: 'rows',
     linkField: 'title',
-    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'description', 'completedBy', 'nextSpawnedAt', 'systemKey'],
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid', 'description', 'completedBy', 'nextSpawnedAt', 'systemKey', 'closesItself'],
     fieldOrder: ['title', 'userId', 'dueDate', 'priority', 'source', 'recurrence', 'completed', 'completedAt', 'autoResolved', 'siteId'],
     // Everything the task cards in listTable.ejs read, so they keep working
     // whichever columns the list shows (Overview settings can change those),
     // and for tasks completed before 6.58.0, which have no completedAt/autoResolved.
-    rowFields: ['title', 'dueDate', 'priority', 'source', 'recurrence', 'completed', 'completedAt', 'autoResolved'],
+    rowFields: ['title', 'dueDate', 'priority', 'source', 'recurrence', 'completed', 'completedAt', 'autoResolved', 'closesItself'],
     sortField: 'dueDate',
     sortOrder: 1,
     department: ['human-resources'],

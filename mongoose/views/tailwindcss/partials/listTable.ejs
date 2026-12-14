@@ -617,7 +617,9 @@
           <%# Only the assignee can complete a task (taskService.completeTask matches
               on userId), so the button shows on the viewer's own open tasks. The
               Assignee column is already resolved to a username by fieldTransforms. %>
-          <% const _mine = !_completed && row.uuid && typeof currentUsername !== 'undefined' && currentUsername && row.userId === currentUsername; %>
+          <%# A reminder that closes itself (row.closesItself) is done by updating its
+              record, so it gets no Mark done button. %>
+          <% const _mine = !_completed && !(row.closesItself === true || row.closesItself === 'true') && row.uuid && typeof currentUsername !== 'undefined' && currentUsername && row.userId === currentUsername; %>
           <% if (_mine || hasActions) { %>
             <div class="shrink-0 self-center flex items-center gap-1 pl-2">
               <% if (_mine) { %>

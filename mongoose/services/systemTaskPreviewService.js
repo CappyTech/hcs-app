@@ -93,7 +93,8 @@ const SKIPPED = {
 export function classify(item, tasks = []) {
   // Only a person completing it counts. Copies the system closed itself open
   // again (ensureSystemTask), so they count as missing here: it appears again.
-  if (tasks.some((t) => t.completed && !t.autoResolved)) return { state: 'handled', missing: 0 };
+  // A reminder that closes itself is never handled by a tick: it opens again.
+  if (!item.closesItself && tasks.some((t) => t.completed && !t.autoResolved)) return { state: 'handled', missing: 0 };
   const open = tasks.filter((t) => !t.completed);
   const have = new Set(open.map((t) => String(t.userId)));
   const missing = (item.userIds || []).filter((id) => !have.has(String(id))).length;

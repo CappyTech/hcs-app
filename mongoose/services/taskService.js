@@ -55,9 +55,9 @@ function validateCreateInput({ title, userId, recurrence, dueDate }) {
 // notify=false for tasks whose owner hears about them another way (system
 // reminders send their own summary email; recurring occurrences continue a
 // series the owner already has). assignedBy suppresses self-assignment emails.
-async function createTask({ title, description, userId, siteId = null, dueDate = null, recurrence = 'none', priority = 'normal', source = 'manual', systemKey = null, notify = true, assignedBy = null }) {
+async function createTask({ title, description, userId, siteId = null, dueDate = null, recurrence = 'none', priority = 'normal', source = 'manual', systemKey = null, closesItself = false, notify = true, assignedBy = null }) {
   validateCreateInput({ title, userId, recurrence, dueDate });
-  const task = new mdb.INTERNAL.task({ title, description, userId, siteId, dueDate, recurrence, priority, source, systemKey });
+  const task = new mdb.INTERNAL.task({ title, description, userId, siteId, dueDate, recurrence, priority, source, systemKey, closesItself: !!closesItself });
   await task.save();
   const obj = task.toObject();
   if (notify) await notifyTaskAssigned(obj, { assignedBy });
@@ -165,9 +165,17 @@ async function processRecurringTasks({ limit = 200 } = {}) {
 async function completeTask(uuid, userId) {
   if (!uuid || !userId) throw new Error('uuid and userId are required.');
   const Task = mdb.INTERNAL.task;
+  // A reminder that closes itself is done when its record is updated, not
+  // when someone ticks it: a tick would hide work that hasn't happened.
+  const selfClosing = await Task.findOne({ uuid, userId, completed: false, closesItself: true }).select('_id title').lean();
+  if (selfClosing) {
+    const err = new Error(`"${selfClosing.title}" closes itself once the record is updated. Update the record instead.`);
+    err.code = 'CLOSES_ITSELF';
+    throw err;
+  }
   const completedAt = new Date();
   const task = await Task.findOneAndUpdate(
-    { uuid, userId, completed: false },
+    { uuid, userId, completed: false, closesItself: { $ne: true } },
     { completed: true, completedAt, completedBy: userId },
     { returnDocument: 'after' },
   );
@@ -203,10 +211,14 @@ async function completeTask(uuid, userId) {
  *  • If any copy was completed by a person, the reminder counts as handled:
  *    nothing is created, for anyone — completing it is how an admin says
  *    "dealt with". Copies the system closed itself are reopened instead.
+ *  • closesItself: only updating the record deals with it (an HR written
+ *    statement, a fit note). Mark done isn't offered for these, and a copy
+ *    ticked by hand anyway (before the flag existed) opens again while the
+ *    caller still asks for it — a tick never hides work that hasn't happened.
  *  • Open copies whose title has changed (EXPIRING → EXPIRED) are reworded
  *    and get the new priority, rather than a second task appearing.
  */
-async function ensureSystemTask({ systemKey, title, legacyTitles = [], description, dueDate = null, priority = 'normal', userIds = [], dropOthers = false }) {
+async function ensureSystemTask({ systemKey, title, legacyTitles = [], description, dueDate = null, priority = 'normal', userIds = [], dropOthers = false, closesItself = false }) {
   if (!systemKey) throw new Error('systemKey is required.');
   const Task = mdb.INTERNAL.task;
   const stats = { created: 0, updated: 0, skipped: 0, adopted: 0, reopened: 0, handled: false };
@@ -223,18 +235,29 @@ async function ensureSystemTask({ systemKey, title, legacyTitles = [], descripti
   // itself (autoResolved: the date was renewed, the record changed) is not:
   // if the reminder applies again, e.g. the renewal was a typo put back,
   // those copies open again instead of the reminder never returning.
-  const done = await Task.findOne({ systemKey, completed: true, autoResolved: { $ne: true } }).select('_id').lean();
-  if (done) {
-    stats.handled = true;
-    stats.skipped = userIds.length;
-    return stats;
+  if (!closesItself) {
+    const done = await Task.findOne({ systemKey, completed: true, autoResolved: { $ne: true } }).select('_id').lean();
+    if (done) {
+      stats.handled = true;
+      stats.skipped = userIds.length;
+      return stats;
+    }
   }
   if (userIds.length) {
+    // A reminder that closes itself opens again however it was closed: the
+    // caller asking for it means the record still needs updating.
+    const closed = closesItself
+      ? { systemKey, completed: true, userId: { $in: userIds } }
+      : { systemKey, completed: true, autoResolved: true, userId: { $in: userIds } };
     const reopened = await Task.updateMany(
-      { systemKey, completed: true, autoResolved: true, userId: { $in: userIds } },
+      closed,
       { $set: { completed: false, completedAt: null, completedBy: null, autoResolved: false } },
     );
     stats.reopened = reopened?.modifiedCount || 0;
+  }
+  if (closesItself) {
+    // Copies made before the flag existed lose their Mark done button too.
+    await Task.updateMany({ systemKey, completed: false, closesItself: { $ne: true } }, { $set: { closesItself: true } });
   }
 
   // dropOthers: the reminder is only for userIds now. Someone who has lost the
@@ -261,7 +284,7 @@ async function ensureSystemTask({ systemKey, title, legacyTitles = [], descripti
   const have = new Set(open.map((t) => String(t.userId)));
   for (const userId of userIds) {
     if (have.has(String(userId))) { stats.skipped++; continue; }
-    await createTask({ title, description, userId, dueDate, priority, source: 'system', systemKey, notify: false });
+    await createTask({ title, description, userId, dueDate, priority, source: 'system', systemKey, closesItself, notify: false });
     have.add(String(userId));
     stats.created++;
   }

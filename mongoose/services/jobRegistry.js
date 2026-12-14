@@ -344,7 +344,7 @@ function registerAll() {
   });
 
   scheduler.register('hr-records', {
-    description: 'Create tasks (for admins and job roles with HR at approve; completing one completes all) and a daily email for probation reviews due within 30 days, new starters with no written statement of terms, sickness over 7 days with no fit note, return-to-work conversations not recorded, and reviews due within 14 days; close them once the record is updated. Never names an absence reason.',
+    description: 'Create tasks (for admins and job roles with HR at approve, one shared reminder each) and a daily email for probation reviews due within 30 days, new starters with no written statement of terms, sickness over 7 days with no fit note, return-to-work conversations not recorded, and reviews due within 14 days; close them once the record is updated. They have no Mark done: only updating the record closes them, and one ticked by hand reopens while the record still needs it. Never names an absence reason.',
     intervalMs: DAY,
     run: () => __hrComplianceService.checkHrRecords(),
   });

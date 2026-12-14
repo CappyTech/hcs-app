@@ -26,7 +26,11 @@ const taskSchema = new mongoose.Schema({
   // System tasks: stable identity of the thing being reminded about, e.g.
   // 'vehicle:<id>:motExpiryDate:2026-11-01'. Shared by every admin's copy, so
   // completing one completes them all and a completed reminder isn't re-created.
-  systemKey: { type: String, default: null, index: true }
+  systemKey: { type: String, default: null, index: true },
+  // System reminders that close only when their record is updated (an HR
+  // written statement, a fit note): Mark done isn't offered, and a copy ticked
+  // by hand opens again while the record still needs it.
+  closesItself: { type: Boolean, default: false }
 }, {
   timestamps: true
 });

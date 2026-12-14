@@ -174,7 +174,8 @@ export function createWhatNeedsMe({
         when: due,
         severity: overdue ? 'critical' : (t.priority === 'high' ? 'warning' : 'info'),
         action,
-        complete: t.uuid,
+        // Done by updating the record (action above), not by ticking it.
+        complete: t.closesItself ? null : t.uuid,
       });
     }
     return out;

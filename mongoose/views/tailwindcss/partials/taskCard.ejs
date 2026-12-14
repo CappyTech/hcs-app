@@ -39,6 +39,12 @@
               <div class="mt-1 text-gray-700 dark:text-gray-300 text-sm"><%= t.description %></div>
             <% } %>
           </div>
+          <% if (t.closesItself) { %>
+            <%# Done by updating the record (the description says which); a tick would only hide it. %>
+            <span title="Update the record and this closes itself" class="shrink-0 self-center inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+              <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Closes itself
+            </span>
+          <% } else { %>
           <%# A labelled button rather than a bare tick: it reads as an action and is harder to hit by accident. %>
           <form action="/task/<%= t.uuid %>/complete" method="POST" class="shrink-0 self-center">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -48,6 +54,7 @@
               <i class="bi bi-check2"></i> Mark done
             </button>
           </form>
+          <% } %>
         </li>
       <% }) %>
     <% } else { %>

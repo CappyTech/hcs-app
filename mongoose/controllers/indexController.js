@@ -285,6 +285,12 @@ export const completeTask = async (req, res, next) => {
     // Back to the page the button was on (dashboard or /tasks), not always home.
     res.redirect(backTo(req, "/"));
   } catch (err) {
+    // A reminder that closes itself (an HR written statement, a fit note) is
+    // done by updating its record; the button isn't shown, so say why.
+    if (err.code === "CLOSES_ITSELF") {
+      req.flash("error", err.message);
+      return res.redirect(backTo(req, "/"));
+    }
     next(err);
   }
 };
