@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.208.1] - 2026-12-14
+
+### Changed
+- On an employee's Right to work section, "Expiry date" is now "Right to work expires (leave blank if unlimited)". The date is when the person's permission to work ends and a follow-up check is due (a visa, eVisa or share code), not when the document runs out. Leave it blank for a British or Irish passport: that right has no end date, and an expired British passport still counts.
+
 ## [6.208.0] - 2026-12-11
 
 ### Added
