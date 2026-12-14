@@ -304,7 +304,7 @@ describe('HR record reminders', () => {
     beforeEach(() => {
       saved = { INTERNAL: mdb.INTERNAL, ensure: taskService.ensureSystemTask, resolve: taskService.resolveStaleSystemTasks, enqueue: notificationService.enqueue };
       ensureCalls = []; emails = []; resolved = [];
-      taskService.ensureSystemTask = mock.fn(async (a) => { ensureCalls.push(a); return { created: a.userIds.length, updated: 0, skipped: 0 }; });
+      taskService.ensureSystemTask = mock.fn(async (a) => { ensureCalls.push(a); return { created: a.userIds.length, updated: 0, skipped: 0, fresh: true }; });
       taskService.resolveStaleSystemTasks = mock.fn(async (prefix, keys) => { resolved.push([prefix, keys]); return 0; });
       notificationService.enqueue = mock.fn(async (n) => { emails.push(n); return {}; });
       const chain = (v) => ({ select: () => ({ lean: async () => v, sort: () => ({ lean: async () => v }) }), lean: async () => v, sort: () => ({ lean: async () => v }) });
@@ -337,6 +337,20 @@ describe('HR record reminders', () => {
       assert.equal(resolved[0][0], 'hr:');
       assert.equal(emails.length, 1);
       assert.equal(emails[0].category, 'hr');
+    });
+
+    it('sends no email when a reminder is only copied to someone newly given HR access', async () => {
+      taskService.ensureSystemTask = mock.fn(async (a) => { ensureCalls.push(a); return { created: 1, updated: 0, skipped: 0, fresh: false }; });
+      const stats = await hrCompliance.checkHrRecords({ now });
+      assert.equal(stats.errors, 0);
+      assert.ok(ensureCalls.length > 0);
+      assert.equal(emails.length, 0);
+    });
+
+    it('emails again when a reminder ticked by hand is reopened', async () => {
+      taskService.ensureSystemTask = mock.fn(async (a) => { ensureCalls.push(a); return { created: 0, updated: 0, skipped: 1, reopened: 1, fresh: false }; });
+      await hrCompliance.checkHrRecords({ now });
+      assert.equal(emails.length, 1);
     });
 
     it('keeps an open written statement reminder going past 90 days', async () => {

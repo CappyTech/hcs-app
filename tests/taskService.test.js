@@ -331,6 +331,7 @@ describe('taskService', () => {
     it('creates one copy per user, without assignment emails', async () => {
       const r = await ensureSystemTask({ systemKey: key, title: '[EXPIRING] MOT – AB12', userIds: ['u1', 'u2'] });
       assert.equal(r.created, 2);
+      assert.equal(r.fresh, true, 'a reminder nobody had is news');
       assert.ok(store.every((d) => d.source === 'system' && d.systemKey === key));
       assert.equal(enqueued.length, 0);
     });
@@ -340,6 +341,7 @@ describe('taskService', () => {
       const r = await ensureSystemTask({ systemKey: key, title: '[EXPIRING] MOT – AB12', userIds: ['u1'] });
       assert.equal(r.created, 0);
       assert.equal(r.skipped, 1);
+      assert.equal(r.fresh, false);
       assert.equal(store.length, 1);
     });
 
@@ -377,6 +379,7 @@ describe('taskService', () => {
       await ensureSystemTask({ systemKey: key, title: 'T', userIds: ['u1'] });
       const r = await ensureSystemTask({ systemKey: key, title: 'T', userIds: ['u1', 'u2'] });
       assert.equal(r.created, 1);
+      assert.equal(r.fresh, false, 'a copy for a newcomer is not news to everyone else');
     });
   });
 

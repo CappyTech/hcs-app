@@ -122,7 +122,7 @@ async function checkExpiriesAndCreateTasks({ daysAhead = DEFAULT_DAYS_AHEAD, now
       });
       stats.created += r.created;
       stats.skipped += r.skipped;
-      if (r.created > 0 || r.updated > 0) newAlerts.push(item.alert);
+      if (r.fresh || r.updated > 0) newAlerts.push(item.alert);
     } catch (err) {
       logger.error(`[hrComplianceService] Failed to create task for ${item.logName}: ${err.message}`);
       stats.errors++;
@@ -428,7 +428,7 @@ async function checkHrRecords({ now = new Date() } = {}) {
       });
       stats.created += r.created;
       stats.skipped += r.skipped;
-      if (r.created > 0 || r.updated > 0 || r.reopened > 0) alerts.push(item.alert);
+      if (r.fresh || r.updated > 0 || r.reopened > 0) alerts.push(item.alert);
     } catch (err) {
       logger.error(`[hrComplianceService] Failed to create HR task ${item.key}: ${err.message}`);
       stats.errors++;

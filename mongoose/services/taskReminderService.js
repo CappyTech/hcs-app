@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { format, getDay } from 'date-fns';
 import mdb from './mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
 import notificationService from '../../services/notificationService.js';
@@ -6,21 +6,35 @@ import notificationService from '../../services/notificationService.js';
 /**
  * Task due reminders ('task-due' email type).
  *
- * Once a day, each user with open tasks that are overdue or due in the next
- * 24 hours gets one digest email listing them. Goes through the notification
- * outbox, so it respects the user's "Task reminders" subscription; the dedupe
- * key (user + date) means at most one digest per user per day however often
- * the job runs.
+ * Each user gets at most one digest a day, and only when something is new:
+ * a task due in the next 24 hours, or one that went overdue in the last 24.
+ * A task that has been overdue longer is not emailed again every day — the
+ * Monday digest lists everything still overdue, and other days just count it.
+ * Goes through the notification outbox, so it respects the user's "Task
+ * reminders" subscription; the dedupe key (user + date) means at most one
+ * digest per user per day however often the job runs.
  */
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 const MAX_LISTED = 20;
+const WEEKLY_DAY = 1; // Monday: the digest lists every overdue task
 
 function lineFor(task, now) {
   const due = new Date(task.dueDate);
   const when = due.toLocaleDateString('en-GB');
   const flag = task.priority === 'high' ? ' (high priority)' : '';
   return due < now ? `Overdue since ${when}: ${task.title}${flag}` : `Due ${when}: ${task.title}${flag}`;
+}
+
+/**
+ * Which of a user's tasks the digest names. Due soon and newly overdue always;
+ * tasks overdue for more than a day only on Mondays, otherwise just counted.
+ */
+function pick(list, now) {
+  if (getDay(now) === WEEKLY_DAY) return { listed: list, olderOverdue: 0 };
+  const since = now.getTime() - WINDOW_MS;
+  const listed = list.filter((t) => new Date(t.dueDate).getTime() > since);
+  return { listed, olderOverdue: list.length - listed.length };
 }
 
 async function queueDueReminders(now = new Date()) {
@@ -59,12 +73,18 @@ async function queueDueReminders(now = new Date()) {
     const list = byUser.get(String(user._id)) || [];
     if (!list.length) continue;
 
-    const overdue = list.filter((t) => new Date(t.dueDate) < now).length;
-    const lines = list.slice(0, MAX_LISTED).map((t) => lineFor(t, now));
-    if (list.length > MAX_LISTED) lines.push(`…and ${list.length - MAX_LISTED} more.`);
+    const { listed, olderOverdue } = pick(list, now);
+    if (!listed.length) continue;
+
+    const overdue = listed.filter((t) => new Date(t.dueDate) < now).length;
+    const lines = listed.slice(0, MAX_LISTED).map((t) => lineFor(t, now));
+    if (listed.length > MAX_LISTED) lines.push(`…and ${listed.length - MAX_LISTED} more.`);
+    if (olderOverdue) {
+      lines.push(`You also have ${olderOverdue} older overdue task(s); Monday's reminder lists them all.`);
+    }
     const subject = overdue
-      ? `${list.length} task(s) need attention (${overdue} overdue)`
-      : `${list.length} task(s) due in the next 24 hours`;
+      ? `${listed.length} task(s) need attention (${overdue} overdue)`
+      : `${listed.length} task(s) due in the next 24 hours`;
 
     try {
       await notificationService.enqueue({
@@ -84,7 +104,7 @@ async function queueDueReminders(now = new Date()) {
         dedupeKey: `task-due:${user._id}:${today}`,
       });
       stats.users++;
-      stats.tasks += list.length;
+      stats.tasks += listed.length;
     } catch (err) {
       logger.warn(`[taskReminderService] Reminder for user ${user._id} skipped: ${err.message}`);
     }

@@ -217,11 +217,14 @@ async function completeTask(uuid, userId) {
  *    caller still asks for it — a tick never hides work that hasn't happened.
  *  • Open copies whose title has changed (EXPIRING → EXPIRED) are reworded
  *    and get the new priority, rather than a second task appearing.
+ *  • stats.fresh: nobody had the reminder open before this call — it is news.
+ *    A copy made only for someone newly given the role is not, so callers
+ *    alert on fresh (or updated), not on created.
  */
 async function ensureSystemTask({ systemKey, title, legacyTitles = [], description, dueDate = null, priority = 'normal', userIds = [], dropOthers = false, closesItself = false }) {
   if (!systemKey) throw new Error('systemKey is required.');
   const Task = mdb.INTERNAL.task;
-  const stats = { created: 0, updated: 0, skipped: 0, adopted: 0, reopened: 0, handled: false };
+  const stats = { created: 0, updated: 0, skipped: 0, adopted: 0, reopened: 0, handled: false, fresh: false };
 
   if (legacyTitles.length) {
     const res = await Task.updateMany(
@@ -281,6 +284,7 @@ async function ensureSystemTask({ systemKey, title, legacyTitles = [], descripti
     stats.updated = reworded.length;
   }
 
+  stats.fresh = open.length === 0;
   const have = new Set(open.map((t) => String(t.userId)));
   for (const userId of userIds) {
     if (have.has(String(userId))) { stats.skipped++; continue; }
@@ -288,6 +292,7 @@ async function ensureSystemTask({ systemKey, title, legacyTitles = [], descripti
     have.add(String(userId));
     stats.created++;
   }
+  stats.fresh = stats.fresh && stats.created > 0;
   return stats;
 }
 
