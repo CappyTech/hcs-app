@@ -125,6 +125,7 @@ import __homeLayoutRoutes from './mongoose/routes/homeLayoutRoutes.js';
 import __ssoRoutes from './mongoose/routes/ssoRoutes.js';
 import __microsoftSsoRoutes from './mongoose/routes/microsoftSsoRoutes.js';
 import __helpRoutes from './mongoose/routes/helpRoutes.js';
+import __learningRoutes from './mongoose/routes/learningRoutes.js';
 import __searchRoutes from './mongoose/routes/searchRoutes.js';
 import __savedViewRoutes from './mongoose/routes/savedViewRoutes.js';
 import __payrollRoutes from './mongoose/routes/payrollRoutes.js';
@@ -996,6 +997,7 @@ const main = async () => {
     appRouter.use('/', __homeLayoutRoutes);
     appRouter.use('/', __ssoRoutes);
     appRouter.use('/', __helpRoutes);
+    appRouter.use('/', __learningRoutes);
     appRouter.use('/', __searchRoutes);
     appRouter.use('/', __savedViewRoutes);
     appRouter.use('/', __payrollRoutes);
