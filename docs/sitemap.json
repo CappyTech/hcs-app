@@ -18708,6 +18708,71 @@
       "source": "jobRegisterRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/job-register/:uuid/files",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "accountant"
+      ],
+      "source": "jobRegisterRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/job-register/:uuid/files/:itemId/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "jobRegisterRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/job-register/:uuid/files/:itemId/download",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "accountant"
+      ],
+      "source": "jobRegisterRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/job-register/:uuid/files/:itemId/move",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "jobRegisterRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/job-register/:uuid/files/:itemId/rename",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "jobRegisterRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/job-register/:uuid/files/folder",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "jobRegisterRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/job-register/:uuid/files/upload",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "jobRegisterRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/job-register/:uuid/invoices",
       "access": "roles",

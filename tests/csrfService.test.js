@@ -283,12 +283,12 @@ describe('csrfService', () => {
       walk(path.join(root, 'mongoose'));
       const uses = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n')
         .filter((l) => l.includes('csrfService.validate') && !l.trim().startsWith('//')));
-      // 10 code uses; the workbook stage() serves two routes. Adding an upload
+      // 11 code uses; the workbook stage() serves two routes. Adding an upload
       // route? Add its path to MULTIPART_ROUTES and bump these.
-      assert.equal(uses.length, 10);
-      assert.equal(MULTIPART_ROUTES.length, 11);
+      assert.equal(uses.length, 11);
+      assert.equal(MULTIPART_ROUTES.length, 12);
       for (const p of ['/accident-report/quick', '/bank/statements/upload', '/upload-cards', '/employee/upload/x', '/inspect/x',
-        '/website/media', '/website/media/x/replace', '/admin/branding/icon', '/company-docs/letterhead', '/weekly-sheet/import', '/job-register/import']) {
+        '/website/media', '/website/media/x/replace', '/admin/branding/icon', '/company-docs/letterhead', '/weekly-sheet/import', '/job-register/import', '/job-register/x/files/upload']) {
         assert.ok(isMultipartRoute(p), p);
       }
       assert.ok(!isMultipartRoute('/website/media/x'));

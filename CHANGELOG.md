@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.215.0] - 2026-12-15
+
+### Added
+- **A Files page for each job** (`/job-register/<job>/files`), so a job's OneDrive folder is worked on from inside the app, without going to OneDrive. It lists what is in the job's folder, folders first, and opens subfolders with a trail back up. People who read the Job Register can open and download files; PDFs, pictures and plain text open in the browser, Word and Excel files have an Office button that opens them in Microsoft 365. People who edit the register can also upload files (up to 10 at a time, 50 MB each; a name already there gets a number added rather than replacing it), make folders, and rename, move and delete files and folders. Deleting puts the item in OneDrive's recycle bin for 93 days. Everything stays inside the job's own folder: an item from anywhere else in the drive is refused. Each change is a security event (`onedrive_file_uploaded`, `onedrive_folder_created`, `onedrive_item_renamed`, `onedrive_item_moved`, `onedrive_item_deleted`).
+
+### Changed
+- The job page's OneDrive folder link is now a **Files** button that opens the Files page, instead of a link out to OneDrive.
+
 ## [6.214.1] - 2026-12-15
 
 ### Changed

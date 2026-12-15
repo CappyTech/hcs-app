@@ -58,6 +58,7 @@ export const MULTIPART_ROUTES = [
   /^\/company-docs\/letterhead$/,
   /^\/weekly-sheet\/import$/,
   /^\/job-register\/import$/,
+  /^\/job-register\/[^/]+\/files\/upload$/,
 ];
 
 // Pages reached by a one-time link (no sign-in): a refusal sends them back to the link.
