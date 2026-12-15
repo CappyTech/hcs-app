@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.211.0] - 2026-12-15
+
+### Changed
+- **Make OneDrive folders now makes cancelled jobs' folders too**, instead of skipping them. Each goes in the Cancelled folder of its year: inside the live jobs folder for the year it was won if it has a project number, otherwise inside the quotes folder for its quote's year. The `cancelled` count in the `onedrive_folders_bulk_made` event now says how many of the folders made were for cancelled jobs. Cancelling a job that has no folder still doesn't make one.
+
 ## [6.210.1] - 2026-12-15
 
 ### Fixed

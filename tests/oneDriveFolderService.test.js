@@ -613,6 +613,16 @@ describe('syncJobFolder', () => {
     assert.equal(drive.calls.filter((c) => c.method === 'GET' && /\/children/.test(c.url)).length, 0, 'no folder listing');
   });
 
+  it('makes a cancelled job\'s folder in Cancelled only when told to (the bulk make)', async () => {
+    assert.equal(await svc.syncJobFolder({ ...job, stage: 'cancelled', search: false }), null);
+    assert.equal(drive.writes().length, 0);
+    const won = await svc.syncJobFolder({ ...job, stage: 'cancelled', search: false, makeCancelled: true });
+    assert.equal(won.created, true);
+    assert.equal(won.path, 'Jobs & Quotes/1.1 QUOTES 2026/Cancelled/41296 3 Centre Court');
+    const quote = await svc.syncJobFolder({ ...job, projectNumber: undefined, stage: 'cancelled', search: false, makeCancelled: true });
+    assert.equal(quote.path, 'Jobs & Quotes/3. QUOTES 2026/Cancelled/51761 3 Centre Court');
+  });
+
   it('leaves a won job with no project number where it is, and says why', async () => {
     const q = drive.add('Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court');
     const r = await svc.syncJobFolder({ ...job, projectNumber: null, stage: 'won', folderId: q.id });
