@@ -109,6 +109,12 @@ document.addEventListener('DOMContentLoaded', function () {
     else if (!e.shiftKey && (document.activeElement === last || !openModal.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
   });
 
+  // A modal the server rendered open (e.g. editing one row, chosen by a query
+  // string) gets the same dialog behaviour on load.
+  // Usage: <div id="editModal" class="fixed inset-0 …" data-modal-open-on-load>
+  var startOpen = document.querySelector('[data-modal-open-on-load]');
+  if (startOpen && startOpen.id) showModal(startOpen, null);
+
   // ── data-modal-param-* ────────────────────────────────────────────────────
   // Set hidden input values inside a modal when a trigger button is clicked.
   // Usage: <button data-modal-open="myModal"
