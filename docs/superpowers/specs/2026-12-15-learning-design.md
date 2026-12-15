@@ -154,8 +154,10 @@ Optional admin step: import the Job Register workbook
    (`statement-layout`); it is remembered for that supplier.
 4. Chase what differs: a "statement only" invoice usually means a missing
    purchase invoice.
-5. Mark the statement reviewed.
-6. The accountant sees it at `/accountant/statements`.
+5. Mark the statement reviewed (this sends the statement email).
+
+(Checked against the code: `/accountant/statements` is bank statement
+imports, not supplier statements, so it is not a step of this job.)
 
 Each step's exact route, text and permission get checked against the code as
 they are written; where the code differs from the outline above, the code
