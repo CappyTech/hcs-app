@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.210.0] - 2026-12-15
+
+### Added
+- **Make OneDrive folders on the Job Register (admins).** One button gives every job without a OneDrive folder one. It first reads the whole folder structure once and links any job whose folder is already there (as Link OneDrive folders does), then makes the rest where each job's stage puts it, named "<number> <site>": quotes in that year's quotes folder, won jobs in the live jobs folder for the year they were won, completed and invoiced jobs in its Completed Jobs. Cancelled jobs are skipped, and jobs that already have a folder are left alone; nothing is moved or renamed. A job won with no won date, or a quote with no date, goes under this year's folder.
+- It runs in the background, as it can take minutes: the page says it has started, and a second press while it runs says so. One job failing is recorded and the rest carry on; three failures in a row stop it. When it finishes, an `onedrive_folders_bulk_made` security event says how many were linked, made, skipped and failed, alongside the usual event for each folder made.
+
 ## [6.209.0] - 2026-12-14
 
 ### Changed

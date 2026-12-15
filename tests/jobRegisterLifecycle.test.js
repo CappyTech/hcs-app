@@ -714,6 +714,104 @@ describe('OneDrive folders on quote, win and completion', () => {
     });
   });
 
+  describe('Make OneDrive folders', () => {
+    let savedConfigured;
+    before(() => { savedConfigured = oneDrive.isConfigured; });
+    after(() => { oneDrive.isConfigured = savedConfigured; });
+    beforeEach(() => { oneDrive.isConfigured = () => true; });
+
+    const index = () => ({
+      live: new Map([['800201', folder('L1', 'Jobs & Quotes/1.1 LIVE JOBS 2026/800201 2 Sample Road')]]),
+      quotes: new Map(),
+    });
+    const made = (args) => ({ ...folder(`M${args.quoteNumber ?? args.projectNumber}`, `Jobs & Quotes/x/${args.quoteNumber ?? args.projectNumber}`), created: true });
+    const start = async () => {
+      const r = lifecycle.startMakeAllFolders();
+      return r.done ? { ...r, result: await r.done } : r;
+    };
+
+    it('links what is there, makes the rest where its stage puts it, and skips cancelled jobs and jobs with a folder', async () => {
+      const events = [];
+      mdb.INTERNAL.securityEvent = { create: async (doc) => { events.push(doc); return doc; } };
+      rows.push({ uuid: 'has', site: 'y', oneDriveFolderId: 'KEEP', quotes: [{ number: 900111, status: 'quoted' }] });
+      rows.push({ uuid: 'gone', site: 'z', cancelled: true, quotes: [{ number: 900112, status: 'quoted' }] });
+      rows.push({ uuid: 'bare', site: 'w', quotes: [] });
+      fakeOneDrive({ folderIndex: index(), syncJobFolder: made });
+      const r = await start();
+      assert.equal(r.started, true);
+      assert.deepEqual(r.result, { checked: 4, linked: 1, made: 1, cancelled: 1, left: 1, failed: 0, stopped: null });
+      assert.equal(calls.folderIndex.length, 1);
+      assert.equal(job('won').oneDriveFolderId, 'L1');
+      assert.deepEqual(calls.syncJobFolder, [{
+        stage: 'quoted', quoteNumber: 900101, projectNumber: undefined, site: '1 Test Street, Testtown', quoteDate: d('2026-11-02'),
+        wonDate: undefined, folderId: undefined, rename: 'always', create: true, search: false, step: 'bulk',
+      }]);
+      assert.equal(job('enq').oneDriveFolderId, 'M900101');
+      assert.equal(job('has').oneDriveFolderId, 'KEEP');
+      assert.equal(job('gone').oneDriveFolderId, undefined);
+      await new Promise((res) => setImmediate(res));
+      assert.deepEqual(events.map((e) => [e.type, e.meta]), [['onedrive_folders_bulk_made', r.result]]);
+    });
+
+    it('carries on past a job that fails, and stops after three failures in a row', async () => {
+      const events = [];
+      mdb.INTERNAL.securityEvent = { create: async (doc) => { events.push(doc); return doc; } };
+      for (const n of [1, 2, 3, 4, 5]) rows.push({ uuid: `j${n}`, site: `s${n}`, quotes: [{ number: 900200 + n, status: 'quoted' }] });
+      let n = 0;
+      fakeOneDrive({ folderIndex: { live: new Map(), quotes: new Map() }, syncJobFolder: (args) => { n += 1; if (n === 1 || n >= 3) throw new Error('Graph is down'); return made(args); } });
+      const r = await start();
+      assert.equal(r.result.made, 1);
+      assert.equal(r.result.failed, 4);
+      assert.match(r.result.stopped, /Stopped after 3 failures in a row: Graph is down/);
+      assert.equal(calls.syncJobFolder.length, 5, 'the 1st failure did not stop it; the 3rd in a row did');
+      await new Promise((res) => setImmediate(res));
+      assert.equal(events.filter((e) => e.type === 'onedrive_folder_failed').length, 4);
+      assert.equal(events.filter((e) => e.type === 'onedrive_folders_bulk_made').length, 1);
+    });
+
+    it('runs once at a time, and not at all while OneDrive is off', async () => {
+      let release;
+      fakeOneDrive({ folderIndex: () => new Promise((res) => { release = () => res({ live: new Map(), quotes: new Map() }); }), syncJobFolder: made });
+      const first = lifecycle.startMakeAllFolders();
+      assert.equal(first.started, true);
+      assert.deepEqual(lifecycle.startMakeAllFolders(), { running: true });
+      await new Promise((res) => setImmediate(res));
+      release();
+      await first.done;
+      oneDrive.isConfigured = () => false;
+      assert.deepEqual(lifecycle.startMakeAllFolders(), { skipped: 'not configured' });
+    });
+
+    it('says what it started and goes back to the register', async () => {
+      const run = async () => {
+        const flashes = [];
+        let to = null;
+        await ctrl.postMakeFolders({ flash: (t, m) => flashes.push([t, m]) }, { redirect: (u) => { to = u; } });
+        return { flashes, to };
+      };
+      const saved = lifecycle.startMakeAllFolders;
+      try {
+        lifecycle.startMakeAllFolders = () => ({ started: true, done: Promise.resolve({}) });
+        const r = await run();
+        assert.equal(r.to, '/job-register');
+        assert.equal(r.flashes[0][0], 'success');
+        assert.match(r.flashes[0][1], /^Making OneDrive folders for every job without one, in the background\./);
+        lifecycle.startMakeAllFolders = () => ({ running: true });
+        assert.deepEqual((await run()).flashes, [['info', 'OneDrive folders are already being made. Refresh in a few minutes.']]);
+        lifecycle.startMakeAllFolders = () => ({ skipped: 'not configured' });
+        assert.match((await run()).flashes[0][1], /switched off or not set up/);
+      } finally {
+        lifecycle.startMakeAllFolders = saved;
+      }
+    });
+
+    it('the register offers the button to admins while OneDrive is on', async () => {
+      const src = await import('node:fs').then((fs) => fs.readFileSync(path.join(root, 'mongoose/views/tailwindcss/jobRegister/index.ejs'), 'utf8'));
+      assert.match(src, /action="\/job-register\/onedrive-folders\/make"/);
+      assert.match(src, /Make OneDrive folders/);
+    });
+  });
+
   it('the job page links the folder with Sync folder, or offers Find folder', async () => {
     const view = path.join(root, 'mongoose/views/tailwindcss/jobRegister/show.ejs');
     const j = won();

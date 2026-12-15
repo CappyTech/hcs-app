@@ -683,6 +683,9 @@ function placePath(s, place) {
  *                 with the right number, so a name tidied by hand is kept
  *   create        make the folder where it should be when there is none
  *                 (never for a cancelled job)
+ *   search        look for it by number when there is no folderId (the
+ *                 default); false when the caller already knows it has none
+ *                 (Make OneDrive folders, after its one read of the tree)
  *   step          what the move is recorded as in the security events
  *
  * Returns the folder with `moved`, `renamed`, `created` and `from`, plus a
@@ -690,7 +693,7 @@ function placePath(s, place) {
  * (and none was made); { skipped } when OneDrive is off.
  */
 export async function syncJobFolder({
-  stage, quoteNumber, projectNumber, site, quoteDate, wonDate, folderId, rename = 'number', create = true, step = 'sync',
+  stage, quoteNumber, projectNumber, site, quoteDate, wonDate, folderId, rename = 'number', create = true, search = true, step = 'sync',
 } = {}) {
   const s = settings();
   if (!isConfigured(s)) return { ...SKIPPED };
@@ -701,7 +704,7 @@ export async function syncJobFolder({
   await requireRoot(s);
 
   let found = folderId ? await byId(s, folderId) : null;
-  if (!found && (cleanName(projectNumber) || cleanName(quoteNumber))) found = await searchJobFolder(s, { quoteNumber, projectNumber });
+  if (!found && search && (cleanName(projectNumber) || cleanName(quoteNumber))) found = await searchJobFolder(s, { quoteNumber, projectNumber });
 
   if (!found) {
     if (!create || STAGE_PLACE[stage] === 'cancelled') return null;

@@ -53,6 +53,7 @@ const EVENT_TYPES = [
   'onedrive_folder_renamed',
   'onedrive_folder_linked',
   'onedrive_folders_bulk_linked',
+  'onedrive_folders_bulk_made',
   'onedrive_folder_failed',
   'onedrive_connection_tested',
   // Branding (brandingController)

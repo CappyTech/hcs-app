@@ -605,6 +605,14 @@ describe('syncJobFolder', () => {
     assert.equal(r.path, 'Jobs & Quotes/1.1 LIVE JOBS 2026/Completed Jobs/41296 3 Centre Court');
   });
 
+  it('makes the folder without searching when told the job has none (the bulk make)', async () => {
+    drive.add('Jobs & Quotes/3. QUOTES 2026');
+    const r = await svc.syncJobFolder({ ...job, projectNumber: undefined, stage: 'quoted', search: false });
+    assert.equal(r.created, true);
+    assert.equal(r.path, 'Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court');
+    assert.equal(drive.calls.filter((c) => c.method === 'GET' && /\/children/.test(c.url)).length, 0, 'no folder listing');
+  });
+
   it('leaves a won job with no project number where it is, and says why', async () => {
     const q = drive.add('Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court');
     const r = await svc.syncJobFolder({ ...job, projectNumber: null, stage: 'won', folderId: q.id });

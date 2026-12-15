@@ -406,6 +406,19 @@ export const postLinkFolders = async (req, res) => {
 };
 
 /**
+ * POST /job-register/onedrive-folders/make: give every job without a folder
+ * one (linked where it's there, made where it isn't), in the background, as
+ * it can take minutes. Admin only.
+ */
+export const postMakeFolders = async (req, res) => {
+  const r = lifecycle.startMakeAllFolders();
+  if (r.skipped) req.flash('error', ONEDRIVE_OFF);
+  else if (r.running) req.flash('info', 'OneDrive folders are already being made. Refresh in a few minutes.');
+  else req.flash('success', 'Making OneDrive folders for every job without one, in the background. A folder already in OneDrive is linked; the rest are made where each job\'s stage puts it (cancelled jobs are skipped). It takes a few minutes: refresh to see the folders on the jobs, and Security events shows what it did when it has finished.');
+  res.redirect('/job-register');
+};
+
+/**
  * POST /job-register/sites: every open job with no site gets one, as
  * winning it would (jobSiteService.makeMissingSites). Admin only.
  */
@@ -433,7 +446,7 @@ function flashCreated(req, label, r) {
 }
 
 export default {
-  getKashflowQuote, postKashflowQuote, postKashflowProject, postSyncFolder, postLinkFolders, postMakeSites, getLinkClients, postLinkClients, postLinkFromKashflow,
+  getKashflowQuote, postKashflowQuote, postKashflowProject, postSyncFolder, postLinkFolders, postMakeFolders, postMakeSites, getLinkClients, postLinkClients, postLinkFromKashflow,
   getRegister, postFillNext, postFillNextEdit, postCreate, getShow, getEdit, postUpdate,
   postAddQuote, postUpdateQuote, postRemoveQuote, postAddInvoice, postUpdateInvoice, postRemoveInvoice, postAddFromKashflow, readFilters,
 };

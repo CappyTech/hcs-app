@@ -216,35 +216,124 @@ export async function syncFolder(uuid) {
 }
 
 /**
- * Link every job with no folder to its folder in OneDrive, from one read of
- * the whole folder structure: by project number in the live jobs folders,
- * else by its quote numbers (the one it's named from first) in the quotes
- * folders. Nothing in OneDrive is created, moved or renamed. Returns
- * { checked, linked, notFound } or { skipped } when OneDrive is off.
+ * The folder in a folderIndex for a job: by project number in the live jobs
+ * folders, else by its quote numbers (the one it's named from first) in the
+ * quotes folders. A folder in `used` (already given to another job) is never
+ * given again. Pure.
  */
-export async function linkAllFolders() {
-  const index = await oneDrive.folderIndex();
-  if (index?.skipped) return { skipped: index.skipped };
-  const jobs = await mdb.INTERNAL.jobRegister.find({ oneDriveFolderId: { $in: [null, ''] } }).lean();
+function indexHit(job, index, used) {
+  const q = folderQuote(job);
+  const quoteNos = [q?.number, ...(job.quotes || []).map((x) => x.number)].filter((n) => n != null).map(String);
+  let hit = job.projectNumber != null ? index.live.get(String(job.projectNumber)) : null;
+  for (const n of quoteNos) {
+    if (hit) break;
+    hit = index.quotes.get(n) || null;
+  }
+  return hit && !used.has(hit.id) ? hit : null;
+}
+
+/**
+ * Link the jobs to their folders in `index`. Returns the jobs left without
+ * one and how many were linked.
+ */
+async function linkFromIndex(jobs, index) {
   const used = new Set();
+  const left = [];
   let linked = 0;
   for (const job of jobs) {
-    const q = folderQuote(job);
-    const quoteNos = [q?.number, ...(job.quotes || []).map((x) => x.number)].filter((n) => n != null).map(String);
-    let hit = job.projectNumber != null ? index.live.get(String(job.projectNumber)) : null;
-    for (const n of quoteNos) {
-      if (hit) break;
-      hit = index.quotes.get(n) || null;
-    }
-    if (!hit || used.has(hit.id)) continue;
+    const hit = indexHit(job, index, used);
+    if (!hit) { left.push(job); continue; }
     used.add(hit.id);
     await storeFolder(job.uuid, hit);
     linked += 1;
   }
+  return { linked, left };
+}
+
+const withoutFolder = () => mdb.INTERNAL.jobRegister.find({ oneDriveFolderId: { $in: [null, ''] } }).lean();
+
+/**
+ * Link every job with no folder to its folder in OneDrive, from one read of
+ * the whole folder structure (see indexHit). Nothing in OneDrive is created,
+ * moved or renamed. Returns { checked, linked, notFound } or { skipped } when
+ * OneDrive is off.
+ */
+export async function linkAllFolders() {
+  const index = await oneDrive.folderIndex();
+  if (index?.skipped) return { skipped: index.skipped };
+  const jobs = await withoutFolder();
+  const { linked } = await linkFromIndex(jobs, index);
   const out = { checked: jobs.length, linked, notFound: jobs.length - linked };
   logger.info(`[jobRegisterLifecycle] Linked ${linked} of ${jobs.length} jobs to their OneDrive folders`);
   auditLog.record('onedrive_folders_bulk_linked', null, { meta: out });
   return out;
+}
+
+// Make OneDrive folders stops after this many jobs fail in a row: by then it
+// is OneDrive (or the credentials) that's wrong, not the jobs.
+const STOP_AFTER = 3;
+
+/**
+ * Give every job with no folder one: linked from one read of the structure
+ * where its folder is already there (as linkAllFolders), else made where its
+ * stage puts it, named "<number> <site>". Cancelled jobs are skipped, and so
+ * is a job whose folder can't be placed yet (no number). One job failing is
+ * recorded and the rest carry on; STOP_AFTER failures in a row stop the run.
+ * Nothing is moved or renamed. Returns { checked, linked, made, cancelled,
+ * left, failed, stopped } (stopped: why it stopped early, or null), or
+ * { skipped } when OneDrive is off.
+ */
+export async function makeAllFolders() {
+  const index = await oneDrive.folderIndex();
+  if (index?.skipped) return { skipped: index.skipped };
+  const jobs = await withoutFolder();
+  const { linked, left: rest } = await linkFromIndex(jobs, index);
+  const out = { checked: jobs.length, linked, made: 0, cancelled: 0, left: 0, failed: 0, stopped: null };
+  let inARow = 0;
+  for (const job of rest) {
+    const args = syncArgs(job);
+    if (args.stage === 'cancelled') { out.cancelled += 1; continue; }
+    if (args.projectNumber == null && args.quoteNumber == null) { out.left += 1; continue; }
+    try {
+      const folder = await oneDrive.syncJobFolder({ ...args, rename: 'always', create: true, search: false, step: 'bulk' });
+      inARow = 0;
+      if (!folder?.id) { out.left += 1; continue; }
+      await storeFolder(job.uuid, folder);
+      out.made += 1;
+    } catch (err) {
+      out.failed += 1;
+      inARow += 1;
+      logger.warn(`[jobRegisterLifecycle] OneDrive folder for ${label(job)} couldn't be made: ${err.message}`);
+      auditFailed(job, 'made', err);
+      if (inARow >= STOP_AFTER) {
+        out.stopped = `Stopped after ${STOP_AFTER} failures in a row: ${err.message}`;
+        break;
+      }
+    }
+  }
+  logger.info(`[jobRegisterLifecycle] Make OneDrive folders: ${JSON.stringify(out)}`);
+  auditLog.record('onedrive_folders_bulk_made', null, { meta: out });
+  return out;
+}
+
+let making = null;
+
+/**
+ * Start makeAllFolders in the background (it can take minutes). Returns
+ * { started: true, done } (done resolves with its result, or null if it
+ * threw), { running: true } while one is already going, or { skipped } when
+ * OneDrive is off.
+ */
+export function startMakeAllFolders() {
+  if (!oneDrive.isConfigured()) return { skipped: 'not configured' };
+  if (making) return { running: true };
+  making = makeAllFolders()
+    .catch((err) => {
+      logger.warn(`[jobRegisterLifecycle] Make OneDrive folders failed: ${err.message}`);
+      return null;
+    })
+    .finally(() => { making = null; });
+  return { started: true, done: making };
 }
 
 // ── The hooks ───────────────────────────────────────────────────────────
@@ -327,5 +416,5 @@ export async function fireQuoteAdded(job, quote, hooks = lifecycle, notices = []
 }
 
 // The object the save paths call through, so tests can swap a hook
-const lifecycle = { onQuoteAdded, ...HOOKS, stageHooks, fireStageHooks, fireQuoteAdded, syncFolder, linkAllFolders, folderQuote, storeFolder, renameNeeded, syncSaid };
+const lifecycle = { onQuoteAdded, ...HOOKS, stageHooks, fireStageHooks, fireQuoteAdded, syncFolder, linkAllFolders, makeAllFolders, startMakeAllFolders, folderQuote, storeFolder, renameNeeded, syncSaid };
 export default lifecycle;
