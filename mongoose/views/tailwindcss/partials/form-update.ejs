@@ -1,16 +1,9 @@
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page hcs-page-form">
+  <% const _desc = typeof config !== 'undefined' ? config?.description : undefined; %>
+  <%- include('_page-header', { pageHeader: { title, intro: typeof _desc === 'string' ? _desc : (_desc?.manage || '') } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <!-- Green accent bar -->
-    <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
-
     <div class="p-6 sm:p-8">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1"><%= title %></h1>
 
-      <% const _desc = typeof config !== 'undefined' ? config?.description : undefined; %>
-      <% const descText = typeof _desc === 'string' ? _desc : (_desc?.manage || ''); %>
-      <% if (descText) { %>
-        <p class="text-gray-500 dark:text-gray-400 text-sm mb-6"><%= descText %></p>
-      <% } %>
 
       <%# Error summary (WCAG 3.3.1): announced on load, focused by ui-helpers.js, and each
           problem links to its field, where the same message is shown beside the input. %>

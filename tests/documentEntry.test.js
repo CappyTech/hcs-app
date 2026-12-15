@@ -742,11 +742,13 @@ describe('entry view', () => {
 
   it('links back only to a queue the document is in', async () => {
     const back = async (doc) => (await render({ paperlessId: 1, customFields: [], documentType: PI, ...doc })).match(/<nav[\s\S]*?<\/nav>/)[0];
-    assert.match(await back({ processingState: 'awaiting_entry' }), /href="\/paperless\/queues\/needs-entry"[^>]*>← Needs Data Entry/);
-    assert.match(await back({ processingState: 'entered' }), /href="\/paperless\/queues\/ready"[^>]*>← Ready for KashFlow/);
-    assert.match(await back({ documentType: STATEMENT, statementReviewed: false }), /href="\/paperless\/queues\/statements"[^>]*>← Statements to Review/);
+    assert.match(await back({ processingState: 'awaiting_entry' }), /href="\/paperless\/queues\/needs-entry"[^>]*>Needs Data Entry</);
+    assert.match(await back({ processingState: 'entered' }), /href="\/paperless\/queues\/ready"[^>]*>Ready for KashFlow</);
+    assert.match(await back({ documentType: STATEMENT, statementReviewed: false }), /href="\/paperless\/queues\/statements"[^>]*>Statements to Review</);
     for (const doc of [{ processingState: 'sent' }, { processingState: 'manual_kashflow', creditNote: true }, { documentType: STATEMENT, statementReviewed: true }]) {
-      assert.match(await back(doc), /href="\/paperless\/queues"[^>]*>← Queues/, JSON.stringify(doc));
+      const nav = await back(doc);
+      assert.match(nav, /href="\/paperless\/queues"[^>]*>Queues</, JSON.stringify(doc));
+      assert.ok(!nav.includes('/paperless/queues/'), JSON.stringify(doc));
     }
   });
 

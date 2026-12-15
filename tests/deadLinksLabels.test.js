@@ -62,10 +62,10 @@ describe('list addresses', () => {
     assert.deepEqual(missing, []);
   });
 
-  it('the record page Back link goes there', async () => {
-    const back = read('mongoose/views/tailwindcss/partials/record/page.ejs').split('\n').find((l) => l.includes('Go Back'));
-    const html = await ejs.render(back, { listPath: '/countries', basePath: 'country' });
-    assert.match(html, /<a href="\/countries"/);
+  it('the record page breadcrumb goes back to the list', () => {
+    const src = read('mongoose/views/tailwindcss/partials/record/page.ejs');
+    assert.match(src, /const _listHref = typeof listPath !== 'undefined' && listPath \? listPath : `\/\$\{basePath\}s`;/);
+    assert.match(src, /\{ label: _listLabel, href: _listHref \}/);
   });
 });
 

@@ -4,13 +4,13 @@
   const hintCls = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
   const has = (arr, v) => Array.isArray(arr) && arr.includes(v);
 %>
-<div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
-  <a href="<%= isNew ? '/ramstasks' : linkTo('ramstask', task.uuid) %>" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> <%= isNew ? 'Back to the task library' : 'Back to the task' %></a>
-
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= isNew ? 'New RAMS task' : `${task.title} · version ${task.version}` %></h1>
-    <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">A generic risk assessment and method statement for one kind of work. Site RAMS copy it and add what is particular to the site. It stays a draft until someone else approves it.</p>
-  </div>
+<div class="hcs-page space-y-5">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: isNew ? 'New RAMS task' : `${task.title} · version ${task.version}`,
+    icon: 'bi-list-check',
+    intro: 'A generic risk assessment and method statement for one kind of work. Site RAMS copy it and add what is particular to the site. It stays a draft until someone else approves it.',
+    crumbs: isNew ? [{ label: 'Task library', href: '/ramstasks' }] : [{ label: 'Task library', href: '/ramstasks' }, { label: task.title, href: linkTo('ramstask', task.uuid) }],
+  } }) %>
 
   <form method="POST" action="<%= action %>" class="space-y-5">
     <%- include('../partials/csrfHidden') %>

@@ -190,6 +190,6 @@ describe('H8 wiring', () => {
     assert.ok(read('mongoose/routes/paperlessRoutes.js').includes('router.get("/paperless/shadow-report", ...docs("view"), shadowCtrl.getShadowReport)'));
     assert.match(read('mongoose/config/rolePermissionsConfig.js'), /'\/paperless\/shadow-report':\s+\['admin'\]/);
     assert.match(read('mongoose/services/jobRegistry.js'), /scheduler\.register\('paperless-shadow-report'/);
-    assert.match(read('mongoose/views/tailwindcss/paperless/queue.ejs'), /href="\/paperless\/shadow-report"/);
+    assert.match(read('mongoose/views/tailwindcss/paperless/queue.ejs'), /href: '\/paperless\/shadow-report'/);
   });
 });

@@ -3,12 +3,16 @@
   // at an account sees the user record page instead (recordPageService), which
   // draws the same linked-record and permissions cards.
 %>
-<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
+<div class="hcs-page space-y-8">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: user.username,
+    icon: 'bi-person-circle',
+    intro: 'Your account, your role and what you can see in the app.',
+    actions: [{ href: '/user/account', label: 'Manage Account', icon: 'bi-gear', kind: 'primary' }],
+  } }) %>
 
-  <!-- ═══════════ PROFILE HEADER CARD ═══════════ -->
+  <!-- ═══════════ PROFILE CARD ═══════════ -->
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <!-- Green accent bar -->
-    <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
 
     <div class="p-6 sm:p-8">
       <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6">
@@ -20,7 +24,6 @@
 
         <!-- Identity block -->
         <div class="flex-1 text-center sm:text-left">
-          <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= user.username %></h1>
           <p class="text-gray-500 dark:text-gray-400"><%= user.email %></p>
 
           <!-- Badges row -->
@@ -65,12 +68,9 @@
           </div>
         </div>
 
-        <!-- Meta + action -->
+        <!-- Meta -->
         <div class="shrink-0 text-center sm:text-right space-y-2">
-            <a href="/user/account" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-green-600 text-white hover:bg-green-700 transition shadow-sm">
-              <i class="bi bi-gear"></i> Manage Account
-            </a>
-          <div class="text-xs text-gray-400 dark:text-gray-500 space-y-0.5 mt-2">
+          <div class="text-xs text-gray-400 dark:text-gray-500 space-y-0.5">
             <p><i class="bi bi-calendar-plus"></i> Created <%= slimDateTime(user.createdAt, ['includeTime']) %></p>
             <p><i class="bi bi-clock-history"></i> Last login <%= lastLoginTime ? slimDateTime(lastLoginTime, ['includeTime']) : 'Never' %></p>
           </div>

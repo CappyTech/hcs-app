@@ -30,15 +30,19 @@
   </select>
 <% } %>
 
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-wrap items-center gap-3 text-sm">
-    <a href="/settings/how-things-work/overviews" class="text-green-700 dark:text-green-400 hover:underline">← Overview settings</a>
-    <% if (node.overviewPath) { %><span class="text-gray-400">/</span><a href="<%= node.overviewPath %>" class="text-gray-500 dark:text-gray-400 hover:underline">Open overview</a><% } %>
-    <% if (node.listPath) { %><span class="text-gray-400">/</span><a href="<%= node.listPath %>" class="text-gray-500 dark:text-gray-400 hover:underline">Open list</a><% } %>
-  </div>
-  <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= node.label.many %>
-    <span class="ml-2 font-mono text-xs font-normal text-gray-400"><%= node.model ? node.model : 'group' %></span>
-  </h1>
+<%
+  const _esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+%>
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../../partials/_page-header', { pageHeader: { crumbs: [{ label: 'Overview settings', href: '/settings/how-things-work/overviews' }],
+    title: node.label.many,
+    titleHtml: `<span class="font-mono text-xs font-normal text-gray-400">${_esc(node.model ? node.model : 'group')}</span>`,
+    intro: 'Change what this overview is called, where it sits, its figures and what its page shows.',
+    actions: [
+      node.overviewPath ? { href: node.overviewPath, label: 'Open overview', icon: 'bi-box-arrow-up-right' } : null,
+      node.listPath ? { href: node.listPath, label: 'Open list', icon: 'bi-list-ul' } : null,
+    ],
+  } }) %>
 
   <%# One shared list of field names for every condition row (keeps the page small) %>
   <datalist id="model-fields">

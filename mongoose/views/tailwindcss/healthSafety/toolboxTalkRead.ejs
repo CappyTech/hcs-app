@@ -5,19 +5,16 @@
 <%
   const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 %>
-<div class="max-w-3xl mx-auto py-8 px-4 sm:px-6 space-y-5">
-  <div>
-    <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Toolbox talk · v<%= talk.version || 1 %><%= canEdit ? ` · ${talk.status}` : '' %></p>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-1"><%= talk.title %></h1>
-    <% if (talk.summary) { %><p class="text-base text-gray-700 dark:text-gray-300 mt-2"><%= talk.summary %></p><% } %>
-    <p class="mt-2 flex flex-wrap gap-4 text-sm">
-      <a href="/toolbox-talks" class="text-green-700 dark:text-green-400 hover:underline">← Toolbox talks</a>
-      <% if (talk.status === 'Published') { %>
-        <a href="/toolbox-talks/give?talk=<%= talk.uuid %><%= site ? `&site=${site}` : '' %>" id="give" class="text-green-700 dark:text-green-400 font-medium hover:underline">Give this talk</a>
-      <% } %>
-      <span class="text-gray-500 dark:text-gray-400">Given <%= given %> time<%= given === 1 ? '' : 's' %><%= canEdit ? '' : ' on your sites' %></span>
-    </p>
-  </div>
+<div class="hcs-page hcs-page-form space-y-5">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: talk.title,
+    icon: 'bi-megaphone',
+    titleHtml: `<span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-800 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:text-gray-300">v${Number(talk.version) || 1}${canEdit ? ` · ${String(talk.status || '').replace(/[<>&"']/g, '')}` : ''}</span>`,
+    intro: talk.summary || 'A toolbox talk, set out to read aloud on site.',
+    crumbs: [{ label: 'Toolbox talks', href: '/toolbox-talks' }],
+    actions: [talk.status === 'Published' && { href: `/toolbox-talks/give?talk=${talk.uuid}${site ? `&site=${site}` : ''}`, label: 'Give this talk', icon: 'bi-megaphone', kind: 'primary', id: 'give' }],
+  } }) %>
+  <p class="-mt-4 text-sm text-gray-500 dark:text-gray-400">Given <%= given %> time<%= given === 1 ? '' : 's' %><%= canEdit ? '' : ' on your sites' %></p>
 
   <article class="talk-text prose prose-sm sm:prose-base dark:prose-invert max-w-none bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 sm:p-6">
     <%- talk.contentHtml || '' %>

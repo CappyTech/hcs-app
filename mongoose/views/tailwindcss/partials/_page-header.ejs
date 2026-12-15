@@ -1,0 +1,88 @@
+<%#
+  The top of every app page (docs/UI-GUIDELINES.md §2): breadcrumb, title,
+  intro line and the page's actions. It is the only place a page's <h1> is
+  written (tests/pageFrame.test.js). Put it first inside the page wrapper:
+
+    <div class="hcs-page">
+      include('../partials/_page-header', { pageHeader: {
+        title: 'Bank',                         // the <h1>, required
+        icon: 'bi-bank',                       // optional Bootstrap icon
+        intro: 'One line on what this page is for.',
+        crumbs: [{ label: 'Finance', href: '/overview/finance' }],
+        actions: [{ href: '/bank/rules', label: 'Rules', icon: 'bi-funnel' }],
+      } })
+
+  crumbs   the trail above the title, without Home (added) or the page itself
+           (the title is). Leave it out for Home › the menu area the page is
+           under; false for none. Under /settings the trail starts Settings ›
+           area (res.locals.settingsTrail) and these follow it.
+  actions  [{ href, label, icon, kind: 'primary' | 'secondary' | 'danger',
+           post: true (a POST form), external: true, id }]. Secondary by default.
+  slot     true leaves the actions box open for the page's own markup (forms,
+           menus); close it with include('../partials/_page-header-end').
+  titleHtml  optional trusted HTML shown after the title (status badges).
+  customise  true marks the title for Customise mode (data-customise-thing).
+  intro    plain text; introHtml for trusted HTML (links).
+%>
+<%
+  const _ph = (typeof pageHeader !== 'undefined' && pageHeader) || {};
+  const _path = locals.currentPath || '';
+  const _given = Array.isArray(_ph.crumbs) ? _ph.crumbs : null;
+  let _trail = [];
+  if (_ph.crumbs === false) {
+    _trail = [];
+  } else if (locals.settingsTrail) {
+    // A page under /settings: Settings › its area (settingsAreaRoutes), then any
+    // parent page it names. The layout leaves the trail to this header.
+    _trail = [...locals.settingsTrail, ...(_given || [])];
+  } else if (_path !== '/') {
+    // Home › the menu area this page is under (navigationService), unless the
+    // page names its own trail or is the area itself.
+    let _crumbs = _given;
+    if (!_crumbs) {
+      const _area = locals.nav && locals.nav.active;
+      _crumbs = (_area && _area.href && _area.href !== '/' && _area.href !== _path) ? [{ label: _area.title || _area.label, href: _area.href }] : [];
+    }
+    _trail = [{ label: 'Home', href: '/' }, ..._crumbs];
+  }
+  const _btn = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition shadow-sm';
+  const _kind = {
+    primary: `${_btn} bg-green-600 hover:bg-green-700 text-white`,
+    danger: `${_btn} bg-red-600 hover:bg-red-700 text-white`,
+    secondary: `${_btn} border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800`,
+  };
+  const _actions = Array.isArray(_ph.actions) ? _ph.actions.filter(Boolean) : [];
+  const _hasActions = _actions.length > 0 || _ph.slot;
+%>
+<% if (_trail.length) { %><%- include('breadcrumbs', { crumbs: _trail, current: _ph.title }) %><% } %>
+<header class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6" data-page-header>
+  <div class="min-w-0">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words min-w-0"<% if (_ph.customise) { %> data-customise-thing<% } %>><% if (_ph.icon) { %><i class="bi <%= _ph.icon %> text-green-600 dark:text-green-400 mr-2" aria-hidden="true"></i><% } %><%= _ph.title %></h1>
+      <% if (_ph.titleHtml) { %><%- _ph.titleHtml %><% } %>
+    </div>
+    <% if (_ph.introHtml) { %>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400"><%- _ph.introHtml %></p>
+    <% } else if (_ph.intro) { %>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400"><%= _ph.intro %></p>
+    <% } %>
+  </div>
+<% if (_hasActions) { %>
+  <div class="flex flex-wrap items-center gap-2 shrink-0 print:hidden" data-page-actions>
+    <% _actions.forEach((a) => { const _cls = _kind[a.kind] || _kind.secondary; %>
+      <% if (a.post) { %>
+        <form method="post" action="<%= a.href %>" class="contents">
+          <%- include('csrfHidden') %>
+          <button type="submit" <% if (a.id) { %>id="<%= a.id %>"<% } %> class="<%= _cls %>"><% if (a.icon) { %><i class="bi <%= a.icon %>" aria-hidden="true"></i><% } %> <%= a.label %></button>
+        </form>
+      <% } else { %>
+        <a href="<%= a.href %>" <% if (a.id) { %>id="<%= a.id %>"<% } %> <% if (a.external) { %>target="_blank" rel="noopener noreferrer"<% } %> class="<%= _cls %>"><% if (a.icon) { %><i class="bi <%= a.icon %>" aria-hidden="true"></i><% } %> <%= a.label %><% if (a.external) { %><span class="sr-only"> (opens in a new tab)</span><% } %></a>
+      <% } %>
+    <% }) %>
+<% if (!_ph.slot) { %>
+  </div>
+</header>
+<% } %>
+<% } else { %>
+</header>
+<% } %>

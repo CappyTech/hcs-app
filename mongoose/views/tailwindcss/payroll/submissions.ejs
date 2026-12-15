@@ -1,17 +1,12 @@
-<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'HMRC RTI submissions',
+    icon: 'bi-send',
+    intro: 'Full Payment Submissions and Employer Payment Summaries',
+    crumbs: [{ label: 'Payroll', href: '/payroll/dashboard' }],
+  } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-red-500 to-orange-400"></div>
     <div class="p-6 sm:p-8">
-
-      <div class="flex justify-between items-center mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">HMRC RTI Submissions</h1>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Full Payment Submissions and Employer Payment Summaries</p>
-        </div>
-        <a href="/payroll/dashboard" class="inline-flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg text-sm font-medium transition">
-          <i class="bi bi-house"></i> Dashboard
-        </a>
-      </div>
 
       <!-- EPS quick-submit -->
       <div class="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl">

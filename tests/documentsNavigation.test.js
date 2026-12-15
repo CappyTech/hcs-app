@@ -38,6 +38,6 @@ describe('Documents navigation', () => {
     for (const [href, files] of Object.entries(links)) {
       for (const f of files) assert.ok(read(f).includes(href), `${f} should link to ${href}`);
     }
-    assert.match(read('mongoose/views/tailwindcss/paperless/queue.ejs'), /href="\/documents"[^>]*>← Documents/);
+    assert.match(read('mongoose/views/tailwindcss/paperless/queue.ejs'), /crumbs: \[\{ label: 'Documents', href: '\/documents' \}\]/);
   });
 });

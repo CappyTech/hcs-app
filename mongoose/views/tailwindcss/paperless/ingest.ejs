@@ -1,8 +1,10 @@
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <nav class="text-sm mb-2"><a href="/paperless/ocr" class="text-green-700 dark:text-green-400 hover:underline">← All documents</a></nav>
-  <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 lg:gap-6 mb-6">
-    <h1 class="text-2xl font-bold text-center lg:text-left"><%= title %></h1>
-  </div>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title,
+    icon: 'bi-cloud-download',
+    intro: 'Shows each document fetched from Paperless and whether it was brought in, skipped or failed.',
+    crumbs: [{ label: 'All documents', href: '/paperless/ocr' }],
+  } }) %>
 
   <form method="get" class="mb-4 flex flex-wrap gap-3 items-end" id="list-controls">
     <div>

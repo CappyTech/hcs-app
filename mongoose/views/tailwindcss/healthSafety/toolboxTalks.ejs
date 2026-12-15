@@ -7,20 +7,17 @@
   const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const _badge = { Published: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300', Draft: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300', Retired: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' };
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-megaphone text-orange-600" aria-hidden="true"></i> Toolbox talks</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Short safety talks to give on site. Each site gets suggestions from its RAMS and the time of year.</p>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <a href="/toolbox-talks/give" class="text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition">Give a talk</a>
-      <a href="/toolbox-talks/given" class="text-sm border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition">Talks given</a>
-      <% if (canEdit) { %>
-        <a href="/toolbox-talks/new" class="text-sm border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition">New talk</a>
-      <% } %>
-    </div>
-  </div>
+<div class="hcs-page space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Toolbox talks',
+    icon: 'bi-megaphone',
+    intro: 'Short safety talks to give on site. Each site gets suggestions from its RAMS and the time of year.',
+    actions: [
+      { href: '/toolbox-talks/give', label: 'Give a talk', icon: 'bi-megaphone', kind: 'primary' },
+      { href: '/toolbox-talks/given', label: 'Talks given', icon: 'bi-list-check' },
+      canEdit && { href: '/toolbox-talks/new', label: 'New talk', icon: 'bi-plus-lg' },
+    ],
+  } }) %>
 
   <% if (canEdit) { %>
     <form method="POST" action="/toolbox-talks/starters" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-4">

@@ -10,17 +10,13 @@
   const _name = (r) => (r.title + (r.reference ? ` (${r.reference})` : '') + ` v${r.version || 1}`);
   const _links = locals.links || [];
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-clipboard2-check text-orange-600" aria-hidden="true"></i> RAMS briefing</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        <%= sitesOnly ? 'Approved RAMS on your sites.' : 'Approved RAMS on every open site.' %>
-        Record who was briefed and signed to say they understood it.
-      </p>
-    </div>
-    <a href="/overview/healthSafety" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← Health &amp; Safety</a>
-  </div>
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'RAMS briefing',
+    icon: 'bi-clipboard2-check',
+    intro: `${sitesOnly ? 'Approved RAMS on your sites.' : 'Approved RAMS on every open site.'} Record who was briefed and signed to say they understood it.`,
+    crumbs: [{ label: 'Health & Safety', href: '/overview/healthSafety' }],
+  } }) %>
 
   <% if (!ramsList.length) { %>
     <p id="no-rams" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">

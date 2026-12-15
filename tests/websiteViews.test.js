@@ -55,9 +55,12 @@ function assertClean(html, what) {
   assert.ok(!/<style/i.test(html), `${what} contains a <style> tag`);
   assert.ok(!/\son(click|change|submit|load|input)\s*=/i.test(html), `${what} contains an inline event handler`);
   assert.ok(!/\b(fetch|XMLHttpRequest|axios)\s*\(/.test(html), `${what} makes a browser network call`);
-  for (const tag of ['<html', '<head', '<body', '<nav']) {
-    assert.ok(!html.toLowerCase().includes(tag), `${what} contains ${tag} — views are fragments`);
+  // Whole tags only: the page header's <header> and its breadcrumb
+  // <nav aria-label="Breadcrumb"> belong in a fragment.
+  for (const tag of ['html', 'head', 'body']) {
+    assert.ok(!new RegExp(`<${tag}[\\s>]`, 'i').test(html), `${what} contains <${tag} — views are fragments`);
   }
+  assert.ok(!/<nav(?![^>]*aria-label="Breadcrumb")[\s>]/i.test(html), `${what} contains <nav — views are fragments`);
 }
 
 describe('website editor views', () => {

@@ -23,23 +23,14 @@
     return { cls: 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300', icon: 'bi-check2-square', text: 'Already open' };
   };
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
-
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        <i class="bi bi-calendar-check text-green-600" aria-hidden="true"></i> Upcoming system tasks
-      </h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-3xl">
-        What the compliance checks will create, change or close, worked out from the records as they are now.
-        Nothing is created from this page. Updating a record first (an expiry date, a written statement, a review) changes the answer.
-      </p>
-    </div>
-    <div class="flex gap-4 text-sm whitespace-nowrap">
-      <a href="/tasks" class="text-indigo-600 hover:underline dark:text-indigo-400">Tasks</a>
-      <a href="/settings/system/jobs" class="text-indigo-600 hover:underline dark:text-indigo-400">Background jobs</a>
-    </div>
-  </div>
+<div class="hcs-page space-y-8">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Upcoming system tasks',
+    icon: 'bi-calendar-check',
+    intro: 'What the compliance checks will create, change or close, worked out from the records as they are now. Nothing is created from this page. Updating a record first (an expiry date, a written statement, a review) changes the answer.',
+    crumbs: [{ label: 'Tasks', href: '/tasks' }],
+    actions: [{ href: '/settings/system/jobs', label: 'Background jobs', icon: 'bi-gear' }],
+  } }) %>
 
   <nav aria-label="How far ahead" class="flex flex-wrap items-center gap-2">
     <span class="text-sm text-gray-500 dark:text-gray-400 mr-1">Show as of:</span>

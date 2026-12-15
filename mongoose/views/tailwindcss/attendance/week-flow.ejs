@@ -32,28 +32,19 @@
     return r.type + (hours ? ` ${hours}h` : '') + (rate ? ` ${formatCurrency(Number(rate))}` : '');
   };
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <%- include('../partials/breadcrumbs', { crumbs, current: `Tax week ${week.week}` }) %>
-
-  <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-        <i class="bi bi-calendar-check text-green-600 dark:text-green-400" aria-hidden="true"></i>
-        Weekly attendance
-      </h1>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Tax week <%= week.week %>, <%= week.year %>/<%= String(week.year + 1).slice(-2) %> &middot;
-        Saturday <%= fmtDay(week.days[0]) %> to Friday <%= fmtDay(week.days[6]) %>
-      </p>
-    </div>
-    <div class="flex flex-wrap gap-2 print:hidden">
-      <a href="/weekly-flow/<%= week.previousYear %>/<%= week.previousWeek %>" class="<%= secondaryBtn %>"><i class="bi bi-chevron-left"></i> Previous week</a>
-      <a href="/weekly-flow" class="<%= secondaryBtn %>">This week</a>
-      <a href="/weekly-flow/<%= week.nextYear %>/<%= week.nextWeek %>" class="<%= secondaryBtn %>">Next week <i class="bi bi-chevron-right"></i></a>
-      <a href="/weekly/<%= week.year %>/<%= week.week %>" class="<%= secondaryBtn %>"><i class="bi bi-table"></i> Full grid</a>
-    </div>
-  </div>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Weekly attendance',
+    icon: 'bi-calendar-check',
+    intro: `Tax week ${week.week}, ${week.year}/${String(week.year + 1).slice(-2)} · Saturday ${fmtDay(week.days[0])} to Friday ${fmtDay(week.days[6])}`,
+    crumbs: (locals.crumbs || []).slice(1),
+    actions: [
+      { href: `/weekly-flow/${week.previousYear}/${week.previousWeek}`, label: 'Previous week', icon: 'bi-chevron-left' },
+      { href: '/weekly-flow', label: 'This week' },
+      { href: `/weekly-flow/${week.nextYear}/${week.nextWeek}`, label: 'Next week', icon: 'bi-chevron-right' },
+      { href: `/weekly/${week.year}/${week.week}`, label: 'Full grid', icon: 'bi-table' },
+    ],
+  } }) %>
 
   <% if (lockedRun) { %>
     <div class="mb-6 border rounded-2xl p-4 text-sm <%= severityCard.warning %>">

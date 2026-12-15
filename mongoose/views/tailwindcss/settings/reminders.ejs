@@ -2,15 +2,12 @@
   const sel = 'rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm px-2 py-1.5';
   const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
-  <div class="flex items-center gap-3">
-    <a href="/settings/customise" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Customise the app</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold">Reminders</h1>
-  </div>
-  <p class="text-sm text-gray-600 dark:text-gray-400 -mt-4">
-    Reminders become tasks for the people you choose, on the day you choose, until the missing detail is filled in. They also show on the upcoming tasks list.
-  </p>
+<div class="hcs-page space-y-8">
+  <%- include('../partials/_page-header', { pageHeader: { crumbs: [{ label: 'Customise the app', href: '/settings/customise' }],
+    title: 'Reminders',
+    icon: 'bi-alarm',
+    intro: 'Reminders become tasks for the people you choose, on the day you choose, until the missing detail is filled in. They also show on the upcoming tasks list.',
+  } }) %>
 
   <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Add a reminder</h2>

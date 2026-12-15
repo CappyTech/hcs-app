@@ -10,24 +10,15 @@
   };
   const periodLabel = (p) => `${taxYearLabel(p.TaxYear)} · ${p.PayPeriod} ${p.Period}${p.Ordinal > 1 ? ` (run ${p.Ordinal})` : ''} · ${fmtDate(p.StartDate)} to ${fmtDate(p.EndDate)}`;
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
 
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <a href="/payroll/dashboard" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Payroll</a>
-      <span class="text-gray-400">/</span>
-      <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">Staffology pay vs attendance</h1>
-    </div>
-    <a href="/payroll/staffology/employees"
-      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
-      <i class="bi bi-people"></i> Staffology employees
-    </a>
-  </div>
-
-  <p class="text-sm text-gray-700 dark:text-gray-300">
-    Payroll is run in Staffology. hcs-sync copies each pay run here, and every person's pay is compared with their
-    <strong>approved</strong> attendance for the same dates. Expected gross is approved hours × hourly rate, or the day rate where one is set.
-  </p>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Staffology pay vs attendance',
+    icon: 'bi-clipboard-check',
+    introHtml: 'Payroll is run in Staffology. hcs-sync copies each pay run here, and every person\'s pay is compared with their <strong>approved</strong> attendance for the same dates. Expected gross is approved hours × hourly rate, or the day rate where one is set.',
+    crumbs: [{ label: 'Payroll', href: '/payroll/dashboard' }],
+    actions: [{ href: '/payroll/staffology/employees', label: 'Staffology employees', icon: 'bi-people' }],
+  } }) %>
 
   <% if (!periods.length) { %>
     <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">

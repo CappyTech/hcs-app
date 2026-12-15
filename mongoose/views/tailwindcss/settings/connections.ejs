@@ -1,17 +1,10 @@
-<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
+<div class="hcs-page space-y-8">
 
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        <i class="bi bi-plug-fill text-indigo-500"></i> External Connections
-      </h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        Configure credentials for external services. Changes are saved to <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded text-xs">config/app-config.json</code>
-        and applied immediately to the running process.
-      </p>
-    </div>
-    <a href="/admin" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Admin</a>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'External connections',
+    icon: 'bi-plug-fill',
+    introHtml: 'Configure credentials for external services. Changes are saved to <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded text-xs">config/app-config.json</code> and applied immediately to the running process.',
+  } }) %>
 
   <!-- Info banner -->
   <div class="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 p-4 flex gap-3">

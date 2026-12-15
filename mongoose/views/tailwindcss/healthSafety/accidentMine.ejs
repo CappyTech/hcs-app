@@ -5,11 +5,13 @@
 <%
   const _fmt = (d) => (d ? new Date(d).toISOString().slice(0, 16).replace('T', ' ') : '');
 %>
-<div class="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-bandaid text-red-600" aria-hidden="true"></i> My accident reports</h1>
-    <a href="/accident-report" class="text-sm bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition">Report an accident</a>
-  </div>
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'My accident reports',
+    icon: 'bi-bandaid',
+    intro: 'The accidents and near misses you have reported, and where each one has got to.',
+    actions: [{ href: '/accident-report', label: 'Report an accident', icon: 'bi-plus-lg', kind: 'danger' }],
+  } }) %>
   <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6">
     <% if (!rows.length) { %>
       <p id="no-reports" class="text-sm text-gray-500 dark:text-gray-400">You haven't reported anything.</p>

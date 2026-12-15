@@ -197,19 +197,42 @@
   dialogs keep their own width. 'standard' changes nothing.
 */
 main[data-content-width="narrow"] .max-w-7xl,
-main[data-content-width="narrow"] .max-w-6xl {
+main[data-content-width="narrow"] .max-w-6xl,
+main[data-content-width="narrow"] .hcs-page:not(.hcs-page-form) {
   max-width: 64rem;
 }
 main[data-content-width="wide"] .max-w-7xl,
 main[data-content-width="wide"] .max-w-6xl,
-main[data-content-width="wide"] .max-w-5xl {
+main[data-content-width="wide"] .max-w-5xl,
+main[data-content-width="wide"] .hcs-page:not(.hcs-page-form):not(.hcs-page-wide) {
   max-width: 96rem;
 }
 main[data-content-width="full"] .max-w-7xl,
 main[data-content-width="full"] .max-w-6xl,
 main[data-content-width="full"] .max-w-5xl,
-main[data-content-width="full"] .max-w-screen-2xl {
+main[data-content-width="full"] .max-w-screen-2xl,
+main[data-content-width="full"] .hcs-page:not(.hcs-page-form) {
   max-width: none;
+}
+
+/*
+  Page frame (docs/UI-GUIDELINES.md §2). Every app page is one of these, with
+  partials/_page-header.ejs at its top:
+    hcs-page            the standard width (max-w-7xl), for nearly every page
+    hcs-page-wide       a wide table that needs the room (max-w-screen-2xl)
+    hcs-page-form       a page that is a single form (max-w-3xl)
+  The person's Layout width (above) widens or narrows the first two.
+*/
+@layer components {
+  .hcs-page {
+    @apply w-full max-w-7xl mx-auto py-8;
+  }
+  .hcs-page-wide {
+    @apply max-w-screen-2xl;
+  }
+  .hcs-page-form {
+    @apply max-w-3xl;
+  }
 }
 
 /* <summary class="list-none"> used as a row (e.g. /admin/jobs): hide WebKit's

@@ -4,16 +4,12 @@
   config/savedViewsConfig.js and can't be changed here; a person's own views
   can be renamed or deleted; shared ones by whoever may share views.
 %>
-<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-      <i class="bi bi-bookmark-star text-green-600 dark:text-green-400" aria-hidden="true"></i> Saved views
-    </h1>
-    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400 max-w-3xl">
-      A saved view is a list with its search, filters, sort and columns kept under a name. Open any list, set it up, then choose <strong>Save view</strong>.
-      Each view shows only the records you may see in that list.
-    </p>
-  </div>
+<div class="hcs-page space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Saved views',
+    icon: 'bi-bookmark-star',
+    introHtml: 'A saved view is a list with its search, filters, sort and columns kept under a name. Open any list, set it up, then choose <strong>Save view</strong>. Each view shows only the records you may see in that list.',
+  } }) %>
 
   <% if (!groups.length) { %>
     <p class="text-sm text-gray-500 dark:text-gray-400 italic">There are no views for the lists you can open yet.</p>

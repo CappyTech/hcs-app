@@ -12,17 +12,14 @@ const gbp = (n) => '£' + Number(n || 0).toLocaleString('en-GB', { minimumFracti
 const dISO = (d) => d ? new Date(d).toISOString().slice(0, 10) : '';
 const INPUT = 'text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent';
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
 
-  <div class="flex items-center gap-3 mb-2">
-    <h1 class="text-2xl font-bold">Bulk Supplier Payment</h1>
-    <span class="text-gray-400">/</span>
-    <a href="/bank" class="text-sm text-green-700 dark:text-green-400 hover:underline">Bank reconciliation</a>
-  </div>
-  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-    Select outstanding purchase invoices and record one payment against them in KashFlow.
-    Amounts are re-checked against the live KashFlow ledger before anything is sent.
-  </p>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Bulk supplier payment',
+    icon: 'bi-cash-stack',
+    intro: 'Select outstanding purchase invoices and record one payment against them in KashFlow. Amounts are re-checked against the live KashFlow ledger before anything is sent.',
+    actions: [{ href: '/bank', label: 'Bank reconciliation', icon: 'bi-bank' }],
+  } }) %>
 
   <!-- Filters (GET) -->
   <form method="GET" action="/payments/bulk" class="flex gap-2 flex-wrap mb-4">

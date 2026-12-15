@@ -11,13 +11,14 @@
     return Number.isNaN(t.getTime()) ? '' : t.toISOString().split('T')[0];
   };
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page hcs-page-form space-y-6">
 
-  <div class="flex items-center gap-3 mb-2">
-    <a href="/company-docs/policies" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Policies</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold"><%= policy ? 'Edit Policy' : 'New Policy' %></h1>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: policy ? 'Edit Policy' : 'New Policy',
+    icon: 'bi-file-earmark-text',
+    intro: 'Write the policy, set when it was issued and when it is due for review.',
+    crumbs: [{ label: 'Company Documents', href: '/company-docs' }, { label: 'Policies', href: '/company-docs/policies' }],
+  } }) %>
 
   <%- include('../partials/_errorSummary') %>
 

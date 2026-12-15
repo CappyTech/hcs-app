@@ -1,12 +1,8 @@
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <a href="<%= linkTo(basePath, item.uuid) %>" class="inline-flex items-center gap-1.5 text-sm text-green-600 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> Go Back</a>
-
+<div class="hcs-page hcs-page-form">
+  <% const _uploadFor = String(item?.Name || item?.Number || item?.uuid || ''); %>
+  <%- include('_page-header', { pageHeader: { title: `${title} for ${_uploadFor}`, crumbs: [{ label: _uploadFor, href: linkTo(basePath, item.uuid) }], actions: [{ href: linkTo(basePath, item.uuid), label: 'Go back', icon: 'bi-arrow-left' }] } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-blue-500 to-blue-400"></div>
     <div class="p-6 sm:p-8">
-  <h1 class="text-2xl font-semibold mb-4 text-gray-900 dark:text-gray-100">
-    <%= title %> for <a href="<%= linkTo(basePath, item.uuid) %>" class="text-green-600 hover:underline"><%= item?.Name || item?.Number || item?.uuid %></a>
-  </h1>
 
   <!-- Allowed types & size -->
   <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">

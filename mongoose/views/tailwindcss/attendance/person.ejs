@@ -14,23 +14,14 @@
   if (canPick) crumbs.push({ label: 'By person', href: `/attendance/person${rangeQuery}` });
   const typeOrder = ['work', 'training', 'holiday', 'sick', 'leave', 'off'].filter((t) => totals.byType[t]);
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <%- include('../partials/breadcrumbs', { crumbs, current: person.name || label }) %>
-
-  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-        <i class="bi <%= kind === 'employee' ? 'bi-person' : 'bi-person-gear' %> text-green-600 dark:text-green-400" aria-hidden="true"></i>
-        <%= person.name || label %>
-      </h1>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        <%= label %><% if (person.detail) { %> · <%= person.detail %><% } %> · <%= range.label || 'Custom period' %>, <%= fmt(range.from) %> to <%= fmt(range.to) %>
-      </p>
-    </div>
-    <a href="<%= recordHref %>" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm shrink-0">
-      <%= label %> record <i class="bi bi-arrow-right" aria-hidden="true"></i>
-    </a>
-  </div>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: person.name || label,
+    icon: kind === 'employee' ? 'bi-person' : 'bi-person-gear',
+    intro: `${label}${person.detail ? ` · ${person.detail}` : ''} · ${range.label || 'Custom period'}, ${fmt(range.from)} to ${fmt(range.to)}`,
+    crumbs: crumbs.slice(1),
+    actions: [{ href: recordHref, label: `${label} record`, icon: 'bi-arrow-right' }],
+  } }) %>
 
   <%- include('_personRange', { range, action: basePath, inputCls }) %>
 

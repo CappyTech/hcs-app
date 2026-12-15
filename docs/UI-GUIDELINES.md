@@ -33,20 +33,34 @@ Views in `mongoose/views/tailwindcss/` are **injected into** `layout.ejs` — th
 
 ## 2. Layout & Spacing
 
-### Page wrapper
-Every top-level view starts with:
+### Page wrapper and width
+Every page view starts with one wrapper (classes in `assets/tailwind.css`):
 ```ejs
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">                    <%# standard width (max-w-7xl): nearly every page %>
+<div class="hcs-page hcs-page-wide">      <%# a wide table that needs the room (max-w-screen-2xl) %>
+<div class="hcs-page hcs-page-form">      <%# a page that is a single form (max-w-3xl) %>
 ```
+Don't add horizontal padding: `<main>` in `layout.ejs` already pads. The person's Layout width
+(Account Settings) widens or narrows `hcs-page` and `hcs-page-wide`, never `hcs-page-form`.
 
-### Page header pattern
+### Page header
+The first thing in the wrapper is the shared header, `partials/_page-header.ejs`: breadcrumb, title,
+an intro line, and the page's actions. It is the only place an `<h1>` is written
+(`tests/pageFrame.test.js` fails otherwise; stand-alone screens such as sign-in and print documents are listed there).
 ```ejs
-<div class="flex items-center gap-3 mb-6">
-  <a href="/section" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Back to list</a>
-  <span class="text-gray-400">/</span>
-  <h1 class="text-xl font-bold"><%= title %></h1>
-</div>
+<%- include('../partials/_page-header', { pageHeader: {
+  title: 'Bank statements',
+  icon: 'bi-bank',                                         // optional
+  intro: 'Statements imported from the bank, newest first.', // one plain sentence
+  crumbs: [{ label: 'Bank', href: '/bank' }],              // optional, without Home or this page
+  actions: [{ href: '/bank/statements/new', label: 'Import', icon: 'bi-upload', kind: 'primary' }],
+} }) %>
 ```
+- Leave `crumbs` out for Home › the menu area the page is under. Pages under `/settings` get their trail from the layout.
+- `actions` kinds: `primary` (the one main action), `danger`, or secondary (the default). `post: true` makes a one-button POST form.
+- For actions with fields or menus, pass `slot: true`, write the markup, then `<%- include('../partials/_page-header-end') %>`.
+- `titleHtml` puts status badges beside the title; `customise: true` marks the title for Customise mode.
+- Don't put the title inside a card, and don't use the old green accent bar (`h-1.5 bg-gradient-to-r …`).
 
 ### Section headings inside cards
 ```ejs
@@ -78,7 +92,7 @@ Replace border/background with semantic colours:
 
 | Use | Class |
 |-----|-------|
-| Page title `<h1>` | `text-xl font-bold` or `text-2xl font-bold` |
+| Page title `<h1>` | written only by `partials/_page-header.ejs` (`text-2xl font-bold`) |
 | Card section `<h2>` | `font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400` |
 | Body text | `text-sm text-gray-700 dark:text-gray-300` |
 | Muted/label text | `text-sm font-medium text-gray-500 dark:text-gray-400` |
@@ -351,6 +365,8 @@ Tailwind's default hex values. Other rules every view follows:
 
 | Path | Purpose |
 |------|---------|
+| `partials/_page-header` | The page header: breadcrumb, title, intro, actions (§2) |
+| `partials/_page-header-end` | Closes a `_page-header` opened with `slot: true` |
 | `partials/csrfHidden` | `<input type="hidden" name="_csrf" ...>` |
 | `partials/errorAlert` | Red toast for `flash.error[]` (rendered by layout) |
 | `partials/successAlert` | Green toast for `flash.success[]` (rendered by layout) |

@@ -21,16 +21,18 @@ const waitClass = (days) => days == null ? 'text-gray-400'
   : days >= 7 ? 'text-amber-700 dark:text-amber-400'
   : 'text-gray-500 dark:text-gray-400';
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-    <a href="/documents" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Documents</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold">Document queues</h1>
-    <a href="/paperless/mail-rules" class="ml-auto text-sm text-green-700 dark:text-green-400 hover:underline"><i class="bi bi-envelope-at"></i> Where to send documents</a>
-    <a href="/paperless/reading" class="text-sm text-green-700 dark:text-green-400 hover:underline"><i class="bi bi-bullseye"></i> Reading accuracy</a>
-    <a href="/paperless/shadow-report" class="text-sm text-green-700 dark:text-green-400 hover:underline"><i class="bi bi-clipboard-check"></i> Shadow report</a>
-  </div>
-  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Driven by each document's state in hcs-app, oldest first. Opening and saving a document doesn't move it; only completing the step does.</p>
+<div class="hcs-page hcs-page-wide">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Document queues',
+    icon: 'bi-inboxes',
+    intro: "Driven by each document's state in hcs-app, oldest first. Opening and saving a document doesn't move it; only completing the step does.",
+    crumbs: [{ label: 'Documents', href: '/documents' }],
+    actions: [
+      { href: '/paperless/mail-rules', label: 'Where to send documents', icon: 'bi-envelope-at' },
+      { href: '/paperless/reading', label: 'Reading accuracy', icon: 'bi-bullseye' },
+      { href: '/paperless/shadow-report', label: 'Shadow report', icon: 'bi-clipboard-check' },
+    ],
+  } }) %>
 
   <%# Queue tabs %>
   <div class="flex flex-wrap gap-2 mb-6">

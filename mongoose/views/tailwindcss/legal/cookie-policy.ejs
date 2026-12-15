@@ -1,13 +1,12 @@
 <%# ─── Cookie Policy ──────────────────────────────────────────────────────── %>
-<div class="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page hcs-page-form">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Cookie Policy',
+    icon: 'bi-cookie',
+    intro: 'Last updated: May 2026',
+  } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
     <div class="p-8">
-
-      <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">Cookie Policy</h1>
-        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Last updated: May 2026</p>
-      </div>
 
       <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed mb-6">
         This policy explains how <strong><%= companyName || 'the company' %></strong>

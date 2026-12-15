@@ -1,17 +1,12 @@
-<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
 
-  <div class="flex items-center gap-3 mb-1 flex-wrap">
-    <% if (account) { %>
-      <a href="/accountant/accounts/<%= line.AccountId %>"
-         class="text-sm text-green-700 dark:text-green-400 hover:underline">&larr; <%= account.accountName %></a>
-      <span class="text-gray-400">/</span>
-    <% } %>
-    <h1 class="text-xl font-bold">Bank line <span class="font-mono"><%= line.Id %></span></h1>
-    <%- include('../bank/partials/_match-badge', { match: current, strategy: resolution.strategy }) %>
-  </div>
-  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-    <%= slimDateTime(line.Date) %> &middot; <%= formatCurrency(line.amount) %>
-  </p>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: `Bank line ${line.Id}`,
+    icon: 'bi-bank',
+    titleHtml: include('../bank/partials/_match-badge', { match: current, strategy: resolution.strategy }),
+    intro: `${slimDateTime(line.Date)} · ${formatCurrency(line.amount)}`,
+    crumbs: [{ label: 'Bank reconciliation', href: '/accountant' }].concat(account ? [{ label: account.accountName, href: `/accountant/accounts/${line.AccountId}` }] : []),
+  } }) %>
 
   <%- include('partials/_portal-nav', { active: 'overview' }) %>
 

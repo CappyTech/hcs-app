@@ -21,17 +21,17 @@ describe('document details: way back to the queue', () => {
   };
 
   it('links to the queue for the document state', async () => {
-    assert.match(await render({ processingState: 'entered' }), /href="\/paperless\/queues\/ready"[^>]*>← Ready for KashFlow/);
-    assert.match(await render({ processingState: 'awaiting_entry' }), /href="\/paperless\/queues\/needs-entry"[^>]*>← Needs Data Entry/);
+    assert.match(await render({ processingState: 'entered' }), /href="\/paperless\/queues\/ready"[^>]*>Ready for KashFlow</);
+    assert.match(await render({ processingState: 'awaiting_entry' }), /href="\/paperless\/queues\/needs-entry"[^>]*>Needs Data Entry</);
     const statement = { documentType: { name: 'Supplier Statement' }, classifiedAt: new Date(), statementReviewed: false };
-    assert.match(await render(statement), /href="\/paperless\/queues\/statements"[^>]*>← Statements to Review/);
+    assert.match(await render(statement), /href="\/paperless\/queues\/statements"[^>]*>Statements to Review</);
   });
 
   it('falls back to all documents when it is in no queue', async () => {
     for (const doc of [{ processingState: 'sent' }, { processingState: 'entered', excludedReason: 'manually_added' }, { processingState: 'entered', deletedInPaperlessAt: new Date() }]) {
       const nav = await render(doc);
       assert.ok(!nav.includes('/paperless/queues/'), JSON.stringify(doc));
-      assert.match(nav, /href="\/paperless\/ocr"[^>]*>← All documents/);
+      assert.match(nav, /href="\/paperless\/ocr"[^>]*>All documents</);
     }
   });
 
@@ -90,11 +90,11 @@ describe('readability and back links on linked documents', () => {
 
   it("the KashFlow draft links back to a queue the document is in, else to the queues", async () => {
     const draft = fs.readFileSync(path.resolve('mongoose/views/tailwindcss/paperless/draft.ejs'), 'utf8');
-    const nav = draft.slice(draft.indexOf('_queueBack ='), draft.indexOf('</nav>'));
+    const nav = draft.slice(draft.indexOf('_queueBack ='), draft.indexOf('} }) %>'));
     assert.match(nav, /processingState === 'awaiting_entry' \? \{ key: 'needs-entry'/);
     assert.match(nav, /processingState === 'entered' \? \{ key: 'ready'/);
-    assert.match(nav, /← <%= _queueBack \? _queueBack\.label : 'Queues' %>/);
-    assert.match(nav, /href="\/paperless\/ocr"[^>]*>All documents/);
+    assert.match(nav, /crumbs: \[\{ label: 'Queues', href: '\/paperless\/queues' \}\]\.concat\(_queueBack \? \[\{ label: _queueBack\.label, href: `\/paperless\/queues\/\$\{_queueBack\.key\}` \}\] : \[\]\)/);
+    assert.match(nav, /href: '\/paperless\/ocr', label: 'All documents'/);
   });
 });
 

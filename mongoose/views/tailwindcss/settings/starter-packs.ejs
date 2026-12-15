@@ -8,15 +8,13 @@
   const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
   const requiredBy = (id, baseId) => { const b = bases.find((x) => x.id === baseId); return b && (b.requires || []).includes(id) ? b.label : ''; };
 %>
-<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8" data-starter-packs>
+<div class="hcs-page space-y-8" data-starter-packs>
 
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-box-seam text-green-600 dark:text-green-400" aria-hidden="true"></i> Starter packs</h1>
-    <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
-      A starter pack sets the app up for the kind of company you are, in one go: the parts of the app you use, what things are called, ready-made views, job roles and reminders.
-      Then make it your own in Customise mode. Your own changes always win: applying or updating a pack never undoes them.
-    </p>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Starter packs',
+    icon: 'bi-box-seam',
+    intro: 'A starter pack sets the app up for the kind of company you are, in one go: the parts of the app you use, what things are called, ready-made views, job roles and reminders. Then make it your own in Customise mode. Your own changes always win: applying or updating a pack never undoes them.',
+  } }) %>
 
   <%# ── In use now ── %>
   <section class="<%= card %>" data-starter-pack-status>

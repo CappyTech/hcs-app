@@ -1,16 +1,10 @@
-<div class="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
+<div class="hcs-page hcs-page-form space-y-8">
 
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        <i class="bi bi-cone-striped text-amber-500"></i> Maintenance Mode
-      </h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        Take the application offline for non-admin users, or announce an upcoming maintenance window with a banner.
-      </p>
-    </div>
-    <a href="/admin" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Admin</a>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Maintenance mode',
+    icon: 'bi-cone-striped',
+    intro: 'Take the application offline for non-admin users, or announce an upcoming maintenance window with a banner.',
+  } }) %>
 
   <!-- Current state -->
   <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border <%= active ? 'border-amber-400 dark:border-amber-600' : 'border-gray-200 dark:border-gray-700' %> p-6">

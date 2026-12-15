@@ -13,16 +13,12 @@
   ].join(' ');
   const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
 %>
-<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-diagram-3 text-green-600" aria-hidden="true"></i> Overview settings</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        Choose what each overview shows. Your changes are kept on top of the built-in settings; <em>Reset</em> on any page goes back to them.
-      </p>
-    </div>
-    <a href="/admin" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← Admin</a>
-  </div>
+<div class="hcs-page space-y-8">
+  <%- include('../../partials/_page-header', { pageHeader: {
+    title: 'Overview settings',
+    icon: 'bi-diagram-3',
+    introHtml: 'Choose what each overview shows. Your changes are kept on top of the built-in settings; <em>Reset</em> on any page goes back to them.',
+  } }) %>
 
   <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-2">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Home page by role</h2>

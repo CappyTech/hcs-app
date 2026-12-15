@@ -1,18 +1,13 @@
-<div class="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: `Payroll settings — ${employee.name || employee.firstName || 'Employee'}`,
+    icon: 'bi-cash-coin',
+    intro: 'The tax, National Insurance and pension details used when this person is paid.',
+    crumbs: [{ label: employee.name || employee.firstName || 'Employee', href: linkTo('employees', employee.uuid) }],
+    actions: [{ href: '/payroll/dashboard', label: 'Payroll', icon: 'bi-cash-coin' }],
+  } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
     <div class="p-6 sm:p-8">
-
-      <div class="flex justify-between items-center mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Payroll Settings</h1>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><%= employee.name || employee.firstName || 'Employee' %></p>
-        </div>
-        <div class="flex gap-3">
-          <a href="<%= linkTo('employees', employee.uuid) %>" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm">← Employee Record</a>
-          <a href="/payroll/dashboard" class="text-gray-500 hover:underline dark:text-gray-400 text-sm">Payroll Dashboard</a>
-        </div>
-      </div>
 
       <% if (typeof flash !== 'undefined' && flash?.success) { %>
         <div class="mb-4 p-3 rounded-lg bg-green-50 border border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-700 dark:text-green-300 text-sm"><%= flash.success %></div>

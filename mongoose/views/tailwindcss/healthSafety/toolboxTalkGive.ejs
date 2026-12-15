@@ -10,14 +10,13 @@
   const _firms = data ? data.people.filter((p) => p.value.startsWith('s:')) : [];
   const _fromQ = from ? '&from=site-day' : '';
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-megaphone text-orange-600" aria-hidden="true"></i> Give a toolbox talk</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Pick a talk for the site, read it out, then tick who was there.</p>
-    </div>
-    <a href="<%= from ? `/site-day${_site ? `?site=${_site.uuid}` : ''}` : '/toolbox-talks' %>" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← <%= from ? 'Site day' : 'Toolbox talks' %></a>
-  </div>
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Give a toolbox talk',
+    icon: 'bi-megaphone',
+    intro: 'Pick a talk for the site, read it out, then tick who was there.',
+    crumbs: from ? [{ label: 'Site day', href: `/site-day${_site ? `?site=${_site.uuid}` : ''}` }] : [{ label: 'Toolbox talks', href: '/toolbox-talks' }],
+  } }) %>
 
   <% if (!sites.length) { %>
     <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6"><%= sitesOnly ? "You don't manage an open site." : 'There is no open site.' %></p>

@@ -7,18 +7,19 @@
   const _status = { planned: 'planned', pending: 'confirmed', 'site-approved': 'attended', approved: 'approved' };
   const _icon = { 'company-induction': 'bi-building-x', induction: 'bi-person-x', briefing: 'bi-clipboard2-x', card: 'bi-credit-card-2-front' };
 %>
-<div class="max-w-3xl mx-auto py-6 px-3 sm:px-6 space-y-5">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-sun text-orange-600" aria-hidden="true"></i> Site day</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><%= _ukDay(date) %><%= isToday ? ' (today)' : '' %> · <%= sitesOnly ? 'your sites' : 'every open site' %></p>
-    </div>
+<div class="hcs-page hcs-page-form space-y-5">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Site day',
+    icon: 'bi-sun',
+    intro: `${_ukDay(date)}${isToday ? ' (today)' : ''} · ${sitesOnly ? 'your sites' : 'every open site'}`,
+    slot: true,
+  } }) %>
     <form method="GET" action="/site-day" class="flex items-center gap-2">
       <% if (only) { %><input type="hidden" name="site" value="<%= only %>"><% } %>
       <input type="date" name="date" value="<%= date %>" max="<%= today %>" aria-label="Day" class="text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
       <button type="submit" class="text-sm bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-lg font-medium transition">Show</button>
     </form>
-  </div>
+  <%- include('../partials/_page-header-end') %>
   <% if (only) { %><p><a href="/site-day?date=<%= date %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← All sites</a></p><% } %>
 
   <% if (!busy.length) { %>

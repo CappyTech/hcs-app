@@ -1,16 +1,10 @@
-<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
+<div class="hcs-page space-y-8">
 
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        <i class="bi bi-shield-exclamation text-red-500"></i> Security Events
-      </h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        Audit trail of authentication and account-security events. Retained for ~13 months. <%= total %> event(s)<%= filterType ? ` of type ${filterType}` : '' %>.
-      </p>
-    </div>
-    <a href="/admin" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Admin</a>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Security events',
+    icon: 'bi-shield-exclamation',
+    intro: `Audit trail of authentication and account-security events. Retained for ~13 months. ${total} event(s)${filterType ? ` of type ${filterType}` : ''}.`,
+  } }) %>
 
   <!-- Type filter -->
   <div class="flex flex-wrap gap-2">

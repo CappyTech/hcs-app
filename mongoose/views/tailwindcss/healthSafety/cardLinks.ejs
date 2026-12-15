@@ -9,14 +9,13 @@
   const _day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' });
   const _state = (l) => (l.usedAt ? `${l.recordCount} card${l.recordCount === 1 ? '' : 's'} uploaded ${_day(l.usedAt)}` : l.cancelledAt ? 'Cancelled' : l.problem ? 'Ran out' : `Waiting, works until ${_day(l.expiresAt)}`);
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-person-vcard text-orange-600" aria-hidden="true"></i> Card upload links</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Send a subcontractor a link to upload their operatives' cards. Each card comes in as not checked until you've looked at it.</p>
-    </div>
-    <a href="/cards/check" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">Check uploaded cards →</a>
-  </div>
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Card upload links',
+    icon: 'bi-person-vcard',
+    intro: "Send a subcontractor a link to upload their operatives' cards. Each card comes in as not checked until you've looked at it.",
+    actions: [{ href: '/cards/check', label: 'Check uploaded cards', icon: 'bi-patch-check' }],
+  } }) %>
 
   <% if (shown) { %>
     <div id="new-link" class="bg-white dark:bg-gray-900 border-2 border-green-500 rounded-2xl shadow-sm p-6 space-y-3">

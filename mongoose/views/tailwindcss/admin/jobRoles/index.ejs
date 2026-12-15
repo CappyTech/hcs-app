@@ -7,16 +7,12 @@
   const _badge = (cls, text) => `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${cls}">${text}</span>`;
   const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
 %>
-<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-person-badge text-green-600" aria-hidden="true"></i> Job roles</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        A job role opens areas of the business at a level. Change the built-in ones to fit how your company works, or add your own; <em>Reset</em> puts a built-in role back.
-      </p>
-    </div>
-    <a href="/settings/people" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← People and access</a>
-  </div>
+<div class="hcs-page space-y-8">
+  <%- include('../../partials/_page-header', { pageHeader: {
+    title: 'Job roles',
+    icon: 'bi-person-badge',
+    introHtml: 'A job role opens areas of the business at a level. Change the built-in ones to fit how your company works, or add your own; <em>Reset</em> puts a built-in role back.',
+  } }) %>
 
   <section class="space-y-3">
     <% roles.forEach((r) => { %>

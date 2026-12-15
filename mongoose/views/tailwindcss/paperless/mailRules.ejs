@@ -3,16 +3,13 @@ const fmtDate = (d) => d ? new Date(d).toLocaleString('en-GB', { day: '2-digit',
 const lines = overview.lines || [];
 const problems = (overview.warnings || []).length;
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <div class="flex items-center gap-3 mb-2">
-    <a href="/paperless/queues" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Queues</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold">Where to send documents</h1>
-  </div>
-  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-    Email each kind of document to its own address and it is filed in Paperless and picked up here.
-    The addresses are set in Paperless's mail rules, so this page always shows what Paperless is doing now.
-  </p>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Where to send documents',
+    icon: 'bi-envelope',
+    intro: "Email each kind of document to its own address and it is filed in Paperless and picked up here. The addresses are set in Paperless's mail rules, so this page always shows what Paperless is doing now.",
+    crumbs: [{ label: 'Queues', href: '/paperless/queues' }],
+  } }) %>
 
   <% if (!overview.live) { %>
     <div class="border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20 rounded-2xl p-4 mb-6">

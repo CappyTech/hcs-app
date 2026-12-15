@@ -1,11 +1,12 @@
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
 
   <%# ── Header ──────────────────────────────────────────────────────────────── %>
-  <div class="flex items-center gap-3 mb-6">
-    <a href="/paperless/ocr/<%= doc.paperlessId %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Back to document</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold">Match Purchase — Doc #<%= doc.paperlessId %></h1>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: `Match Purchase — Doc #${doc.paperlessId}`,
+    icon: 'bi-link-45deg',
+    intro: 'Link this document to the KashFlow purchase it belongs to.',
+    crumbs: [{ label: 'All documents', href: '/paperless/ocr' }, { label: `Document #${doc.paperlessId}`, href: `/paperless/ocr/${doc.paperlessId}` }],
+  } }) %>
 
   <%# ── Flash messages ─────────────────────────────────────────────────────── %>
   <% if (locals.flash?.error?.length) { %>

@@ -1,9 +1,10 @@
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
 
-  <h1 class="text-2xl font-bold mb-1">Queries</h1>
-  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-    Lines that need an explanation before the accounts can be relied on.
-  </p>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Queries',
+    icon: 'bi-question-circle',
+    intro: 'Lines that need an explanation before the accounts can be relied on.',
+  } }) %>
 
   <%- include('partials/_portal-nav', { active: 'queries' }) %>
 

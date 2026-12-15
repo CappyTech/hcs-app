@@ -11,29 +11,21 @@
     ? `${websiteUrl}${cfg.publicPath.replace(':slug', record.slug || '')}`
     : null;
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page hcs-page-form">
 
-  <div class="flex items-center gap-3 mb-6">
-    <a href="<%= isSingleton ? '/website' : `/website/${type}` %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">
-      ← <%= isSingleton ? 'Website' : cfg.plural %>
-    </a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold"><%= isNew ? `New ${cfg.label}` : title %></h1>
-    <% if (!isNew && !isSingleton) { %>
-      <% if (published) { %>
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium
-                     border border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20
-                     text-green-700 dark:text-green-400">
-          <i class="bi bi-globe"></i> Live
-        </span>
-      <% } else { %>
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium
-                     border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400">
-          Draft
-        </span>
-      <% } %>
-    <% } %>
-  </div>
+  <%
+    const _statusPill = (isNew || isSingleton) ? ''
+      : published
+        ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400"><i class="bi bi-globe"></i> Live</span>'
+        : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400">Draft</span>';
+  %>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: isNew ? `New ${cfg.label}` : title,
+    icon: cfg.icon,
+    titleHtml: _statusPill,
+    intro: 'Edit what the public website shows. Nothing appears on the site until it is published.',
+    crumbs: isSingleton ? [{ label: 'Website', href: '/website' }] : [{ label: 'Website', href: '/website' }, { label: cfg.plural, href: `/website/${type}` }],
+  } }) %>
 
   <% if (published && publicUrl) { %>
     <div class="mb-6 rounded-2xl border border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 p-4">

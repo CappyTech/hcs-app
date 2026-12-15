@@ -6,13 +6,13 @@
   const radio = (name, value, label, current) => ({ name, value, label, checked: String(current) === String(value) });
   const yesNo = cdm.weDesign === true ? 'yes' : cdm.weDesign === false ? 'no' : '';
 %>
-<div class="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
-  <a href="<%= linkTo('site', site.uuid) %>" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> Back to <%= site.title %></a>
-
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">CDM 2015</h1>
-    <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">Answer five questions about the project. They decide our role, whether HSE must be notified, and which documents are due. Save to update the result and the checklist.</p>
-  </div>
+<div class="hcs-page space-y-5">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'CDM 2015',
+    icon: 'bi-shield-check',
+    intro: 'Answer five questions about the project. They decide our role, whether HSE must be notified, and which documents are due. Save to update the result and the checklist.',
+    crumbs: [{ label: site.title, href: linkTo('site', site.uuid) }],
+  } }) %>
 
   <!-- Result -->
   <div id="cdm-result" class="rounded-2xl border p-5 space-y-3 <%= !a.complete ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900' %>">

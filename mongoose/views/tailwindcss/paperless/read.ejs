@@ -1,5 +1,5 @@
 <link rel="stylesheet" href="/resources/vendor/pdfjs/pdf_viewer.css">
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
   <%
     // The queue this document is waiting in, if any
     const _isStatement = /supplier\s*statement/i.test(doc.documentType?.name || '');
@@ -37,44 +37,32 @@
     const _card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm';
     const _h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
   %>
-  <nav class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-    <% if (_queue) { %>
-      <a href="/paperless/queues/<%= _queue.key %>" class="text-green-700 dark:text-green-400 hover:underline">← <%= _queue.label %></a>
-    <% } %>
-    <a href="/paperless/ocr" class="text-green-700 dark:text-green-400 hover:underline"><%= _queue ? 'All documents' : '← All documents' %></a>
-  </nav>
-
-  <%# Header: what it is, where it stands, and what can be done with it %>
-  <header class="mt-2 mb-6 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4" data-document-header>
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold break-words"><%= title %></h1>
-      <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-500 dark:text-gray-400">
-        <span class="font-mono text-xs">#<%= doc.paperlessId %></span>
-        <% if (doc.correspondent?.name) { %><span aria-hidden="true">·</span><span><%= doc.correspondent.name %></span><% } %>
-        <% if (doc.documentType?.name) { %><span aria-hidden="true">·</span><span><%= doc.documentType.name %></span><% } %>
-        <% if (doc.created) { %><span aria-hidden="true">·</span><span><%= new Date(doc.created).toLocaleDateString('en-GB', { timeZone: 'Europe/London' }) %></span><% } %>
-      </div>
-      <div class="mt-2 flex flex-wrap items-center gap-2">
-        <% if (_state) { %><span class="<%= _pill %> <%= _tone[_state.tone] %>" data-state-badge><%= _state.label %></span><% } %>
-        <% if (doc.kashflowPurchaseNumber) { %><span class="<%= _pill %> <%= _tone.green %>">Purchase #<%= doc.kashflowPurchaseNumber %></span><% } %>
-        <% if (hasDrift) { %><span class="<%= _pill %> <%= _tone.amber %>">Paperless field out of sync</span><% } %>
-      </div>
-    </div>
-    <div class="flex flex-wrap items-center gap-2 lg:justify-end lg:shrink-0">
-      <a href="/paperless/ocr/<%= doc.paperlessId %>/entry" class="<%= _btn %> bg-green-600 hover:bg-green-700 text-white">
-        <i class="bi bi-pencil-square"></i> Data entry
-      </a>
-      <a href="/paperless/ocr/<%= doc.paperlessId %>/draft" class="<%= _btnOutline %>">
-        <i class="bi bi-receipt"></i> <%= /subcontract/i.test(doc.documentType?.name || '') ? 'Subcontractor Invoice Draft' : 'Purchase Draft' %>
-      </a>
-      <a href="/paperless/ocr/<%= doc.paperlessId %>/match" class="<%= _btnOutline %>">
-        <i class="bi bi-link-45deg"></i> Match Purchase
-      </a>
-      <a href="<%= locals.paperlessUiBase || '' %>/documents/<%= doc.paperlessId %>" target="_blank" rel="noopener noreferrer" class="<%= _btnOutline %>">
-        <i class="bi bi-box-arrow-up-right text-xs"></i> Open in Paperless
-      </a>
-    </div>
-  </header>
+  <%
+    // Header: what it is, where it stands, and what can be done with it
+    const _esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const _meta = [`<span class="font-mono text-xs">#${_esc(doc.paperlessId)}</span>`];
+    if (doc.correspondent?.name) _meta.push(_esc(doc.correspondent.name));
+    if (doc.documentType?.name) _meta.push(_esc(doc.documentType.name));
+    if (doc.created) _meta.push(_esc(new Date(doc.created).toLocaleDateString('en-GB', { timeZone: 'Europe/London' })));
+    const _badges = [];
+    if (_state) _badges.push(`<span class="${_pill} ${_tone[_state.tone]}" data-state-badge>${_esc(_state.label)}</span>`);
+    if (doc.kashflowPurchaseNumber) _badges.push(`<span class="${_pill} ${_tone.green}">Purchase #${_esc(doc.kashflowPurchaseNumber)}</span>`);
+    if (hasDrift) _badges.push(`<span class="${_pill} ${_tone.amber}">Paperless field out of sync</span>`);
+  %>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title,
+    titleHtml: _badges.join(' '),
+    introHtml: _meta.join(' <span aria-hidden="true">·</span> '),
+    crumbs: _queue
+      ? [{ label: 'Queues', href: '/paperless/queues' }, { label: _queue.label, href: `/paperless/queues/${_queue.key}` }]
+      : [{ label: 'All documents', href: '/paperless/ocr' }],
+    actions: [
+      { href: `/paperless/ocr/${doc.paperlessId}/entry`, label: 'Data entry', icon: 'bi-pencil-square', kind: 'primary' },
+      { href: `/paperless/ocr/${doc.paperlessId}/draft`, label: /subcontract/i.test(doc.documentType?.name || '') ? 'Subcontractor Invoice Draft' : 'Purchase Draft', icon: 'bi-receipt' },
+      { href: `/paperless/ocr/${doc.paperlessId}/match`, label: 'Match Purchase', icon: 'bi-link-45deg' },
+      { href: `${locals.paperlessUiBase || ''}/documents/${doc.paperlessId}`, label: 'Open in Paperless', icon: 'bi-box-arrow-up-right', external: true },
+    ],
+  } }) %>
 
   <%# Anything that needs attention, before the detail %>
   <% if (_hasAlerts) { %>

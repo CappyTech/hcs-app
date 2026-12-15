@@ -9,14 +9,13 @@
   const _card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden';
   const _esc = (s) => encodeURIComponent(s || '');
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex items-center gap-3">
-    <% if (type) { %>
-      <a href="/search?q=<%= _esc(q) %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← All results</a>
-      <span class="text-gray-400">/</span>
-    <% } %>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= title %></h1>
-  </div>
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: title,
+    icon: 'bi-search',
+    intro: 'Find pages and records across the app.',
+    crumbs: type ? [{ label: 'All results', href: '/search?q=' + _esc(q) }] : undefined,
+  } }) %>
 
   <form method="GET" action="/search" class="flex gap-2 flex-wrap" role="search">
     <% if (type) { %><input type="hidden" name="type" value="<%= type %>"><% } %>

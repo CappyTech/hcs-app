@@ -7,16 +7,13 @@ const rateClass = (r) => r == null ? 'text-gray-400'
   : 'text-red-700 dark:text-red-400';
 const cellTitle = (c) => `${c.matched} kept, ${c.corrected} corrected, ${c.filled} typed in (nothing read), ${c.missed} read but left blank`;
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-wrap items-center gap-3">
-    <a href="/paperless/queues" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Queues</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold">Invoice reading accuracy</h1>
-  </div>
-  <p class="text-sm text-gray-500 dark:text-gray-400 -mt-4">
-    How often what hcs-app read off a PDF was saved unchanged on the entry screen. Each save counts once per document (its latest).
-    A low figure for one supplier usually means a layout the reader doesn't know yet. Saving a few of that supplier's invoices teaches it where the fields are.
-  </p>
+<div class="hcs-page space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Invoice reading accuracy',
+    icon: 'bi-bullseye',
+    intro: "How often what hcs-app read off a PDF was saved unchanged on the entry screen. Each save counts once per document (its latest). A low figure for one supplier usually means a layout the reader doesn't know yet. Saving a few of that supplier's invoices teaches it where the fields are.",
+    crumbs: [{ label: 'Queues', href: '/paperless/queues' }],
+  } }) %>
 
   <% if (!report.documents) { %>
     <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">

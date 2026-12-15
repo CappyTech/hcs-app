@@ -1,22 +1,16 @@
-<div class="max-w-7xl mx-auto my-6 px-4">
+<%
+  const _src = source === 'kashflow' ? { name: 'KashFlow', icon: 'bi-cloud-arrow-up' }
+    : source === 'staffology' ? { name: 'Staffology', icon: 'bi-cash-coin' }
+    : { name: 'Paperless', icon: 'bi-file-earmark-text' };
+%>
+<div class="hcs-page">
 
-  <!-- Header -->
-  <div class="flex flex-col sm:flex-row items-center justify-between mb-6 gap-3">
-    <div class="flex items-center gap-3">
-      <a href="/settings/system/logs" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition">
-        <i class="bi bi-arrow-left"></i> App Logs
-      </a>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        <% if (source === 'kashflow') { %>
-          <i class="bi bi-cloud-arrow-up"></i> KashFlow API Logs
-        <% } else if (source === 'staffology') { %>
-          <i class="bi bi-cash-coin"></i> Staffology API Logs
-        <% } else { %>
-          <i class="bi bi-file-earmark-text"></i> Paperless API Logs
-        <% } %>
-      </h1>
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
+  <%- include('../partials/_page-header', { pageHeader: { crumbs: [{ label: 'App logs', href: '/settings/system/logs' }],
+    title: `${_src.name} API logs`,
+    icon: _src.icon,
+    intro: `Recent messages between this app and ${_src.name}, to help track down problems.`,
+    slot: true,
+  } }) %>
       <!-- Search -->
       <div class="relative">
         <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
@@ -32,8 +26,7 @@
         class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
         <i class="bi bi-arrow-clockwise"></i> Refresh
       </button>
-    </div>
-  </div>
+  <%- include('../partials/_page-header-end') %>
 
   <% if (unavailable) { %>
     <div class="rounded-lg border border-yellow-300 dark:border-yellow-600 bg-yellow-50 dark:bg-yellow-900/20 p-4 text-sm text-yellow-800 dark:text-yellow-300">

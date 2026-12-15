@@ -1,31 +1,20 @@
-<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
+<%
+  const _pill = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-sm font-medium';
+  const _esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+%>
+<div class="hcs-page space-y-8">
 
-  <!-- Header -->
+  <%- include('../partials/_page-header', { pageHeader: { crumbs: [{ label: 'Data protection', href: '/settings/company/data-protection' }],
+    title,
+    icon: 'bi-journal-text',
+    intro: 'UK GDPR Art. 30 — Records of Processing Activities',
+    titleHtml: `<span class="${_pill}"><i class="bi bi-calendar3" aria-hidden="true"></i> Version ${_esc(ropa.version)}</span> <span class="${_pill}"><i class="bi bi-clock" aria-hidden="true"></i> Updated ${_esc(ropa.lastUpdated)}</span>`,
+    actions: [{ href: '/admin/gdpr/requests', label: 'DSR Requests', icon: 'bi-inbox' }],
+  } }) %>
+
   <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 sm:p-8">
-    <a href="/settings/company/data-protection" class="text-sm text-green-700 dark:text-green-400 hover:underline">&larr; Back to GDPR Overview</a>
-    <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= title %></h1>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          UK GDPR Art. 30 — Records of Processing Activities
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-3 text-sm">
-        <a href="/admin/gdpr/requests"
-           class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition shadow-sm">
-          <i class="bi bi-inbox"></i> DSR Requests
-        </a>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium">
-          <i class="bi bi-calendar3"></i> Version <%= ropa.version %>
-        </span>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium">
-          <i class="bi bi-clock"></i> Updated <%= ropa.lastUpdated %>
-        </span>
-      </div>
-    </div>
-
     <!-- Controller card -->
-    <dl class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm pt-5 border-t border-gray-100 dark:border-gray-800">
+    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
       <div>
         <dt class="text-xs uppercase tracking-wide text-gray-400 dark:text-gray-500">Controller</dt>
         <dd class="mt-0.5 font-medium text-gray-900 dark:text-gray-100"><%= ropa.controller.name %></dd>

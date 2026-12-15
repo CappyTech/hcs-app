@@ -7,20 +7,13 @@
   const recent = s.outbox.failedRecent ?? s.outbox.failed;
   const old = s.outbox.failedOld ?? 0;
 %>
-<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
 
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        <i class="bi bi-envelope-paper-fill text-blue-500"></i> Email &amp; Notifications
-      </h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        What the app emails people, whether it got there, and who has turned what off.
-        <span class="font-medium"><%= counts.enabled %></span> of <%= counts.total %> types are on.
-      </p>
-    </div>
-    <a href="/admin" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Admin</a>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Email & notifications',
+    icon: 'bi-envelope-paper-fill',
+    introHtml: `What the app emails people, whether it got there, and who has turned what off. <span class="font-medium">${Number(counts.enabled) || 0}</span> of ${Number(counts.total) || 0} types are on.`,
+  } }) %>
 
   <!-- Pages -->
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">

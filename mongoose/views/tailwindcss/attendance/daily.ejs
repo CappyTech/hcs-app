@@ -1,21 +1,19 @@
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: `Daily attendance for ${fmtDate(date, 'do MMMM yyyy')}`,
+    icon: 'bi-calendar-day',
+    intro: 'Who worked where on this day, and the records still waiting for approval.',
+    actions: [
+      { href: '/accident-report', label: 'Report an accident or near miss', icon: 'bi-bandaid', id: 'report-accident-link' },
+      locals.canRecordInduction && { href: `/site-day?date=${date}`, label: 'Site day card', icon: 'bi-sun', id: 'site-day-link' },
+      locals.canRecordInduction && { href: '/inductions/record', label: 'Record a site induction', icon: 'bi-person-check', id: 'record-induction-link' },
+      locals.canRecordInduction && { href: '/rams/brief', label: 'Record a RAMS briefing', icon: 'bi-clipboard2-check', id: 'rams-brief-link' },
+      locals.canRecordInduction && { href: '/trainingrecords', label: 'Training on your sites', icon: 'bi-award', id: 'site-training-link' },
+    ],
+  } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
     <div class="p-6 sm:p-8">
 
-      <h1 class="text-2xl font-bold text-center mb-8 text-gray-900 dark:text-gray-100">
-        Daily Attendance for <%= fmtDate(date, 'do MMMM yyyy') %>
-      </h1>
-      <p class="text-right -mt-6 mb-2"><a id="report-accident-link" href="/accident-report" class="text-sm text-red-700 dark:text-red-400 hover:underline"><i class="bi bi-bandaid" aria-hidden="true"></i> Report an accident or near miss</a></p>
-      <% if (locals.canRecordInduction) { %>
-        <p class="text-right mb-4"><a id="site-day-link" href="/site-day?date=<%= date %>" class="text-sm text-green-700 dark:text-green-400 hover:underline"><i class="bi bi-sun" aria-hidden="true"></i> Site day card</a>
-          <span class="text-gray-300 dark:text-gray-600 mx-1" aria-hidden="true">·</span>
-          <a id="record-induction-link" href="/inductions/record" class="text-sm text-green-700 dark:text-green-400 hover:underline"><i class="bi bi-person-check" aria-hidden="true"></i> Record a site induction</a>
-          <span class="text-gray-300 dark:text-gray-600 mx-1" aria-hidden="true">·</span>
-          <a id="rams-brief-link" href="/rams/brief" class="text-sm text-green-700 dark:text-green-400 hover:underline"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Record a RAMS briefing</a>
-          <span class="text-gray-300 dark:text-gray-600 mx-1" aria-hidden="true">·</span>
-          <a id="site-training-link" href="/trainingrecords" class="text-sm text-green-700 dark:text-green-400 hover:underline"><i class="bi bi-award" aria-hidden="true"></i> Training on your sites</a></p>
-      <% } %>
       <%
         // Per-record buttons come from attendanceApprovalService (two-stage
         // approval); a Supervisor or Site Manager records through the form

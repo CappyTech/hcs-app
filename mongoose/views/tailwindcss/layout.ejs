@@ -144,8 +144,8 @@
           <p class="text-sm text-blue-800 dark:text-blue-200"><%= maintenanceNotice %></p>
         </div>
         <% } %>
-        <% if (locals.settingsTrail) { %>
-        <!-- A settings page moved under /settings: where it sits (settingsAreaRoutes) -->
+        <% if (locals.settingsTrail && !String(body).includes('data-page-header')) { %>
+        <!-- A settings page moved under /settings: where it sits (settingsAreaRoutes). Pages with the shared header (partials/_page-header) draw it themselves. -->
         <div class="max-w-7xl mx-auto"><%- include('./partials/breadcrumbs.ejs', { crumbs: settingsTrail, current: locals.settingsCurrent }) %></div>
         <% } %>
         <%- include('./partials/customise/_bar.ejs') %>
