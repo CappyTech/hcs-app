@@ -53,6 +53,35 @@ async function runAfterSave(group) {
   }
 }
 
+/**
+ * The OneDrive folder names before a save or revert, so the folders already in
+ * OneDrive can be renamed to follow (null for any other group).
+ */
+async function oneDriveNamesBefore(group) {
+  if (group.afterSave !== 'onedrive') return null;
+  const oneDrive = (await import('../../services/oneDriveFolderService.js')).default;
+  return oneDrive.settings();
+}
+
+/** Rename the OneDrive folders to the saved names, and say what happened. */
+async function renameOneDriveFolders(req, before) {
+  if (!before) return;
+  try {
+    const oneDrive = (await import('../../services/oneDriveFolderService.js')).default;
+    const r = await oneDrive.renameForSettings(before);
+    if (!r || r.skipped) return;
+    if (r.renamed.length) {
+      const shown = r.renamed.slice(0, 5).map((x) => `"${x.from}" → "${x.to.split('/').pop()}"`).join(', ');
+      const more = r.renamed.length > 5 ? ` and ${r.renamed.length - 5} more` : '';
+      req.flash('success', `Renamed ${r.renamed.length} OneDrive folder${r.renamed.length !== 1 ? 's' : ''} to the new names: ${shown}${more}. Everything inside moved with them.`);
+    }
+    for (const why of r.kept) req.flash('warning', why);
+  } catch (err) {
+    logger.warn(`[appConfig] renaming OneDrive folders failed: ${err.message}`);
+    req.flash('error', `The settings were saved, but the OneDrive folders weren't renamed: ${err.message}. To try again, put the old name back, save, then save the new name.`);
+  }
+}
+
 // MODULE_<ID> → the module id, for "currently off (starter pack)".
 const MODULE_BY_KEY = new Map(moduleService.MODULES.map((m) => [moduleService.configKey(m.id), m.id]));
 
@@ -167,6 +196,7 @@ export const postGroup = async (req, res, next) => {
     const group = registry.findGroup(req.params.group);
     if (!group) return res.status(404).render(path.join('tailwindcss', 'error'), { title: '404 - Not Found', error: { title: '404 - Not Found', message: 'No such settings group.' } });
 
+    const namesBefore = await oneDriveNamesBefore(group);
     let saved = 0;
     let restartNeeded = false;
     const fieldErrors = {};
@@ -214,6 +244,7 @@ export const postGroup = async (req, res, next) => {
       if (restartNeeded) {
         req.flash('warning', 'One or more of those are read at startup — restart the container for them to take effect.');
       }
+      await renameOneDriveFolders(req, namesBefore);
     } else if (!Object.keys(fieldErrors).length) {
       req.flash('info', 'No changes — every field was left blank.');
     }
@@ -262,10 +293,12 @@ export const postRevert = async (req, res, next) => {
     if (!group || !registry.isManaged(key) || registry.isLocked(key) || !group.keys.some((k) => k.key === key)) {
       return res.status(404).render(path.join('tailwindcss', 'error'), { title: '404 - Not Found', error: { title: '404 - Not Found', message: 'No such settings group.' } });
     }
+    const namesBefore = await oneDriveNamesBefore(group);
     await configStore.unset(key);
     const now = configService.sourceOf(key);
     logger.info(`[appConfig] ${key} reverted by ${req.session?.user?.username || 'unknown'}; now sourced from ${now}`);
     req.flash('success', `${key} reverted — it now comes from ${now === 'env' ? 'compose.env' : `its ${now} value`}.`);
+    await renameOneDriveFolders(req, namesBefore);
     res.redirect(`/admin/config/${group.id}`);
   } catch (err) {
     logger.error(`[appConfig] revert error: ${err.message}`);

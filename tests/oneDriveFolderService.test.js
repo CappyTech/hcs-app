@@ -678,6 +678,70 @@ describe('folderIndex', () => {
   });
 });
 
+describe('renameForSettings', () => {
+  beforeEach(() => { configure(); drive.add('Jobs & Quotes'); });
+  const live = (extra = {}) => { Object.assign(process.env, extra); return svc.settings(); };
+
+  it('renames the year folders and their Completed and Cancelled folders to the new names, keeping what is inside', async () => {
+    const job = drive.add('Jobs & Quotes/1.1 QUOTES 2026/41296 Won');
+    const done = drive.add('Jobs & Quotes/1.1 QUOTES 2025/Completed Jobs/41000 Done');
+    drive.add('Jobs & Quotes/1.1 QUOTES 2026/Cancelled/41001 Off');
+    drive.add('Jobs & Quotes/3. QUOTES 2026/Cancelled/51762 Lost');
+    drive.add('Jobs & Quotes/3. QUOTES 2026/51761 Q');
+    drive.add('Jobs & Quotes/Archive 2020');
+    const before = live({ ONEDRIVE_LIVE_FOLDER: '1.1 QUOTES {year}' });
+    live({ ONEDRIVE_LIVE_FOLDER: '1.1 Live Jobs {year} (X)', ONEDRIVE_COMPLETED_FOLDER: 'Completed (X)', ONEDRIVE_CANCELLED_FOLDER: 'Cancelled (X)' });
+    const r = await svc.renameForSettings(before);
+    assert.deepEqual(r.kept, []);
+    assert.deepEqual(r.renamed.map((x) => x.to).sort(), [
+      'Jobs & Quotes/1.1 Live Jobs 2025 (X)',
+      'Jobs & Quotes/1.1 Live Jobs 2025 (X)/Completed (X)',
+      'Jobs & Quotes/1.1 Live Jobs 2026 (X)',
+      'Jobs & Quotes/1.1 Live Jobs 2026 (X)/Cancelled (X)',
+      'Jobs & Quotes/3. QUOTES 2026/Cancelled (X)',
+    ]);
+    assert.equal(drive.pathOf(job.id), 'Jobs & Quotes/1.1 Live Jobs 2026 (X)/41296 Won');
+    assert.equal(drive.pathOf(done.id), 'Jobs & Quotes/1.1 Live Jobs 2025 (X)/Completed (X)/41000 Done');
+    assert.ok(drive.resolve('Jobs & Quotes/3. QUOTES 2026/51761 Q'), 'quotes folders untouched');
+    assert.ok(drive.resolve('Jobs & Quotes/Archive 2020'), 'other folders untouched');
+  });
+
+  it('does nothing when no folder name changed', async () => {
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026');
+    const r = await svc.renameForSettings(svc.settings());
+    assert.deepEqual(r, { renamed: [], kept: [] });
+    assert.equal(drive.writes().length, 0);
+  });
+
+  it('leaves a folder whose new name is already taken, and says so', async () => {
+    drive.add('Jobs & Quotes/1.1 QUOTES 2026');
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026');
+    drive.add('Jobs & Quotes/1.1 QUOTES 2025');
+    const before = live({ ONEDRIVE_LIVE_FOLDER: '1.1 QUOTES {year}' });
+    delete process.env.ONEDRIVE_LIVE_FOLDER;
+    const r = await svc.renameForSettings(before);
+    assert.deepEqual(r.renamed.map((x) => x.to), ['Jobs & Quotes/1.1 LIVE JOBS 2025']);
+    assert.equal(r.kept.length, 1);
+    assert.match(r.kept[0], /"Jobs & Quotes\/1\.1 QUOTES 2026" was not renamed: "1\.1 LIVE JOBS 2026" is already there/);
+  });
+
+  it('renames nothing when the owner or top folder changed too', async () => {
+    drive.add('Jobs & Quotes/1.1 QUOTES 2026');
+    const before = { ...live({ ONEDRIVE_LIVE_FOLDER: '1.1 QUOTES {year}' }), root: 'Old top' };
+    delete process.env.ONEDRIVE_LIVE_FOLDER;
+    const r = await svc.renameForSettings(before);
+    assert.deepEqual(r.renamed, []);
+    assert.match(r.kept[0], /top folder changed/);
+    assert.equal(drive.writes().length, 0);
+  });
+
+  it('is skipped when OneDrive is off', async () => {
+    const before = svc.settings();
+    process.env.ONEDRIVE_FOLDERS_ENABLED = 'false';
+    assert.deepEqual(await svc.renameForSettings(before), { skipped: 'not configured' });
+  });
+});
+
 // ── Config and Test connection ──────────────────────────────────────────────
 
 describe('the OneDrive config group', () => {

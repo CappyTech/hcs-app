@@ -785,6 +785,76 @@ export async function folderIndex() {
 }
 
 /**
+ * After the folder names in the settings change, rename the folders already in
+ * OneDrive to the new names, so nobody has to rename them by hand: each year
+ * folder that fits the old quotes or live jobs pattern takes the new pattern
+ * (same year), and each Completed Jobs and Cancelled folder inside them takes
+ * its new name. Everything inside moves with the folder, and job folders are
+ * kept on jobs by id, so no link breaks. A folder whose new name is already
+ * taken is left as it is and listed in `kept`. Nothing is renamed when the
+ * owner or top folder changed as well (that is a different place, not a new
+ * name). `before` is settings() as it was before the save. Returns
+ * { renamed: [{ from, to }], kept: [why] }, or { skipped } when OneDrive is off.
+ */
+export async function renameForSettings(before, s = settings()) {
+  if (!isConfigured(s) || !before) return { ...SKIPPED };
+  const out = { renamed: [], kept: [] };
+  const changed = (k) => cleanName(before[k]) !== cleanName(s[k]);
+  if (!['quotes', 'live', 'completed', 'cancelled'].some(changed)) return out;
+  if (!same(before.owner, s.owner) || !same(joinPath(before.root), joinPath(s.root))) {
+    out.kept.push('The OneDrive owner or top folder changed too, so no folders were renamed: point them at the old place, save the new names, then move it.');
+    return out;
+  }
+  await requireRoot(s);
+  const rename = async (item, parentPath, name) => {
+    if (!name || item.name === name) return;
+    const from = joinPath(parentPath, item.name);
+    const to = joinPath(parentPath, name);
+    try {
+      await graph(s, 'PATCH', `${GRAPH}/users/${encodeURIComponent(s.owner)}/drive/items/${encodeURIComponent(item.id)}`, { name }, `renaming "${from}"`);
+    } catch (err) {
+      if (err instanceof OneDriveError && err.status === 409) {
+        out.kept.push(`"${from}" was not renamed: "${name}" is already there. Move what's inside into it, then delete the old one.`);
+        return;
+      }
+      throw err;
+    }
+    logger.info(`[oneDrive] renamed folder "${from}" to "${name}" (settings changed)`);
+    out.renamed.push({ from, to });
+    auditLog.record('onedrive_folder_renamed', null, { meta: { owner: s.owner, from, to, itemId: item.id, step: 'settings' } });
+  };
+
+  for (const kind of ['quotes', 'live']) {
+    if (!changed(kind)) continue;
+    const re = patternRegex(before[kind]);
+    for (const f of await listFolders(s, s.root)) {
+      const m = re.exec(f.name);
+      if (!m) continue;
+      if (!m[1] && String(s[kind]).includes('{year}')) {
+        out.kept.push(`"${joinPath(s.root, f.name)}" was not renamed: it has no year to put in the new name.`);
+        continue;
+      }
+      await rename(f, s.root, yearFolder(s[kind], m[1] ? Number(m[1]) : undefined));
+    }
+  }
+
+  if (changed('completed') || changed('cancelled')) {
+    const top = await listFolders(s, s.root);
+    const live = yearFoldersFor(s, top, s.live);
+    const quotes = yearFoldersFor(s, top, s.quotes);
+    for (const p of [...live, ...quotes]) {
+      const subs = await listFolders(s, p);
+      for (const key of ['completed', 'cancelled']) {
+        if (!changed(key) || (key === 'completed' && !live.includes(p))) continue;
+        const f = subs.find((x) => same(x.name, cleanName(before[key])));
+        if (f) await rename(f, p, cleanName(s[key]));
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * The Test connection button: read the top folder with the saved credentials
  * (the enable toggle is ignored, so it can be checked before switching on).
  * Reads only.
@@ -839,6 +909,7 @@ export default {
   findJobFolder,
   syncJobFolder,
   folderIndex,
+  renameForSettings,
   locate,
   placeFor,
   patternRegex,
