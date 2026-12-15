@@ -236,6 +236,16 @@ main[data-content-width="full"] .hcs-page:not(.hcs-page-form) {
 }
 
 /*
+  Learning mode (public/js/learning.js): the part of the page the current step
+  is about. A class, because the XSS sanitiser strips inline style.
+*/
+@layer components {
+  .hcs-learn-target {
+    @apply ring-4 ring-green-500 ring-offset-2 ring-offset-white dark:ring-offset-gray-900 rounded-lg scroll-mt-24 transition-shadow;
+  }
+}
+
+/*
   Buttons and cards (docs/UI-GUIDELINES.md §3, §5). Green is the one main
   action, red is destructive, everything else is the plain bordered button.
   Amber is for warning callouts only, never a button.

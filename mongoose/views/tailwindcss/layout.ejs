@@ -179,6 +179,11 @@
           <!-- Customise mode: rename, hide, reorder and add details on this page ([data-customise-page]) -->
           <script src="/resources/js/customise.js" defer></script>
           <% } %>
+          <% if (isAuthenticated && typeof learningOn !== 'undefined' && learningOn) { %>
+          <!-- Learning mode: the guide box (partials/learning/_guide.ejs) and its script; nothing when it is off -->
+          <%- include('./partials/learning/_guide.ejs') %>
+          <script src="/resources/js/learning.js" defer></script>
+          <% } %>
           <!-- Alpine.js CSP-safe components (must load before Alpine) -->
           <script src="/resources/js/alpine-components.js" defer></script>
           <!-- Alpine's CSP build, self-hosted and pinned via package.json. The previous

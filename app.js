@@ -69,6 +69,7 @@ import departmentsConfig from './mongoose/config/departmentsConfig.js';
 import __navigationService from './services/navigationService.js';
 import __navPreferenceService from './mongoose/services/navPreferenceService.js';
 import __layoutPreferenceService from './mongoose/services/layoutPreferenceService.js';
+import __learningPreferenceService from './mongoose/services/learningPreferenceService.js';
 import __dateService from './services/dateService.js';
 import { linkTo as __linkTo } from './services/linkService.js';
 import { optionLabel as __plainValue } from './services/plainWordsService.js';
@@ -883,6 +884,13 @@ const main = async () => {
         res.locals.contentWidth = (await __layoutPreferenceService.resolve(req.user)).width;
       } catch (err) {
         logger.warn('[layoutPreference] resolve failed: ' + err.message);
+      }
+      // Learning mode (learningController): when on, layout.ejs adds the guide
+      // box and learning.js. Off (the default, or no database) adds nothing.
+      try {
+        res.locals.learningOn = (await __learningPreferenceService.get(req.user._id)).enabled;
+      } catch (err) {
+        logger.warn('[learningPreference] read failed: ' + err.message);
       }
       // Saved views in the header's jump box (savedViewService.navViews): only
       // for page loads, each view already checked against the list rule.
