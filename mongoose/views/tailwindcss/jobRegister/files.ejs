@@ -1,0 +1,173 @@
+<%#
+  A job's Files page: what is in its OneDrive folder, opened at one folder,
+  with upload, new folder, rename, move and delete for the people who edit the
+  register. No script: every change is a form that posts and comes back here;
+  Rename and Move open with <details>.
+  Locals: job, jobTitle, canEdit, oneDriveOn, listing ({ folder { id, name, path, isRoot }, trail [{ id, name }],
+          items [{ id, name, isFolder, size, count, mimeType, modified, modifiedBy, webUrl }], folders [{ id, path }] } or null),
+          problem (why the folder couldn't be read, or null), maxMb, maxFiles, viewable(mimeType), crumbs, title
+%>
+<%
+  const base = `/job-register/${job.uuid}/files`;
+  const inUrl = (id) => (!listing || id === listing.trail[0].id) ? base : `${base}?in=${encodeURIComponent(id)}`;
+  const input = 'text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-1.5 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+  const th = 'px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 whitespace-nowrap';
+  const td = 'px-4 py-2 text-gray-900 dark:text-gray-100 align-top';
+  const size = (n) => n == null ? '' : n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+  const when = (d) => d ? new Date(d).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const icon = (i) => {
+    if (i.isFolder) return 'bi-folder-fill text-amber-500';
+    const m = i.mimeType || '';
+    if (m === 'application/pdf') return 'bi-file-earmark-pdf text-red-600';
+    if (m.startsWith('image/')) return 'bi-file-earmark-image text-blue-600';
+    if (/word/.test(m)) return 'bi-file-earmark-word text-blue-700';
+    if (/sheet|excel/.test(m)) return 'bi-file-earmark-excel text-green-700';
+    return 'bi-file-earmark text-gray-500';
+  };
+  const office = (m) => /officedocument|msword|ms-excel|ms-powerpoint/.test(m || '');
+  const here = listing ? listing.folder.id : null;
+%>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: `Files: ${jobTitle}`,
+    intro: `${job.site} · in the job's OneDrive folder`,
+    crumbs: (crumbs || []).filter((c) => c.href !== '/'),
+    actions: [{ href: `/job-register/${job.uuid}`, label: 'Back to the job', icon: 'bi-arrow-left' }],
+  } }) %>
+
+  <% if (!oneDriveOn) { %>
+    <div class="text-sm text-gray-500 dark:text-gray-400 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">
+      OneDrive job folders are not set up, so there are no files to show.
+    </div>
+  <% } else if (!job.oneDriveFolderId) { %>
+    <div class="text-sm text-gray-500 dark:text-gray-400 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">
+      This job has no OneDrive folder yet.<% if (canEdit) { %> Use <strong>Find folder</strong> on <a href="/job-register/<%= job.uuid %>" class="text-green-700 dark:text-green-400 hover:underline">the job</a> to find or make it.<% } %>
+    </div>
+  <% } else if (problem) { %>
+    <div class="rounded-2xl border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 p-4 text-sm text-red-800 dark:text-red-300">
+      <%= problem %>
+    </div>
+  <% } else { %>
+    <div class="hcs-card overflow-hidden">
+      <!-- Where you are -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+        <nav aria-label="Folder" class="flex flex-wrap items-center gap-1 text-sm">
+          <% listing.trail.forEach((t, i) => { const last = i === listing.trail.length - 1; %>
+            <% if (i) { %><i class="bi bi-chevron-right text-xs text-gray-400" aria-hidden="true"></i><% } %>
+            <% if (last) { %>
+              <span class="font-semibold text-gray-900 dark:text-white"><i class="bi <%= i ? 'bi-folder2-open' : 'bi-briefcase' %>" aria-hidden="true"></i> <%= t.name %></span>
+            <% } else { %>
+              <a href="<%= inUrl(t.id) %>" class="text-green-700 dark:text-green-400 hover:underline"><%= t.name %></a>
+            <% } %>
+          <% }) %>
+        </nav>
+        <% if (listing.trail.length > 1) { %>
+          <a href="<%= inUrl(listing.trail[listing.trail.length - 2].id) %>" class="hcs-btn hcs-btn-secondary hcs-btn-sm"><i class="bi bi-arrow-up" aria-hidden="true"></i> Up a folder</a>
+        <% } %>
+      </div>
+
+      <% if (canEdit) { %>
+      <!-- Add to this folder -->
+      <div class="flex flex-wrap items-end gap-4 px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+        <form method="POST" action="<%= base %>/upload" enctype="multipart/form-data" class="flex flex-wrap items-end gap-2">
+          <%- include('../partials/csrfHidden') %>
+          <input type="hidden" name="in" value="<%= here %>">
+          <label class="block">
+            <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Upload files here (up to <%= maxFiles %>, <%= maxMb %> MB each)</span>
+            <input type="file" name="files" multiple required class="text-sm text-gray-700 dark:text-gray-300">
+          </label>
+          <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm"><i class="bi bi-upload" aria-hidden="true"></i> Upload</button>
+        </form>
+        <form method="POST" action="<%= base %>/folder" class="flex flex-wrap items-end gap-2">
+          <%- include('../partials/csrfHidden') %>
+          <input type="hidden" name="in" value="<%= here %>">
+          <label class="block">
+            <span class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">New folder here</span>
+            <input type="text" name="name" required maxlength="200" placeholder="Folder name" class="<%= input %>">
+          </label>
+          <button type="submit" class="hcs-btn hcs-btn-secondary hcs-btn-sm"><i class="bi bi-folder-plus" aria-hidden="true"></i> Make folder</button>
+        </form>
+      </div>
+      <% } %>
+
+      <% if (!listing.items.length) { %>
+        <div class="text-sm text-gray-400 dark:text-gray-500 p-6 text-center">This folder is empty.</div>
+      <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+          <thead class="bg-gray-50 dark:bg-gray-800">
+            <tr>
+              <th class="<%= th %>">Name</th>
+              <th class="<%= th %>">Size</th>
+              <th class="<%= th %>">Changed</th>
+              <th class="<%= th %> text-right"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
+            <% listing.items.forEach((i) => {
+              const download = `${base}/${encodeURIComponent(i.id)}/download`;
+              const open = i.isFolder ? inUrl(i.id) : viewable(i.mimeType) ? `${download}?view=1` : download;
+              // Move to any folder of the job but this one, and (for a folder) not itself or inside it
+              const self = listing.folders.find((x) => x.id === i.id);
+              const moveTo = listing.folders.filter((f) => f.id !== here && (!self || (f.path !== self.path && !f.path.startsWith(self.path + '/'))));
+              const sure = `Delete ${i.isFolder ? 'the folder ' : ''}"${i.name}"${i.isFolder ? ' and everything in it' : ''}? It goes to OneDrive's recycle bin for 93 days.`;
+            %>
+              <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition">
+                <td class="<%= td %>">
+                  <a href="<%= open %>" <% if (!i.isFolder && viewable(i.mimeType)) { %>target="_blank" rel="noopener"<% } %> class="inline-flex items-center gap-2 font-medium text-gray-900 dark:text-white hover:text-green-700 dark:hover:text-green-400">
+                    <i class="bi <%= icon(i) %>" aria-hidden="true"></i><span class="break-all"><%= i.name %></span>
+                  </a>
+                  <% if (i.isFolder && i.count != null) { %><span class="ml-1 text-xs text-gray-500"><%= i.count %> item<%= i.count === 1 ? '' : 's' %></span><% } %>
+                </td>
+                <td class="<%= td %> whitespace-nowrap text-gray-600 dark:text-gray-400"><%= i.isFolder ? '' : size(i.size) %></td>
+                <td class="<%= td %> whitespace-nowrap text-gray-600 dark:text-gray-400"><%= when(i.modified) %><% if (i.modifiedBy) { %><span class="block text-xs"><%= i.modifiedBy %></span><% } %></td>
+                <td class="<%= td %>">
+                  <div class="flex flex-wrap items-start justify-end gap-2">
+                    <% if (!i.isFolder) { %>
+                      <a href="<%= download %>" class="hcs-btn hcs-btn-secondary hcs-btn-sm" title="Download <%= i.name %>"><i class="bi bi-download" aria-hidden="true"></i><span class="sr-only">Download</span></a>
+                      <% if (office(i.mimeType) && i.webUrl) { %>
+                        <a href="<%= i.webUrl %>" target="_blank" rel="noopener" class="hcs-btn hcs-btn-secondary hcs-btn-sm" title="Open in Microsoft 365 to view or edit"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Office</a>
+                      <% } %>
+                    <% } %>
+                    <% if (canEdit) { %>
+                      <details class="relative">
+                        <summary class="hcs-btn hcs-btn-secondary hcs-btn-sm cursor-pointer list-none" title="Rename"><i class="bi bi-pencil" aria-hidden="true"></i><span class="sr-only">Rename</span></summary>
+                        <form method="POST" action="<%= base %>/<%= encodeURIComponent(i.id) %>/rename" class="absolute right-0 z-10 mt-1 w-72 hcs-card p-3 flex gap-2">
+                          <%- include('../partials/csrfHidden') %>
+                          <input type="hidden" name="in" value="<%= here %>">
+                          <label class="sr-only" for="rename-<%= i.id %>">New name</label>
+                          <input id="rename-<%= i.id %>" type="text" name="name" value="<%= i.name %>" required maxlength="200" class="<%= input %> flex-1 min-w-0">
+                          <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">Rename</button>
+                        </form>
+                      </details>
+                      <% if (moveTo.length) { %>
+                      <details class="relative">
+                        <summary class="hcs-btn hcs-btn-secondary hcs-btn-sm cursor-pointer list-none" title="Move to another folder"><i class="bi bi-folder-symlink" aria-hidden="true"></i><span class="sr-only">Move</span></summary>
+                        <form method="POST" action="<%= base %>/<%= encodeURIComponent(i.id) %>/move" class="absolute right-0 z-10 mt-1 w-80 hcs-card p-3 flex gap-2">
+                          <%- include('../partials/csrfHidden') %>
+                          <input type="hidden" name="in" value="<%= here %>">
+                          <label class="sr-only" for="move-<%= i.id %>">Move to</label>
+                          <select id="move-<%= i.id %>" name="to" class="<%= input %> flex-1 min-w-0">
+                            <% moveTo.forEach((f) => { %><option value="<%= f.id %>"><%= f.path ? f.path : `${listing.trail[0].name} (the job folder)` %></option><% }) %>
+                          </select>
+                          <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">Move</button>
+                        </form>
+                      </details>
+                      <% } %>
+                      <form method="POST" action="<%= base %>/<%= encodeURIComponent(i.id) %>/delete" data-confirm="<%= sure %>">
+                        <%- include('../partials/csrfHidden') %>
+                        <input type="hidden" name="in" value="<%= here %>">
+                        <button type="submit" class="hcs-btn hcs-btn-danger hcs-btn-sm" title="Delete"><i class="bi bi-trash" aria-hidden="true"></i><span class="sr-only">Delete</span></button>
+                      </form>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } %>
+    </div>
+  <% } %>
+</div>

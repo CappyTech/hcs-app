@@ -90,7 +90,9 @@
         <div>
           <dt class="<%= label %>">OneDrive folder</dt>
           <dd class="flex flex-wrap items-center gap-2">
-            <% if (job.oneDriveFolderUrl) { %>
+            <% if (job.oneDriveFolderId && locals.oneDriveOn) { %>
+              <a href="/job-register/<%= job.uuid %>/files" class="hcs-btn hcs-btn-primary hcs-btn-sm" title="<%= job.oneDriveFolderPath || '' %>"><i class="bi bi-folder2-open" aria-hidden="true"></i> Files</a>
+            <% } else if (job.oneDriveFolderUrl) { %>
               <a href="<%= job.oneDriveFolderUrl %>" target="_blank" rel="noopener" class="text-green-700 dark:text-green-400 hover:underline" title="<%= job.oneDriveFolderPath || '' %>"><i class="bi bi-folder2-open" aria-hidden="true"></i> OneDrive folder</a>
             <% } else if (job.oneDriveFolderId) { %>
               <span title="<%= job.oneDriveFolderPath || '' %>"><%= job.oneDriveFolderPath || 'Known, no link' %></span>

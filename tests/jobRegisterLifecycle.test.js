@@ -815,7 +815,7 @@ describe('OneDrive folders on quote, win and completion', () => {
     });
   });
 
-  it('the job page links the folder with Sync folder, or offers Find folder', async () => {
+  it('the job page opens the folder\'s Files page with Sync folder, or offers Find folder', async () => {
     const view = path.join(root, 'mongoose/views/tailwindcss/jobRegister/show.ejs');
     const j = won();
     const locals = (over) => ({
@@ -824,7 +824,10 @@ describe('OneDrive folders on quote, win and completion', () => {
       editQuote: null, editInvoice: null, crumbs: [], title: 'Job', ...over,
     });
     const linked = await ejs.renderFile(view, locals({ job: { ...j, oneDriveFolderId: 'F1', oneDriveFolderUrl: 'https://example.test/F1', oneDriveFolderPath: 'Jobs/800201' }, oneDriveOn: true }));
-    assert.match(linked, /<a href="https:\/\/example\.test\/F1" target="_blank" rel="noopener"[^>]*>.*OneDrive folder<\/a>/);
+    assert.match(linked, /<a href="\/job-register\/won\/files"[^>]*>.*Files<\/a>/);
+    assert.doesNotMatch(linked, /example\.test\/F1/, 'Files, not a link out to OneDrive');
+    const offLinked = await ejs.renderFile(view, locals({ job: { ...j, oneDriveFolderId: 'F1', oneDriveFolderUrl: 'https://example.test/F1' }, oneDriveOn: false }));
+    assert.match(offLinked, /<a href="https:\/\/example\.test\/F1" target="_blank" rel="noopener"[^>]*>.*OneDrive folder<\/a>/, 'the old link while OneDrive is off');
     assert.match(linked, /action="\/job-register\/won\/onedrive-folder"/);
     assert.match(linked, /Sync folder/);
     const find = await ejs.renderFile(view, locals({ oneDriveOn: true }));

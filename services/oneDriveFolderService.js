@@ -247,7 +247,13 @@ export function retryDelay(retryAfter, attempt) {
   return Math.min(Math.max(ms, 0), MAX_WAIT_MS);
 }
 
-async function graph(s, method, url, body, what) {
+/**
+ * One Graph request, tried again on throttling and bad moments. `body` is sent
+ * as JSON. `opts`: { raw: Buffer, contentType } sends bytes instead (an
+ * upload); { stream: true } returns the Response itself once it's ok, for a
+ * download to be piped on; { timeoutMs } for long ones (default 20s).
+ */
+async function graph(s, method, url, body, what, opts = {}) {
   let refreshed = false;
   for (let attempt = 0; ; attempt += 1) {
     const token = await getToken(s);
@@ -257,11 +263,11 @@ async function graph(s, method, url, body, what) {
         method,
         headers: {
           Authorization: `Bearer ${token}`,
-          Accept: 'application/json',
-          ...(body ? { 'Content-Type': 'application/json' } : {}),
+          Accept: opts.stream ? '*/*' : 'application/json',
+          ...(opts.raw ? { 'Content-Type': opts.contentType || 'application/octet-stream' } : body ? { 'Content-Type': 'application/json' } : {}),
         },
-        body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(20_000),
+        body: opts.raw ?? (body ? JSON.stringify(body) : undefined),
+        signal: AbortSignal.timeout(opts.timeoutMs || 20_000),
       });
     } catch (err) {
       if (attempt < MAX_RETRIES) {
@@ -287,6 +293,7 @@ async function graph(s, method, url, body, what) {
       await resp.body?.cancel?.().catch(() => {});
       continue;
     }
+    if (opts.stream && resp.ok) return resp;
     const data = resp.status === 204 ? {} : await resp.json().catch(() => ({}));
     if (!resp.ok) {
       const code = data?.error?.code || null;
@@ -886,6 +893,9 @@ async function checkConnection(s) {
   const count = root.folder?.childCount;
   return `Found "${s.root}" in ${s.owner}'s OneDrive${count !== undefined ? ` (${count} item${count === 1 ? '' : 's'} inside)` : ''}.${s.enabled ? '' : ' Job folder management is still switched off.'}`;
 }
+
+/** Graph requests for the job files service (oneDriveFilesService). */
+export { graph as graphRequest, GRAPH };
 
 export default {
   DEFAULTS,

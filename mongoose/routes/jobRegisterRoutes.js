@@ -3,6 +3,8 @@ const router = express.Router();
 import authService from '../../services/authService.js';
 import ctrl from '../controllers/jobRegisterController.js';
 import importCtrl from '../controllers/workbookImportController.js';
+import filesCtrl from '../controllers/jobFilesController.js';
+import csrfService from '../../services/csrfService.js';
 
 // Job Register: the quote/job plan of what will be in KashFlow. Commercial
 // view reads it (as it reads quotes and projects); Commercial edit writes it.
@@ -60,6 +62,18 @@ router.post('/job-register/:uuid/kashflow-project', edit, ctrl.postKashflowProje
 // Sync folder: find (or make) the job's OneDrive folder, put it where its
 // stage says and keep it on the job
 router.post('/job-register/:uuid/onedrive-folder', edit, ctrl.postSyncFolder);
+// The job's Files page: what is in its OneDrive folder, read by the people
+// who read the register, changed by the people who edit it. Upload is
+// multipart, so CSRF is checked after multer.
+const read = authService.ensureGroup([{ group: 'commercial', level: 'view' }, { group: 'finance', level: 'view' }], null, 'admin', 'accountant');
+router.get('/job-register/:uuid/files', read, filesCtrl.getFiles);
+router.get('/job-register/:uuid/files/:itemId/download', read, filesCtrl.getDownload);
+const [readUpload, saveUpload] = filesCtrl.postUpload;
+router.post('/job-register/:uuid/files/upload', edit, readUpload, csrfService.validate, saveUpload);
+router.post('/job-register/:uuid/files/folder', edit, filesCtrl.postFolder);
+router.post('/job-register/:uuid/files/:itemId/rename', edit, filesCtrl.postRename);
+router.post('/job-register/:uuid/files/:itemId/move', edit, filesCtrl.postMove);
+router.post('/job-register/:uuid/files/:itemId/delete', edit, filesCtrl.postDelete);
 // A job's quotes (variations) and invoices (stage payments)
 router.post('/job-register/:uuid/quotes', edit, ctrl.postAddQuote);
 router.post('/job-register/:uuid/quotes/:id', edit, ctrl.postUpdateQuote);

@@ -54,6 +54,11 @@ const EVENT_TYPES = [
   'onedrive_folder_linked',
   'onedrive_folders_bulk_linked',
   'onedrive_folders_bulk_made',
+  // A job's Files page: changes made to what is in its OneDrive folder
+  'onedrive_file_uploaded',
+  'onedrive_item_renamed',
+  'onedrive_item_moved',
+  'onedrive_item_deleted',
   'onedrive_folder_failed',
   'onedrive_connection_tested',
   // Branding (brandingController)
