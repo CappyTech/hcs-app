@@ -4,8 +4,8 @@
  * Folders live under a top folder ("Jobs & Quotes") in one user's OneDrive:
  *
  *   Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court            ← quote added
- *   Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court        ← quote won
- *   Jobs & Quotes/1.1 QUOTES 2026/Completed Jobs/41296 ...    ← job completed
+ *   Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court        ← quote won
+ *   Jobs & Quotes/1.1 LIVE JOBS 2026/Completed Jobs/41296 ...    ← job completed
  *
  * Calls are app-only (client credentials) against Microsoft Graph, with the
  * settings from Admin → Config → OneDrive (job folders). The public functions
@@ -39,7 +39,7 @@ const SKIPPED = Object.freeze({ skipped: 'not configured' });
 export const DEFAULTS = Object.freeze({
   root: 'Jobs & Quotes',
   quotes: '3. QUOTES {year}',
-  live: '1.1 QUOTES {year}',
+  live: '1.1 LIVE JOBS {year}',
   completed: 'Completed Jobs',
   cancelled: 'Cancelled',
 });

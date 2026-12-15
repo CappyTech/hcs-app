@@ -191,8 +191,8 @@ describe('folder names', () => {
 describe('year folders', () => {
   it('fills {year} from the calendar year of the date', () => {
     assert.equal(svc.yearFolder('3. QUOTES {year}', new Date('2026-06-01')), '3. QUOTES 2026');
-    assert.equal(svc.yearFolder('1.1 QUOTES {year}', '2025-12-31'), '1.1 QUOTES 2025');
-    assert.equal(svc.yearFolder('1.1 QUOTES {year}', '2026-01-01T00:00:00Z'), '1.1 QUOTES 2026');
+    assert.equal(svc.yearFolder('1.1 LIVE JOBS {year}', '2025-12-31'), '1.1 LIVE JOBS 2025');
+    assert.equal(svc.yearFolder('1.1 LIVE JOBS {year}', '2026-01-01T00:00:00Z'), '1.1 LIVE JOBS 2026');
     assert.equal(svc.yearFolder('Q {year}', 2024), 'Q 2024');
   });
 
@@ -222,7 +222,7 @@ describe('paths', () => {
   });
 
   it('reads the parent path back from Graph', () => {
-    assert.equal(svc.parentPathOf({ parentReference: { path: '/drive/root:/Jobs%20%26%20Quotes/1.1%20QUOTES%202026' } }), 'Jobs & Quotes/1.1 QUOTES 2026');
+    assert.equal(svc.parentPathOf({ parentReference: { path: '/drive/root:/Jobs%20%26%20Quotes/1.1%20LIVE%20JOBS%202026' } }), 'Jobs & Quotes/1.1 LIVE JOBS 2026');
     assert.equal(svc.parentPathOf({ parentReference: { path: '/drive/root:' } }), '');
     assert.equal(svc.parentPathOf({}), null);
   });
@@ -358,11 +358,11 @@ describe('moveToLive', () => {
   it('moves and renames the quote folder found by name', async () => {
     const q = drive.add('Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court');
     const r = await svc.moveToLive(args);
-    assert.equal(r.path, 'Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court');
+    assert.equal(r.path, 'Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court');
     assert.equal(r.id, q.id);
     assert.equal(r.moved, true);
     assert.equal(r.from, 'Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court');
-    assert.equal(drive.pathOf(q.id), 'Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court');
+    assert.equal(drive.pathOf(q.id), 'Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court');
     const patch = drive.calls.find((c) => c.method === 'PATCH');
     assert.deepEqual(Object.keys(JSON.parse(patch.body)).sort(), ['name', 'parentReference']);
   });
@@ -375,7 +375,7 @@ describe('moveToLive', () => {
     const q2 = drive.add('Jobs & Quotes/3. QUOTES 2025/51800 Elsewhere');
     const r = await svc.moveToLive({ ...args, quoteNumber: 51800, projectNumber: 41300, site: 'Elsewhere', folderId: 'gone' });
     assert.equal(r.id, q2.id);
-    assert.equal(r.path, 'Jobs & Quotes/1.1 QUOTES 2026/41300 Elsewhere');
+    assert.equal(r.path, 'Jobs & Quotes/1.1 LIVE JOBS 2026/41300 Elsewhere');
   });
 
   it('creates the live folder when there is no quote folder, and says so', async () => {
@@ -383,11 +383,11 @@ describe('moveToLive', () => {
     assert.equal(r.created, true);
     assert.equal(r.moved, false);
     assert.match(r.note, /No folder for quote 51761 was found/);
-    assert.ok(drive.resolve('Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court'));
+    assert.ok(drive.resolve('Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court'));
   });
 
   it('leaves a job already in live jobs alone', async () => {
-    drive.add('Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court');
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court');
     const r = await svc.moveToLive(args);
     assert.equal(r.moved, false);
     assert.equal(drive.writes().length, 0);
@@ -395,7 +395,7 @@ describe('moveToLive', () => {
 
   it('explains a name clash on the move', async () => {
     drive.add('Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court');
-    drive.add('Jobs & Quotes/1.1 QUOTES 2026');
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026');
     drive.fail.push({ match: (m) => m === 'PATCH', status: 409, code: 'nameAlreadyExists', message: 'exists' });
     await assert.rejects(svc.moveToLive(args), /a folder named "41296 3 Centre Court" is already there/);
   });
@@ -407,9 +407,9 @@ describe('moveToCompleted', () => {
   beforeEach(() => { configure(); drive.add('Jobs & Quotes'); });
 
   it('moves the job folder into Completed Jobs, keeping its name', async () => {
-    const j = drive.add('Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court');
+    const j = drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court');
     const r = await svc.moveToCompleted({ projectNumber: 41296, site: '3 Centre Court', wonDate: '2026-05-06' });
-    assert.equal(r.path, 'Jobs & Quotes/1.1 QUOTES 2026/Completed Jobs/41296 3 Centre Court');
+    assert.equal(r.path, 'Jobs & Quotes/1.1 LIVE JOBS 2026/Completed Jobs/41296 3 Centre Court');
     assert.equal(r.moved, true);
     assert.equal(drive.pathOf(j.id), r.path);
     const patch = drive.calls.find((c) => c.method === 'PATCH');
@@ -417,23 +417,23 @@ describe('moveToCompleted', () => {
   });
 
   it('uses the live folder the job is actually in, found by id', async () => {
-    const j = drive.add('Jobs & Quotes/1.1 QUOTES 2024/41000 Old Job');
-    drive.add('Jobs & Quotes/1.1 QUOTES 2024/Completed Jobs');
+    const j = drive.add('Jobs & Quotes/1.1 LIVE JOBS 2024/41000 Old Job');
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2024/Completed Jobs');
     const r = await svc.moveToCompleted({ projectNumber: 41000, wonDate: '2026-01-01', folderId: j.id });
-    assert.equal(r.path, 'Jobs & Quotes/1.1 QUOTES 2024/Completed Jobs/41000 Old Job');
+    assert.equal(r.path, 'Jobs & Quotes/1.1 LIVE JOBS 2024/Completed Jobs/41000 Old Job');
     // Completed Jobs already existed, so only the move was a write
     assert.equal(drive.writes().length, 1);
   });
 
   it('leaves an already completed job alone', async () => {
-    drive.add('Jobs & Quotes/1.1 QUOTES 2026/Completed Jobs/41296 3 Centre Court');
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026/Completed Jobs/41296 3 Centre Court');
     const r = await svc.moveToCompleted({ projectNumber: 41296, wonDate: '2026-05-06' });
     assert.equal(r.moved, false);
     assert.equal(drive.writes().length, 0);
   });
 
   it('throws when there is no job folder', async () => {
-    await assert.rejects(svc.moveToCompleted({ projectNumber: 9, site: 'Nowhere, Town', wonDate: '2026-05-06' }), /no folder for job 9 \(Nowhere\) was found in "1\.1 QUOTES 2026"/);
+    await assert.rejects(svc.moveToCompleted({ projectNumber: 9, site: 'Nowhere, Town', wonDate: '2026-05-06' }), /no folder for job 9 \(Nowhere\) was found in "1\.1 LIVE JOBS 2026"/);
   });
 });
 
@@ -443,10 +443,10 @@ describe('findJobFolder', () => {
   beforeEach(() => { configure(); drive.add('Jobs & Quotes'); });
 
   it('looks through live jobs (and Completed Jobs) newest first, then quotes', async () => {
-    drive.add('Jobs & Quotes/1.1 QUOTES 2025/Completed Jobs/41296 Done');
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2025/Completed Jobs/41296 Done');
     drive.add('Jobs & Quotes/3. QUOTES 2026/51761 Quote');
     drive.add('Jobs & Quotes/Archive/41296 Not this');
-    assert.equal((await svc.findJobFolder({ projectNumber: 41296 })).path, 'Jobs & Quotes/1.1 QUOTES 2025/Completed Jobs/41296 Done');
+    assert.equal((await svc.findJobFolder({ projectNumber: 41296 })).path, 'Jobs & Quotes/1.1 LIVE JOBS 2025/Completed Jobs/41296 Done');
     assert.equal((await svc.findJobFolder({ quoteNumber: 51761, projectNumber: 1 })).path, 'Jobs & Quotes/3. QUOTES 2026/51761 Quote');
     assert.equal(await svc.findJobFolder({ quoteNumber: 5176 }), null);
     assert.equal(drive.writes().length, 0);
@@ -520,12 +520,12 @@ describe('locate and placeFor', () => {
   beforeEach(() => configure());
 
   it('tells which year folder (and Completed Jobs / Cancelled) a path is', () => {
-    assert.deepEqual(svc.locate(s(), 'Jobs & Quotes/1.1 QUOTES 2025'), { kind: 'live', year: 2025, yearPath: 'Jobs & Quotes/1.1 QUOTES 2025', sub: null });
-    assert.deepEqual(svc.locate(s(), 'jobs & quotes/1.1 quotes 2025/completed jobs'), { kind: 'live', year: 2025, yearPath: 'Jobs & Quotes/1.1 quotes 2025', sub: 'completed' });
+    assert.deepEqual(svc.locate(s(), 'Jobs & Quotes/1.1 LIVE JOBS 2025'), { kind: 'live', year: 2025, yearPath: 'Jobs & Quotes/1.1 LIVE JOBS 2025', sub: null });
+    assert.deepEqual(svc.locate(s(), 'jobs & quotes/1.1 live jobs 2025/completed jobs'), { kind: 'live', year: 2025, yearPath: 'Jobs & Quotes/1.1 live jobs 2025', sub: 'completed' });
     assert.equal(svc.locate(s(), 'Jobs & Quotes/3. QUOTES 2026/Cancelled').sub, 'cancelled');
     assert.equal(svc.locate(s(), 'Jobs & Quotes/3. QUOTES 2026/Completed Jobs').kind, null, 'quotes have no Completed Jobs');
     assert.equal(svc.locate(s(), 'Jobs & Quotes/Archive').kind, null);
-    assert.equal(svc.locate(s(), 'Elsewhere/1.1 QUOTES 2025').kind, null);
+    assert.equal(svc.locate(s(), 'Elsewhere/1.1 LIVE JOBS 2025').kind, null);
     assert.equal(svc.locate(s(), 'Jobs & Quotes').kind, null);
   });
 
@@ -547,19 +547,19 @@ describe('syncJobFolder', () => {
   const job = { quoteNumber: 51761, projectNumber: 41296, site: '3 Centre Court, Alsager', quoteDate: '2026-03-04', wonDate: '2026-05-06' };
 
   it('moves a job back from live to quotes, named from the quote', async () => {
-    const f = drive.add('Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court');
+    const f = drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court');
     const r = await svc.syncJobFolder({ ...job, projectNumber: undefined, stage: 'quoted', folderId: f.id });
     assert.equal(r.path, 'Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court');
     assert.equal(r.moved, true);
     assert.equal(r.renamed, true);
-    assert.equal(r.from, 'Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court');
+    assert.equal(r.from, 'Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court');
     assert.equal(drive.pathOf(f.id), r.path);
   });
 
   it('moves a completed job back to live jobs in its own year, keeping a hand-tidied name', async () => {
-    const f = drive.add('Jobs & Quotes/1.1 QUOTES 2025/Completed Jobs/41296 3 Centre Court - rear');
+    const f = drive.add('Jobs & Quotes/1.1 LIVE JOBS 2025/Completed Jobs/41296 3 Centre Court - rear');
     const r = await svc.syncJobFolder({ ...job, stage: 'won', folderId: f.id });
-    assert.equal(r.path, 'Jobs & Quotes/1.1 QUOTES 2025/41296 3 Centre Court - rear');
+    assert.equal(r.path, 'Jobs & Quotes/1.1 LIVE JOBS 2025/41296 3 Centre Court - rear');
     assert.equal(r.renamed, false);
     const patch = drive.calls.find((c) => c.method === 'PATCH');
     assert.deepEqual(Object.keys(JSON.parse(patch.body)), ['parentReference']);
@@ -572,19 +572,19 @@ describe('syncJobFolder', () => {
     const back = await svc.syncJobFolder({ ...job, projectNumber: undefined, stage: 'quoted', folderId: q.id });
     assert.equal(back.path, 'Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court');
 
-    const l = drive.add('Jobs & Quotes/1.1 QUOTES 2024/41000 Old');
+    const l = drive.add('Jobs & Quotes/1.1 LIVE JOBS 2024/41000 Old');
     const r2 = await svc.syncJobFolder({ ...job, projectNumber: 41000, site: 'Old', stage: 'cancelled', folderId: l.id });
-    assert.equal(r2.path, 'Jobs & Quotes/1.1 QUOTES 2024/Cancelled/41000 Old');
+    assert.equal(r2.path, 'Jobs & Quotes/1.1 LIVE JOBS 2024/Cancelled/41000 Old');
   });
 
   it('renames in place when asked to always, and leaves a folder in the right place alone', async () => {
-    const f = drive.add('Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Ct');
+    const f = drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Ct');
     const same = await svc.syncJobFolder({ ...job, stage: 'won', folderId: f.id });
     assert.equal(same.moved, false);
     assert.equal(same.renamed, false);
     assert.equal(drive.writes().length, 0);
     const r = await svc.syncJobFolder({ ...job, stage: 'won', folderId: f.id, rename: 'always' });
-    assert.equal(r.path, 'Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court');
+    assert.equal(r.path, 'Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court');
     assert.equal(r.renamed, true);
     assert.equal(r.moved, false);
   });
@@ -602,7 +602,7 @@ describe('syncJobFolder', () => {
     assert.equal(drive.writes().length, 0);
     const r = await svc.syncJobFolder({ ...job, stage: 'completed' });
     assert.equal(r.created, true);
-    assert.equal(r.path, 'Jobs & Quotes/1.1 QUOTES 2026/Completed Jobs/41296 3 Centre Court');
+    assert.equal(r.path, 'Jobs & Quotes/1.1 LIVE JOBS 2026/Completed Jobs/41296 3 Centre Court');
   });
 
   it('makes the folder without searching when told the job has none (the bulk make)', async () => {
@@ -618,7 +618,7 @@ describe('syncJobFolder', () => {
     assert.equal(drive.writes().length, 0);
     const won = await svc.syncJobFolder({ ...job, stage: 'cancelled', search: false, makeCancelled: true });
     assert.equal(won.created, true);
-    assert.equal(won.path, 'Jobs & Quotes/1.1 QUOTES 2026/Cancelled/41296 3 Centre Court');
+    assert.equal(won.path, 'Jobs & Quotes/1.1 LIVE JOBS 2026/Cancelled/41296 3 Centre Court');
     const quote = await svc.syncJobFolder({ ...job, projectNumber: undefined, stage: 'cancelled', search: false, makeCancelled: true });
     assert.equal(quote.path, 'Jobs & Quotes/3. QUOTES 2026/Cancelled/51761 3 Centre Court');
   });
@@ -632,7 +632,7 @@ describe('syncJobFolder', () => {
   });
 
   it('explains a name clash', async () => {
-    const f = drive.add('Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court');
+    const f = drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court');
     drive.add('Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court');
     await assert.rejects(svc.syncJobFolder({ ...job, projectNumber: undefined, stage: 'quoted', folderId: f.id }), /a folder named "51761 3 Centre Court" is already there/);
   });
@@ -642,12 +642,12 @@ describe('moveToCompleted from outside a live jobs folder', () => {
   beforeEach(() => { configure(); drive.add('Jobs & Quotes'); });
 
   it('goes to Completed Jobs of the live folder, not inside Cancelled or quotes', async () => {
-    const c = drive.add('Jobs & Quotes/1.1 QUOTES 2025/Cancelled/41296 X');
+    const c = drive.add('Jobs & Quotes/1.1 LIVE JOBS 2025/Cancelled/41296 X');
     const r = await svc.moveToCompleted({ projectNumber: 41296, wonDate: '2026-05-06', folderId: c.id });
-    assert.equal(r.path, 'Jobs & Quotes/1.1 QUOTES 2025/Completed Jobs/41296 X');
+    assert.equal(r.path, 'Jobs & Quotes/1.1 LIVE JOBS 2025/Completed Jobs/41296 X');
     const q = drive.add('Jobs & Quotes/3. QUOTES 2026/51800 Y');
     const r2 = await svc.moveToCompleted({ projectNumber: 41300, wonDate: '2026-05-06', folderId: q.id });
-    assert.equal(r2.path, 'Jobs & Quotes/1.1 QUOTES 2026/Completed Jobs/51800 Y');
+    assert.equal(r2.path, 'Jobs & Quotes/1.1 LIVE JOBS 2026/Completed Jobs/51800 Y');
   });
 });
 
@@ -655,17 +655,17 @@ describe('folderIndex', () => {
   beforeEach(() => { configure(); drive.add('Jobs & Quotes'); });
 
   it('reads every job folder once, newest year winning', async () => {
-    drive.add('Jobs & Quotes/1.1 QUOTES 2026/41296 New');
-    drive.add('Jobs & Quotes/1.1 QUOTES 2025/41296 Old');
-    drive.add('Jobs & Quotes/1.1 QUOTES 2025/Completed Jobs/41000 Done');
-    drive.add('Jobs & Quotes/1.1 QUOTES 2025/Cancelled/41001 Off');
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026/41296 New');
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2025/41296 Old');
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2025/Completed Jobs/41000 Done');
+    drive.add('Jobs & Quotes/1.1 LIVE JOBS 2025/Cancelled/41001 Off');
     drive.add('Jobs & Quotes/3. QUOTES 2026/51761 Q');
     drive.add('Jobs & Quotes/3. QUOTES 2026/Cancelled/51762 Lost');
     drive.add('Jobs & Quotes/3. QUOTES 2026/Notes');
     drive.add('Jobs & Quotes/Archive/41999 Not this');
     const idx = await svc.folderIndex();
     assert.deepEqual([...idx.live.keys()].sort(), ['41000', '41001', '41296']);
-    assert.equal(idx.live.get('41296').path, 'Jobs & Quotes/1.1 QUOTES 2026/41296 New');
+    assert.equal(idx.live.get('41296').path, 'Jobs & Quotes/1.1 LIVE JOBS 2026/41296 New');
     assert.deepEqual([...idx.quotes.keys()].sort(), ['51761', '51762']);
     assert.equal(drive.writes().length, 0);
   });
@@ -772,24 +772,24 @@ describe('security events', () => {
     await svc.moveToCompleted({ projectNumber: 41296, site: '3 Centre Court', wonDate: '2026-05-06' });
     await settle();
     assert.deepEqual(ofType('onedrive_folder_moved').map((e) => e.meta), [
-      { owner: OWNER, from: 'Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court', to: 'Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court', itemId: q.id, step: 'won' },
-      { owner: OWNER, from: 'Jobs & Quotes/1.1 QUOTES 2026/41296 3 Centre Court', to: 'Jobs & Quotes/1.1 QUOTES 2026/Completed Jobs/41296 3 Centre Court', itemId: q.id, step: 'completed' },
+      { owner: OWNER, from: 'Jobs & Quotes/3. QUOTES 2026/51761 3 Centre Court', to: 'Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court', itemId: q.id, step: 'won' },
+      { owner: OWNER, from: 'Jobs & Quotes/1.1 LIVE JOBS 2026/41296 3 Centre Court', to: 'Jobs & Quotes/1.1 LIVE JOBS 2026/Completed Jobs/41296 3 Centre Court', itemId: q.id, step: 'completed' },
     ]);
     // The year and Completed Jobs folders made on the way are recorded too
     assert.deepEqual(ofType('onedrive_folder_created').map((e) => e.meta.path), [
-      'Jobs & Quotes/1.1 QUOTES 2026',
-      'Jobs & Quotes/1.1 QUOTES 2026/Completed Jobs',
+      'Jobs & Quotes/1.1 LIVE JOBS 2026',
+      'Jobs & Quotes/1.1 LIVE JOBS 2026/Completed Jobs',
     ]);
   });
 
   it('records a sync move as moved and a rename in place as renamed', async () => {
-    const f = drive.add('Jobs & Quotes/1.1 QUOTES 2026/41296 Old');
+    const f = drive.add('Jobs & Quotes/1.1 LIVE JOBS 2026/41296 Old');
     await svc.syncJobFolder({ stage: 'won', projectNumber: 41296, site: 'New', folderId: f.id, rename: 'always', step: 'sync' });
     await svc.syncJobFolder({ stage: 'cancelled', projectNumber: 41296, site: 'New', folderId: f.id, step: 'stage' });
     await settle();
     assert.deepEqual(events.filter((e) => /moved|renamed/.test(e.type)).map((e) => [e.type, e.meta]), [
-      ['onedrive_folder_renamed', { owner: OWNER, from: 'Jobs & Quotes/1.1 QUOTES 2026/41296 Old', to: 'Jobs & Quotes/1.1 QUOTES 2026/41296 New', itemId: f.id, step: 'sync' }],
-      ['onedrive_folder_moved', { owner: OWNER, from: 'Jobs & Quotes/1.1 QUOTES 2026/41296 New', to: 'Jobs & Quotes/1.1 QUOTES 2026/Cancelled/41296 New', itemId: f.id, step: 'stage' }],
+      ['onedrive_folder_renamed', { owner: OWNER, from: 'Jobs & Quotes/1.1 LIVE JOBS 2026/41296 Old', to: 'Jobs & Quotes/1.1 LIVE JOBS 2026/41296 New', itemId: f.id, step: 'sync' }],
+      ['onedrive_folder_moved', { owner: OWNER, from: 'Jobs & Quotes/1.1 LIVE JOBS 2026/41296 New', to: 'Jobs & Quotes/1.1 LIVE JOBS 2026/Cancelled/41296 New', itemId: f.id, step: 'stage' }],
     ]);
   });
 
