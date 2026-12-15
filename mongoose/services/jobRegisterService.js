@@ -71,6 +71,19 @@ export function stageOf(job) {
   return 'toQuote';
 }
 
+/**
+ * A won or completed job that KashFlow has no invoice for yet: none on the
+ * job here, no quote of it seen to have become an invoice, and none on its
+ * project in KashFlow that isn't on the job. Pure.
+ */
+export function awaitingInvoice(stage, job, match = {}) {
+  if (stage !== 'won' && stage !== 'completed') return false;
+  if (invoicesOf(job).length) return false;
+  if ((match.quotes || []).some((q) => q.state === 'converted')) return false;
+  if (match.extras && (match.extras.invoices || []).length) return false;
+  return true;
+}
+
 const sumOf = (list) => list.reduce((t, x) => t + (Number(x?.value) || 0), 0);
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
@@ -497,7 +510,8 @@ export function buildRegister({ entries, quotesByNumber, projectsByNumber, invoi
         ? (invoicesTouching || invoicesByProject).get(Number(e.projectNumber)) || []
         : customerInvoices,
     });
-    return { entry: e, stage: stageOf(e), match, values: jobValues(e), clientKey: clientKey(e.client), taxYear: taxYearOf(entryDate(e)) };
+    const stage = stageOf(e);
+    return { entry: e, stage, match, awaitingInvoice: awaitingInvoice(stage, e, match), values: jobValues(e), clientKey: clientKey(e.client), taxYear: taxYearOf(entryDate(e)) };
   });
 
   // Clients by key, shown with the spelling used most often
@@ -1380,7 +1394,7 @@ export function jobTarget(job, { projectId = null, site = null } = {}) {
 export default {
   STAGES, STAGE_LABELS, STAGE_FILTERS, QUOTE_STATUSES, QUOTE_STATUS_LABELS,
   stageOf, jobValues, clientKey, entryDate, taxYearOf, jobNumber, jobTitle, quoteNumbersOf, invoiceNumbersOf,
-  matchJob, buildRegister, findUnregistered, nextNumber,
+  matchJob, buildRegister, awaitingInvoice, findUnregistered, nextNumber,
   parseJobForm, parseQuoteLine, parseInvoiceLine, lineUpdate,
   parseNextAvailable, suggestNext, kashflowNextNumbers, formEcho, fillNext, ukToday,
   loadRegister, loadJob, createEntry, updateEntry, findEntry, siteChoices, customerChoices, jobsForAllocation,
