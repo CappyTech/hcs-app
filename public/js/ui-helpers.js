@@ -80,6 +80,10 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function hideModal(modal) {
     modal.classList.add('hidden');
+    // Closing a modal the address opened drops the hash, so a reload doesn't reopen it
+    if (modal.hasAttribute('data-modal-open-on-hash') && window.location.hash === '#' + modal.id && window.history.replaceState) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     if (openModal === modal) {
       openModal = null;
       if (modalOpener && document.body.contains(modalOpener)) modalOpener.focus();
@@ -114,6 +118,18 @@ document.addEventListener('DOMContentLoaded', function () {
   // Usage: <div id="editModal" class="fixed inset-0 …" data-modal-open-on-load>
   var startOpen = document.querySelector('[data-modal-open-on-load]');
   if (startOpen && startOpen.id) showModal(startOpen, null);
+
+  // A modal that the address can open: #<its id> opens it on load or when the
+  // hash changes (a link to the page#add, or a save that sent you back there).
+  // Usage: <div id="add" class="hidden fixed inset-0 …" data-modal-open-on-hash>
+  function openFromHash() {
+    var id = window.location.hash.slice(1);
+    if (!id) return;
+    var modal = document.getElementById(id);
+    if (modal && modal.hasAttribute('data-modal-open-on-hash') && openModal !== modal) showModal(modal, null);
+  }
+  if (!startOpen) openFromHash();
+  window.addEventListener('hashchange', openFromHash);
 
   // ── data-modal-param-* ────────────────────────────────────────────────────
   // Set hidden input values inside a modal when a trigger button is clicked.
