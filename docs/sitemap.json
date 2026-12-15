@@ -11843,16 +11843,8 @@
       "roles": [
         "admin",
         "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
         "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
+        "payrollHr"
       ],
       "source": "checklistRoutes.js"
     },
@@ -13485,16 +13477,7 @@
       "roles": [
         "admin",
         "director",
-        "contractsManager",
-        "quantitySurveyor",
-        "siteManager",
-        "siteManager+values",
-        "supervisor",
-        "supervisor+values",
-        "officeManager",
-        "payrollHr",
-        "healthSafetyAdvisor",
-        "fleetManager"
+        "payrollHr"
       ],
       "source": "checklistRoutes.js"
     },

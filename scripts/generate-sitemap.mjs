@@ -147,7 +147,9 @@ function resolveAccess(routePath, handlers) {
     if (!a) continue;
     if (a.grant?.groups) groups = a.grant.groups.map(({ group, level, project }) => ({ group, level, ...(project ? { project: true } : {}) }));
     roles = roles.filter((r) => {
-      if (rbac.JOB_ROLES.has(baseRole(r))) return !a.roles || jobRoleGranted(r, a, matched);
+      // Guards labelled with `roles` (ensureRoles, ensureGroup) let job roles in only through jobRoleGranted;
+      // ensureModelAccess and ensureDepartment check the job role's own model/department access
+      if (a.roles && rbac.JOB_ROLES.has(baseRole(r))) return jobRoleGranted(r, a, matched);
       if (a.roles && !a.roles.includes(r)) return false;
       if (a.model && !rbac.canAccess(r, a.model, a.operation, {}).allowed) return false;
       if (a.department && !rbac.canAccessDepartment(r, a.department, {})) return false;
