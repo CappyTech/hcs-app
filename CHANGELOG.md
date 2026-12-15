@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.219.0] - 2026-12-15
+
+### Added
+- **Learn the app job by job at `/learning`.** Jobs are grouped by area, starting with three: doing the weekly attendance, running a job through the Job Register, and checking a supplier statement. Each step is tied to a real page in the app, and a test checks every step against the site map and the page's markers. People see the jobs their roles can do; steps done by someone else are shown with who does them.
+- **Learning mode, per person (off by default).** When it is on, a guide box follows the person through a job on the pages themselves, highlights the part of the page each step is about, and shows one-off tips they can dismiss. People switch it on from **Learn by job** on Help; admins can switch it on or off for someone on their user page. With it off, pages load nothing extra.
+
+### Fixed
+- **The site map now lists the job roles let in by permission-group, model and department guards,** not only those named in a route's role list.
+
 ## [6.218.0] - 2026-12-15
 
 ### Added
