@@ -514,6 +514,13 @@ export function buildRegister({ entries, quotesByNumber, projectsByNumber, invoi
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const years = [...new Set(all.map((r) => r.taxYear).filter((y) => y != null))].sort((a, b) => b - a);
+  // Jobs per tax year for the year pages, narrowed by client like the counts
+  const yearCounts = {};
+  for (const r of all) {
+    if (client && r.clientKey !== client) continue;
+    const k = r.taxYear ?? 'none';
+    yearCounts[k] = (yearCounts[k] || 0) + 1;
+  }
 
   // Year and client narrow everything, including the stage counts
   const inScope = all.filter((r) => (year == null || r.taxYear === year) && (!client || r.clientKey === client));
@@ -547,7 +554,7 @@ export function buildRegister({ entries, quotesByNumber, projectsByNumber, invoi
     invoiced: total(live, 'invoiced'),
   };
 
-  return { rows, counts, clients, years, totals, filters: { stage, client, year, q: filters.q || '' } };
+  return { rows, counts, clients, years, yearCounts, totals, filters: { stage, client, year, q: filters.q || '' } };
 }
 
 /**

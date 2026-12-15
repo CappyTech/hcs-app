@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.217.0] - 2026-12-15
+
+### Changed
+- **The Job Register shows one tax year at a time, starting on this one.** The tax years are pages along the top of the list (each with its job count, plus **All years**). Opening `/job-register` shows the current tax year; `?year=all` shows every year, including jobs with no date.
+- **Year, stage, client and search are one panel above the list,** ending with a line that says what's shown ("Showing N jobs: tax year 2026/27 · Won") and that the totals and list are for those jobs. The Filter button is now **Show jobs**.
+- **Header tools in one menu.** Import workbook, Make missing sites, Link OneDrive folders and Make OneDrive folders sit in a **Tools** menu beside Add a job, instead of four buttons across the top. Same actions, same admin-only and OneDrive-on rules.
+- The "clients typed in" warning moved to the bottom of the page.
+
 ## [6.216.0] - 2026-12-15
 
 ### Fixed

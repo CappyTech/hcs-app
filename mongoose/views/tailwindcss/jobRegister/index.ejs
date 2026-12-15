@@ -27,7 +27,7 @@
     cancelled: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700',
   };
   const qs = (over) => {
-    const p = { stage: filters.stage, client: filters.client, year: filters.year ?? '', q: filters.q, ...over };
+    const p = { stage: filters.stage, client: filters.client, year: filters.year ?? 'all', q: filters.q, ...over };
     const parts = Object.entries(p).filter(([k, v]) => v !== '' && v != null && !(k === 'stage' && v === 'all'))
       .map(([k, v]) => `${k}=${encodeURIComponent(v)}`);
     return '/job-register' + (parts.length ? '?' + parts.join('&') : '');
@@ -51,6 +51,8 @@
   const costs = locals.costs || null;
   const signed = (v) => (Number(v) < 0 ? '-' : '') + money(Math.abs(Number(v) || 0));
   const costOf = (e) => (costs ? costs.byUuid[e.uuid] ?? null : null);
+  const menuList = 'absolute right-0 z-20 mt-1 min-w-64 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg py-1';
+  const menuItem = 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800';
   const marginClass = (v) => (v < 0 ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-gray-100');
 %>
 <div class="hcs-page">
@@ -62,66 +64,101 @@
     slot: true,
   } }) %>
       <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
-        <a href="/job-register/import" class="<%= secondaryBtn %> whitespace-nowrap"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i> Import workbook</a>
-        <form method="POST" action="/job-register/sites" class="inline">
-          <%- include('../partials/csrfHidden') %>
-          <button type="submit" class="<%= secondaryBtn %> whitespace-nowrap" title="Gives every won job that isn't completed and has no site its site, as winning it does now. A site already on the job's KashFlow project is linked instead."><i class="bi bi-building-add" aria-hidden="true"></i> Make missing sites</button>
-        </form>
-      <% } %>
-      <% if (typeof isAdmin !== 'undefined' && isAdmin && locals.oneDriveOn) { %>
-        <form method="POST" action="/job-register/onedrive-folders" class="inline">
-          <%- include('../partials/csrfHidden') %>
-          <button type="submit" class="<%= secondaryBtn %> whitespace-nowrap" title="Links every job without a OneDrive folder to its folder there. Nothing in OneDrive is created or moved."><i class="bi bi-folder-symlink" aria-hidden="true"></i> Link OneDrive folders</button>
-        </form>
-        <form method="POST" action="/job-register/onedrive-folders/make" class="inline">
-          <%- include('../partials/csrfHidden') %>
-          <button type="submit" class="<%= secondaryBtn %> whitespace-nowrap" title="Gives every job without a OneDrive folder one: linked where its folder is already there, otherwise made where the job's stage puts it. A cancelled job's goes in Cancelled; nothing is moved or renamed. Runs in the background."><i class="bi bi-folder-plus" aria-hidden="true"></i> Make OneDrive folders</button>
-        </form>
+        <details class="relative" data-job-register-tools>
+          <summary class="<%= secondaryBtn %> whitespace-nowrap cursor-pointer list-none [&::-webkit-details-marker]:hidden"><i class="bi bi-tools" aria-hidden="true"></i> Tools <i class="bi bi-chevron-down text-xs" aria-hidden="true"></i></summary>
+          <ul class="<%= menuList %>">
+            <li><a href="/job-register/import" class="<%= menuItem %>"><i class="bi bi-file-earmark-arrow-up text-gray-400" aria-hidden="true"></i> Import workbook</a></li>
+            <li>
+              <form method="POST" action="/job-register/sites">
+                <%- include('../partials/csrfHidden') %>
+                <button type="submit" class="<%= menuItem %>" title="Gives every won job that isn't completed and has no site its site, as winning it does now. A site already on the job's KashFlow project is linked instead."><i class="bi bi-building-add text-gray-400" aria-hidden="true"></i> Make missing sites</button>
+              </form>
+            </li>
+            <% if (locals.oneDriveOn) { %>
+              <li>
+                <form method="POST" action="/job-register/onedrive-folders">
+                  <%- include('../partials/csrfHidden') %>
+                  <button type="submit" class="<%= menuItem %>" title="Links every job without a OneDrive folder to its folder there. Nothing in OneDrive is created or moved."><i class="bi bi-folder-symlink text-gray-400" aria-hidden="true"></i> Link OneDrive folders</button>
+                </form>
+              </li>
+              <li>
+                <form method="POST" action="/job-register/onedrive-folders/make">
+                  <%- include('../partials/csrfHidden') %>
+                  <button type="submit" class="<%= menuItem %>" title="Gives every job without a OneDrive folder one: linked where its folder is already there, otherwise made where the job's stage puts it. A cancelled job's goes in Cancelled; nothing is moved or renamed. Runs in the background."><i class="bi bi-folder-plus text-gray-400" aria-hidden="true"></i> Make OneDrive folders</button>
+                </form>
+              </li>
+            <% } %>
+          </ul>
+        </details>
       <% } %>
       <a href="#add" class="<%= primaryBtn %> whitespace-nowrap"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add a job</a>
   <%- include('../partials/_page-header-end') %>
 
-  <!-- Stage filter -->
-  <div class="flex flex-wrap gap-2 mb-4" role="navigation" aria-label="Filter by stage">
-    <% chips.forEach(([key, text]) => { const active = filters.stage === key; %>
-      <a href="<%= qs({ stage: key }) %>"
-         class="text-sm px-3 py-1.5 rounded-full border transition <%= active ? 'bg-green-600 border-green-600 text-white' : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' %>"
-         <%= active ? 'aria-current=true' : '' %>>
-        <%= text %> <span class="<%= active ? 'text-green-100' : 'text-gray-400' %>"><%= counts[key] ?? 0 %></span>
-      </a>
-    <% }) %>
-  </div>
+  <!-- What the register shows: tax year page, stage, client and search, one panel -->
+  <%
+    const thisYear = locals.thisTaxYear;
+    const yearCounts = locals.yearCounts || {};
+    const pageYears = [...new Set([thisYear, ...years].filter((y) => y != null))].sort((a, b) => b - a);
+    const onPill = 'bg-green-600 border-green-600 text-white';
+    const offPill = 'bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800';
+    const clientName = filters.client ? ((clients.find((c) => c.key === filters.client.trim().toLowerCase()) || {}).name || filters.client) : '';
+    const shown = [
+      filters.year == null ? 'every tax year' : `tax year ${yearLabel(filters.year)}`,
+      filters.stage !== 'all' ? (chips.find(([k]) => k === filters.stage) || [, filters.stage])[1] : null,
+      clientName ? `client ${clientName}` : null,
+      filters.q ? `matching “${filters.q}”` : null,
+    ].filter(Boolean);
+  %>
+  <section class="<%= card %> p-4 mb-6 space-y-4" aria-label="Choose what the register shows">
+    <div>
+      <p class="<%= label %>">Tax year</p>
+      <nav class="flex flex-wrap gap-2" aria-label="Tax year">
+        <% pageYears.forEach((y) => { const active = filters.year === y; %>
+          <a href="<%= qs({ year: y }) %>" class="text-sm px-3 py-1.5 rounded-full border transition <%= active ? onPill : offPill %>" <%= active ? 'aria-current=page' : '' %>>
+            <%= yearLabel(y) %><%= y === thisYear ? ' (this year)' : '' %> <span class="<%= active ? 'text-green-100' : 'text-gray-400' %>"><%= yearCounts[y] ?? 0 %></span>
+          </a>
+        <% }) %>
+        <a href="<%= qs({ year: 'all' }) %>" class="text-sm px-3 py-1.5 rounded-full border transition <%= filters.year == null ? onPill : offPill %>" <%= filters.year == null ? 'aria-current=page' : '' %>>All years</a>
+      </nav>
+    </div>
 
-  <!-- Client, year, search -->
-  <form method="GET" action="/job-register" class="<%= card %> p-4 mb-6 flex flex-wrap gap-3 items-end">
-    <% if (filters.stage !== 'all') { %><input type="hidden" name="stage" value="<%= filters.stage %>"><% } %>
     <div>
-      <label for="f-client" class="<%= label %>">Client</label>
-      <select id="f-client" name="client" class="<%= input %>">
-        <option value="">All clients</option>
-        <% clients.forEach((c) => { %>
-          <option value="<%= c.key %>" <%= filters.client && filters.client.trim().toLowerCase() === c.key ? 'selected' : '' %>><%= c.name %><%= c.variants > 1 ? ` (${c.variants} spellings)` : '' %></option>
+      <p class="<%= label %>">Stage</p>
+      <nav class="flex flex-wrap gap-2" aria-label="Stage">
+        <% chips.forEach(([key, text]) => { const active = filters.stage === key; %>
+          <a href="<%= qs({ stage: key }) %>" class="text-sm px-3 py-1.5 rounded-full border transition <%= active ? onPill : offPill %>" <%= active ? 'aria-current=true' : '' %>>
+            <%= text %> <span class="<%= active ? 'text-green-100' : 'text-gray-400' %>"><%= counts[key] ?? 0 %></span>
+          </a>
         <% }) %>
-      </select>
+      </nav>
     </div>
-    <div>
-      <label for="f-year" class="<%= label %>">Tax year</label>
-      <select id="f-year" name="year" class="<%= input %>">
-        <option value="">All years</option>
-        <% years.forEach((y) => { %>
-          <option value="<%= y %>" <%= filters.year === y ? 'selected' : '' %>><%= yearLabel(y) %></option>
-        <% }) %>
-      </select>
-    </div>
-    <div class="flex-1 min-w-48">
-      <label for="f-q" class="<%= label %>">Search</label>
-      <input id="f-q" name="q" value="<%= filters.q %>" placeholder="Site, contact, number, client ref…" class="<%= input %> w-full">
-    </div>
-    <button type="submit" class="<%= primaryBtn %>">Filter</button>
-    <% if (filters.client || filters.year || filters.q) { %>
-      <a href="<%= qs({ client: '', year: '', q: '' }) %>" class="<%= secondaryBtn %>">Clear</a>
-    <% } %>
-  </form>
+
+    <form method="GET" action="/job-register" class="flex flex-wrap gap-3 items-end">
+      <% if (filters.stage !== 'all') { %><input type="hidden" name="stage" value="<%= filters.stage %>"><% } %>
+      <input type="hidden" name="year" value="<%= filters.year == null ? 'all' : filters.year %>">
+      <div>
+        <label for="f-client" class="<%= label %>">Client</label>
+        <select id="f-client" name="client" class="<%= input %>">
+          <option value="">All clients</option>
+          <% clients.forEach((c) => { %>
+            <option value="<%= c.key %>" <%= filters.client && filters.client.trim().toLowerCase() === c.key ? 'selected' : '' %>><%= c.name %><%= c.variants > 1 ? ` (${c.variants} spellings)` : '' %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="flex-1 min-w-48">
+        <label for="f-q" class="<%= label %>">Search</label>
+        <input id="f-q" name="q" value="<%= filters.q %>" placeholder="Site, contact, number, client ref…" class="<%= input %> w-full">
+      </div>
+      <button type="submit" class="<%= primaryBtn %>">Show jobs</button>
+      <% if (filters.client || filters.q) { %>
+        <a href="<%= qs({ client: '', q: '' }) %>" class="<%= secondaryBtn %>">Clear</a>
+      <% } %>
+    </form>
+
+    <p class="text-sm text-gray-600 dark:text-gray-300 border-t border-gray-100 dark:border-gray-800 pt-3">
+      Showing <strong><%= rows.length %> job<%= rows.length === 1 ? '' : 's' %></strong>: <%= shown.join(' · ') %>. The totals and the list below are for these jobs.
+    </p>
+  </section>
 
   <!-- Totals -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -162,15 +199,6 @@
         <p class="text-2xl font-bold <%= ct.margin < 0 ? 'text-red-700 dark:text-red-400' : 'text-green-700 dark:text-green-400' %>"><%= signed(ct.margin) %></p>
         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Invoiced (or agreed value while nothing is invoiced) − costs, jobs with a project number</p>
       </div>
-    </div>
-  <% } %>
-
-  <!-- Clients not linked to KashFlow customers yet -->
-  <% if (typeof unlinkedCount !== 'undefined' && unlinkedCount) { %>
-    <div class="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 mb-6 text-sm text-gray-700 dark:text-gray-300 flex flex-wrap items-center justify-between gap-3">
-      <span><i class="bi bi-exclamation-triangle-fill text-amber-600" aria-hidden="true"></i>
-        <%= unlinkedCount %> job<%= unlinkedCount === 1 ? ' has a client' : 's have clients' %> typed in rather than chosen from the KashFlow customers.</span>
-      <a href="/job-register/link-clients" class="<%= secondaryBtn %> whitespace-nowrap"><i class="bi bi-link-45deg" aria-hidden="true"></i> Link clients</a>
     </div>
   <% } %>
 
@@ -356,4 +384,13 @@
       </div>
     </form>
   </div>
+
+  <!-- Clients not linked to KashFlow customers yet -->
+  <% if (typeof unlinkedCount !== 'undefined' && unlinkedCount) { %>
+    <div class="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4 mt-6 text-sm text-gray-700 dark:text-gray-300 flex flex-wrap items-center justify-between gap-3">
+      <span><i class="bi bi-exclamation-triangle-fill text-amber-600" aria-hidden="true"></i>
+        <%= unlinkedCount %> job<%= unlinkedCount === 1 ? ' has a client' : 's have clients' %> typed in rather than chosen from the KashFlow customers.</span>
+      <a href="/job-register/link-clients" class="<%= secondaryBtn %> whitespace-nowrap"><i class="bi bi-link-45deg" aria-hidden="true"></i> Link clients</a>
+    </div>
+  <% } %>
 </div>
