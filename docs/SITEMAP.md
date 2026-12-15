@@ -891,7 +891,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/employeechecklists/:ref` | Any signed-in user. Opens `/employeechecklist/read/:uuid` | addressRoutes.js |
 | GET | `/employeechecklists/:ref/edit` | Any signed-in user. Opens `/employeechecklist/update/:uuid` | addressRoutes.js |
 | GET | `/employeechecklists/:ref/edit/:section` | Any signed-in user. Opens `/employeechecklist/:uuid/section/:section` | addressRoutes.js |
-| POST | `/employeechecklists/:uuid/steps/:step` | admin, director, contractsManager, quantitySurveyor, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor, fleetManager | checklistRoutes.js |
+| POST | `/employeechecklists/:uuid/steps/:step` | admin, director, officeManager, payrollHr | checklistRoutes.js |
 | GET | `/employeechecklists/new` | Any signed-in user. Opens `/employeechecklist/create` | addressRoutes.js |
 
 ## /employeeholiday
@@ -1001,7 +1001,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/familyleaves/:ref` | admin, employee, director, payrollHr. Opens `/familyleave/read/:uuid` | addressRoutes.js |
 | GET | `/familyleaves/:ref/edit` | Any signed-in user. Opens `/familyleave/update/:uuid` | addressRoutes.js |
 | GET | `/familyleaves/:ref/edit/:section` | Any signed-in user. Opens `/familyleave/:uuid/section/:section` | addressRoutes.js |
-| POST | `/familyleaves/:uuid/kit-day` | admin, director, contractsManager, quantitySurveyor, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor, fleetManager | checklistRoutes.js |
+| POST | `/familyleaves/:uuid/kit-day` | admin, director, payrollHr | checklistRoutes.js |
 | GET | `/familyleaves/new` | Any signed-in user. Opens `/familyleave/create` | addressRoutes.js |
 
 ## /finance

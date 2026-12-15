@@ -67,6 +67,14 @@ describe('sitemap generator', () => {
     assert.deepEqual([...find('POST', '/job-register').roles].sort(), ['admin', ...holders].sort());
   });
 
+  it('applies model access to job roles on model guards', async () => {
+    const { default: rbac } = await import(pathToFileURL(path.join(ROOT, 'mongoose/config/rolePermissionsConfig.js')).href);
+    const roles = find('POST', '/employeechecklists/:uuid/steps/:step').roles;
+    assert.ok(!rbac.canAccess('fleetManager', 'employeeChecklist', 'u').allowed, 'fixture: fleetManager is denied');
+    assert.ok(!roles.includes('fleetManager'));
+    for (const r of roles) assert.ok(rbac.canAccess(r, 'employeeChecklist', 'u').allowed, r);
+  });
+
   it('applies the global routeAccess table', () => {
     // The route's own guard (a group guard) names three primary roles; routeAccess
     // keeps every other primary role out. Job roles are covered by the group tests.
