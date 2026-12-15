@@ -73,7 +73,7 @@ export const JOBS = [
       {
         id: 'confirm-days',
         title: 'Confirm each day',
-        text: 'Once a planned day has come, confirm your own day. Whoever approves attendance for the site marks a day not attended when someone did not turn up.',
+        text: 'Once a planned day has come, confirm your own day. If someone did not turn up, an admin, contracts manager or director marks the day not attended.',
         route: { method: 'GET', path: '/daily/:date?' },
         open: '/daily',
         access: CONFIRM_DAY,
