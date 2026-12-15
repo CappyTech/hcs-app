@@ -85,7 +85,7 @@ export const PROJECT_SCOPE_ROUTES = new Set(['/daily', '/attendance/person', '/a
 export const READ_ONLY_MODELS = new Set([
   'invoice', 'purchase', 'supplier', 'customer', 'project', 'quote', 'nominal',
   'note', 'vatrate', 'journal', 'vatReturn', 'accountingPeriod', 'country',
-  'currency', 'quoteCategory', 'purchaseOrderCategory',
+  'currency', 'quoteCategory', 'purchaseOrderCategory', 'paymentMethod',
   'bankAccount', 'bankTransaction', 'bankReconciliation', 'bankMatch',
   'bankSignOff', 'bankRule', 'statementImport', 'statementLine',
 ]);
@@ -125,7 +125,7 @@ export const groups = {
     models: [
       'invoice', 'purchase', 'supplier', 'customer', 'project', 'quote', 'nominal', 'note',
       'journal', 'vatReturn', 'accountingPeriod', 'country', 'currency', 'quoteCategory',
-      'purchaseOrderCategory', 'bankAccount', 'bankTransaction', 'bankReconciliation',
+      'purchaseOrderCategory', 'paymentMethod', 'bankAccount', 'bankTransaction', 'bankReconciliation',
       'bankMatch', 'bankSignOff', 'bankRule', 'statementImport', 'statementLine',
     ],
     routes: {

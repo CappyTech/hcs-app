@@ -22462,6 +22462,71 @@
     },
     {
       "method": "GET",
+      "path": "/paymentmethod/read/:uuid",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "accountant"
+      ],
+      "source": "CRUDRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/paymentmethod/read/:uuid",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "addressRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/paymentmethods/:ref"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/paymentmethods",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "accountant"
+      ],
+      "source": "listRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/paymentmethods/:ref",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "accountant"
+      ],
+      "source": "addressRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/paymentmethod/read/:uuid"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/payments/bulk",
       "access": "roles",
       "roles": [

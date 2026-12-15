@@ -36,7 +36,8 @@ const lineItems = [
   { Description: 'Labour', Quantity: 2, Rate: 150, VATAmount: 60, NominalCode: 5000, ProjectNumber: 12 },
   { Description: 'Materials', Quantity: 1, Rate: 80.5, VATAmount: 16.1 }
 ];
-const paymentLines = [{ Date: '2025-05-10', Method: 'BACS', Amount: 380.5 }];
+// Method is the provider's Id; readLocals supplies its name.
+const paymentLines = [{ Date: '2025-05-10', Method: 7, Amount: 380.5 }];
 
 describe('synced records on the record page', () => {
   it('invoice: full data', async () => {
@@ -47,7 +48,8 @@ describe('synced records on the record page', () => {
         IssuedDate: '2025-05-01', DueDate: '2025-05-31', PaidDate: '2025-05-10',
         LineItems: lineItems, PaymentLines: paymentLines
       },
-      relatedCustomer: { uuid: 'c1', Name: 'Acme Ltd', Code: 'ACM01' }
+      relatedCustomer: { uuid: 'c1', Name: 'Acme Ltd', Code: 'ACM01' },
+      paymentMethodNames: { 7: 'BACS' }
     });
     assert.ok(html.includes('Invoice #1234'));
     assert.ok(html.includes('/customers/ACM01'));
@@ -172,7 +174,7 @@ describe('synced records on the record page', () => {
             uuid: 'pp1', Number: 900, SupplierReference: 'INV-1', IssuedDate: '2025-06-15',
             Status: 'Paid', NetAmount: 1000, VATAmount: 200, GrossAmount: 1200,
             TaxYear: 2025, TaxMonth: 3,
-            PaymentLines: [{ Date: '2025-06-20', Method: 'BACS', Amount: 1200 }]
+            PaymentLines: [{ Date: '2025-06-20', Method: 7, Amount: 1200 }]
           }
         ]
       }

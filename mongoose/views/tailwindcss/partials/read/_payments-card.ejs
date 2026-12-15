@@ -1,8 +1,12 @@
 <%
   // KashFlow REST payment-lines table for invoice / purchase detail views.
-  // Locals: payments (array), slimDateTime + formatCurrency (globals).
+  // Locals: payments (array), slimDateTime + formatCurrency (globals),
+  // paymentMethodNames ({ [Id]: name }, from the record's readLocals) to name
+  // each line's Method, which the sync stores as a bare Id.
   const _rows = Array.isArray(payments) ? payments : [];
   const _num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const _methods = (typeof paymentMethodNames !== 'undefined' && paymentMethodNames) ? paymentMethodNames : {};
+  const _method = (m) => (m == null || m === '' || m === 0) ? '—' : (_methods[m] || 'Unknown method');
 %>
 <div class="hcs-card overflow-hidden">
   <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
@@ -22,7 +26,7 @@
           <% _rows.forEach(p => { const amt = _num(p.Amount); %>
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition">
               <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= p.Date ? slimDateTime(p.Date) : '—' %></td>
-              <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= p.Method || '—' %></td>
+              <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= _method(p.Method) %></td>
               <td class="px-4 py-3 text-right font-medium text-gray-800 dark:text-gray-200"><%= amt != null ? formatCurrency(amt) : '—' %></td>
             </tr>
           <% }) %>

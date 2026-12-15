@@ -1016,6 +1016,12 @@ export default {
       read: ['ensureRoles:admin,accountant'],
     }
   },
+  paymentMethod: {
+    readOnly: ['uuid', 'createdAt'],
+    middleware: {
+      read: ['ensureRoles:admin,accountant'],
+    }
+  },
   quoteCategory: {
     readOnly: ['uuid', 'createdAt'],
     middleware: {
