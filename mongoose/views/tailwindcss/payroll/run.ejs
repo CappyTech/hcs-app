@@ -1,4 +1,4 @@
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
 
   <%
     const statusColors = {
@@ -9,27 +9,23 @@
     const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
   %>
 
+  <%
+    const _runIntro = [
+      `${new Date(run.periodStart).toLocaleDateString('en-GB')} – ${new Date(run.periodEnd).toLocaleDateString('en-GB')}`,
+      `Payment: ${new Date(run.paymentDate).toLocaleDateString('en-GB')}`,
+    ].concat(run.taxMonth ? [`Tax month ${run.taxMonth}`] : [], run.taxWeek ? [`Tax week ${run.taxWeek}`] : []).join(' · ');
+  %>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: `${run.taxYear} ${run.frequency} payroll`,
+    icon: 'bi-cash-coin',
+    titleHtml: `<span class="px-3 py-1.5 text-sm rounded-full font-semibold ${statusColors[run.status] || ''}">${escapeFn(run.status.charAt(0).toUpperCase() + run.status.slice(1))}</span>`,
+    intro: _runIntro,
+    crumbs: [{ label: 'Pay runs', href: '/payroll/runs' }],
+  } }) %>
+
   <!-- Run header card -->
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
     <div class="p-6 sm:p-8">
-      <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
-        <div>
-          <a href="/payroll/runs" class="text-sm text-indigo-600 dark:text-indigo-400 hover:underline mb-2 inline-block">← All Runs</a>
-          <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            <%= run.taxYear %> / <%= run.frequency.charAt(0).toUpperCase() + run.frequency.slice(1) %> Payroll
-          </h1>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            <%= new Date(run.periodStart).toLocaleDateString('en-GB') %> – <%= new Date(run.periodEnd).toLocaleDateString('en-GB') %>
-            &nbsp;&middot;&nbsp; Payment: <strong><%= new Date(run.paymentDate).toLocaleDateString('en-GB') %></strong>
-            <% if (run.taxMonth) { %> &nbsp;&middot;&nbsp; Tax Month <%= run.taxMonth %><% } %>
-            <% if (run.taxWeek) { %> &nbsp;&middot;&nbsp; Tax Week <%= run.taxWeek %><% } %>
-          </p>
-        </div>
-        <span class="px-3 py-1.5 text-sm rounded-full font-semibold <%= statusColors[run.status] || '' %>">
-          <%= run.status.charAt(0).toUpperCase() + run.status.slice(1) %>
-        </span>
-      </div>
 
       <!-- Totals row -->
       <% const totalFields = [

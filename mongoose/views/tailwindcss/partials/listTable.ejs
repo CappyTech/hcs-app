@@ -102,23 +102,13 @@
     return 'meta';
   }
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <%- include('breadcrumbs', { crumbs: typeof overviewCrumbs !== 'undefined' ? overviewCrumbs : null, current: title }) %>
-  <%- include('../savedViews/_banner', { sv: _sv }) %>
-  <% if (_activeView) { %>
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20 rounded-xl px-4 py-3 text-sm">
-      <span class="text-blue-800 dark:text-blue-300"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Showing: <strong><%= _activeView.label %></strong></span>
-      <a href="<%= _activeView.clearHref %>" class="font-medium text-blue-700 dark:text-blue-300 hover:underline">Show all</a>
-    </div>
-  <% } %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <!-- Green accent bar -->
-    <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
-
-    <div class="p-6 sm:p-8">
-      <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 lg:gap-6 mb-6">
-        <div class="flex flex-wrap items-center gap-3">
-          <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100" data-customise-thing><%= title || 'Data Table' %></h1>
+<div class="hcs-page">
+  <%
+    // The list's place under its overview (overviewEngine.resolveListView), without Home, which the header adds.
+    const _listCrumbs = (typeof overviewCrumbs !== 'undefined' && Array.isArray(overviewCrumbs) && overviewCrumbs.length)
+      ? overviewCrumbs.filter((c) => c.href !== '/') : undefined;
+  %>
+  <%- include('_page-header', { pageHeader: { title: title || 'Data Table', crumbs: _listCrumbs, customise: true, slot: true } }) %>
           <% if (typeof canModel === 'function' && typeof modelName !== 'undefined' && canModel(modelName, 'c') && (typeof canCreate === 'undefined' || canCreate)) { %>
             <a href="<%= linkTo(modelName, null, 'create') %>" class="inline-flex items-center gap-1.5 text-white text-sm px-3 py-1.5 rounded-lg shadow-sm bg-green-600 hover:bg-green-700 transition">
               <i class="bi bi-plus-circle"></i> New
@@ -145,7 +135,17 @@
             <i class="bi bi-download" aria-hidden="true"></i> CSV
           </a>
           <%- include('../savedViews/_tools', { sv: _sv }) %>
-        </div>
+  <%- include('_page-header-end') %>
+  <%- include('../savedViews/_banner', { sv: _sv }) %>
+  <% if (_activeView) { %>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20 rounded-xl px-4 py-3 text-sm">
+      <span class="text-blue-800 dark:text-blue-300"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Showing: <strong><%= _activeView.label %></strong></span>
+      <a href="<%= _activeView.clearHref %>" class="font-medium text-blue-700 dark:text-blue-300 hover:underline">Show all</a>
+    </div>
+  <% } %>
+  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+    <div class="p-6 sm:p-8">
+      <div class="flex flex-col lg:flex-row justify-end items-start lg:items-center gap-4 lg:gap-6 mb-6">
         <div class="flex flex-wrap items-center gap-4">
       <% if (typeof totalPages !== 'undefined' && totalPages > 1) { %>
         <!-- Pagination -->

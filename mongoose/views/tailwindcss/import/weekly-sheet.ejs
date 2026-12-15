@@ -22,23 +22,17 @@
   const unmatchedPlaces = places.filter((p) => !p.suggestion).length;
   const days = (n) => `${n} day${n === 1 ? '' : 's'}`;
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <%- include('../partials/breadcrumbs', { crumbs, current: 'Import' }) %>
-
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-        <i class="bi bi-calendar-week text-green-600 dark:text-green-400" aria-hidden="true"></i>
-        Match the weekly sheet
-      </h1>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        <span class="font-mono text-xs"><%= staged.fileName %></span> ·
-        <%= parsed.weeks.length %> weeks, Monday <%= fmt(mondays[0]) %> to the week of <%= fmt(mondays[mondays.length - 1]) %> ·
-        <%= parsed.cells.length %> days to import.
-      </p>
-    </div>
-    <a href="/weekly-sheet/import" class="<%= secondaryBtn %> whitespace-nowrap"><i class="bi bi-arrow-left" aria-hidden="true"></i> Upload a different file</a>
-  </div>
+<div class="hcs-page">
+  <% const _esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); %>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Match the weekly sheet',
+    icon: 'bi-calendar-week',
+    introHtml: `<span class="font-mono text-xs">${_esc(staged.fileName)}</span> · `
+      + `${_esc(parsed.weeks.length)} weeks, Monday ${_esc(fmt(mondays[0]))} to the week of ${_esc(fmt(mondays[mondays.length - 1]))} · `
+      + `${_esc(parsed.cells.length)} days to import.`,
+    crumbs: (crumbs || []).filter((c) => c.href !== '/'),
+    actions: [{ href: '/weekly-sheet/import', label: 'Upload a different file', icon: 'bi-arrow-left' }],
+  } }) %>
 
   <% const failedDays = Number(staged.result?.failed) || 0; const importable = typeof canImport === 'undefined' ? !staged.importedAt : canImport; %>
   <% if (staged.importedAt && failedDays) { %>

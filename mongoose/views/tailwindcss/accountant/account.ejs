@@ -9,22 +9,18 @@ const qs = (over = {}) => {
   return p.toString();
 };
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-
-  <div class="flex items-center gap-3 mb-1 flex-wrap">
-    <a href="/accountant" class="text-sm text-green-700 dark:text-green-400 hover:underline">&larr; All accounts</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold"><%= account.accountName %></h1>
-    <span class="text-xs text-gray-500 dark:text-gray-400"><%= account.accountId %></span>
-    <% if (!account.known) { %>
-      <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700">
-        no longer in KashFlow
-      </span>
-    <% } %>
-  </div>
-  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-    Every line KashFlow holds for this account, with the invoice or purchase it settles.
-  </p>
+<%
+  const _pill = '<span class="text-xs text-gray-500 dark:text-gray-400">' + escapeFn(String(account.accountId)) + '</span>'
+    + (account.known ? '' : ' <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700">no longer in KashFlow</span>');
+%>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: account.accountName,
+    icon: 'bi-bank',
+    titleHtml: _pill,
+    intro: 'Every line KashFlow holds for this account, with the invoice or purchase it settles.',
+    crumbs: [{ label: 'Bank reconciliation', href: '/accountant' }],
+  } }) %>
 
   <%- include('partials/_portal-nav', { active: 'overview' }) %>
 

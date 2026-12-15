@@ -9,14 +9,13 @@
   const _q = (k) => `/accident-report/quick?kind=${encodeURIComponent(k)}${site ? `&site=${site}` : ''}${from ? '&from=site-day' : ''}`;
   const _injury = kind === 'Injury';
 %>
-<div class="max-w-xl mx-auto py-6 px-3 sm:px-6 space-y-4">
-  <div class="flex items-start justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-lightning-charge text-red-600" aria-hidden="true"></i> Quick report</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Something that nearly hurt someone, did hurt someone, or damaged something. One line is enough.</p>
-    </div>
-    <a href="/accident-report" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">Full form</a>
-  </div>
+<div class="hcs-page hcs-page-form space-y-4">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Quick report',
+    icon: 'bi-lightning-charge',
+    intro: 'Something that nearly hurt someone, did hurt someone, or damaged something. One line is enough.',
+    actions: [{ href: '/accident-report', label: 'Full form', icon: 'bi-file-text' }],
+  } }) %>
 
   <% if (_injury) { %>
     <p class="text-sm text-red-800 dark:text-red-300 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-700 rounded-xl px-4 py-3">If someone is seriously hurt, call 999 first.</p>

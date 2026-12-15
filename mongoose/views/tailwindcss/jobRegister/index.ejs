@@ -53,20 +53,14 @@
   const costOf = (e) => (costs ? costs.byUuid[e.uuid] ?? null : null);
   const marginClass = (v) => (v < 0 ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-gray-100');
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <%- include('../partials/breadcrumbs', { crumbs, current: 'Job Register' }) %>
-
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-        <i class="bi bi-journal-text text-green-600 dark:text-green-400" aria-hidden="true"></i>
-        Job Register
-      </h1>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Jobs and their quotes and invoices, entered here first and checked against KashFlow. A job is won when it has a project number; open one to add a variation or a stage payment.
-      </p>
-    </div>
-    <div class="flex flex-wrap gap-2">
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Job Register',
+    icon: 'bi-journal-text',
+    intro: 'Jobs and their quotes and invoices, entered here first and checked against KashFlow. A job is won when it has a project number; open one to add a variation or a stage payment.',
+    crumbs: (crumbs || []).filter((c) => c.href !== '/' && c.href !== '/job-register'),
+    slot: true,
+  } }) %>
       <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
         <a href="/job-register/import" class="<%= secondaryBtn %> whitespace-nowrap"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i> Import workbook</a>
         <form method="POST" action="/job-register/sites" class="inline">
@@ -85,8 +79,7 @@
         </form>
       <% } %>
       <a href="#add" class="<%= primaryBtn %> whitespace-nowrap"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add a job</a>
-    </div>
-  </div>
+  <%- include('../partials/_page-header-end') %>
 
   <!-- Stage filter -->
   <div class="flex flex-wrap gap-2 mb-4" role="navigation" aria-label="Filter by stage">

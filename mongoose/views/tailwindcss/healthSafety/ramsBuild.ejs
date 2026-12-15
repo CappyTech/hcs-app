@@ -11,13 +11,13 @@
   const plantIds = new Set((rams.plant || []).map((p) => String(p.vehicleId)));
   const em = site.emergency || {};
 %>
-<div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
-  <a href="<%= linkTo('rams', rams.uuid) %>" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> Back to the RAMS</a>
-
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= rams.title %> · draft v<%= rams.version %></h1>
-    <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">Everything from the site and the task library is filled in. What makes it this site's RAMS is below: check each task, answer the site checklist, score the site hazards, and adjust the steps.</p>
-  </div>
+<div class="hcs-page space-y-5">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: `${rams.title} · draft v${rams.version}`,
+    icon: 'bi-clipboard2-check',
+    intro: "Everything from the site and the task library is filled in. What makes it this site's RAMS is below: check each task, answer the site checklist, score the site hazards, and adjust the steps.",
+    crumbs: [{ label: rams.title, href: linkTo('rams', rams.uuid) }],
+  } }) %>
 
   <!-- Part A: from the site -->
   <div class="<%= card %> space-y-3">

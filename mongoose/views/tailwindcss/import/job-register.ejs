@@ -40,24 +40,18 @@
     { n: counts.conflict + counts.skip + parsed.problems.length, label: "can't import", tone: 'text-red-700 dark:text-red-400' },
   ];
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <%- include('../partials/breadcrumbs', { crumbs, current: 'Import' }) %>
-
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-        <i class="bi bi-journal-text text-green-600 dark:text-green-400" aria-hidden="true"></i>
-        Check the Job Reg import
-      </h1>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        <span class="font-mono text-xs"><%= staged.fileName %></span> ·
-        <%= parsed.counts.quotes %> quotes<%= parsed.sheets.quotes ? ` from “${parsed.sheets.quotes}”` : '' %>,
-        <%= parsed.counts.jobs %> jobs<%= parsed.sheets.jobs ? ` from “${parsed.sheets.jobs}”` : '' %>;
-        <%= parsed.counts.pairs %> jobs matched to their quote by site, client and value.
-      </p>
-    </div>
-    <a href="/job-register/import" class="<%= secondaryBtn %> whitespace-nowrap"><i class="bi bi-arrow-left" aria-hidden="true"></i> Upload a different file</a>
-  </div>
+<div class="hcs-page">
+  <% const _esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); %>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Check the Job Reg import',
+    icon: 'bi-journal-text',
+    introHtml: `<span class="font-mono text-xs">${_esc(staged.fileName)}</span> · `
+      + `${_esc(parsed.counts.quotes)} quotes${parsed.sheets.quotes ? ` from “${_esc(parsed.sheets.quotes)}”` : ''}, `
+      + `${_esc(parsed.counts.jobs)} jobs${parsed.sheets.jobs ? ` from “${_esc(parsed.sheets.jobs)}”` : ''}; `
+      + `${_esc(parsed.counts.pairs)} jobs matched to their quote by site, client and value.`,
+    crumbs: (crumbs || []).filter((c) => c.href !== '/'),
+    actions: [{ href: '/job-register/import', label: 'Upload a different file', icon: 'bi-arrow-left' }],
+  } }) %>
 
   <% if (staged.importedAt) { %>
     <div class="rounded-2xl border border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 p-4 mb-6 text-sm text-gray-700 dark:text-gray-300">

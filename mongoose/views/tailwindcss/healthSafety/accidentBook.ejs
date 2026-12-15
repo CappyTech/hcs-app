@@ -6,17 +6,16 @@
   const _fmt = (d) => (d ? new Date(d).toISOString().slice(0, 16).replace('T', ' ') : '');
   const _riddor = (r) => (r.riddorReportable === true ? (r.riddorReportedDate ? 'Reported' : 'To report') : (r.riddorReportable === false ? 'No' : '—'));
 %>
-<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-journal-medical text-red-600" aria-hidden="true"></i> Accident book</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Health data: keep what you read here to yourself. Opening an entry is logged.</p>
-    </div>
-    <div class="flex gap-3">
-      <a href="/overview/accidentReport" class="text-sm text-green-700 dark:text-green-400 hover:underline">Overview</a>
-      <a href="/accident-report" class="text-sm text-green-700 dark:text-green-400 hover:underline">Report one</a>
-    </div>
-  </div>
+<div class="hcs-page space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Accident book',
+    icon: 'bi-journal-medical',
+    intro: 'Health data: keep what you read here to yourself. Opening an entry is logged.',
+    actions: [
+      { href: '/overview/accidentReport', label: 'Overview', icon: 'bi-graph-up' },
+      { href: '/accident-report', label: 'Report one', icon: 'bi-plus-lg' },
+    ],
+  } }) %>
 
   <form method="GET" action="/accidents" class="flex flex-wrap gap-3 items-end">
     <select name="status" aria-label="Status" class="<%= _input %>">

@@ -2,18 +2,14 @@
   const th = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
   const unmatched = matches.filter((m) => !m.employee);
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
 
-  <div class="flex items-center gap-3">
-    <a href="/payroll/staffology" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Pay vs attendance</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">Staffology employees</h1>
-  </div>
-
-  <p class="text-sm text-gray-700 dark:text-gray-300">
-    A Staffology employee is matched to an hcs-app employee when its payroll code equals the employee's
-    <strong>Payroll ID</strong> (Payroll settings on the employee). Linking sets that Payroll ID.
-  </p>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Staffology employees',
+    icon: 'bi-people',
+    introHtml: 'A Staffology employee is matched to an hcs-app employee when its payroll code equals the employee\'s <strong>Payroll ID</strong> (Payroll settings on the employee). Linking sets that Payroll ID.',
+    crumbs: [{ label: 'Payroll', href: '/payroll/dashboard' }, { label: 'Pay vs attendance', href: '/payroll/staffology' }],
+  } }) %>
 
   <% if (locals.staffologyMode) { %>
   <div class="flex flex-wrap items-center justify-between gap-3 border border-gray-200 dark:border-gray-700 rounded-xl p-4 bg-white dark:bg-gray-900">

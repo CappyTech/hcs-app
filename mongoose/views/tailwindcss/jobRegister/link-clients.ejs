@@ -11,22 +11,13 @@
   const th = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 whitespace-nowrap';
   const td = 'px-4 py-3 text-gray-900 dark:text-gray-100 align-middle';
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <%- include('../partials/breadcrumbs', { crumbs, current: 'Link clients' }) %>
-
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-        <i class="bi bi-link-45deg text-green-600 dark:text-green-400" aria-hidden="true"></i>
-        Link clients to KashFlow customers
-      </h1>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400 max-w-3xl">
-        <%= total %> register row<%= total === 1 ? '' : 's' %> have a client typed in rather than chosen from KashFlow.
-        Rows whose quote, project or invoice is in KashFlow take the customer on that record; the rest are linked by client below.
-      </p>
-    </div>
-    <a href="/job-register" class="<%= secondaryBtn %> whitespace-nowrap"><i class="bi bi-arrow-left" aria-hidden="true"></i> Job Register</a>
-  </div>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Link clients to KashFlow customers',
+    icon: 'bi-link-45deg',
+    intro: `${total} register row${total === 1 ? '' : 's'} have a client typed in rather than chosen from KashFlow. Rows whose quote, project or invoice is in KashFlow take the customer on that record; the rest are linked by client below.`,
+    crumbs: (crumbs || []).filter((c) => c.href !== '/'),
+  } }) %>
 
   <% const kfRows = (typeof fromKashflow !== 'undefined' ? fromKashflow : []).reduce((t, c) => t + c.count, 0); %>
   <% if (kfRows) { %>

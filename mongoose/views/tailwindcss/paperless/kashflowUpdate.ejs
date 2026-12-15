@@ -7,18 +7,13 @@
   const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent';
   const _th = 'px-3 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-
-  <div class="flex items-center gap-3 mb-6">
-    <a href="/paperless/ocr/<%= doc.paperlessId %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Back to document</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold">Update purchase #<%= doc.kashflowPurchaseNumber %> in KashFlow</h1>
-  </div>
-
-  <p class="mb-4 text-sm text-gray-600 dark:text-gray-400 max-w-3xl">
-    Correct each line's description, quantity, rate or VAT. Everything else stays as KashFlow has it: the supplier, dates, reference, and each line's nominal code, project and VAT rate.
-    The corrected lines must come to the invoice's totals to the penny.
-  </p>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: `Update purchase #${doc.kashflowPurchaseNumber} in KashFlow`,
+    icon: 'bi-pencil-square',
+    crumbs: [{ label: 'All documents', href: '/paperless/ocr' }, { label: `Document #${doc.paperlessId}`, href: `/paperless/ocr/${doc.paperlessId}` }],
+    intro: "Correct each line's description, quantity, rate or VAT. Everything else stays as KashFlow has it: the supplier, dates, reference, and each line's nominal code, project and VAT rate. The corrected lines must come to the invoice's totals to the penny.",
+  } }) %>
 
   <% if (blocked) { %>
     <div class="mb-4 p-4 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200 text-sm" data-update-blocked>

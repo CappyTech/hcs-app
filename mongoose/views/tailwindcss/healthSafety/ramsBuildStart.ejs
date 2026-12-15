@@ -4,13 +4,13 @@
   const hintCls = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
   const byCategory = tasks.reduce((m, t) => { const k = t.category || 'Other'; (m[k] = m[k] || []).push(t); return m; }, {});
 %>
-<div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-5">
-  <a href="/rams" class="inline-flex items-center gap-1.5 text-sm text-green-700 dark:text-green-400 hover:underline font-medium"><i class="bi bi-arrow-left"></i> RAMS</a>
-
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Build a RAMS</h1>
-    <p class="text-sm text-gray-700 dark:text-gray-300 mt-1">Pick the site and tick the kinds of work. Their hazards, controls, steps and PPE come from the task library; next you check them for this site and answer the site checklist.</p>
-  </div>
+<div class="hcs-page hcs-page-form space-y-5">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Build a RAMS',
+    icon: 'bi-clipboard2-plus',
+    intro: 'Pick the site and tick the kinds of work. Their hazards, controls, steps and PPE come from the task library; next you check them for this site and answer the site checklist.',
+    crumbs: [{ label: 'RAMS', href: '/rams' }],
+  } }) %>
 
   <% if (!sites.length) { %>
     <p class="text-sm text-amber-700 dark:text-amber-400">There are no open sites you can build RAMS for.</p>

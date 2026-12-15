@@ -1,5 +1,10 @@
-<div class="max-w-xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <h1 class="text-2xl font-semibold mb-6 text-gray-900 dark:text-gray-100">Edit CIS Details</h1>
+<div class="hcs-page hcs-page-form">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Edit CIS details',
+    icon: 'bi-building',
+    intro: 'Pick a supplier to set their CIS tax rate and HMRC references.',
+    crumbs: [{ label: 'Suppliers', href: '/suppliers' }],
+  } }) %>
 
   <% if (suppliers.length === 0) { %>
     <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">

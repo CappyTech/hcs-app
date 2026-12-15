@@ -3,13 +3,14 @@ const gbp = (n) => '£' + Number(n || 0).toLocaleString('en-GB', { minimumFracti
 const payable = (verification.lines || []).filter(l => l.ok);
 const blocked = (verification.lines || []).filter(l => !l.ok);
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page hcs-page-form">
 
-  <div class="flex items-center gap-3 mb-6">
-    <a href="/payments/bulk" class="text-sm text-green-700 dark:text-green-400 hover:underline">&larr; Back to selection</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-2xl font-bold">Confirm bulk payment</h1>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Confirm bulk payment',
+    icon: 'bi-cash-stack',
+    intro: 'Check the payment below before it is recorded in KashFlow.',
+    crumbs: [{ label: 'Bulk supplier payment', href: '/payments/bulk' }],
+  } }) %>
 
   <% if (blocked.length) { %>
     <div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 dark:bg-amber-900/30 dark:border-amber-700 p-4">

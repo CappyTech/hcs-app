@@ -1,9 +1,10 @@
-<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
 
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <h1 class="text-xl font-bold">Audit Log</h1>
-    <span class="text-xs text-gray-400 dark:text-gray-500"><%= total.toLocaleString() %> entries</span>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Audit log',
+    icon: 'bi-journal-check',
+    intro: `Who created, changed, deleted or opened records, and when. ${total.toLocaleString()} entries.`,
+  } }) %>
 
   <!-- Filters -->
   <form method="GET" action="/audit" class="flex flex-wrap items-end gap-3 text-sm">

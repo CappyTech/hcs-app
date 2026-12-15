@@ -1,14 +1,11 @@
-<div class="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: { crumbs: [{ label: 'Email hub', href: '/settings/how-things-work/emails' }],
+    title: 'Compose email',
+    icon: 'bi-pencil-square',
+    introHtml: 'Send an email to one user or everyone in a role. Sent as an <strong>admin</strong> message.',
+  } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-blue-500 to-sky-500"></div>
     <div class="p-6 sm:p-8">
-      <div class="flex justify-between items-center mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-pencil-square text-blue-500"></i> Compose Email</h1>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Send an email to one user or everyone in a role. Sent as an <strong>admin</strong> message.</p>
-        </div>
-        <a href="/settings/how-things-work/emails" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Email hub</a>
-      </div>
 
       <p class="text-xs text-gray-500 dark:text-gray-400 mb-5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3">
         <i class="bi bi-info-circle"></i>

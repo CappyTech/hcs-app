@@ -7,14 +7,13 @@
   const _day = (d) => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' });
   const _who = (a) => (a.operatives || []).length ? `${a.operatives.join(', ')} (${a.name})` : a.name;
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Toolbox talks given</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Who heard which talk, where and when.</p>
-    </div>
-    <a href="/toolbox-talks" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">← Toolbox talks</a>
-  </div>
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Toolbox talks given',
+    icon: 'bi-list-check',
+    intro: 'Who heard which talk, where and when.',
+    crumbs: [{ label: 'Toolbox talks', href: '/toolbox-talks' }],
+  } }) %>
 
   <% if (sites.length > 1) { %>
     <form method="GET" action="/toolbox-talks/given" class="flex flex-col sm:flex-row gap-3 sm:items-end">

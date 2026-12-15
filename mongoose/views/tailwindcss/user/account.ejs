@@ -1,15 +1,13 @@
-<!-- Sub-navigation between the account-related pages -->
-<div class="max-w-6xl mx-auto mb-4 px-4 sm:px-6 lg:px-8 pt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-  <h1 class="w-full text-2xl font-bold text-gray-900 dark:text-gray-100">Account Settings</h1>
-  <a href="/user/profile" class="inline-flex items-center gap-1 text-green-600 dark:text-green-400 hover:underline text-sm font-medium">
-    <i class="bi bi-person-circle"></i> View Profile
-  </a>
-  <a href="/user/account/settings/notifications" class="inline-flex items-center gap-1 text-green-600 dark:text-green-400 hover:underline text-sm font-medium">
-    <i class="bi bi-bell"></i> Notification Settings
-  </a>
-</div>
-
-<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+<div class="hcs-page">
+<%- include('../partials/_page-header', { pageHeader: {
+  title: 'Account Settings',
+  icon: 'bi-gear',
+  intro: 'Your sign-in methods, password, account details and how the app looks for you.',
+  actions: [
+    { href: '/user/profile', label: 'View Profile', icon: 'bi-person-circle' },
+    { href: '/user/account/settings/notifications', label: 'Notification Settings', icon: 'bi-bell' },
+  ],
+} }) %>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
   <!-- LEFT: Passkeys, then TOTP -->
   <div class="space-y-6">

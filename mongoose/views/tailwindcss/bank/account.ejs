@@ -9,18 +9,15 @@ const qs = (over = {}) => {
   return p.toString();
 };
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
 
-  <div class="flex items-center gap-3 mb-6">
-    <a href="/bank" class="text-sm text-green-700 dark:text-green-400 hover:underline">&larr; All accounts</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold"><%= account.accountName %></h1>
-    <% if (!account.known) { %>
-      <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700">
-        deleted in KashFlow
-      </span>
-    <% } %>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: account.accountName,
+    icon: 'bi-bank',
+    titleHtml: account.known ? '' : '<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700">deleted in KashFlow</span>',
+    intro: 'Every line KashFlow holds for this bank account, so each one can be matched to its invoice or purchase.',
+    crumbs: [{ label: 'Bank reconciliation', href: '/bank' }],
+  } }) %>
 
   <div class="mb-4">
     <%- include('partials/_pullLive', { action: '/bank/accounts/' + account.accountId + '/pull' }) %>

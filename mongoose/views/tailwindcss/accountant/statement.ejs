@@ -20,18 +20,21 @@
   }
 </style>
 
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
 
-  <div class="flex items-center gap-3 mb-1 flex-wrap no-print">
-    <a href="/accountant/statements" class="text-sm text-green-700 dark:text-green-400 hover:underline">&larr; Statements</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold"><%= statementImport.originalFileName || statementImport.uuid %></h1>
+  <div class="no-print">
+    <%- include('../partials/_page-header', { pageHeader: {
+      title: statementImport.originalFileName || statementImport.uuid,
+      icon: 'bi-file-earmark-text',
+      intro: 'One loaded bank statement, line by line, with the KashFlow entry each line matches.',
+      crumbs: [{ label: 'Bank reconciliation', href: '/accountant' }, { label: 'Statements', href: '/accountant/statements' }],
+    } }) %>
   </div>
 
   <div class="hidden print:block mb-4">
-    <h1 class="text-xl font-bold">
+    <p class="text-xl font-bold">
       <%= statementImport.accountName || statementImport.accountId %> &mdash; bank statement
-    </h1>
+    </p>
   </div>
 
   <div class="no-print"><%- include('partials/_portal-nav', { active: 'statements' }) %></div>

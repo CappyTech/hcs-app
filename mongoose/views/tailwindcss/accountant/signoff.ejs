@@ -1,9 +1,10 @@
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
 
-  <h1 class="text-2xl font-bold mb-1">Signed periods</h1>
-  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-    Periods a reviewer has closed, with the balance they signed against.
-  </p>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Signed periods',
+    icon: 'bi-check2-square',
+    intro: 'Periods a reviewer has closed, with the balance they signed against.',
+  } }) %>
 
   <%- include('partials/_portal-nav', { active: 'signoff' }) %>
 

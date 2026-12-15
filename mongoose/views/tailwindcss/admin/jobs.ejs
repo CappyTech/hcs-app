@@ -17,22 +17,14 @@
   const csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
   const runConfirm = (job) => job.manual ? `Run "${job.title}" now? This job only runs when someone starts it.` : null;
 %>
-<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
 
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
-        <i class="bi bi-gear-wide-connected text-green-600"></i> Background Jobs
-      </h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-        Work the app does on a timer. Open a job to see what it does and what its last run found.
-      </p>
-    </div>
-    <div class="flex gap-4 text-sm whitespace-nowrap">
-      <a href="/tasks/upcoming" class="text-indigo-600 hover:underline dark:text-indigo-400">Upcoming system tasks</a>
-      <a href="/admin" class="text-indigo-600 hover:underline dark:text-indigo-400">← Admin</a>
-    </div>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Background jobs',
+    icon: 'bi-gear-wide-connected',
+    intro: 'Work the app does on a timer. Open a job to see what it does and what its last run found.',
+    actions: [{ href: '/tasks/upcoming', label: 'Upcoming system tasks', icon: 'bi-calendar-event' }],
+  } }) %>
 
   <!-- Hidden forms the Run buttons point at (a form can't sit inside <summary>) -->
   <% groups.forEach((g) => { g.jobs.forEach((job) => { %>

@@ -283,7 +283,7 @@ describe('H4 wiring', () => {
   });
 
   it('the Documents overview links to the queues', () => {
-    assert.match(read('mongoose/views/tailwindcss/overview/documents.ejs'), /href="\/paperless\/queues"/);
+    assert.match(read('mongoose/views/tailwindcss/overview/documents.ejs'), /href: '\/paperless\/queues'/);
   });
 });
 

@@ -67,23 +67,14 @@
     cis: 'border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300',
   };
 %>
-<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <%- include('../partials/breadcrumbs', { crumbs, current: title }) %>
-
-  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= title %>: <%= job.site %></h1>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400 flex flex-wrap items-center gap-2">
-        <span><%= job.client %></span>
-        <span class="text-[11px] px-2 py-0.5 rounded-full border <%= stagePill[stage] %>"><%= stageLabels[stage] %></span>
-        <% if (job.inKashflow) { %><span>Entered in KashFlow</span><% } %>
-      </p>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <% if (canEdit) { %><a href="/job-register/<%= job.uuid %>/edit" class="<%= secondaryBtn %>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit job</a><% } %>
-      <a href="/job-register" class="<%= secondaryBtn %>"><i class="bi bi-arrow-left" aria-hidden="true"></i> Job Register</a>
-    </div>
-  </div>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: `${title}: ${job.site}`,
+    titleHtml: `<span class="text-[11px] px-2 py-0.5 rounded-full border ${stagePill[stage]}">${stageLabels[stage]}</span>`,
+    intro: job.client + (job.inKashflow ? ' · Entered in KashFlow' : ''),
+    crumbs: (crumbs || []).filter((c) => c.href !== '/' && c.href !== `/job-register/${job.uuid}`),
+    actions: [canEdit ? { href: `/job-register/${job.uuid}/edit`, label: 'Edit job', icon: 'bi-pencil' } : null],
+  } }) %>
 
   <div class="grid lg:grid-cols-3 gap-4 mb-6">
     <!-- The job -->

@@ -2,14 +2,13 @@
   Data check (admin): records whose page can't be opened because of a missing,
   malformed or shared uuid (dataCheckService). Read only.
 %>
-<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-clipboard2-pulse text-green-600" aria-hidden="true"></i> Data check</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Finds records that appear in lists but whose page won't open. This page only looks; it changes nothing.</p>
-    </div>
-    <a href="/settings/system/data-check" class="text-sm bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg font-medium whitespace-nowrap">Check again</a>
-  </div>
+<div class="hcs-page space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Data check',
+    icon: 'bi-clipboard2-pulse',
+    intro: "Finds records that appear in lists but whose page won't open. This page only looks; it changes nothing.",
+    actions: [{ href: '/settings/system/data-check', label: 'Check again', icon: 'bi-arrow-clockwise' }],
+  } }) %>
 
   <% if (result.failed.length) { %>
     <div id="data-check-failed" class="bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-2xl p-4 text-sm text-amber-800 dark:text-amber-300">

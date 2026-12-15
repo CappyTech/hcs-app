@@ -11,24 +11,16 @@ const spotText = (list) => {
 };
 %>
 <link rel="stylesheet" href="/resources/vendor/pdfjs/pdf_viewer.css">
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
   <% const _from = locals.fromDoc || null; const _fromQs = _from ? `&from=${_from}` : ''; %>
-  <div class="flex flex-wrap items-center gap-3">
-    <% if (_from) { %>
-      <%# Opened from a document's entry screen: back there first %>
-      <a href="/paperless/ocr/<%= _from %>/entry" class="text-sm text-green-700 dark:text-green-400 hover:underline" data-back-to-document>← Back to document #<%= _from %></a>
-      <a href="/paperless/reading" class="text-sm text-green-700 dark:text-green-400 hover:underline">Reading accuracy</a>
-    <% } else { %>
-      <a href="/paperless/reading" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Reading accuracy</a>
-    <% } %>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold"><%= detail.name %></h1>
-  </div>
-  <p class="text-sm text-gray-500 dark:text-gray-400 -mt-4">
-    What hcs-app has learned about where <%= detail.name %> puts things on its invoices.
-    It learns from every invoice you save. You can also point a field out by hand, give it extra label words to look for, or make it forget.
-    <% if (detail.invoicesLearned) { %>Learned from <%= detail.invoicesLearned %> saved invoice<%= detail.invoicesLearned === 1 ? '' : 's' %>.<% } %>
-  </p>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: detail.name,
+    icon: 'bi-bullseye',
+    intro: `What hcs-app has learned about where ${detail.name} puts things on its invoices. It learns from every invoice you save. You can also point a field out by hand, give it extra label words to look for, or make it forget.`
+      + (detail.invoicesLearned ? ` Learned from ${detail.invoicesLearned} saved invoice${detail.invoicesLearned === 1 ? '' : 's'}.` : ''),
+    // Opened from a document's entry screen: that document comes first
+    crumbs: (_from ? [{ label: `Document #${_from}`, href: `/paperless/ocr/${_from}/entry` }] : []).concat([{ label: 'Reading accuracy', href: '/paperless/reading' }]),
+  } }) %>
 
   <div class="grid lg:grid-cols-5 gap-6"
        data-supplier-teach

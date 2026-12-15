@@ -7,15 +7,13 @@
   const _label = 'block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1';
   const _until = new Date(expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London' });
 %>
-<div class="max-w-2xl mx-auto py-8 px-3 sm:px-6 space-y-5">
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-person-vcard text-orange-600" aria-hidden="true"></i> Upload your cards</h1>
-    <p class="text-sm text-gray-600 dark:text-gray-300 mt-1">
-      For <strong><%= firmName %></strong><%= siteTitle ? ` working on ${siteTitle}` : '' %>.
-      Add each operative's card (CSCS, CPCS, NPORS, chainsaw tickets and so on) with a clear photo of the front.
-      Send them all at once: this link works once, until <%= _until %>.
-    </p>
-  </div>
+<div class="hcs-page hcs-page-form space-y-5">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Upload your cards',
+    icon: 'bi-person-vcard',
+    intro: `For ${firmName}${siteTitle ? ` working on ${siteTitle}` : ''}. Add each operative's card (CSCS, CPCS, NPORS, chainsaw tickets and so on) with a clear photo of the front. Send them all at once: this link works once, until ${_until}.`,
+    crumbs: false,
+  } }) %>
 
   <form method="POST" action="/upload-cards" enctype="multipart/form-data" class="space-y-4">
     <%- include('../partials/csrfHidden') %>

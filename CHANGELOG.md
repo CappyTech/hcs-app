@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.213.0] - 2026-12-15
+
+### Changed
+- **Every page has the same header.** Each page now opens with one shared header (`partials/_page-header.ejs`): a breadcrumb, the title, one line on what the page is for, and the page's buttons on the right. Older pages that had a small, centred, extra-large or boxed-in title (bank, CIS, payroll, Paperless, company documents, admin and settings pages, the website editor, daily attendance and others), and the shared list, form, delete, upload and record pages, all use it. The old green strip across the top of cards that held a title is gone.
+- **The CIS return page is redone.** Its title says which return it is, for example "CIS return — month 9 (6 Dec 2026 – 5 Jan 2027)", with the tax year under it and small Month 8 / Month 10 buttons beside it, in place of the big green buttons and the "9, 2026" heading. The figures, subcontractor table, purchases and submission-date forms are unchanged, laid out in the standard cards.
+- **One page width rule.** Pages are the standard width (as the overviews are), a wide table gets more room, and a page that is just one form is narrower. The Layout width in Account Settings still widens or narrows them.
+- **Breadcrumbs everywhere.** A page without its own trail shows Home › the menu area it is under. Settings pages show Settings › area, then the page they were opened from (for example Email hub › Email outbox), which brings back the links to the parent page that some settings pages had lost.
+- A test now fails if a page writes its own title instead of using the shared header (sign-in screens, error screens and printed documents are listed as exceptions).
+
 ## [6.212.0] - 2026-12-15
 
 ### Added

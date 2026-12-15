@@ -1,8 +1,11 @@
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <nav class="text-sm mb-2"><a href="/documents" class="text-green-700 dark:text-green-400 hover:underline">← Documents</a></nav>
-  <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 lg:gap-6 mb-6">
-    <h1 class="text-2xl font-bold text-center lg:text-left"><%= title %></h1>
-    <div class="flex items-center gap-3">
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title,
+    icon: 'bi-files',
+    intro: 'Every document read from Paperless. Search them, or open one to see its details.',
+    crumbs: [{ label: 'Documents', href: '/documents' }],
+    slot: true,
+  } }) %>
       <% const _openIds = (items || []).map(it => it.paperlessId).filter(id => id != null).sort((a, b) => Number(a) - Number(b)); %>
       <button type="button" id="open-all-tabs" data-ids='<%= JSON.stringify(_openIds) %>'
               class="text-sm bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition shadow-sm font-medium disabled:opacity-50"
@@ -10,8 +13,7 @@
         Open all in new tabs (<%= _openIds.length %>)
       </button>
       <a href="/paperless/ingest" class="text-sm text-green-700 dark:text-green-400 hover:underline">Ingest tracker</a>
-    </div>
-  </div>
+  <%- include('../partials/_page-header-end') %>
 
   <form method="get" class="mb-4 flex flex-wrap gap-3 items-center" id="list-controls">
     <input name="q" value="<%= q %>" aria-label="Search documents" placeholder="Search title/OCR/correspondent/type"

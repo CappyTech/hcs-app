@@ -9,19 +9,18 @@
   const card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4';
   const runLabel = (r) => `${r.PayPeriod} ${r.Period}${r.Ordinal > 1 ? ` (run ${r.Ordinal})` : ''}`;
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
 
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">Payroll</h1>
-      <p class="text-sm text-gray-500 dark:text-gray-400">Run in Staffology. Pay runs, HMRC submissions and pensions are done there; hcs-app shows the results.</p>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <a href="/payroll/runs" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm"><i class="bi bi-cash-stack"></i> Pay runs</a>
-      <a href="/payroll/staffology/employees" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm"><i class="bi bi-people"></i> Staffology employees</a>
-      <a href="https://app.staffology.co.uk/home/dashboard" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm"><i class="bi bi-box-arrow-up-right"></i> Open Staffology</a>
-    </div>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Payroll',
+    icon: 'bi-cash-coin',
+    intro: 'Run in Staffology. Pay runs, HMRC submissions and pensions are done there; hcs-app shows the results.',
+    actions: [
+      { href: '/payroll/runs', label: 'Pay runs', icon: 'bi-cash-stack' },
+      { href: '/payroll/staffology/employees', label: 'Staffology employees', icon: 'bi-people' },
+      { href: 'https://app.staffology.co.uk/home/dashboard', label: 'Open Staffology', icon: 'bi-box-arrow-up-right', external: true },
+    ],
+  } }) %>
 
   <% if (!summary) { %>
     <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">

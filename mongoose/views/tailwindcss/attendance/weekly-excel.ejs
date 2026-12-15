@@ -1,26 +1,13 @@
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-
-  <!-- Week Navigation -->
-  <div class="flex flex-wrap justify-between items-center gap-y-3 mb-6 print:hidden">
-    <a href="/weekly/<%= previousYear %>/<%= previousWeek %>"
-      class="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg px-5 py-2.5 text-sm font-medium transition shadow-sm">
-      &laquo; Previous Week
-    </a>
-    <div class="text-center flex-grow basis-full sm:basis-auto order-first sm:order-none sm:mx-4">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Weekly Attendance</h1>
-      <p class="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
-        Tax Week <%= taxWeekNumber %> &mdash; <%= taxYear %>/<%= taxYear + 1 %>
-      </p>
-    </div>
-    <a href="/weekly/<%= nextYear %>/<%= nextWeek %>"
-      class="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg px-5 py-2.5 text-sm font-medium transition shadow-sm">
-      Next Week &raquo;
-    </a>
-  </div>
-
-  <p class="text-center mb-6 text-gray-700 dark:text-gray-300">
-    From <%= fmtDate(startDate, 'do MMMM yyyy') %> to <%= fmtDate(endDate, 'do MMMM yyyy') %>
-  </p>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Weekly attendance',
+    icon: 'bi-table',
+    intro: `Tax week ${taxWeekNumber}, ${taxYear}/${taxYear + 1}. From ${fmtDate(startDate, 'do MMMM yyyy')} to ${fmtDate(endDate, 'do MMMM yyyy')}.`,
+    actions: [
+      { href: `/weekly/${previousYear}/${previousWeek}`, label: 'Previous week', icon: 'bi-chevron-left' },
+      { href: `/weekly/${nextYear}/${nextWeek}`, label: 'Next week', icon: 'bi-chevron-right' },
+    ],
+  } }) %>
 
   <%
     // Two-stage approval: site-approved records still wait for the final step

@@ -1,9 +1,10 @@
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
 
-  <h1 class="text-2xl font-bold mb-1">Bank reconciliation</h1>
-  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-    <%= locals.companyShortName || 'Company' %> bank accounts as recorded in KashFlow, with the supporting document for each line.
-  </p>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Bank reconciliation',
+    icon: 'bi-bank',
+    intro: `${locals.companyShortName || 'Company'} bank accounts as recorded in KashFlow, with the supporting document for each line.`,
+  } }) %>
 
   <%- include('partials/_portal-nav', { active: 'overview' }) %>
 

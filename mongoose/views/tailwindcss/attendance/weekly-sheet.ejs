@@ -30,27 +30,18 @@
   const dueClass = { overdue: 'text-red-700 dark:text-red-400 font-semibold', soon: 'text-amber-700 dark:text-amber-400 font-semibold', ok: 'text-gray-700 dark:text-gray-300' };
   const hasLocations = sheet.choices.some((c) => c.group === 'Locations');
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <%- include('../partials/breadcrumbs', { crumbs, current: 'Weekly sheet' }) %>
-
-  <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-    <div class="min-w-0">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-        <i class="bi bi-table text-green-600 dark:text-green-400" aria-hidden="true"></i>
-        Weekly attendance
-      </h1>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Monday <%= fmtDay(week.days[0]) %> to Sunday <%= fmtDay(week.days[6]) %>.
-        Pick where each person is: a job won in the <a href="/job-register?stage=won" class="text-green-700 dark:text-green-400 hover:underline">Job Register</a> and not completed, a location, Off or Sick. Days you add are planned. On the day, each person confirms theirs or the site manager marks it attended on the <a href="/daily" class="text-green-700 dark:text-green-400 hover:underline">daily page</a>, then it's approved as usual.
-      </p>
-    </div>
-    <div class="flex flex-wrap gap-2 print:hidden">
-      <a href="<%= withGroup(`/weekly-sheet/${week.previous}`) %>" class="<%= secondaryBtn %>"><i class="bi bi-chevron-left" aria-hidden="true"></i> Previous week</a>
-      <% if (week.monday !== week.thisWeek) { %><a href="<%= withGroup('/weekly-sheet') %>" class="<%= secondaryBtn %>">This week</a><% } else { %><span class="<%= secondaryBtn %> opacity-50 cursor-default pointer-events-none" aria-disabled="true" aria-current="page">This week</span><% } %>
-      <a href="<%= withGroup(`/weekly-sheet/${week.next}`) %>" class="<%= secondaryBtn %>">Next week <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-    </div>
-  </div>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Weekly attendance',
+    icon: 'bi-table',
+    introHtml: `Monday ${fmtDay(week.days[0])} to Sunday ${fmtDay(week.days[6])}. Pick where each person is: a job won in the <a href="/job-register?stage=won" class="text-green-700 dark:text-green-400 hover:underline">Job Register</a> and not completed, a location, Off or Sick. Days you add are planned. On the day, each person confirms theirs or the site manager marks it attended on the <a href="/daily" class="text-green-700 dark:text-green-400 hover:underline">daily page</a>, then it's approved as usual.`,
+    crumbs: (locals.crumbs || []).slice(1),
+    slot: true,
+  } }) %>
+    <a href="<%= withGroup(`/weekly-sheet/${week.previous}`) %>" class="<%= secondaryBtn %>"><i class="bi bi-chevron-left" aria-hidden="true"></i> Previous week</a>
+    <% if (week.monday !== week.thisWeek) { %><a href="<%= withGroup('/weekly-sheet') %>" class="<%= secondaryBtn %>">This week</a><% } else { %><span class="<%= secondaryBtn %> opacity-50 cursor-default pointer-events-none" aria-disabled="true" aria-current="page">This week</span><% } %>
+    <a href="<%= withGroup(`/weekly-sheet/${week.next}`) %>" class="<%= secondaryBtn %>">Next week <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+  <%- include('../partials/_page-header-end') %>
 
   <!-- Group filter, as the spreadsheet's colour key -->
   <div class="flex flex-wrap gap-2 mb-4 print:hidden" role="navigation" aria-label="Filter by group">

@@ -9,23 +9,20 @@ function statusBadge(s) {
   return map[s] || map.cancelled;
 }
 %>
-<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: { crumbs: [{ label: 'Email hub', href: '/settings/how-things-work/emails' }],
+    title: 'Email outbox',
+    icon: 'bi-inboxes',
+    introHtml: `The 100 most recent${(typeof status !== 'undefined' && status) || (typeof type !== 'undefined' && type) ? ' matching' : ''} notifications. Delivery runs on the <code>notification-outbox</code> job.`,
+    slot: true,
+  } }) %>
+    <% if (typeof failedCount !== 'undefined' && failedCount > 0) {
+         const oldN = typeof failedOld !== 'undefined' ? failedOld : 0; %>
+      <%- include('emailFailedActions.ejs', { recent: Math.max(0, failedCount - oldN), old: oldN, days: typeof staleDays !== 'undefined' ? staleDays : 7, back: '' }) %>
+    <% } %>
+  <%- include('../partials/_page-header-end') %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-blue-500 to-sky-500"></div>
     <div class="p-6 sm:p-8">
-      <div class="flex justify-between items-center mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-inboxes text-blue-500"></i> Email Outbox</h1>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">The 100 most recent<%= (typeof status !== 'undefined' && status) || (typeof type !== 'undefined' && type) ? ' matching' : '' %> notifications. Delivery runs on the <code>notification-outbox</code> job.</p>
-        </div>
-        <div class="flex items-center gap-3">
-          <% if (typeof failedCount !== 'undefined' && failedCount > 0) {
-               const oldN = typeof failedOld !== 'undefined' ? failedOld : 0; %>
-            <%- include('emailFailedActions.ejs', { recent: Math.max(0, failedCount - oldN), old: oldN, days: typeof staleDays !== 'undefined' ? staleDays : 7, back: '' }) %>
-          <% } %>
-          <a href="/settings/how-things-work/emails" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Email hub</a>
-        </div>
-      </div>
 
       <%
         const curStatus = typeof status !== 'undefined' ? status : '';

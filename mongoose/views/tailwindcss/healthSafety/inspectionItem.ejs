@@ -8,12 +8,12 @@
   const _label = Object.fromEntries((type?.checklist || []).map((c) => [c.key, c.label]));
   const _stateText = { ok: 'In date', due: 'Due today', overdue: 'Overdue', 'out-of-use': 'Out of use', removed: 'Off site' };
 %>
-<div class="max-w-3xl mx-auto py-6 px-3 sm:px-6 space-y-5">
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= item.label %></h1>
-    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><%= item.typeLabel %> · <%= site ? site.title : '' %> · <%= _stateText[item.due.state] || '' %></p>
-    <p class="mt-2"><a href="/inspect<%= site ? `?site=${site.uuid}` : '' %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Inspections</a></p>
-  </div>
+<div class="hcs-page hcs-page-form space-y-5">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: item.label,
+    intro: [item.typeLabel, site ? site.title : '', _stateText[item.due.state] || ''].join(' · '),
+    crumbs: [{ label: 'Inspections', href: `/inspect${site ? `?site=${site.uuid}` : ''}` }],
+  } }) %>
 
   <% if (type) { %><p class="text-xs text-gray-500 dark:text-gray-400"><%= type.law %></p><% } %>
 

@@ -186,7 +186,7 @@ describe('mail rule wiring', () => {
     assert.match(read('mongoose/services/jobRegistry.js'), /scheduler\.register\('paperless-mail-rules'/);
     assert.match(read('mongoose/routes/paperlessRoutes.js'), /"\/paperless\/mail-rules", \.\.\.docs\("view"\), mailRuleCtrl\.getGuide/);
     assert.match(read('mongoose/config/rolePermissionsConfig.js'), /'\/paperless\/mail-rules':\s+\['admin'\]/);
-    assert.match(read('mongoose/views/tailwindcss/paperless/queue.ejs'), /href="\/paperless\/mail-rules"/);
+    assert.match(read('mongoose/views/tailwindcss/paperless/queue.ejs'), /href: '\/paperless\/mail-rules'/);
     const bank = read('mongoose/views/tailwindcss/bank/statements.ejs');
     assert.match(bank, /showMailRulesLink[\s\S]*href="\/paperless\/mail-rules"/);
     assert.ok(!/bank statements mailbox/.test(bank));

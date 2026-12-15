@@ -240,9 +240,12 @@ describe('bank views', () => {
 
       it('is a fragment, not a full page', async () => {
         const html = await render(view, cases.full);
-        for (const tag of ['<html', '<head', '<body', '<nav']) {
-          assert.ok(!html.toLowerCase().includes(tag), `contains ${tag}`);
+        // Whole tags only: the page header's <header> and its breadcrumb
+        // <nav aria-label="Breadcrumb"> belong in a fragment.
+        for (const tag of ['html', 'head', 'body']) {
+          assert.ok(!new RegExp(`<${tag}[\\s>]`, 'i').test(html), `contains <${tag}`);
         }
+        assert.ok(!/<nav(?![^>]*aria-label="Breadcrumb")[\s>]/i.test(html), 'contains <nav');
       });
     });
   }

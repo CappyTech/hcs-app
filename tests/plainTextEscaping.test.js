@@ -110,7 +110,9 @@ describe('Output escaping', () => {
   const RAW_HTML_NAMES = new Set(['body', 'label', '_a11y', '_inv', '_cssFooter', 'dash']);
   // Per file: website/_field.ejs prints `v` raw only in its richtext branch,
   // whose fields (contentHtml) are filtered by the rich-text whitelist.
-  const RAW_HTML_IN_FILE = new Set(['website/_field.ejs: v']);
+  // partials/_page-header.ejs prints titleHtml/introHtml raw by contract: the
+  // calling view builds them and escapes any data in them (see its comment).
+  const RAW_HTML_IN_FILE = new Set(['website/_field.ejs: v', 'partials/_page-header.ejs: _ph.titleHtml', 'partials/_page-header.ejs: _ph.introHtml']);
   it('no view prints a bare data property with <%- %>', () => {
     const offenders = [];
     (function walk(dir) {

@@ -9,14 +9,18 @@
   const _tag = 'inline-flex items-center rounded-md bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs text-gray-700 dark:text-gray-300';
   const _company = (typeof companyName !== 'undefined' && companyName) ? companyName : 'the company';
 %>
-<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-8">
+<div class="hcs-page space-y-8">
+
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Roles',
+    icon: 'bi-people',
+    intro: 'What each role in the app can see and do.',
+  } }) %>
 
   <%# Intro + jump list %>
   <section class="<%= _card %>">
-    <div class="<%= _bar %>"></div>
     <div class="p-6 sm:p-8">
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">Roles</h1>
-      <p class="mt-3 text-sm text-gray-700 dark:text-gray-300 leading-relaxed max-w-3xl">
+      <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed max-w-3xl">
         Everyone who signs in to <strong><%= _company %></strong>'s platform has a role. Your role decides
         which pages, records and buttons you see: menus only ever show what you can open, and people who
         work for us or with us see only their own records. This page explains each role and what a

@@ -47,15 +47,15 @@
   </aside>
 
   <%# ─── Main content ────────────────────────────────────────────────────── %>
-  <main class="flex-1 min-w-0 px-6 lg:px-10 py-8">
+  <main class="flex-1 min-w-0 px-6 lg:px-10">
+  <div class="hcs-page">
 
     <%# Page header %>
-    <div class="mb-10">
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-        <i class="bi bi-question-circle text-green-500"></i> Help Centre
-      </h1>
-      <p class="mt-2 text-gray-500 dark:text-gray-400">Find guidance on every feature of the platform.</p>
-    </div>
+    <%- include('../partials/_page-header', { pageHeader: {
+      title: 'Help centre',
+      icon: 'bi-question-circle',
+      intro: 'Find guidance on every feature of the platform.',
+    } }) %>
 
     <%# Mobile search %>
     <div class="lg:hidden mb-8 relative">
@@ -208,6 +208,7 @@
       </section>
     <% }); %>
 
+  </div>
   </main>
 
 

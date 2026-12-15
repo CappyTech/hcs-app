@@ -7,14 +7,14 @@
 %>
 <% const showBank = typeof bankByKey !== 'undefined' && bankByKey; %>
 <% const th = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'; %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
 
-  <div class="flex flex-wrap items-center gap-3">
-    <a href="/payroll/dashboard" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Payroll</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">Pay runs</h1>
-  </div>
-  <p class="text-sm text-gray-700 dark:text-gray-300">Every pay run from Staffology. Open one to compare each person's pay with their approved attendance<%= showBank ? ", and see whether each closed run's wage line is in KashFlow" : '' %>.</p>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Pay runs',
+    icon: 'bi-cash-stack',
+    intro: `Every pay run from Staffology. Open one to compare each person's pay with their approved attendance${showBank ? ", and see whether each closed run's wage line is in KashFlow" : ''}.`,
+    crumbs: [{ label: 'Payroll', href: '/payroll/dashboard' }],
+  } }) %>
 
   <% if (!years.length) { %>
     <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">

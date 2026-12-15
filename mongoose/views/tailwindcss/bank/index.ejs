@@ -1,12 +1,14 @@
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page">
 
-  <div class="flex items-center gap-3 mb-6">
-    <h1 class="text-2xl font-bold">Bank Reconciliation</h1>
-    <span class="text-gray-400">/</span>
-    <a href="/bank/exceptions" class="text-sm text-green-700 dark:text-green-400 hover:underline">Exceptions</a>
-    <span class="text-gray-400">&middot;</span>
-    <a href="/bank/signoff" class="text-sm text-green-700 dark:text-green-400 hover:underline">Sign-off</a>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Bank reconciliation',
+    icon: 'bi-bank',
+    intro: 'Match each bank line in KashFlow to the invoice or purchase it pays, then sign the period off.',
+    actions: [
+      { href: '/bank/exceptions', label: 'Exceptions', icon: 'bi-exclamation-triangle' },
+      { href: '/bank/signoff', label: 'Sign-off', icon: 'bi-check2-square' },
+    ],
+  } }) %>
 
   <!-- Totals -->
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">

@@ -166,7 +166,7 @@ describe('record page: generic models (no page of their own)', () => {
     const { html } = await render('location', { _id: oid(), uuid: 'c1', name: 'Wales day' });
     const card = html.match(/<div id="record-header"[^>]*>/)[0];
     assert.doesNotMatch(card, /overflow-hidden/);
-    assert.match(html, /<div class="h-1\.5 rounded-t-2xl /, 'the colour bar keeps the rounded top itself');
+    assert.doesNotMatch(html, /h-1\.5 rounded-t-2xl/, 'the header is the page header now, with no colour bar');
   });
 
   it('keeps the Update button when the sections leave fields out', async () => {

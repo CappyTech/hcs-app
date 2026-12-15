@@ -1,14 +1,7 @@
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <a href="<%= typeof cancelUrl !== 'undefined' && cancelUrl ? cancelUrl : `/${basePath}s` %>" class="inline-flex items-center gap-1 text-green-600 dark:text-green-400 hover:underline text-sm font-medium">
-    <i class="bi bi-arrow-left"></i> Go Back
-  </a>
-
+<div class="hcs-page hcs-page-form">
+  <%- include('_page-header', { pageHeader: { title, intro: 'Check this is the right record before you go on.', actions: [{ href: typeof cancelUrl !== 'undefined' && cancelUrl ? cancelUrl : `/${basePath}s`, label: 'Go back', icon: 'bi-arrow-left' }] } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <!-- Red accent bar for delete -->
-    <div class="h-1.5 bg-gradient-to-r from-red-500 to-red-400"></div>
-
     <div class="p-6 sm:p-8">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6"><%= title %></h1>
 
       <!-- Read-only fields -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

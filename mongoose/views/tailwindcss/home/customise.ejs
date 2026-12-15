@@ -8,12 +8,13 @@
   const _row = 'flex items-center justify-between gap-3 px-3 py-2';
   const _check = 'inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 min-w-0';
 %>
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="text-sm"><a href="<%= back.href %>" class="text-green-700 dark:text-green-400 hover:underline"><%= back.label %></a></div>
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><%= heading %></h1>
-    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400"><%= intro %></p>
-  </div>
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: heading,
+    icon: 'bi-house-gear',
+    intro: intro,
+    crumbs: back.href === '/' ? [] : [{ label: String(back.label).replace(/^←\s*/, ''), href: back.href }],
+  } }) %>
 
   <% if (typeof roles !== 'undefined') { %>
     <nav class="flex flex-wrap gap-2" aria-label="Roles">

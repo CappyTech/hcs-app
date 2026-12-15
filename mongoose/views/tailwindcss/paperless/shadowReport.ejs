@@ -8,13 +8,13 @@ const BUCKETS = [
   ['pending', 'Too recent to judge (hcs-app follows every 15 minutes)', 'text-amber-700 dark:text-amber-400'],
 ];
 %>
-<div class="max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-  <div class="flex flex-wrap items-center gap-3">
-    <a href="/paperless/queues" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Queues</a>
-    <span class="text-gray-400">/</span>
-    <h1 class="text-xl font-bold">Shadow report</h1>
-  </div>
-  <p class="text-sm text-gray-500 dark:text-gray-400 -mt-4">What hcs-app would have sent, against what Paperless actually sent, read from Paperless's <em>notified/*</em> tags. Run in shadow mode for about a week; cut over once the daily reports are clean.</p>
+<div class="hcs-page space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Shadow report',
+    icon: 'bi-clipboard-check',
+    introHtml: "What hcs-app would have sent, against what Paperless actually sent, read from Paperless's <em>notified/*</em> tags. Run in shadow mode for about a week; cut over once the daily reports are clean.",
+    crumbs: [{ label: 'Queues', href: '/paperless/queues' }],
+  } }) %>
 
   <%# Current settings %>
   <div class="grid sm:grid-cols-3 gap-4">

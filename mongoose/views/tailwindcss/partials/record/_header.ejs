@@ -15,29 +15,18 @@
   const _btn = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition shadow-sm';
   const _secondary = `${_btn} border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800`;
 %>
-<div id="record-header" data-section-card="_header" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl">
-  <%# No overflow-hidden on the card: the menus below drop out of it. The bar rounds its own top. %>
-  <div class="h-1.5 rounded-t-2xl bg-gradient-to-r from-green-500 to-emerald-400"></div>
-  <div class="p-6 sm:p-8 space-y-4">
-    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-      <div class="min-w-0">
-        <div class="flex items-center gap-3 flex-wrap">
-          <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100 break-words"><%= _h.title %></h1>
-          <% if (_h.status) { %><span data-record-status><%- include('../_status-badge', { status: _h.status, label: _h.statusLabel }) %></span><% } %>
-          <% (_h.badges || []).forEach((b) => { %>
-            <span class="text-[11px] px-2 py-0.5 rounded-full border <%= _tone[b.tone] || _tone.gray %>"><%= b.text %></span>
-          <% }) %>
-        </div>
-        <% if ((_h.subtitle || []).length) { %>
-          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-3 gap-y-1">
-            <% _h.subtitle.forEach((s) => { %>
-              <span><% if (s.icon) { %><i class="bi <%= s.icon %> mr-1" aria-hidden="true"></i><% } %><% if (s.href) { %><a href="<%= s.href %>" class="text-green-700 dark:text-green-400 hover:underline"><%= s.text %></a><% } else { %><%= s.text %><% } %></span>
-            <% }) %>
-          </p>
-        <% } %>
-      </div>
-
-      <div class="flex flex-wrap gap-2 shrink-0">
+<%
+  // Status and badges sit beside the title; the subtitle is the intro line.
+  let _titleHtml = '';
+  if (_h.status) _titleHtml += `<span data-record-status>${include('../_status-badge', { status: _h.status, label: _h.statusLabel })}</span>`;
+  (_h.badges || []).forEach((b) => { _titleHtml += `<span class="text-[11px] px-2 py-0.5 rounded-full border ${_tone[b.tone] || _tone.gray}">${escapeFn(b.text)}</span>`; });
+  const _introHtml = (_h.subtitle || []).length
+    ? `<span class="flex flex-wrap gap-x-3 gap-y-1">${_h.subtitle.map((s) => `<span>${s.icon ? `<i class="bi ${escapeFn(s.icon)} mr-1" aria-hidden="true"></i>` : ''}${s.href ? `<a href="${escapeFn(s.href)}" class="text-green-700 dark:text-green-400 hover:underline">${escapeFn(s.text)}</a>` : escapeFn(s.text)}</span>`).join('')}</span>`
+    : '';
+%>
+<%# Redrawn after a section save or undo, so the breadcrumb above it lives in record/page.ejs. %>
+<div id="record-header" data-section-card="_header">
+  <%- include('../_page-header', { pageHeader: { title: _h.title, titleHtml: _titleHtml, introHtml: _introHtml, crumbs: false, slot: true } }) %>
         <% if (_h.next) { %>
           <form method="post" action="<%= _h.next.action %>" data-section-quick="<%= _h.next.section %>" class="contents">
             <%- include('../csrfHidden') %>
@@ -74,10 +63,8 @@
         <% } else if (_h.deleteHref) { %>
           <a href="<%= _h.deleteHref %>" class="<%= _btn %> bg-red-600 hover:bg-red-700 text-white"><i class="bi bi-trash-fill" aria-hidden="true"></i><span class="sr-only sm:not-sr-only">Delete</span></a>
         <% } %>
-      </div>
-    </div>
-    <% if (_h.description) { %>
-      <p class="text-sm text-gray-500 dark:text-gray-400"><%= _h.description %></p>
-    <% } %>
-  </div>
+  <%- include('../_page-header-end') %>
+  <% if (_h.description) { %>
+    <p class="-mt-3 mb-2 text-sm text-gray-500 dark:text-gray-400"><%= _h.description %></p>
+  <% } %>
 </div>

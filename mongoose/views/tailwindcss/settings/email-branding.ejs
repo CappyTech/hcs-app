@@ -1,14 +1,11 @@
-<div class="max-w-4xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page hcs-page-form space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: { crumbs: [{ label: 'Email hub', href: '/settings/how-things-work/emails' }],
+    title: 'Email header & footer',
+    icon: 'bi-window-sidebar',
+    introHtml: 'A platform-wide branded header and footer wrapped around every outgoing email. Individual types can opt out from the <a href="/settings/how-things-work/emails/types" class="text-blue-600 dark:text-blue-400 hover:underline">Notification Types</a> page.',
+  } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-blue-500 to-sky-500"></div>
     <div class="p-6 sm:p-8">
-      <div class="flex justify-between items-center mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100"><i class="bi bi-window-sidebar text-blue-500"></i> Email Header &amp; Footer</h1>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">A platform-wide branded header and footer wrapped around every outgoing email. Individual types can opt out from the <a href="/settings/how-things-work/emails/types" class="text-blue-600 dark:text-blue-400 hover:underline">Notification Types</a> page.</p>
-        </div>
-        <a href="/settings/how-things-work/emails" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm whitespace-nowrap">← Email hub</a>
-      </div>
 
       <div class="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-4 py-3 mb-6 text-xs text-amber-800 dark:text-amber-200">
         <i class="bi bi-info-circle"></i> These blocks accept raw HTML (logos, links, inline styles). The header appears above the message body; the footer appears below it, <strong>above</strong> the mandatory unsubscribe line, which is always present and cannot be removed.

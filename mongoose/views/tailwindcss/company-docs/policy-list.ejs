@@ -1,16 +1,12 @@
-<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
 
-  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <a href="/company-docs" class="text-sm text-green-700 dark:text-green-400 hover:underline">← Company Documents</a>
-      <span class="text-gray-400">/</span>
-      <h1 class="text-xl font-bold">Policies</h1>
-    </div>
-    <a href="/company-docs/policies/create"
-       class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition">
-      <i class="bi bi-plus-lg"></i> New Policy
-    </a>
-  </div>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Policies',
+    icon: 'bi-journal-text',
+    intro: "The company's written policies, ready to view, edit or print.",
+    crumbs: [{ label: 'Company Documents', href: '/company-docs' }],
+    actions: [{ href: '/company-docs/policies/create', label: 'New Policy', icon: 'bi-plus-lg', kind: 'primary' }],
+  } }) %>
 
   <% if (policies.length > 0) { %>
     <div class="flex items-center gap-2 text-sm">

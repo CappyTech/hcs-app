@@ -1,20 +1,15 @@
-<div class="max-w-5xl mx-auto py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+<div class="hcs-page space-y-6">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Payroll tax rate tables',
+    icon: 'bi-percent',
+    intro: 'UK income tax bands, NI thresholds, pension AE limits, and student loan rates by tax year',
+    actions: [
+      { href: '/settings/payroll', label: 'Payroll settings', icon: 'bi-gear' },
+      { href: '/settings/payroll/tax-rates/new', label: 'Add year', icon: 'bi-plus-circle', kind: 'primary' },
+    ],
+  } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
     <div class="p-6 sm:p-8">
-      <div class="flex justify-between items-center mb-6">
-        <div>
-          <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Payroll Tax Rate Tables</h1>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">UK income tax bands, NI thresholds, pension AE limits, and student loan rates by tax year</p>
-        </div>
-        <div class="flex gap-2">
-          <a href="/settings/payroll" class="text-indigo-600 hover:underline dark:text-indigo-400 text-sm">← Settings</a>
-          <a href="/settings/payroll/tax-rates/new"
-            class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition ml-4">
-            <i class="bi bi-plus-circle"></i> Add Year
-          </a>
-        </div>
-      </div>
 
       <% if (rates.length === 0) { %>
         <div class="text-center py-16 text-gray-500 dark:text-gray-400">

@@ -7,15 +7,14 @@
   const _company = (typeof companyName !== 'undefined' && companyName) ? companyName : 'the company';
   const _email = typeof contactEmail !== 'undefined' ? contactEmail : null;
 %>
-<div class="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+<div class="hcs-page hcs-page-form">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Accessibility Statement',
+    icon: 'bi-universal-access',
+    intro: `Last reviewed: ${lastReviewed}`,
+  } }) %>
   <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
     <div class="p-8">
-
-      <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">Accessibility Statement</h1>
-        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Last reviewed: <%= lastReviewed %></p>
-      </div>
 
       <p class="<%= _p %>">
         This statement covers the <strong><%= _company %></strong> management platform

@@ -44,20 +44,19 @@
   </aside>
 
   <%# ─── Main content ──────────────────────────────────────────────────────── %>
-  <main class="flex-1 min-w-0 px-6 lg:px-10 py-8">
+  <main class="flex-1 min-w-0 px-6 lg:px-10">
+  <div class="hcs-page">
 
-    <div class="mb-10">
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-        <i class="bi bi-code-square text-green-500"></i> KashFlow API
-      </h1>
-      <p class="mt-2 text-gray-500 dark:text-gray-400">
-        Internal KashFlow v2 REST API documentation. Fields are marked
-        <span class="inline-block text-xs px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 font-medium">Required</span>
-        <span class="inline-block text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 font-medium">Conditional</span>
-        or <span class="text-xs text-gray-400">Optional</span>,
-        and <span class="inline-block text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium">Read-only</span> for fields present in responses but not accepted in requests.
-      </p>
-    </div>
+    <%- include('../partials/_page-header', { pageHeader: {
+      title: 'KashFlow API',
+      icon: 'bi-code-square',
+      crumbs: [{ label: 'Help', href: '/help' }],
+      introHtml: 'Internal KashFlow v2 REST API documentation. Fields are marked '
+        + '<span class="inline-block text-xs px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 font-medium">Required</span> '
+        + '<span class="inline-block text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 font-medium">Conditional</span> '
+        + 'or <span class="text-xs text-gray-400">Optional</span>, '
+        + 'and <span class="inline-block text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium">Read-only</span> for fields present in responses but not accepted in requests.',
+    } }) %>
 
     <%# ── Groups ── %>
     <% apiDocs.forEach(function(group) { %>
@@ -156,6 +155,7 @@
       </section>
     <% }); %>
 
+  </div>
   </main>
 </div>
 
