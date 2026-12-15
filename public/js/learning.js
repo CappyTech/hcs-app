@@ -7,7 +7,8 @@
  * acts on the empty box from partials/learning/_guide.ejs ([data-learning-guide]).
  * It asks GET /learning/guide?path=<this page> what to show, then:
  *
- *   - the active step: "Step x of y", its title and text. On the step's own
+ *   - the active step: "Step x of y", its title and text, and (handoff) who
+ *     the job passes to before it. On the step's own
  *     page each [data-learn="<target>"] gets the hcs-learn-target class and
  *     the first is scrolled into view; with none on the page (say, nothing is
  *     waiting) the text shows on its own. Elsewhere it offers "Go to this step".
@@ -170,9 +171,14 @@
   // ── the box ──────────────────────────────────────────────────────────
   function stepButtons(step) {
     var row = el('div', 'mt-3 flex flex-wrap items-center gap-2');
+    // The first click disables the whole row, so Next then Skip sends one move.
+    function lockRow() {
+      var all = row.querySelectorAll('button');
+      for (var i = 0; i < all.length; i++) all[i].disabled = true;
+    }
     function move(dir) {
-      return function (b) {
-        b.disabled = true;
+      return function () {
+        lockRow();
         post('/learning/step', { dir: dir }).then(function (res) {
           if (res.done) return go(null);
           go(res.open);
@@ -184,8 +190,8 @@
     row.appendChild(withIcon(back, 'bi-arrow-left'));
     row.appendChild(button('Next', 'hcs-btn hcs-btn-sm hcs-btn-primary', move('next'), 'Done: on to the next step'));
     row.appendChild(button('Skip', 'hcs-btn hcs-btn-sm hcs-btn-secondary', move('skip'), 'Skip this step'));
-    row.appendChild(button('Stop', 'hcs-btn hcs-btn-sm hcs-btn-secondary ml-auto', function (b) {
-      b.disabled = true;
+    row.appendChild(button('Stop', 'hcs-btn hcs-btn-sm hcs-btn-secondary ml-auto', function () {
+      lockRow();
       post('/learning/stop').then(function () {
         clearHighlights();
         state.job = null;
@@ -229,6 +235,7 @@
       if (step.ofMine) card.appendChild(el('p', 'mt-1 text-xs text-gray-500 dark:text-gray-400', 'Step ' + step.index + ' of ' + step.ofMine));
       card.appendChild(el('h2', 'mt-1 font-semibold text-gray-900 dark:text-gray-100', step.title));
       if (step.text) card.appendChild(el('p', 'mt-1 leading-relaxed', step.text));
+      if (step.handoff) card.appendChild(withIcon(el('p', 'mt-2 flex gap-1.5 text-xs text-gray-500 dark:text-gray-400', ' ' + step.handoff), 'bi-people'));
       if (!step.here && step.open) {
         var link = el('a', 'hcs-btn hcs-btn-sm hcs-btn-primary mt-3', 'Go to this step ');
         link.href = step.open;

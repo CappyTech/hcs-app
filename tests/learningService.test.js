@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import learning from '../mongoose/services/learningService.js';
 import config from '../mongoose/config/learningConfig.js';
 import * as staffologyMode from '../services/staffologyModeService.js';
+import accessGroups from '../mongoose/config/accessGroupsConfig.js';
+import rbac from '../mongoose/config/rolePermissionsConfig.js';
 
-const { patternToRegExp, visibleJobs, jobFor, stepsMatching, tipsFor, nextMine, canSeeStep } = learning;
+const { patternToRegExp, visibleJobs, jobFor, stepsMatching, tipsFor, nextMine, canSeeStep, doersOf } = learning;
 
 const admin = { role: 'admin' };
 const employee = { role: 'employee' };
@@ -112,18 +114,54 @@ describe('visibleJobs', () => {
     assert.equal(jobFor(admin, 'job-register'), null);
   });
 
-  it('reads job roles through their base name', () => {
-    const step = { id: 's', title: 't', text: 't', roles: ['siteManager'], route: { method: 'GET', path: '/daily/:date?' } };
+  it('reads job roles through rbac, with or without the values flag', () => {
+    const step = { id: 's', title: 't', text: 't', access: { roles: ['admin'], groups: [{ group: 'siteOps', level: 'approve', project: true }] }, route: { method: 'GET', path: '/daily/:date?' }, open: '/daily' };
     // canSeeValues makes the compiled role siteManager+values.
     assert.equal(canSeeStep({ role: 'none', roles: ['siteManager'], canSeeValues: true }, step), true);
     assert.equal(canSeeStep({ role: 'none', roles: ['siteManager'] }, step), true);
     assert.equal(canSeeStep({ role: 'none' }, step), false);
   });
 
-  it('only lists roles the step\'s route lets in (holders of the step\'s actions)', () => {
+  it('lists who does a step from its access, job roles included', () => {
     const job = jobFor(admin, 'weekly-attendance');
     const confirm = job.steps.find((s) => s.id === 'confirm-days');
-    assert.deepEqual([...confirm.roles].sort(), ['admin', 'contractsManager', 'director', 'employee', 'subcontractor']);
+    assert.deepEqual([...doersOf(confirm)].sort(), ['admin', 'contractsManager', 'director', 'employee', 'siteManager', 'subcontractor']);
+    const plan = job.steps.find((s) => s.id === 'plan');
+    assert.deepEqual([...doersOf(plan)].sort(), ['accountant', 'admin', 'contractsManager', 'director']);
+  });
+
+  it('confirm-days: a Site Manager (who may mark a day not attended) does it; a Supervisor does not', () => {
+    const job = jobFor(admin, 'weekly-attendance');
+    const confirm = job.steps.find((s) => s.id === 'confirm-days');
+    assert.equal(canSeeStep({ role: 'none', roles: ['siteManager'] }, confirm), true);
+    assert.equal(canSeeStep({ role: 'none', roles: ['supervisor'] }, confirm), false);
+  });
+
+  describe('when a company edits its job roles', () => {
+    afterEach(() => { accessGroups.applyJobRoleOverrides([]); rbac.recompileJobRoles(); });
+
+    it('offers a new custom role the steps its grants can do', () => {
+      accessGroups.applyJobRoleOverrides([{ slug: 'planner', custom: true, label: 'Planner', description: '', values: 'never', grants: [{ group: 'siteOps', level: 'edit' }] }]);
+      rbac.recompileJobRoles();
+      const planner = { role: 'none', roles: ['planner'], customPermissions: {} };
+      const job = jobFor(planner, 'weekly-attendance');
+      assert.ok(job, 'the planner is offered the weekly attendance job');
+      assert.deepEqual(job.steps.filter((s) => s.mine).map((s) => s.id), ['plan', 'sites-and-people', 'days-worked']);
+      assert.ok(doersOf(job.steps.find((s) => s.id === 'plan')).includes('planner'));
+    });
+
+    it('stops offering a role a job whose grant it lost', () => {
+      const def = accessGroups.jobRoles.quantitySurveyor;
+      accessGroups.applyJobRoleOverrides([{ slug: 'quantitySurveyor', ...def, grants: [{ group: 'cis', level: 'view' }] }]);
+      rbac.recompileJobRoles();
+      assert.equal(jobFor({ role: 'none', roles: ['quantitySurveyor'] }, 'job-register'), null);
+    });
+  });
+
+  it('checks the route table too: a step the global table closes is not the person\'s', () => {
+    // /weekly-flow is in the route table; a made-up primary role in access is still refused there.
+    const step = { id: 's', title: 't', text: 't', access: { roles: ['client'] }, route: { method: 'GET', path: '/weekly-flow/:year?/:week?' }, open: '/weekly-flow' };
+    assert.equal(canSeeStep({ role: 'client' }, step), false);
   });
 });
 
@@ -174,6 +212,11 @@ describe('tipsFor', () => {
     assert.deepEqual(tipsFor(employee, '/weekly-flow/2026/50', []), []);
     assert.deepEqual(tipsFor(admin, '/weekly-flow/2026/50', []).map((t) => t.id), ['copy-previous']);
   });
+
+  it('keeps the copy-day tip off /weekly-sheet/import (a more specific page)', () => {
+    assert.deepEqual(tipsFor(admin, '/weekly-sheet/import', []), []);
+    assert.deepEqual(tipsFor(admin, '/weekly-sheet', []).map((t) => t.id), ['copy-day']);
+  });
 });
 
 describe('learningConfig', () => {
@@ -188,26 +231,35 @@ describe('learningConfig', () => {
       const stepIds = job.steps.map((s) => s.id);
       assert.equal(new Set(stepIds).size, stepIds.length, job.id);
       for (const step of job.steps) {
-        assert.ok(Array.isArray(step.roles) && step.roles.length, `${job.id}/${step.id}`);
-        assert.ok(step.roles.every((r) => !r.includes('+')), `${job.id}/${step.id}`);
+        const a = step.access;
+        assert.ok(a && Array.isArray(a.roles) && a.roles.includes('admin'), `${job.id}/${step.id}`);
+        assert.ok(!('roles' in step), `${job.id}/${step.id}: job roles go in access.groups, not a role list`);
+        assert.ok(a.roles.every((r) => !accessGroups.jobRoles[r]), `${job.id}/${step.id}: no job role names in access.roles`);
         assert.ok(step.offApp || step.route?.method === 'GET', `${job.id}/${step.id}`);
       }
     }
   });
 
-  it('never has a Site Manager doing a step they are not in the roles for', () => {
+  it('never has a Site Manager doing a step they are not in the access for', () => {
     // job-register/won only assigns a Site Manager to the contract; nobody
-    // called Site Manager acts in it, so it is exempt.
+    // called Site Manager acts in it, so it is exempt. A step "has" Site
+    // Manager when rbac lets a Site-Manager-only person do it.
     const EXEMPT = new Set(['job-register/won']);
+    const siteManagers = [
+      { role: 'none', roles: ['siteManager'], customPermissions: {} },
+      { role: 'none', roles: ['siteManager'], canSeeValues: true, customPermissions: {} },
+    ];
+    const hasSiteManager = (step) => siteManagers.some((u) => canSeeStep(u, step));
     for (const job of config.JOBS) {
       for (const step of job.steps) {
         const key = `${job.id}/${step.id}`;
-        if (EXEMPT.has(key) || step.roles.includes('siteManager')) continue;
+        if (EXEMPT.has(key) || hasSiteManager(step)) continue;
         assert.ok(!/site manager/i.test(`${step.title} ${step.text}`), key);
       }
     }
     for (const tip of config.TIPS) {
-      if (!tip.roles.includes('siteManager')) assert.ok(!/site manager/i.test(tip.text), tip.id);
+      const asStep = { id: tip.id, access: tip.access, route: { method: 'GET', path: tip.path } };
+      if (!hasSiteManager(asStep)) assert.ok(!/site manager/i.test(tip.text), tip.id);
     }
   });
 

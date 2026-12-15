@@ -87,11 +87,11 @@ describe('current', () => {
   it('resolves the job, step index and step for a person who can see them', async () => {
     const job = JOBS.find((j) => j.id === 'statements');
     assert.ok(job, 'statements job exists');
-    await learningPreference.start('u-1', 'statements', job.steps[0].id);
+    await learningPreference.start('u-1', 'statements', job.steps[1].id);
     const c = await learningPreference.current(admin);
     assert.equal(c.job.id, 'statements');
-    assert.equal(c.stepIndex, 0);
-    assert.equal(c.step.id, job.steps[0].id);
+    assert.equal(c.stepIndex, 1);
+    assert.equal(c.step.id, job.steps[1].id);
   });
 
   it('stops cleanly when the person can no longer see the job', async () => {
@@ -100,6 +100,25 @@ describe('current', () => {
     const p = await learningPreference.get('u-2');
     assert.equal(p.activeJob, null);
     assert.equal(p.activeStep, null);
+  });
+
+  it('moves on to the next own step when the active one is no longer theirs', async () => {
+    const accountant = { _id: 'u-3', role: 'accountant', customPermissions: {} };
+    // confirm-days is not an accountant's step; days-worked is.
+    await learningPreference.start('u-3', 'weekly-attendance', 'confirm-days');
+    const c = await learningPreference.current(accountant);
+    assert.equal(c.step.id, 'days-worked');
+    assert.equal(c.step.mine, true);
+    assert.equal((await learningPreference.get('u-3')).activeStep, 'days-worked');
+  });
+
+  it('moves past an off-app active step, and stops when no own step is left', async () => {
+    await learningPreference.start('u-1', 'statements', 'arrives');
+    assert.equal((await learningPreference.current(admin)).step.id, 'queue');
+    // An employee's last own step is confirm-days; approve is not theirs.
+    await learningPreference.start('u-2', 'weekly-attendance', 'approve');
+    assert.equal(await learningPreference.current(employee), null);
+    assert.equal((await learningPreference.get('u-2')).activeJob, null);
   });
 
   it('stops cleanly when the step is gone', async () => {

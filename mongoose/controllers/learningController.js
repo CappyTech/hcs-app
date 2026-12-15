@@ -38,10 +38,27 @@ export function whoDoes(roles = []) {
   return `${list.slice(0, -1).join(', ')} or ${list[list.length - 1]}`;
 }
 
+/** Who does a step, in words, from its access (job roles as rbac knows them now). */
+const stepWho = (step) => whoDoes(learning.doersOf(step));
+
 /** Adds `who` to each step, and to the job (everyone who does an in-app step). */
 function withWho(job) {
-  const all = [...new Set(job.steps.filter((s) => !s.offApp).flatMap((s) => s.roles || []))];
-  return { ...job, who: whoDoes(all), steps: job.steps.map((s) => ({ ...s, who: whoDoes(s.roles) })) };
+  const all = [...new Set(job.steps.filter((s) => !s.offApp).flatMap((s) => learning.doersOf(s)))];
+  return { ...job, who: whoDoes(all), steps: job.steps.map((s) => ({ ...s, who: stepWho(s) })) };
+}
+
+/**
+ * When the job passes to someone else before this step: the other people's
+ * in-app steps between the person's previous own step and this one, as one
+ * line ("Before this, the job passes on: Plan the week (Accountant, ...)."),
+ * or null when there are none.
+ */
+export function handoffBefore(job, stepIndex) {
+  const prev = learning.nextMine(job, stepIndex, -1);
+  const others = job.steps.slice(prev + 1, stepIndex).filter((s) => !s.mine && !s.offApp);
+  if (!others.length) return null;
+  const parts = others.map((s) => `${s.title} (${stepWho(s) || 'someone else'})`);
+  return `Before this, the job passes to someone else: ${parts.join('; ')}.`;
 }
 
 const wantsJson = (req) => !!req.xhr || /application\/json/.test(req.get?.('accept') || '');
@@ -58,6 +75,7 @@ function stepView(job, stepIndex) {
     index: mine.findIndex((s) => s.id === step.id) + 1,
     ofMine: mine.length,
     open: step.open || null,
+    handoff: handoffBefore(job, stepIndex),
   };
 }
 
@@ -208,5 +226,5 @@ export async function getGuide(req, res, next) {
 }
 
 export default {
-  getIndex, getJob, postMode, postModeFor, postStart, postStep, postStop, postDismissTip, getGuide, whoDoes,
+  getIndex, getJob, postMode, postModeFor, postStart, postStep, postStop, postDismissTip, getGuide, whoDoes, handoffBefore,
 };
