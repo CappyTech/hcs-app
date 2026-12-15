@@ -72,7 +72,7 @@
         <i class="bi bi-arrow-return-right text-amber-600" aria-hidden="true"></i> <%= notice %>
       </div>
     <% } %>
-    <form method="POST" action="<%= base %>">
+    <form data-learn="weekly-sheet-grid" method="POST" action="<%= base %>">
       <%- include('../partials/csrfHidden') %>
       <input type="hidden" name="group" value="<%= group %>">
       <div class="relative overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm mb-3">
@@ -126,7 +126,7 @@
                           <% }) %>
                         </select>
                         <% if (i > 0) { %>
-                          <button type="submit" formaction="<%= base %>/copy-day" name="copy" value="<%= row.key %>|<%= cell.day %>"
+                          <button data-learn="copy-day" type="submit" formaction="<%= base %>/copy-day" name="copy" value="<%= row.key %>|<%= cell.day %>"
                                   class="print:hidden shrink-0 inline-flex items-center justify-center w-6 h-6 -my-1 rounded text-gray-400 hover:text-green-700 dark:hover:text-green-400"
                                   title="Copy <%= row.name %>'s <%= dayLabels[i - 1] %> into <%= dayLabels[i] %> (not saved until Save week)"
                                   aria-label="Copy <%= row.name %>'s <%= dayLabels[i - 1] %> into <%= dayLabels[i] %>"><i class="bi bi-arrow-return-right text-xs" aria-hidden="true"></i></button>
@@ -162,7 +162,7 @@
   <!-- Add someone to this week (and the weeks after) -->
   <% const addEmp = (typeof addChoices !== 'undefined' && addChoices.employees) || []; const addSub = (typeof addChoices !== 'undefined' && addChoices.subcontractors) || []; %>
   <% if (addEmp.length || addSub.length) { %>
-    <form method="POST" action="<%= base %>/people/add" class="<%= card %> p-4 mb-6 flex flex-wrap items-end gap-3 print:hidden">
+    <form data-learn="weekly-sheet-add-person" method="POST" action="<%= base %>/people/add" class="<%= card %> p-4 mb-6 flex flex-wrap items-end gap-3 print:hidden">
       <%- include('../partials/csrfHidden') %>
       <input type="hidden" name="group" value="<%= group %>">
       <div class="min-w-64">
