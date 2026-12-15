@@ -104,6 +104,14 @@ describe('learning config: routes and roles', () => {
     }
   });
 
+  it('every step action is a route that exists in the sitemap', () => {
+    for (const { job, step } of allSteps) {
+      for (const a of step.actions || []) {
+        assert.ok(findRoute(a.method, a.path), `${job.id}/${step.id}: ${a.method} ${a.path} not in sitemap`);
+      }
+    }
+  });
+
   it('every tip path is a GET route in the sitemap', () => {
     for (const tip of config.TIPS) {
       assert.ok(findRoute('GET', tip.path), `${tip.id}: ${tip.path} not in sitemap`);

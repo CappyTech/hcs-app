@@ -7,8 +7,9 @@
  * payroll mode) and any `needs` is met. It is the person's own (`mine`) when
  * they pass the step's `access` the way the route guard decides it (primary
  * role in access.roles, or rbac.hasGroup for one of access.groups) and the
- * global route table lets them open its page (as authService
- * ensureRouteAccess does). Admin owns every step. Admin-only steps are left
+ * global route table lets them open its page and, when the step lists
+ * `actions`, at least one of those (as authService ensureRouteAccess does).
+ * Admin owns every step. Admin-only steps are left
  * out for everyone else. Job roles are read from rbac at run time, so roles a
  * company edits or adds at /admin/job-roles count straight away.
  */
@@ -93,27 +94,46 @@ function routeTableAllows(user, path) {
 
 const stepPath = (step) => step.open || (step.route ? literalPrefix(step.route.path) : null);
 
+/** A route pattern as a concrete path: '/attendance/:uuid/confirm' → '/attendance/x/confirm'. */
+const concretePath = (pattern) => String(pattern).split('/')
+  .map((seg) => (seg.startsWith(':') ? 'x' : seg)).join('/');
+
+/**
+ * Does the global route table let this person open the step's page and do at
+ * least one of its actions (when it lists any)?
+ */
+function routeTableAllowsStep(user, step) {
+  if (step.offApp) return true;
+  if (!routeTableAllows(user, stepPath(step))) return false;
+  const actions = step.actions || [];
+  return !actions.length || actions.some((a) => routeTableAllows(user, concretePath(a.path)));
+}
+
 /** May this person see (and do) this step? */
 export function canSeeStep(user, step) {
   if (!user || !step) return false;
   if (!stepOn(step)) return false;
   if (step.adminOnly) return isAdmin(user);
   if (!passes(user, step.access)) return false;
-  return step.offApp ? true : routeTableAllows(user, stepPath(step));
+  return routeTableAllowsStep(user, step);
 }
 
 /**
  * Who does a step, as role slugs: the primary roles in its access, then every
- * job role (as rbac knows them now) whose grants pass one of its groups.
- * Admin is listed first when it is in the access roles.
+ * job role (as rbac knows them now) whose grants pass one of its groups —
+ * each kept only when the global route table lets that role open the step's
+ * page and one of its actions. Admin is listed first when it is in the
+ * access roles.
  */
 export function doersOf(step) {
   const access = step?.access || {};
-  const out = [...(access.roles || [])];
-  if (step?.adminOnly) return out.filter((r) => r === 'admin');
+  if (step?.adminOnly) return (access.roles || []).filter((r) => r === 'admin');
+  const allowed = (probe) => !step || routeTableAllowsStep(probe, step);
+  const out = (access.roles || []).filter((r) => allowed({ role: r, customPermissions: {} }));
   for (const slug of rbac.JOB_ROLES) {
     const probe = { role: 'none', roles: [slug], canSeeValues: true, customPermissions: {} };
-    if ((access.groups || []).some((g) => rbac.hasGroup(probe, g.group, g.level, { project: !!g.project }))) out.push(slug);
+    if ((access.groups || []).some((g) => rbac.hasGroup(probe, g.group, g.level, { project: !!g.project }))
+      && allowed(probe)) out.push(slug);
   }
   return [...new Set(out)];
 }
