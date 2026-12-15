@@ -36,7 +36,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/absencerecord/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/absencerecord/create` | Any signed-in user. Redirects to `/absencerecords/new` | addressRoutes.js |
 | GET | `/absencerecord/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/absencerecord/read/:uuid` | admin, employee | CRUDRoutes.js |
+| GET | `/absencerecord/read/:uuid` | admin, employee, director, payrollHr | CRUDRoutes.js |
 | GET | `/absencerecord/read/:uuid` | Any signed-in user. Redirects to `/absencerecords/:ref` | addressRoutes.js |
 | GET | `/absencerecord/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/absencerecord/update/:uuid` | Any signed-in user. Redirects to `/absencerecords/:ref/edit` | addressRoutes.js |
@@ -45,8 +45,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/absencerecords` | admin, employee | listRoutes.js |
-| GET | `/absencerecords/:ref` | admin, employee. Opens `/absencerecord/read/:uuid` | addressRoutes.js |
+| GET | `/absencerecords` | admin, employee, director, payrollHr | listRoutes.js |
+| GET | `/absencerecords/:ref` | admin, employee, director, payrollHr. Opens `/absencerecord/read/:uuid` | addressRoutes.js |
 | GET | `/absencerecords/:ref/edit` | Any signed-in user. Opens `/absencerecord/update/:uuid` | addressRoutes.js |
 | GET | `/absencerecords/:ref/edit/:section` | Any signed-in user. Opens `/absencerecord/:uuid/section/:section` | addressRoutes.js |
 | GET | `/absencerecords/new` | Any signed-in user. Opens `/absencerecord/create` | addressRoutes.js |
@@ -107,27 +107,27 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/accountant` | admin, accountant, auditor | accountantRoutes.js |
-| GET | `/accountant/accounts/:accountId` | admin, accountant, auditor | accountantRoutes.js |
-| GET | `/accountant/lines/:bankAccountId/:bankTransactionId` | admin, accountant, auditor | accountantRoutes.js |
-| GET | `/accountant/queries` | admin, accountant, auditor | accountantRoutes.js |
-| GET | `/accountant/signoff` | admin, accountant, auditor | accountantRoutes.js |
-| GET | `/accountant/statements` | admin, accountant, auditor | accountantRoutes.js |
-| GET | `/accountant/statements/:uuid` | admin, accountant, auditor | accountantRoutes.js |
+| GET | `/accountant` | admin, accountant, auditor, director | accountantRoutes.js |
+| GET | `/accountant/accounts/:accountId` | admin, accountant, auditor, director | accountantRoutes.js |
+| GET | `/accountant/lines/:bankAccountId/:bankTransactionId` | admin, accountant, auditor, director | accountantRoutes.js |
+| GET | `/accountant/queries` | admin, accountant, auditor, director | accountantRoutes.js |
+| GET | `/accountant/signoff` | admin, accountant, auditor, director | accountantRoutes.js |
+| GET | `/accountant/statements` | admin, accountant, auditor, director | accountantRoutes.js |
+| GET | `/accountant/statements/:uuid` | admin, accountant, auditor, director | accountantRoutes.js |
 
 ## /accountingperiod
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/accountingperiod/read/:uuid` | admin, accountant | CRUDRoutes.js |
+| GET | `/accountingperiod/read/:uuid` | admin, accountant, director | CRUDRoutes.js |
 | GET | `/accountingperiod/read/:uuid` | Any signed-in user. Redirects to `/accountingperiods/:ref` | addressRoutes.js |
 
 ## /accountingperiods
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/accountingperiods` | admin, accountant | listRoutes.js |
-| GET | `/accountingperiods/:ref` | admin, accountant. Opens `/accountingperiod/read/:uuid` | addressRoutes.js |
+| GET | `/accountingperiods` | admin, accountant, director | listRoutes.js |
+| GET | `/accountingperiods/:ref` | admin, accountant, director. Opens `/accountingperiod/read/:uuid` | addressRoutes.js |
 
 ## /admin
 
@@ -249,7 +249,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/admin/overviews/node/:key` | admin. Redirects to `/settings/how-things-work/overviews/node/:key` | settingsAreaRoutes.js |
 | POST | `/admin/overviews/node/:key` | admin | overviewEditorRoutes.js |
 | POST | `/admin/overviews/node/:key/reset` | admin | overviewEditorRoutes.js |
-| GET | `/admin/security-events` | admin | adminRoutes.js |
+| GET | `/admin/security-events` | admin, director | adminRoutes.js |
 | GET | `/admin/security-events` | admin, director. Redirects to `/settings/system/security-events` | settingsAreaRoutes.js |
 | GET | `/admin/ui-guidelines` | admin | adminRoutes.js |
 | GET | `/admin/ui-guidelines` | admin. Redirects to `/settings/system/ui-guidelines` | settingsAreaRoutes.js |
@@ -278,7 +278,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 |---|---|---|---|
 | POST | `/assignment` | Any signed-in user | CRUDRoutes.js |
 | POST | `/assignment/:uuid` | Any signed-in user | CRUDRoutes.js |
-| PATCH | `/assignment/:uuid` | admin, accountant | attendanceRoutes.js |
+| PATCH | `/assignment/:uuid` | admin, accountant, director, contractsManager | attendanceRoutes.js |
 | POST | `/assignment/:uuid/archive` | Any signed-in user | CRUDRoutes.js |
 | POST | `/assignment/:uuid/delete` | Any signed-in user | CRUDRoutes.js |
 | POST | `/assignment/:uuid/restore` | Any signed-in user | CRUDRoutes.js |
@@ -291,7 +291,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/assignment/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/assignment/create` | Any signed-in user. Redirects to `/assignments/new` | addressRoutes.js |
 | GET | `/assignment/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| POST | `/assignment/inline` | admin, accountant | attendanceRoutes.js |
+| POST | `/assignment/inline` | admin, accountant, director, contractsManager | attendanceRoutes.js |
 | GET | `/assignment/read/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/assignment/read/:uuid` | Any signed-in user. Redirects to `/assignments/:ref` | addressRoutes.js |
 | GET | `/assignment/update/:uuid` | Any signed-in user | CRUDRoutes.js |
@@ -301,7 +301,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/assignments` | admin | listRoutes.js |
+| GET | `/assignments` | admin, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor | listRoutes.js |
 | GET | `/assignments/:ref` | Any signed-in user. Opens `/assignment/read/:uuid` | addressRoutes.js |
 | GET | `/assignments/:ref/edit` | Any signed-in user. Opens `/assignment/update/:uuid` | addressRoutes.js |
 | GET | `/assignments/:ref/edit/:section` | Any signed-in user. Opens `/assignment/:uuid/section/:section` | addressRoutes.js |
@@ -311,56 +311,56 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/attendance` | admin, employee, subcontractor | indexRoutes.js |
-| POST | `/attendance` | admin, employee, subcontractor | CRUDRoutes.js |
-| POST | `/attendance/:uuid` | admin | CRUDRoutes.js |
-| PATCH | `/attendance/:uuid` | admin | attendanceRoutes.js |
-| POST | `/attendance/:uuid/approve` | admin | attendanceRoutes.js |
+| GET | `/attendance` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor | indexRoutes.js |
+| POST | `/attendance` | admin, employee, subcontractor, director, contractsManager | CRUDRoutes.js |
+| POST | `/attendance/:uuid` | admin, director, contractsManager | CRUDRoutes.js |
+| PATCH | `/attendance/:uuid` | admin, director, contractsManager | attendanceRoutes.js |
+| POST | `/attendance/:uuid/approve` | admin, director, contractsManager | attendanceRoutes.js |
 | POST | `/attendance/:uuid/archive` | admin | CRUDRoutes.js |
 | POST | `/attendance/:uuid/confirm` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
 | POST | `/attendance/:uuid/delete` | admin | CRUDRoutes.js |
-| POST | `/attendance/:uuid/not-attended` | admin | attendanceRoutes.js |
-| POST | `/attendance/:uuid/reject` | admin | attendanceRoutes.js |
+| POST | `/attendance/:uuid/not-attended` | admin, director, contractsManager | attendanceRoutes.js |
+| POST | `/attendance/:uuid/reject` | admin, director, contractsManager | attendanceRoutes.js |
 | POST | `/attendance/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/attendance/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/attendance/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/attendance/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
+| GET | `/attendance/:uuid/section/:section` | admin, director, contractsManager | CRUDRoutes.js |
+| POST | `/attendance/:uuid/section/:section` | admin, director, contractsManager | CRUDRoutes.js |
+| POST | `/attendance/:uuid/section/:section/undo` | admin, director, contractsManager | CRUDRoutes.js |
 | GET | `/attendance/:uuid/sign-in` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
 | POST | `/attendance/:uuid/sign-in` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
-| POST | `/attendance/approve-all` | admin | attendanceRoutes.js |
-| POST | `/attendance/approve-selected` | admin | attendanceRoutes.js |
-| POST | `/attendance/bulk-approve` | admin | attendanceRoutes.js |
+| POST | `/attendance/approve-all` | admin, director, contractsManager | attendanceRoutes.js |
+| POST | `/attendance/approve-selected` | admin, director, contractsManager | attendanceRoutes.js |
+| POST | `/attendance/bulk-approve` | admin, director, contractsManager, siteManager, siteManager+values | attendanceRoutes.js |
 | POST | `/attendance/bulk-delete` | admin | CRUDRoutes.js |
 | POST | `/attendance/bulk-delete/confirm` | admin | CRUDRoutes.js |
 | POST | `/attendance/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/attendance/create` | admin, employee, subcontractor | CRUDRoutes.js |
+| GET | `/attendance/create` | admin, employee, subcontractor, director, contractsManager | CRUDRoutes.js |
 | GET | `/attendance/create` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor. Redirects to `/attendances/new` | addressRoutes.js |
 | GET | `/attendance/delete/:uuid` | admin | CRUDRoutes.js |
-| POST | `/attendance/inline` | admin | attendanceRoutes.js |
-| GET | `/attendance/person` | admin, accountant, employee, subcontractor | attendanceRoutes.js |
-| GET | `/attendance/person/:kind(employee|subcontractor)/:uuid` | admin, accountant, employee, subcontractor | attendanceRoutes.js |
-| GET | `/attendance/read/:uuid` | admin, employee, subcontractor | CRUDRoutes.js |
+| POST | `/attendance/inline` | admin, director, contractsManager | attendanceRoutes.js |
+| GET | `/attendance/person` | admin, accountant, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
+| GET | `/attendance/person/:kind(employee|subcontractor)/:uuid` | admin, accountant, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
+| GET | `/attendance/read/:uuid` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor | CRUDRoutes.js |
 | GET | `/attendance/read/:uuid` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor. Redirects to `/attendances/:ref` | addressRoutes.js |
 | GET | `/attendance/submit` | employee, subcontractor | attendanceRoutes.js |
 | POST | `/attendance/submit` | employee, subcontractor | attendanceRoutes.js |
-| GET | `/attendance/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/attendance/update/:uuid` | admin, director, contractsManager | CRUDRoutes.js |
 | GET | `/attendance/update/:uuid` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor. Redirects to `/attendances/:ref/edit` | addressRoutes.js |
 
 ## /attendances
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/attendances` | admin, employee, subcontractor | listRoutes.js |
-| GET | `/attendances/:ref` | admin, employee, subcontractor. Opens `/attendance/read/:uuid` | addressRoutes.js |
-| GET | `/attendances/:ref/edit` | admin. Opens `/attendance/update/:uuid` | addressRoutes.js |
-| GET | `/attendances/:ref/edit/:section` | admin. Opens `/attendance/:uuid/section/:section` | addressRoutes.js |
-| GET | `/attendances/new` | admin, employee, subcontractor. Opens `/attendance/create` | addressRoutes.js |
+| GET | `/attendances` | admin, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor | listRoutes.js |
+| GET | `/attendances/:ref` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor. Opens `/attendance/read/:uuid` | addressRoutes.js |
+| GET | `/attendances/:ref/edit` | admin, director, contractsManager. Opens `/attendance/update/:uuid` | addressRoutes.js |
+| GET | `/attendances/:ref/edit/:section` | admin, director, contractsManager. Opens `/attendance/:uuid/section/:section` | addressRoutes.js |
+| GET | `/attendances/new` | admin, employee, subcontractor, director, contractsManager. Opens `/attendance/create` | addressRoutes.js |
 
 ## /audit
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/audit` | admin | auditRoutes.js |
+| GET | `/audit` | admin, director | auditRoutes.js |
 | GET | `/audit` | admin, director. Redirects to `/settings/system/audit` | settingsAreaRoutes.js |
 
 ## /auditlog
@@ -388,30 +388,30 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/bank` | admin, accountant | bankRoutes.js |
-| GET | `/bank/accounts/:accountId` | admin, accountant | bankRoutes.js |
-| POST | `/bank/accounts/:accountId/bulk-confirm` | admin, accountant | bankRoutes.js |
-| POST | `/bank/accounts/:accountId/pull` | admin, accountant | bankRoutes.js |
-| GET | `/bank/exceptions` | admin, accountant | bankRoutes.js |
-| POST | `/bank/generate` | admin, accountant | bankRoutes.js |
-| GET | `/bank/lines/:bankAccountId/:bankTransactionId` | admin, accountant | bankRoutes.js |
-| POST | `/bank/matches/:uuid/confirm` | admin, accountant | bankRoutes.js |
-| POST | `/bank/matches/:uuid/reject` | admin, accountant | bankRoutes.js |
+| GET | `/bank` | admin, accountant, director | bankRoutes.js |
+| GET | `/bank/accounts/:accountId` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/accounts/:accountId/bulk-confirm` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/accounts/:accountId/pull` | admin, accountant, director | bankRoutes.js |
+| GET | `/bank/exceptions` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/generate` | admin, accountant, director | bankRoutes.js |
+| GET | `/bank/lines/:bankAccountId/:bankTransactionId` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/matches/:uuid/confirm` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/matches/:uuid/reject` | admin, accountant, director | bankRoutes.js |
 | POST | `/bank/matches/:uuid/unconfirm` | admin | bankRoutes.js |
-| POST | `/bank/pull` | admin, accountant | bankRoutes.js |
-| GET | `/bank/rules` | admin, accountant | bankRoutes.js |
-| POST | `/bank/rules` | admin, accountant | bankRoutes.js |
-| POST | `/bank/rules/:uuid/delete` | admin, accountant | bankRoutes.js |
-| POST | `/bank/rules/:uuid/test` | admin, accountant | bankRoutes.js |
-| POST | `/bank/rules/:uuid/update` | admin, accountant | bankRoutes.js |
-| POST | `/bank/rules/seed` | admin, accountant | bankRoutes.js |
-| GET | `/bank/signoff` | admin, accountant | bankRoutes.js |
-| POST | `/bank/signoff` | admin, accountant | bankRoutes.js |
+| POST | `/bank/pull` | admin, accountant, director | bankRoutes.js |
+| GET | `/bank/rules` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/rules` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/rules/:uuid/delete` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/rules/:uuid/test` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/rules/:uuid/update` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/rules/seed` | admin, accountant, director | bankRoutes.js |
+| GET | `/bank/signoff` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/signoff` | admin, accountant, director | bankRoutes.js |
 | POST | `/bank/signoff/:uuid/reopen` | admin | bankRoutes.js |
-| GET | `/bank/statements` | admin, accountant | bankRoutes.js |
-| GET | `/bank/statements/:uuid` | admin, accountant | bankRoutes.js |
-| POST | `/bank/statements/grab` | admin, accountant | bankRoutes.js |
-| POST | `/bank/statements/upload` | admin, accountant | bankRoutes.js |
+| GET | `/bank/statements` | admin, accountant, director | bankRoutes.js |
+| GET | `/bank/statements/:uuid` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/statements/grab` | admin, accountant, director | bankRoutes.js |
+| POST | `/bank/statements/upload` | admin, accountant, director | bankRoutes.js |
 
 ## /bankaccount
 
@@ -435,7 +435,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/bankaccounts` | admin | listRoutes.js |
+| GET | `/bankaccounts` | admin, director | listRoutes.js |
 | GET | `/bankaccounts/:ref` | Any signed-in user. Opens `/bankaccount/read/:uuid` | addressRoutes.js |
 | GET | `/bankaccounts/:ref/edit` | Any signed-in user. Opens `/bankaccount/update/:uuid` | addressRoutes.js |
 | GET | `/bankaccounts/:ref/edit/:section` | Any signed-in user. Opens `/bankaccount/:uuid/section/:section` | addressRoutes.js |
@@ -468,7 +468,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/bankmatchs` | admin | listRoutes.js |
+| GET | `/bankmatchs` | admin, director | listRoutes.js |
 | GET | `/bankmatchs/:ref` | Any signed-in user. Opens `/bankmatch/read/:uuid` | addressRoutes.js |
 | GET | `/bankmatchs/:ref/edit` | Any signed-in user. Opens `/bankmatch/update/:uuid` | addressRoutes.js |
 | GET | `/bankmatchs/:ref/edit/:section` | Any signed-in user. Opens `/bankmatch/:uuid/section/:section` | addressRoutes.js |
@@ -496,7 +496,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/bankreconciliations` | admin | listRoutes.js |
+| GET | `/bankreconciliations` | admin, director | listRoutes.js |
 | GET | `/bankreconciliations/:ref` | Any signed-in user. Opens `/bankreconciliation/read/:uuid` | addressRoutes.js |
 | GET | `/bankreconciliations/:ref/edit` | Any signed-in user. Opens `/bankreconciliation/update/:uuid` | addressRoutes.js |
 | GET | `/bankreconciliations/:ref/edit/:section` | Any signed-in user. Opens `/bankreconciliation/:uuid/section/:section` | addressRoutes.js |
@@ -529,7 +529,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/bankrules` | admin | listRoutes.js |
+| GET | `/bankrules` | admin, director | listRoutes.js |
 | GET | `/bankrules/:ref` | Any signed-in user. Opens `/bankrule/read/:uuid` | addressRoutes.js |
 | GET | `/bankrules/:ref/edit` | Any signed-in user. Opens `/bankrule/update/:uuid` | addressRoutes.js |
 | GET | `/bankrules/:ref/edit/:section` | Any signed-in user. Opens `/bankrule/:uuid/section/:section` | addressRoutes.js |
@@ -562,7 +562,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/banksignoffs` | admin | listRoutes.js |
+| GET | `/banksignoffs` | admin, director | listRoutes.js |
 | GET | `/banksignoffs/:ref` | Any signed-in user. Opens `/banksignoff/read/:uuid` | addressRoutes.js |
 | GET | `/banksignoffs/:ref/edit` | Any signed-in user. Opens `/banksignoff/update/:uuid` | addressRoutes.js |
 | GET | `/banksignoffs/:ref/edit/:section` | Any signed-in user. Opens `/banksignoff/:uuid/section/:section` | addressRoutes.js |
@@ -596,7 +596,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/banktransactions` | admin | listRoutes.js |
+| GET | `/banktransactions` | admin, director | listRoutes.js |
 | GET | `/banktransactions/:ref` | Any signed-in user. Opens `/banktransaction/read/:uuid` | addressRoutes.js |
 | GET | `/banktransactions/:ref/edit` | Any signed-in user. Opens `/banktransaction/update/:uuid` | addressRoutes.js |
 | GET | `/banktransactions/:ref/edit/:section` | Any signed-in user. Opens `/banktransaction/:uuid/section/:section` | addressRoutes.js |
@@ -606,13 +606,13 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/cards/:uuid/checked` | admin | cardRoutes.js |
-| POST | `/cards/:uuid/remove` | admin | cardRoutes.js |
-| GET | `/cards/check` | admin | cardRoutes.js |
-| GET | `/cards/links` | admin | cardRoutes.js |
-| POST | `/cards/links` | admin | cardRoutes.js |
-| POST | `/cards/links/:uuid/cancel` | admin | cardRoutes.js |
-| GET | `/cards/photo/:uuid` | admin | cardRoutes.js |
+| POST | `/cards/:uuid/checked` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cardRoutes.js |
+| POST | `/cards/:uuid/remove` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cardRoutes.js |
+| GET | `/cards/check` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cardRoutes.js |
+| GET | `/cards/links` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cardRoutes.js |
+| POST | `/cards/links` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cardRoutes.js |
+| POST | `/cards/links/:uuid/cancel` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cardRoutes.js |
+| GET | `/cards/photo/:uuid` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cardRoutes.js |
 
 ## /carduploadlink
 
@@ -651,29 +651,29 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/CIS/Dashboard/` | admin, accountant, hmrc | cisRoutes.js |
-| GET | `/CIS/Dashboard/:year/:month` | admin, accountant, hmrc | cisRoutes.js |
-| GET | `/CIS/returns/:uuid/:year/:month` | admin, accountant, subcontractor, hmrc | returnsRoutes.js |
-| GET | `/CIS/returns/:uuid/yearly/:year` | admin, accountant, subcontractor, hmrc | returnsRoutes.js |
-| GET | `/CIS/returns/all/:year` | admin, accountant, hmrc | returnsRoutes.js |
-| GET | `/CIS/returns/all/:year/:month` | admin, accountant, hmrc | returnsRoutes.js |
-| GET | `/CIS/returns/form` | admin, accountant, hmrc | returnsRoutes.js |
+| GET | `/CIS/Dashboard/` | admin, accountant, hmrc, director | cisRoutes.js |
+| GET | `/CIS/Dashboard/:year/:month` | admin, accountant, hmrc, director | cisRoutes.js |
+| GET | `/CIS/returns/:uuid/:year/:month` | admin, accountant, subcontractor, hmrc, director | returnsRoutes.js |
+| GET | `/CIS/returns/:uuid/yearly/:year` | admin, accountant, subcontractor, hmrc, director | returnsRoutes.js |
+| GET | `/CIS/returns/all/:year` | admin, accountant, hmrc, director | returnsRoutes.js |
+| GET | `/CIS/returns/all/:year/:month` | admin, accountant, hmrc, director | returnsRoutes.js |
+| GET | `/CIS/returns/form` | admin, accountant, hmrc, director | returnsRoutes.js |
 
 ## /company-docs
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/company-docs` | admin | companyDocsRoutes.js |
-| GET | `/company-docs/letterhead` | admin | companyDocsRoutes.js |
-| POST | `/company-docs/letterhead` | admin | companyDocsRoutes.js |
-| GET | `/company-docs/letterhead/logo` | admin | companyDocsRoutes.js |
-| GET | `/company-docs/policies` | admin | companyDocsRoutes.js |
-| POST | `/company-docs/policies` | admin | companyDocsRoutes.js |
-| POST | `/company-docs/policies/:uuid` | admin | companyDocsRoutes.js |
-| POST | `/company-docs/policies/:uuid/delete` | admin | companyDocsRoutes.js |
-| GET | `/company-docs/policies/:uuid/edit` | admin | companyDocsRoutes.js |
+| GET | `/company-docs` | admin, director, officeManager | companyDocsRoutes.js |
+| GET | `/company-docs/letterhead` | admin, director, officeManager | companyDocsRoutes.js |
+| POST | `/company-docs/letterhead` | admin, director, officeManager | companyDocsRoutes.js |
+| GET | `/company-docs/letterhead/logo` | admin, director, officeManager | companyDocsRoutes.js |
+| GET | `/company-docs/policies` | admin, director, officeManager | companyDocsRoutes.js |
+| POST | `/company-docs/policies` | admin, director, officeManager | companyDocsRoutes.js |
+| POST | `/company-docs/policies/:uuid` | admin, director, officeManager | companyDocsRoutes.js |
+| POST | `/company-docs/policies/:uuid/delete` | admin, director | companyDocsRoutes.js |
+| GET | `/company-docs/policies/:uuid/edit` | admin, director, officeManager | companyDocsRoutes.js |
 | GET | `/company-docs/policies/:uuid/print` | admin, director, officeManager | companyDocsRoutes.js |
-| GET | `/company-docs/policies/create` | admin | companyDocsRoutes.js |
+| GET | `/company-docs/policies/create` | admin, director, officeManager | companyDocsRoutes.js |
 
 ## /companyconfigversions
 
@@ -685,20 +685,20 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/construction-industry-scheme` | admin, accountant, subcontractor, hmrc | indexRoutes.js |
+| GET | `/construction-industry-scheme` | admin, accountant, subcontractor, hmrc, director, contractsManager, quantitySurveyor | indexRoutes.js |
 
 ## /countries
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/countries` | admin, accountant | listRoutes.js |
-| GET | `/countries/:ref` | admin, accountant. Opens `/country/read/:uuid` | addressRoutes.js |
+| GET | `/countries` | admin, accountant, director | listRoutes.js |
+| GET | `/countries/:ref` | admin, accountant, director. Opens `/country/read/:uuid` | addressRoutes.js |
 
 ## /country
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/country/read/:uuid` | admin, accountant | CRUDRoutes.js |
+| GET | `/country/read/:uuid` | admin, accountant, director | CRUDRoutes.js |
 | GET | `/country/read/:uuid` | Any signed-in user. Redirects to `/countries/:ref` | addressRoutes.js |
 
 ## /create
@@ -711,29 +711,29 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/currencies` | admin, accountant | listRoutes.js |
-| GET | `/currencies/:ref` | admin, accountant. Opens `/currency/read/:uuid` | addressRoutes.js |
+| GET | `/currencies` | admin, accountant, director | listRoutes.js |
+| GET | `/currencies/:ref` | admin, accountant, director. Opens `/currency/read/:uuid` | addressRoutes.js |
 
 ## /currency
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/currency/read/:uuid` | admin, accountant | CRUDRoutes.js |
+| GET | `/currency/read/:uuid` | admin, accountant, director | CRUDRoutes.js |
 | GET | `/currency/read/:uuid` | Any signed-in user. Redirects to `/currencies/:ref` | addressRoutes.js |
 
 ## /customer
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/customer/read/:uuid` | admin, accountant, client | CRUDRoutes.js |
+| GET | `/customer/read/:uuid` | admin, accountant, client, director, contractsManager, quantitySurveyor | CRUDRoutes.js |
 | GET | `/customer/read/:uuid` | Any signed-in user. Redirects to `/customers/:ref` | addressRoutes.js |
 
 ## /customers
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/customers` | admin, accountant, client | listRoutes.js |
-| GET | `/customers/:ref` | admin, accountant, client. Opens `/customer/read/:uuid` | addressRoutes.js |
+| GET | `/customers` | admin, accountant, client, director, contractsManager, quantitySurveyor | listRoutes.js |
+| GET | `/customers/:ref` | admin, accountant, client, director, contractsManager, quantitySurveyor. Opens `/customer/read/:uuid` | addressRoutes.js |
 
 ## /customise
 
@@ -750,14 +750,14 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/daily/:date?` | admin, accountant, employee, subcontractor | attendanceRoutes.js |
-| POST | `/daily/:date/record` | admin, accountant | attendanceRoutes.js |
+| GET | `/daily/:date?` | admin, accountant, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
+| POST | `/daily/:date/record` | admin, accountant, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values | attendanceRoutes.js |
 
 ## /documents
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/documents` | admin | indexRoutes.js |
+| GET | `/documents` | admin, director, officeManager | indexRoutes.js |
 
 ## /documenttexts
 
@@ -841,23 +841,23 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/employee` | admin | CRUDRoutes.js |
-| POST | `/employee/:uuid` | admin | CRUDRoutes.js |
-| POST | `/employee/:uuid/archive` | admin | CRUDRoutes.js |
-| POST | `/employee/:uuid/delete` | admin | CRUDRoutes.js |
-| POST | `/employee/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/employee/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/employee/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/employee/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
-| POST | `/employee/bulk-delete` | admin | CRUDRoutes.js |
-| POST | `/employee/bulk-delete/confirm` | admin | CRUDRoutes.js |
-| POST | `/employee/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/employee/create` | admin | CRUDRoutes.js |
+| POST | `/employee` | admin, director, payrollHr | CRUDRoutes.js |
+| POST | `/employee/:uuid` | admin, director, payrollHr | CRUDRoutes.js |
+| POST | `/employee/:uuid/archive` | admin, director | CRUDRoutes.js |
+| POST | `/employee/:uuid/delete` | admin, director | CRUDRoutes.js |
+| POST | `/employee/:uuid/restore` | admin, director | CRUDRoutes.js |
+| GET | `/employee/:uuid/section/:section` | admin, director, payrollHr | CRUDRoutes.js |
+| POST | `/employee/:uuid/section/:section` | admin, director, payrollHr | CRUDRoutes.js |
+| POST | `/employee/:uuid/section/:section/undo` | admin, director, payrollHr | CRUDRoutes.js |
+| POST | `/employee/bulk-delete` | admin, director | CRUDRoutes.js |
+| POST | `/employee/bulk-delete/confirm` | admin, director | CRUDRoutes.js |
+| POST | `/employee/bulk-restore` | admin, director | CRUDRoutes.js |
+| GET | `/employee/create` | admin, director, payrollHr | CRUDRoutes.js |
 | GET | `/employee/create` | Any signed-in user. Redirects to `/employees/new` | addressRoutes.js |
-| GET | `/employee/delete/:uuid` | admin | CRUDRoutes.js |
-| GET | `/employee/read/:uuid` | admin, employee | CRUDRoutes.js |
+| GET | `/employee/delete/:uuid` | admin, director | CRUDRoutes.js |
+| GET | `/employee/read/:uuid` | admin, employee, director, payrollHr | CRUDRoutes.js |
 | GET | `/employee/read/:uuid` | Any signed-in user. Redirects to `/employees/:ref` | addressRoutes.js |
-| GET | `/employee/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/employee/update/:uuid` | admin, director, payrollHr | CRUDRoutes.js |
 | GET | `/employee/update/:uuid` | Any signed-in user. Redirects to `/employees/:ref/edit` | addressRoutes.js |
 
 ## /employeechecklist
@@ -887,45 +887,45 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/employeechecklists` | admin | listRoutes.js |
+| GET | `/employeechecklists` | admin, director, officeManager, payrollHr | listRoutes.js |
 | GET | `/employeechecklists/:ref` | Any signed-in user. Opens `/employeechecklist/read/:uuid` | addressRoutes.js |
 | GET | `/employeechecklists/:ref/edit` | Any signed-in user. Opens `/employeechecklist/update/:uuid` | addressRoutes.js |
 | GET | `/employeechecklists/:ref/edit/:section` | Any signed-in user. Opens `/employeechecklist/:uuid/section/:section` | addressRoutes.js |
-| POST | `/employeechecklists/:uuid/steps/:step` | admin, director, officeManager, payrollHr | checklistRoutes.js |
+| POST | `/employeechecklists/:uuid/steps/:step` | admin, director, contractsManager, quantitySurveyor, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor, fleetManager | checklistRoutes.js |
 | GET | `/employeechecklists/new` | Any signed-in user. Opens `/employeechecklist/create` | addressRoutes.js |
 
 ## /employeeholiday
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/employeeholiday` | admin | CRUDRoutes.js |
-| POST | `/employeeholiday/:uuid` | admin | CRUDRoutes.js |
-| POST | `/employeeholiday/:uuid/archive` | admin | CRUDRoutes.js |
-| POST | `/employeeholiday/:uuid/delete` | admin | CRUDRoutes.js |
-| POST | `/employeeholiday/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/employeeholiday/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/employeeholiday/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/employeeholiday/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
-| POST | `/employeeholiday/bulk-delete` | admin | CRUDRoutes.js |
-| POST | `/employeeholiday/bulk-delete/confirm` | admin | CRUDRoutes.js |
-| POST | `/employeeholiday/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/employeeholiday/create` | admin | CRUDRoutes.js |
+| POST | `/employeeholiday` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/employeeholiday/:uuid` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/employeeholiday/:uuid/archive` | admin, director | CRUDRoutes.js |
+| POST | `/employeeholiday/:uuid/delete` | admin, director | CRUDRoutes.js |
+| POST | `/employeeholiday/:uuid/restore` | admin, director | CRUDRoutes.js |
+| GET | `/employeeholiday/:uuid/section/:section` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/employeeholiday/:uuid/section/:section` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/employeeholiday/:uuid/section/:section/undo` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/employeeholiday/bulk-delete` | admin, director | CRUDRoutes.js |
+| POST | `/employeeholiday/bulk-delete/confirm` | admin, director | CRUDRoutes.js |
+| POST | `/employeeholiday/bulk-restore` | admin, director | CRUDRoutes.js |
+| GET | `/employeeholiday/create` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/employeeholiday/create` | Any signed-in user. Redirects to `/employeeholidays/new` | addressRoutes.js |
-| GET | `/employeeholiday/delete/:uuid` | admin | CRUDRoutes.js |
-| GET | `/employeeholiday/read/:uuid` | admin, employee | CRUDRoutes.js |
+| GET | `/employeeholiday/delete/:uuid` | admin, director | CRUDRoutes.js |
+| GET | `/employeeholiday/read/:uuid` | admin, employee, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/employeeholiday/read/:uuid` | Any signed-in user. Redirects to `/employeeholidays/:ref` | addressRoutes.js |
-| GET | `/employeeholiday/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/employeeholiday/update/:uuid` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/employeeholiday/update/:uuid` | Any signed-in user. Redirects to `/employeeholidays/:ref/edit` | addressRoutes.js |
 
 ## /employeeholidays
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/employeeholidays` | admin, employee | listRoutes.js |
-| GET | `/employeeholidays/:ref` | admin, employee. Opens `/employeeholiday/read/:uuid` | addressRoutes.js |
-| GET | `/employeeholidays/:ref/edit` | admin. Opens `/employeeholiday/update/:uuid` | addressRoutes.js |
-| GET | `/employeeholidays/:ref/edit/:section` | admin. Opens `/employeeholiday/:uuid/section/:section` | addressRoutes.js |
-| GET | `/employeeholidays/new` | admin. Opens `/employeeholiday/create` | addressRoutes.js |
+| GET | `/employeeholidays` | admin, employee, director, officeManager, payrollHr | listRoutes.js |
+| GET | `/employeeholidays/:ref` | admin, employee, director, officeManager, payrollHr. Opens `/employeeholiday/read/:uuid` | addressRoutes.js |
+| GET | `/employeeholidays/:ref/edit` | admin, director, officeManager, payrollHr. Opens `/employeeholiday/update/:uuid` | addressRoutes.js |
+| GET | `/employeeholidays/:ref/edit/:section` | admin, director, officeManager, payrollHr. Opens `/employeeholiday/:uuid/section/:section` | addressRoutes.js |
+| GET | `/employeeholidays/new` | admin, director, officeManager, payrollHr. Opens `/employeeholiday/create` | addressRoutes.js |
 
 ## /employeereview
 
@@ -945,7 +945,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/employeereview/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/employeereview/create` | Any signed-in user. Redirects to `/employeereviews/new` | addressRoutes.js |
 | GET | `/employeereview/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/employeereview/read/:uuid` | admin, employee | CRUDRoutes.js |
+| GET | `/employeereview/read/:uuid` | admin, employee, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/employeereview/read/:uuid` | Any signed-in user. Redirects to `/employeereviews/:ref` | addressRoutes.js |
 | GET | `/employeereview/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/employeereview/update/:uuid` | Any signed-in user. Redirects to `/employeereviews/:ref/edit` | addressRoutes.js |
@@ -954,8 +954,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/employeereviews` | admin, employee | listRoutes.js |
-| GET | `/employeereviews/:ref` | admin, employee. Opens `/employeereview/read/:uuid` | addressRoutes.js |
+| GET | `/employeereviews` | admin, employee, director, officeManager, payrollHr | listRoutes.js |
+| GET | `/employeereviews/:ref` | admin, employee, director, officeManager, payrollHr. Opens `/employeereview/read/:uuid` | addressRoutes.js |
 | GET | `/employeereviews/:ref/edit` | Any signed-in user. Opens `/employeereview/update/:uuid` | addressRoutes.js |
 | GET | `/employeereviews/:ref/edit/:section` | Any signed-in user. Opens `/employeereview/:uuid/section/:section` | addressRoutes.js |
 | GET | `/employeereviews/new` | Any signed-in user. Opens `/employeereview/create` | addressRoutes.js |
@@ -964,11 +964,11 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/employees` | admin, employee | listRoutes.js |
-| GET | `/employees/:ref` | admin, employee. Opens `/employee/read/:uuid` | addressRoutes.js |
-| GET | `/employees/:ref/edit` | admin. Opens `/employee/update/:uuid` | addressRoutes.js |
-| GET | `/employees/:ref/edit/:section` | admin. Opens `/employee/:uuid/section/:section` | addressRoutes.js |
-| GET | `/employees/new` | admin. Opens `/employee/create` | addressRoutes.js |
+| GET | `/employees` | admin, employee, director, payrollHr | listRoutes.js |
+| GET | `/employees/:ref` | admin, employee, director, payrollHr. Opens `/employee/read/:uuid` | addressRoutes.js |
+| GET | `/employees/:ref/edit` | admin, director, payrollHr. Opens `/employee/update/:uuid` | addressRoutes.js |
+| GET | `/employees/:ref/edit/:section` | admin, director, payrollHr. Opens `/employee/:uuid/section/:section` | addressRoutes.js |
+| GET | `/employees/new` | admin, director, payrollHr. Opens `/employee/create` | addressRoutes.js |
 
 ## /familyleave
 
@@ -988,7 +988,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/familyleave/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/familyleave/create` | Any signed-in user. Redirects to `/familyleaves/new` | addressRoutes.js |
 | GET | `/familyleave/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/familyleave/read/:uuid` | admin, employee | CRUDRoutes.js |
+| GET | `/familyleave/read/:uuid` | admin, employee, director, payrollHr | CRUDRoutes.js |
 | GET | `/familyleave/read/:uuid` | Any signed-in user. Redirects to `/familyleaves/:ref` | addressRoutes.js |
 | GET | `/familyleave/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/familyleave/update/:uuid` | Any signed-in user. Redirects to `/familyleaves/:ref/edit` | addressRoutes.js |
@@ -997,18 +997,18 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/familyleaves` | admin, employee | listRoutes.js |
-| GET | `/familyleaves/:ref` | admin, employee. Opens `/familyleave/read/:uuid` | addressRoutes.js |
+| GET | `/familyleaves` | admin, employee, director, payrollHr | listRoutes.js |
+| GET | `/familyleaves/:ref` | admin, employee, director, payrollHr. Opens `/familyleave/read/:uuid` | addressRoutes.js |
 | GET | `/familyleaves/:ref/edit` | Any signed-in user. Opens `/familyleave/update/:uuid` | addressRoutes.js |
 | GET | `/familyleaves/:ref/edit/:section` | Any signed-in user. Opens `/familyleave/:uuid/section/:section` | addressRoutes.js |
-| POST | `/familyleaves/:uuid/kit-day` | admin, director, payrollHr | checklistRoutes.js |
+| POST | `/familyleaves/:uuid/kit-day` | admin, director, contractsManager, quantitySurveyor, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor, fleetManager | checklistRoutes.js |
 | GET | `/familyleaves/new` | Any signed-in user. Opens `/familyleave/create` | addressRoutes.js |
 
 ## /finance
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/finance` | admin, accountant | indexRoutes.js |
+| GET | `/finance` | admin, accountant, director | indexRoutes.js |
 
 ## /gdpr
 
@@ -1057,7 +1057,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/health-safety/standards` | admin | hsStandardsRoutes.js |
+| GET | `/health-safety/standards` | admin, director, contractsManager, healthSafetyAdvisor | hsStandardsRoutes.js |
 | POST | `/health-safety/standards` | admin | hsStandardsRoutes.js |
 
 ## /healthsurveillance
@@ -1078,7 +1078,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/healthsurveillance/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/healthsurveillance/create` | Any signed-in user. Redirects to `/healthsurveillances/new` | addressRoutes.js |
 | GET | `/healthsurveillance/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/healthsurveillance/read/:uuid` | admin, employee | CRUDRoutes.js |
+| GET | `/healthsurveillance/read/:uuid` | admin, employee, director, healthSafetyAdvisor | CRUDRoutes.js |
 | GET | `/healthsurveillance/read/:uuid` | Any signed-in user. Redirects to `/healthsurveillances/:ref` | addressRoutes.js |
 | GET | `/healthsurveillance/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/healthsurveillance/update/:uuid` | Any signed-in user. Redirects to `/healthsurveillances/:ref/edit` | addressRoutes.js |
@@ -1087,8 +1087,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/healthsurveillances` | admin, employee | listRoutes.js |
-| GET | `/healthsurveillances/:ref` | admin, employee. Opens `/healthsurveillance/read/:uuid` | addressRoutes.js |
+| GET | `/healthsurveillances` | admin, employee, director, healthSafetyAdvisor | listRoutes.js |
+| GET | `/healthsurveillances/:ref` | admin, employee, director, healthSafetyAdvisor. Opens `/healthsurveillance/read/:uuid` | addressRoutes.js |
 | GET | `/healthsurveillances/:ref/edit` | Any signed-in user. Opens `/healthsurveillance/update/:uuid` | addressRoutes.js |
 | GET | `/healthsurveillances/:ref/edit/:section` | Any signed-in user. Opens `/healthsurveillance/:uuid/section/:section` | addressRoutes.js |
 | GET | `/healthsurveillances/new` | Any signed-in user. Opens `/healthsurveillance/create` | addressRoutes.js |
@@ -1105,7 +1105,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
 | POST | `/holiday/dismiss` | Any signed-in user | holidayRoutes.js |
-| GET | `/holiday/read/:uuid` | admin | CRUDRoutes.js |
+| GET | `/holiday/read/:uuid` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/holiday/read/:uuid` | Any signed-in user. Redirects to `/holidays/:ref` | addressRoutes.js |
 
 ## /holidaycustom
@@ -1135,7 +1135,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/holidaycustoms` | admin | listRoutes.js |
+| GET | `/holidaycustoms` | admin, director, officeManager, payrollHr | listRoutes.js |
 | GET | `/holidaycustoms/:ref` | Any signed-in user. Opens `/holidaycustom/read/:uuid` | addressRoutes.js |
 | GET | `/holidaycustoms/:ref/edit` | Any signed-in user. Opens `/holidaycustom/update/:uuid` | addressRoutes.js |
 | GET | `/holidaycustoms/:ref/edit/:section` | Any signed-in user. Opens `/holidaycustom/:uuid/section/:section` | addressRoutes.js |
@@ -1156,48 +1156,48 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/holidaydismissals` | admin | listRoutes.js |
+| GET | `/holidaydismissals` | admin, director, officeManager, payrollHr | listRoutes.js |
 | GET | `/holidaydismissals/:ref` | Any signed-in user. Opens `/holidaydismissal/read/:uuid` | addressRoutes.js |
 
 ## /holidayrequest
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/holidayrequest` | admin, employee | CRUDRoutes.js |
-| POST | `/holidayrequest/:uuid` | admin | CRUDRoutes.js |
+| POST | `/holidayrequest` | admin, employee, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/holidayrequest/:uuid` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | POST | `/holidayrequest/:uuid/archive` | admin | CRUDRoutes.js |
 | POST | `/holidayrequest/:uuid/delete` | admin | CRUDRoutes.js |
 | POST | `/holidayrequest/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/holidayrequest/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/holidayrequest/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/holidayrequest/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
+| GET | `/holidayrequest/:uuid/section/:section` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/holidayrequest/:uuid/section/:section` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/holidayrequest/:uuid/section/:section/undo` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | POST | `/holidayrequest/bulk-delete` | admin | CRUDRoutes.js |
 | POST | `/holidayrequest/bulk-delete/confirm` | admin | CRUDRoutes.js |
 | POST | `/holidayrequest/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/holidayrequest/create` | admin, employee | CRUDRoutes.js |
+| GET | `/holidayrequest/create` | admin, employee, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/holidayrequest/create` | Any signed-in user. Redirects to `/holidayrequests/new` | addressRoutes.js |
 | GET | `/holidayrequest/delete/:uuid` | admin | CRUDRoutes.js |
-| GET | `/holidayrequest/read/:uuid` | admin, employee | CRUDRoutes.js |
+| GET | `/holidayrequest/read/:uuid` | admin, employee, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/holidayrequest/read/:uuid` | Any signed-in user. Redirects to `/holidayrequests/:ref` | addressRoutes.js |
-| GET | `/holidayrequest/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/holidayrequest/update/:uuid` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/holidayrequest/update/:uuid` | Any signed-in user. Redirects to `/holidayrequests/:ref/edit` | addressRoutes.js |
 
 ## /holidayrequests
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/holidayrequests` | admin, employee | listRoutes.js |
-| GET | `/holidayrequests/:ref` | admin, employee. Opens `/holidayrequest/read/:uuid` | addressRoutes.js |
-| GET | `/holidayrequests/:ref/edit` | admin. Opens `/holidayrequest/update/:uuid` | addressRoutes.js |
-| GET | `/holidayrequests/:ref/edit/:section` | admin. Opens `/holidayrequest/:uuid/section/:section` | addressRoutes.js |
-| GET | `/holidayrequests/new` | admin, employee. Opens `/holidayrequest/create` | addressRoutes.js |
+| GET | `/holidayrequests` | admin, employee, director, officeManager, payrollHr | listRoutes.js |
+| GET | `/holidayrequests/:ref` | admin, employee, director, officeManager, payrollHr. Opens `/holidayrequest/read/:uuid` | addressRoutes.js |
+| GET | `/holidayrequests/:ref/edit` | admin, director, officeManager, payrollHr. Opens `/holidayrequest/update/:uuid` | addressRoutes.js |
+| GET | `/holidayrequests/:ref/edit/:section` | admin, director, officeManager, payrollHr. Opens `/holidayrequest/:uuid/section/:section` | addressRoutes.js |
+| GET | `/holidayrequests/new` | admin, employee, director, officeManager, payrollHr. Opens `/holidayrequest/create` | addressRoutes.js |
 
 ## /holidays
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/holidays` | admin | listRoutes.js |
-| GET | `/holidays/:ref` | admin. Opens `/holiday/read/:uuid` | addressRoutes.js |
+| GET | `/holidays` | admin, director, officeManager, payrollHr | listRoutes.js |
+| GET | `/holidays/:ref` | admin, director, officeManager, payrollHr. Opens `/holiday/read/:uuid` | addressRoutes.js |
 
 ## /home
 
@@ -1240,7 +1240,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/hrcases` | admin | listRoutes.js |
+| GET | `/hrcases` | admin, director, payrollHr | listRoutes.js |
 | GET | `/hrcases/:ref` | Any signed-in user. Opens `/hrcase/read/:uuid` | addressRoutes.js |
 | GET | `/hrcases/:ref/edit` | Any signed-in user. Opens `/hrcase/update/:uuid` | addressRoutes.js |
 | GET | `/hrcases/:ref/edit/:section` | Any signed-in user. Opens `/hrcase/:uuid/section/:section` | addressRoutes.js |
@@ -1250,7 +1250,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/human-resources` | admin | indexRoutes.js |
+| GET | `/human-resources` | admin, director, officeManager, payrollHr | indexRoutes.js |
 
 ## /inappnotification
 
@@ -1298,7 +1298,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/induction/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/induction/create` | Any signed-in user. Redirects to `/inductions/new` | addressRoutes.js |
 | GET | `/induction/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/induction/read/:uuid` | admin, employee, subcontractor | CRUDRoutes.js |
+| GET | `/induction/read/:uuid` | admin, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | CRUDRoutes.js |
 | GET | `/induction/read/:uuid` | Any signed-in user. Redirects to `/inductions/:ref` | addressRoutes.js |
 | GET | `/induction/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/induction/update/:uuid` | Any signed-in user. Redirects to `/inductions/:ref/edit` | addressRoutes.js |
@@ -1307,24 +1307,24 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/inductions` | admin, employee, subcontractor | listRoutes.js |
-| GET | `/inductions/:ref` | admin, employee, subcontractor. Opens `/induction/read/:uuid` | addressRoutes.js |
+| GET | `/inductions` | admin, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | listRoutes.js |
+| GET | `/inductions/:ref` | admin, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor. Opens `/induction/read/:uuid` | addressRoutes.js |
 | GET | `/inductions/:ref/edit` | Any signed-in user. Opens `/induction/update/:uuid` | addressRoutes.js |
 | GET | `/inductions/:ref/edit/:section` | Any signed-in user. Opens `/induction/:uuid/section/:section` | addressRoutes.js |
 | GET | `/inductions/new` | Any signed-in user. Opens `/induction/create` | addressRoutes.js |
-| GET | `/inductions/record` | admin | inductionRoutes.js |
-| POST | `/inductions/record` | admin | inductionRoutes.js |
+| GET | `/inductions/record` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | inductionRoutes.js |
+| POST | `/inductions/record` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | inductionRoutes.js |
 
 ## /inspect
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/inspect` | admin | inspectionRoutes.js |
-| POST | `/inspect/:uuid` | admin | inspectionRoutes.js |
-| POST | `/inspect/:uuid/remove` | admin | inspectionRoutes.js |
-| GET | `/inspect/item/:uuid` | admin | inspectionRoutes.js |
-| POST | `/inspect/items` | admin | inspectionRoutes.js |
-| GET | `/inspect/photo/:uuid` | admin | inspectionRoutes.js |
+| GET | `/inspect` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | inspectionRoutes.js |
+| POST | `/inspect/:uuid` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | inspectionRoutes.js |
+| POST | `/inspect/:uuid/remove` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | inspectionRoutes.js |
+| GET | `/inspect/item/:uuid` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | inspectionRoutes.js |
+| POST | `/inspect/items` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | inspectionRoutes.js |
+| GET | `/inspect/photo/:uuid` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | inspectionRoutes.js |
 
 ## /inspection
 
@@ -1396,54 +1396,54 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/invoice/read/:uuid` | admin, accountant, client | CRUDRoutes.js |
+| GET | `/invoice/read/:uuid` | admin, accountant, client, director | CRUDRoutes.js |
 | GET | `/invoice/read/:uuid` | Any signed-in user. Redirects to `/invoices/:ref` | addressRoutes.js |
 
 ## /invoices
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/invoices` | admin, accountant, client | listRoutes.js |
-| GET | `/invoices/:ref` | admin, accountant, client. Opens `/invoice/read/:uuid` | addressRoutes.js |
+| GET | `/invoices` | admin, accountant, client, director | listRoutes.js |
+| GET | `/invoices/:ref` | admin, accountant, client, director. Opens `/invoice/read/:uuid` | addressRoutes.js |
 
 ## /job-register
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/job-register` | admin, accountant | jobRegisterRoutes.js |
-| POST | `/job-register` | admin | jobRegisterRoutes.js |
-| GET | `/job-register/:uuid` | admin, accountant | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid` | admin | jobRegisterRoutes.js |
-| GET | `/job-register/:uuid/edit` | admin | jobRegisterRoutes.js |
-| GET | `/job-register/:uuid/files` | admin, accountant | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/files/:itemId/delete` | admin | jobRegisterRoutes.js |
-| GET | `/job-register/:uuid/files/:itemId/download` | admin, accountant | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/files/:itemId/move` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/files/:itemId/rename` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/files/folder` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/files/upload` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/invoices` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/invoices/:id` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/invoices/:id/delete` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/kashflow-add` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/kashflow-project` | admin | jobRegisterRoutes.js |
-| GET | `/job-register/:uuid/kashflow-quote/:quoteId` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/kashflow-quote/:quoteId` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/next` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/onedrive-folder` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/quotes` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/quotes/:id` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/:uuid/quotes/:id/delete` | admin | jobRegisterRoutes.js |
+| GET | `/job-register` | admin, accountant, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| GET | `/job-register/:uuid` | admin, accountant, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| GET | `/job-register/:uuid/edit` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| GET | `/job-register/:uuid/files` | admin, accountant, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/files/:itemId/delete` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| GET | `/job-register/:uuid/files/:itemId/download` | admin, accountant, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/files/:itemId/move` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/files/:itemId/rename` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/files/folder` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/files/upload` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/invoices` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/invoices/:id` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/invoices/:id/delete` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/kashflow-add` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/kashflow-project` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| GET | `/job-register/:uuid/kashflow-quote/:quoteId` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/kashflow-quote/:quoteId` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/next` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/onedrive-folder` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/quotes` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/quotes/:id` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/:uuid/quotes/:id/delete` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
 | GET | `/job-register/import` | admin | jobRegisterRoutes.js |
 | POST | `/job-register/import` | admin | jobRegisterRoutes.js |
 | GET | `/job-register/import/:uuid` | admin | jobRegisterRoutes.js |
 | POST | `/job-register/import/:uuid` | admin | jobRegisterRoutes.js |
 | POST | `/job-register/import/:uuid/delete` | admin | jobRegisterRoutes.js |
 | POST | `/job-register/import/:uuid/save` | admin | jobRegisterRoutes.js |
-| GET | `/job-register/link-clients` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/link-clients` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/link-clients/kashflow` | admin | jobRegisterRoutes.js |
-| POST | `/job-register/next` | admin | jobRegisterRoutes.js |
+| GET | `/job-register/link-clients` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/link-clients` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/link-clients/kashflow` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
+| POST | `/job-register/next` | admin, director, contractsManager, quantitySurveyor | jobRegisterRoutes.js |
 | POST | `/job-register/onedrive-folders` | admin | jobRegisterRoutes.js |
 | POST | `/job-register/onedrive-folders/make` | admin | jobRegisterRoutes.js |
 | POST | `/job-register/sites` | admin | jobRegisterRoutes.js |
@@ -1475,7 +1475,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/jobregisters` | admin | listRoutes.js |
+| GET | `/jobregisters` | admin, director, contractsManager, quantitySurveyor | listRoutes.js |
 | GET | `/jobregisters/:ref` | Any signed-in user. Opens `/jobregister/read/:uuid` | addressRoutes.js |
 | GET | `/jobregisters/:ref/edit` | Any signed-in user. Opens `/jobregister/update/:uuid` | addressRoutes.js |
 | GET | `/jobregisters/:ref/edit/:section` | Any signed-in user. Opens `/jobregister/:uuid/section/:section` | addressRoutes.js |
@@ -1524,21 +1524,21 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/journal/read/:uuid` | admin, accountant | CRUDRoutes.js |
+| GET | `/journal/read/:uuid` | admin, accountant, director | CRUDRoutes.js |
 | GET | `/journal/read/:uuid` | Any signed-in user. Redirects to `/journals/:ref` | addressRoutes.js |
 
 ## /journals
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/journals` | admin, accountant | listRoutes.js |
-| GET | `/journals/:ref` | admin, accountant. Opens `/journal/read/:uuid` | addressRoutes.js |
+| GET | `/journals` | admin, accountant, director | listRoutes.js |
+| GET | `/journals/:ref` | admin, accountant, director. Opens `/journal/read/:uuid` | addressRoutes.js |
 
 ## /kashflow
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/kashflow` | admin, accountant | indexRoutes.js |
+| GET | `/kashflow` | admin, accountant, director | indexRoutes.js |
 
 ## /kashflowapilog
 
@@ -1579,34 +1579,34 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/location` | admin | CRUDRoutes.js |
-| POST | `/location/:uuid` | admin | CRUDRoutes.js |
+| POST | `/location` | admin, director, contractsManager | CRUDRoutes.js |
+| POST | `/location/:uuid` | admin, director, contractsManager | CRUDRoutes.js |
 | POST | `/location/:uuid/archive` | admin | CRUDRoutes.js |
 | POST | `/location/:uuid/delete` | admin | CRUDRoutes.js |
 | POST | `/location/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/location/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/location/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/location/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
+| GET | `/location/:uuid/section/:section` | admin, director, contractsManager | CRUDRoutes.js |
+| POST | `/location/:uuid/section/:section` | admin, director, contractsManager | CRUDRoutes.js |
+| POST | `/location/:uuid/section/:section/undo` | admin, director, contractsManager | CRUDRoutes.js |
 | POST | `/location/bulk-delete` | admin | CRUDRoutes.js |
 | POST | `/location/bulk-delete/confirm` | admin | CRUDRoutes.js |
 | POST | `/location/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/location/create` | admin | CRUDRoutes.js |
+| GET | `/location/create` | admin, director, contractsManager | CRUDRoutes.js |
 | GET | `/location/create` | Any signed-in user. Redirects to `/locations/new` | addressRoutes.js |
 | GET | `/location/delete/:uuid` | admin | CRUDRoutes.js |
-| GET | `/location/read/:uuid` | admin | CRUDRoutes.js |
+| GET | `/location/read/:uuid` | admin, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor | CRUDRoutes.js |
 | GET | `/location/read/:uuid` | Any signed-in user. Redirects to `/locations/:ref` | addressRoutes.js |
-| GET | `/location/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/location/update/:uuid` | admin, director, contractsManager | CRUDRoutes.js |
 | GET | `/location/update/:uuid` | Any signed-in user. Redirects to `/locations/:ref/edit` | addressRoutes.js |
 
 ## /locations
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/locations` | admin | listRoutes.js |
-| GET | `/locations/:ref` | admin. Opens `/location/read/:uuid` | addressRoutes.js |
-| GET | `/locations/:ref/edit` | admin. Opens `/location/update/:uuid` | addressRoutes.js |
-| GET | `/locations/:ref/edit/:section` | admin. Opens `/location/:uuid/section/:section` | addressRoutes.js |
-| GET | `/locations/new` | admin. Opens `/location/create` | addressRoutes.js |
+| GET | `/locations` | admin, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor | listRoutes.js |
+| GET | `/locations/:ref` | admin, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor. Opens `/location/read/:uuid` | addressRoutes.js |
+| GET | `/locations/:ref/edit` | admin, director, contractsManager. Opens `/location/update/:uuid` | addressRoutes.js |
+| GET | `/locations/:ref/edit/:section` | admin, director, contractsManager. Opens `/location/:uuid/section/:section` | addressRoutes.js |
+| GET | `/locations/new` | admin, director, contractsManager. Opens `/location/create` | addressRoutes.js |
 
 ## /logs
 
@@ -1637,13 +1637,13 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/maintenance` | admin | indexRoutes.js |
+| GET | `/maintenance` | admin, director, contractsManager, officeManager, fleetManager | indexRoutes.js |
 
 ## /management
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/management` | admin | indexRoutes.js |
+| GET | `/management` | admin, director, contractsManager, quantitySurveyor, officeManager, payrollHr, healthSafetyAdvisor | indexRoutes.js |
 
 ## /meta
 
@@ -1687,29 +1687,29 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/nominal/read/:uuid` | admin, accountant | CRUDRoutes.js |
+| GET | `/nominal/read/:uuid` | admin, accountant, director | CRUDRoutes.js |
 | GET | `/nominal/read/:uuid` | Any signed-in user. Redirects to `/nominals/:ref` | addressRoutes.js |
 
 ## /nominals
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/nominals` | admin, accountant | listRoutes.js |
-| GET | `/nominals/:ref` | admin, accountant. Opens `/nominal/read/:uuid` | addressRoutes.js |
+| GET | `/nominals` | admin, accountant, director | listRoutes.js |
+| GET | `/nominals/:ref` | admin, accountant, director. Opens `/nominal/read/:uuid` | addressRoutes.js |
 
 ## /note
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/note/read/:uuid` | admin, accountant | CRUDRoutes.js |
+| GET | `/note/read/:uuid` | admin, accountant, director | CRUDRoutes.js |
 | GET | `/note/read/:uuid` | Any signed-in user. Redirects to `/notes/:ref` | addressRoutes.js |
 
 ## /notes
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/notes` | admin, accountant | listRoutes.js |
-| GET | `/notes/:ref` | admin, accountant. Opens `/note/read/:uuid` | addressRoutes.js |
+| GET | `/notes` | admin, accountant, director | listRoutes.js |
+| GET | `/notes/:ref` | admin, accountant, director. Opens `/note/read/:uuid` | addressRoutes.js |
 
 ## /notification
 
@@ -1765,7 +1765,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
 | GET | `/overview/:id` | Any signed-in user | overviewRoutes.js |
-| GET | `/overview/documents` | admin | overviewRoutes.js |
+| GET | `/overview/documents` | admin, director, officeManager | overviewRoutes.js |
 | POST | `/overview/projects/:number/complete` | admin | overviewRoutes.js |
 | POST | `/overview/projects/check` | admin | overviewRoutes.js |
 
@@ -1780,58 +1780,58 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
 | GET | `/paperless` | admin | indexRoutes.js |
-| POST | `/paperless/clear-orphans` | admin | paperlessRoutes.js |
-| GET | `/paperless/ingest` | admin | paperlessRoutes.js |
-| POST | `/paperless/ingest/trigger` | admin | paperlessRoutes.js |
-| GET | `/paperless/kashflow-check` | admin | paperlessRoutes.js |
-| GET | `/paperless/mail-rules` | admin | paperlessRoutes.js |
-| POST | `/paperless/match-references` | admin | paperlessRoutes.js |
-| GET | `/paperless/ocr` | admin | paperlessRoutes.js |
-| GET | `/paperless/ocr/:paperlessId` | admin | paperlessRoutes.js |
-| DELETE | `/paperless/ocr/:paperlessId` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/credit-note` | admin | paperlessRoutes.js |
-| GET | `/paperless/ocr/:paperlessId/draft` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/draft/extra-lines` | admin | paperlessRoutes.js |
-| GET | `/paperless/ocr/:paperlessId/entry` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/entry` | admin | paperlessRoutes.js |
-| GET | `/paperless/ocr/:paperlessId/file` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/ingest` | admin | paperlessRoutes.js |
-| GET | `/paperless/ocr/:paperlessId/insights` | admin | paperlessRoutes.js |
-| GET | `/paperless/ocr/:paperlessId/kashflow-update` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/kashflow-update` | admin | paperlessRoutes.js |
-| GET | `/paperless/ocr/:paperlessId/match` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/match` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/not-for-kashflow` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/read` | admin | paperlessRoutes.js |
-| GET | `/paperless/ocr/:paperlessId/reading-fixture` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/reassign` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/remove` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/reopen` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/reprocess` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/resend-invoice` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/reviewed` | admin | paperlessRoutes.js |
-| GET | `/paperless/ocr/:paperlessId/send` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/send` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/statement-check` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/statement-layout` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/supplier` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/sync-fields` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/type` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/type-confirmed` | admin | paperlessRoutes.js |
-| POST | `/paperless/ocr/:paperlessId/unlink` | admin | paperlessRoutes.js |
-| GET | `/paperless/queues` | admin | paperlessRoutes.js |
-| GET | `/paperless/queues/:queue` | admin | paperlessRoutes.js |
-| GET | `/paperless/reading` | admin | paperlessRoutes.js |
-| GET | `/paperless/reading/supplier/:correspondentId` | admin | paperlessRoutes.js |
-| POST | `/paperless/reading/supplier/:correspondentId/due-terms` | admin | paperlessRoutes.js |
-| POST | `/paperless/reading/supplier/:correspondentId/forget` | admin | paperlessRoutes.js |
-| POST | `/paperless/reading/supplier/:correspondentId/labels` | admin | paperlessRoutes.js |
-| POST | `/paperless/reading/supplier/:correspondentId/teach` | admin | paperlessRoutes.js |
-| POST | `/paperless/repair-drift` | admin | paperlessRoutes.js |
-| POST | `/paperless/resolve-numbers` | admin | paperlessRoutes.js |
-| GET | `/paperless/shadow-report` | admin | paperlessRoutes.js |
-| GET | `/paperless/suppliers` | admin | paperlessRoutes.js |
-| POST | `/paperless/suppliers` | admin | paperlessRoutes.js |
+| POST | `/paperless/clear-orphans` | admin, director | paperlessRoutes.js |
+| GET | `/paperless/ingest` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ingest/trigger` | admin, director | paperlessRoutes.js |
+| GET | `/paperless/kashflow-check` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/mail-rules` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/match-references` | admin, director | paperlessRoutes.js |
+| GET | `/paperless/ocr` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/ocr/:paperlessId` | admin, director, officeManager | paperlessRoutes.js |
+| DELETE | `/paperless/ocr/:paperlessId` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/credit-note` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/ocr/:paperlessId/draft` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/draft/extra-lines` | admin, director | paperlessRoutes.js |
+| GET | `/paperless/ocr/:paperlessId/entry` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/entry` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/ocr/:paperlessId/file` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/ingest` | admin, director | paperlessRoutes.js |
+| GET | `/paperless/ocr/:paperlessId/insights` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/ocr/:paperlessId/kashflow-update` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/kashflow-update` | admin, director | paperlessRoutes.js |
+| GET | `/paperless/ocr/:paperlessId/match` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/match` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/not-for-kashflow` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/read` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/ocr/:paperlessId/reading-fixture` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/reassign` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/remove` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/reopen` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/reprocess` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/resend-invoice` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/reviewed` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/ocr/:paperlessId/send` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/send` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/statement-check` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/statement-layout` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/supplier` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/sync-fields` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/type` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/type-confirmed` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/ocr/:paperlessId/unlink` | admin, director | paperlessRoutes.js |
+| GET | `/paperless/queues` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/queues/:queue` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/reading` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/reading/supplier/:correspondentId` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/reading/supplier/:correspondentId/due-terms` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/reading/supplier/:correspondentId/forget` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/reading/supplier/:correspondentId/labels` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/reading/supplier/:correspondentId/teach` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/repair-drift` | admin, director | paperlessRoutes.js |
+| POST | `/paperless/resolve-numbers` | admin, director | paperlessRoutes.js |
+| GET | `/paperless/shadow-report` | admin, director, officeManager | paperlessRoutes.js |
+| GET | `/paperless/suppliers` | admin, director, officeManager | paperlessRoutes.js |
+| POST | `/paperless/suppliers` | admin, director | paperlessRoutes.js |
 
 ## /paperlessapilog
 
@@ -1851,53 +1851,53 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/paymentmethod/read/:uuid` | admin, accountant | CRUDRoutes.js |
+| GET | `/paymentmethod/read/:uuid` | admin, accountant, director | CRUDRoutes.js |
 | GET | `/paymentmethod/read/:uuid` | Any signed-in user. Redirects to `/paymentmethods/:ref` | addressRoutes.js |
 
 ## /paymentmethods
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/paymentmethods` | admin, accountant | listRoutes.js |
-| GET | `/paymentmethods/:ref` | admin, accountant. Opens `/paymentmethod/read/:uuid` | addressRoutes.js |
+| GET | `/paymentmethods` | admin, accountant, director | listRoutes.js |
+| GET | `/paymentmethods/:ref` | admin, accountant, director. Opens `/paymentmethod/read/:uuid` | addressRoutes.js |
 
 ## /payments
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/payments/bulk` | admin, accountant | paymentRoutes.js |
-| POST | `/payments/bulk/confirm` | admin, accountant | paymentRoutes.js |
-| POST | `/payments/bulk/preview` | admin, accountant | paymentRoutes.js |
+| GET | `/payments/bulk` | admin, accountant, director | paymentRoutes.js |
+| POST | `/payments/bulk/confirm` | admin, accountant, director | paymentRoutes.js |
+| POST | `/payments/bulk/preview` | admin, accountant, director | paymentRoutes.js |
 
 ## /payroll
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/payroll` | admin, accountant | indexRoutes.js |
-| GET | `/payroll/dashboard` | admin, accountant | payrollRoutes.js |
-| GET | `/payroll/employee/:uuid` | admin | payrollRoutes.js |
-| POST | `/payroll/employee/:uuid` | admin | payrollRoutes.js |
-| GET | `/payroll/hmrc/eps/:year/:month/download` | admin, accountant | payrollRoutes.js |
-| POST | `/payroll/hmrc/eps/:year/:month/submit` | admin | payrollRoutes.js |
-| GET | `/payroll/run/:uuid` | admin, accountant | payrollRoutes.js |
-| POST | `/payroll/run/:uuid/calculate` | admin | payrollRoutes.js |
-| PATCH | `/payroll/run/:uuid/entry/:entryUuid` | admin | payrollRoutes.js |
-| GET | `/payroll/run/:uuid/fps/download` | admin, accountant | payrollRoutes.js |
-| POST | `/payroll/run/:uuid/fps/submit` | admin | payrollRoutes.js |
-| POST | `/payroll/run/:uuid/lock` | admin | payrollRoutes.js |
-| GET | `/payroll/run/:uuid/pension/csv` | admin, accountant | payrollRoutes.js |
-| POST | `/payroll/run/:uuid/pension/submit` | admin | payrollRoutes.js |
-| POST | `/payroll/run/:uuid/post-journal` | admin | payrollRoutes.js |
-| POST | `/payroll/run/:uuid/unlock` | admin | payrollRoutes.js |
-| GET | `/payroll/runs` | admin, accountant | payrollRoutes.js |
-| POST | `/payroll/runs/create` | admin | payrollRoutes.js |
-| GET | `/payroll/staffology` | admin, accountant | payrollRoutes.js |
-| GET | `/payroll/staffology/employees` | admin, accountant | payrollRoutes.js |
+| GET | `/payroll` | admin, accountant, director, payrollHr | indexRoutes.js |
+| GET | `/payroll/dashboard` | admin, accountant, director, payrollHr | payrollRoutes.js |
+| GET | `/payroll/employee/:uuid` | admin, director, payrollHr | payrollRoutes.js |
+| POST | `/payroll/employee/:uuid` | admin, director, payrollHr | payrollRoutes.js |
+| GET | `/payroll/hmrc/eps/:year/:month/download` | admin, accountant, director, payrollHr | payrollRoutes.js |
+| POST | `/payroll/hmrc/eps/:year/:month/submit` | admin, director | payrollRoutes.js |
+| GET | `/payroll/run/:uuid` | admin, accountant, director, payrollHr | payrollRoutes.js |
+| POST | `/payroll/run/:uuid/calculate` | admin, director, payrollHr | payrollRoutes.js |
+| PATCH | `/payroll/run/:uuid/entry/:entryUuid` | admin, director, payrollHr | payrollRoutes.js |
+| GET | `/payroll/run/:uuid/fps/download` | admin, accountant, director, payrollHr | payrollRoutes.js |
+| POST | `/payroll/run/:uuid/fps/submit` | admin, director | payrollRoutes.js |
+| POST | `/payroll/run/:uuid/lock` | admin, director, payrollHr | payrollRoutes.js |
+| GET | `/payroll/run/:uuid/pension/csv` | admin, accountant, director, payrollHr | payrollRoutes.js |
+| POST | `/payroll/run/:uuid/pension/submit` | admin, director | payrollRoutes.js |
+| POST | `/payroll/run/:uuid/post-journal` | admin, director | payrollRoutes.js |
+| POST | `/payroll/run/:uuid/unlock` | admin, director | payrollRoutes.js |
+| GET | `/payroll/runs` | admin, accountant, director, payrollHr | payrollRoutes.js |
+| POST | `/payroll/runs/create` | admin, director, payrollHr | payrollRoutes.js |
+| GET | `/payroll/staffology` | admin, accountant, director, payrollHr | payrollRoutes.js |
+| GET | `/payroll/staffology/employees` | admin, accountant, director, payrollHr | payrollRoutes.js |
 | POST | `/payroll/staffology/employees/:uuid/link` | admin | payrollRoutes.js |
 | POST | `/payroll/staffology/employees/link` | admin | payrollRoutes.js |
 | POST | `/payroll/staffology/employees/sync-rates` | admin | payrollRoutes.js |
 | GET | `/payroll/staffology/payslip/:entryUuid` | admin, accountant | payrollRoutes.js |
-| GET | `/payroll/submissions` | admin, accountant | payrollRoutes.js |
+| GET | `/payroll/submissions` | admin, accountant, director, payrollHr | payrollRoutes.js |
 
 ## /payrollconfig
 
@@ -2129,22 +2129,22 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/project/read/:uuid` | admin, accountant, client | CRUDRoutes.js |
+| GET | `/project/read/:uuid` | admin, accountant, client, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values | CRUDRoutes.js |
 | GET | `/project/read/:uuid` | Any signed-in user. Redirects to `/projects/:ref` | addressRoutes.js |
 
 ## /projects
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/projects` | admin, accountant, client | listRoutes.js |
-| GET | `/projects/:ref` | admin, accountant, client. Opens `/project/read/:uuid` | addressRoutes.js |
+| GET | `/projects` | admin, accountant, client, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values | listRoutes.js |
+| GET | `/projects/:ref` | admin, accountant, client, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values. Opens `/project/read/:uuid` | addressRoutes.js |
 
 ## /purchase
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/purchase/change` | admin | submissionRoutes.js |
-| GET | `/purchase/read/:uuid` | admin, accountant, subcontractor | CRUDRoutes.js |
+| POST | `/purchase/change` | admin, director | submissionRoutes.js |
+| GET | `/purchase/read/:uuid` | admin, accountant, subcontractor, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values | CRUDRoutes.js |
 | GET | `/purchase/read/:uuid` | Any signed-in user. Redirects to `/purchases/:ref` | addressRoutes.js |
 
 ## /purchaseorder
@@ -2169,14 +2169,14 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/purchaseordercategories` | admin, accountant | listRoutes.js |
-| GET | `/purchaseordercategories/:ref` | admin, accountant. Opens `/purchaseordercategory/read/:uuid` | addressRoutes.js |
+| GET | `/purchaseordercategories` | admin, accountant, director | listRoutes.js |
+| GET | `/purchaseordercategories/:ref` | admin, accountant, director. Opens `/purchaseordercategory/read/:uuid` | addressRoutes.js |
 
 ## /purchaseordercategory
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/purchaseordercategory/read/:uuid` | admin, accountant | CRUDRoutes.js |
+| GET | `/purchaseordercategory/read/:uuid` | admin, accountant, director | CRUDRoutes.js |
 | GET | `/purchaseordercategory/read/:uuid` | Any signed-in user. Redirects to `/purchaseordercategories/:ref` | addressRoutes.js |
 
 ## /purchaseorders
@@ -2193,8 +2193,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/purchases` | admin, accountant, subcontractor | listRoutes.js |
-| GET | `/purchases/:ref` | admin, accountant, subcontractor. Opens `/purchase/read/:uuid` | addressRoutes.js |
+| GET | `/purchases` | admin, accountant, subcontractor, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values | listRoutes.js |
+| GET | `/purchases/:ref` | admin, accountant, subcontractor, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values. Opens `/purchase/read/:uuid` | addressRoutes.js |
 
 ## /quick-task
 
@@ -2206,35 +2206,35 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/quote/read/:uuid` | admin, accountant, client | CRUDRoutes.js |
+| GET | `/quote/read/:uuid` | admin, accountant, client, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values | CRUDRoutes.js |
 | GET | `/quote/read/:uuid` | Any signed-in user. Redirects to `/quotes/:ref` | addressRoutes.js |
 
 ## /quotecategories
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/quotecategories` | admin, accountant | listRoutes.js |
-| GET | `/quotecategories/:ref` | admin, accountant. Opens `/quotecategory/read/:uuid` | addressRoutes.js |
+| GET | `/quotecategories` | admin, accountant, director | listRoutes.js |
+| GET | `/quotecategories/:ref` | admin, accountant, director. Opens `/quotecategory/read/:uuid` | addressRoutes.js |
 
 ## /quotecategory
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/quotecategory/read/:uuid` | admin, accountant | CRUDRoutes.js |
+| GET | `/quotecategory/read/:uuid` | admin, accountant, director | CRUDRoutes.js |
 | GET | `/quotecategory/read/:uuid` | Any signed-in user. Redirects to `/quotecategories/:ref` | addressRoutes.js |
 
 ## /quotes
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/quotes` | admin, accountant, client | listRoutes.js |
-| GET | `/quotes/:ref` | admin, accountant, client. Opens `/quote/read/:uuid` | addressRoutes.js |
+| GET | `/quotes` | admin, accountant, client, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values | listRoutes.js |
+| GET | `/quotes/:ref` | admin, accountant, client, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values. Opens `/quote/read/:uuid` | addressRoutes.js |
 
 ## /rams
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/rams` | admin | listRoutes.js |
+| GET | `/rams` | admin, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | listRoutes.js |
 | POST | `/rams` | Any signed-in user | CRUDRoutes.js |
 | GET | `/rams/:ref` | Any signed-in user. Opens `/rams/read/:uuid` | addressRoutes.js |
 | GET | `/rams/:ref/edit` | Any signed-in user. Opens `/rams/update/:uuid` | addressRoutes.js |
@@ -2242,22 +2242,22 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | POST | `/rams/:uuid` | Any signed-in user | CRUDRoutes.js |
 | POST | `/rams/:uuid/archive` | Any signed-in user | CRUDRoutes.js |
 | POST | `/rams/:uuid/delete` | Any signed-in user | CRUDRoutes.js |
-| POST | `/rams/:uuid/new-version` | admin | ramsRoutes.js |
-| GET | `/rams/:uuid/print` | admin | ramsRoutes.js |
+| POST | `/rams/:uuid/new-version` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | ramsRoutes.js |
+| GET | `/rams/:uuid/print` | admin, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | ramsRoutes.js |
 | POST | `/rams/:uuid/restore` | Any signed-in user | CRUDRoutes.js |
-| POST | `/rams/:uuid/review-needed` | admin | ramsRoutes.js |
-| POST | `/rams/:uuid/reviewed` | admin | ramsRoutes.js |
+| POST | `/rams/:uuid/review-needed` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | ramsRoutes.js |
+| POST | `/rams/:uuid/reviewed` | admin, director, healthSafetyAdvisor | ramsRoutes.js |
 | GET | `/rams/:uuid/section/:section` | Any signed-in user | CRUDRoutes.js |
 | POST | `/rams/:uuid/section/:section` | Any signed-in user | CRUDRoutes.js |
 | POST | `/rams/:uuid/section/:section/undo` | Any signed-in user | CRUDRoutes.js |
-| GET | `/rams/brief` | admin | ramsRoutes.js |
-| POST | `/rams/brief` | admin | ramsRoutes.js |
-| POST | `/rams/brief/:uuid/link` | admin | ramsRoutes.js |
-| GET | `/rams/build` | admin | ramsRoutes.js |
-| POST | `/rams/build` | admin | ramsRoutes.js |
-| GET | `/rams/build/:uuid` | admin | ramsRoutes.js |
-| POST | `/rams/build/:uuid` | admin | ramsRoutes.js |
-| POST | `/rams/build/:uuid/approve` | admin | ramsRoutes.js |
+| GET | `/rams/brief` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | ramsRoutes.js |
+| POST | `/rams/brief` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | ramsRoutes.js |
+| POST | `/rams/brief/:uuid/link` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | ramsRoutes.js |
+| GET | `/rams/build` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | ramsRoutes.js |
+| POST | `/rams/build` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | ramsRoutes.js |
+| GET | `/rams/build/:uuid` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | ramsRoutes.js |
+| POST | `/rams/build/:uuid` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | ramsRoutes.js |
+| POST | `/rams/build/:uuid/approve` | admin, director, healthSafetyAdvisor | ramsRoutes.js |
 | POST | `/rams/bulk-delete` | Any signed-in user | CRUDRoutes.js |
 | POST | `/rams/bulk-delete/confirm` | Any signed-in user | CRUDRoutes.js |
 | POST | `/rams/bulk-restore` | Any signed-in user | CRUDRoutes.js |
@@ -2288,7 +2288,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/ramsbriefing/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/ramsbriefing/create` | Any signed-in user. Redirects to `/ramsbriefings/new` | addressRoutes.js |
 | GET | `/ramsbriefing/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/ramsbriefing/read/:uuid` | admin, employee, subcontractor | CRUDRoutes.js |
+| GET | `/ramsbriefing/read/:uuid` | admin, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | CRUDRoutes.js |
 | GET | `/ramsbriefing/read/:uuid` | Any signed-in user. Redirects to `/ramsbriefings/:ref` | addressRoutes.js |
 | GET | `/ramsbriefing/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/ramsbriefing/update/:uuid` | Any signed-in user. Redirects to `/ramsbriefings/:ref/edit` | addressRoutes.js |
@@ -2297,8 +2297,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/ramsbriefings` | admin, employee, subcontractor | listRoutes.js |
-| GET | `/ramsbriefings/:ref` | admin, employee, subcontractor. Opens `/ramsbriefing/read/:uuid` | addressRoutes.js |
+| GET | `/ramsbriefings` | admin, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | listRoutes.js |
+| GET | `/ramsbriefings/:ref` | admin, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor. Opens `/ramsbriefing/read/:uuid` | addressRoutes.js |
 | GET | `/ramsbriefings/:ref/edit` | Any signed-in user. Opens `/ramsbriefing/update/:uuid` | addressRoutes.js |
 | GET | `/ramsbriefings/:ref/edit/:section` | Any signed-in user. Opens `/ramsbriefing/:uuid/section/:section` | addressRoutes.js |
 | GET | `/ramsbriefings/new` | Any signed-in user. Opens `/ramsbriefing/create` | addressRoutes.js |
@@ -2307,35 +2307,35 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/ramstask` | admin | ramsTaskRoutes.js |
-| POST | `/ramstask/:uuid` | admin | ramsTaskRoutes.js |
-| POST | `/ramstask/:uuid/approve` | admin | ramsTaskRoutes.js |
-| POST | `/ramstask/:uuid/delete` | admin | ramsTaskRoutes.js |
-| POST | `/ramstask/:uuid/new-version` | admin | ramsTaskRoutes.js |
-| POST | `/ramstask/:uuid/retire` | admin | ramsTaskRoutes.js |
-| POST | `/ramstask/:uuid/reviewed` | admin | ramsTaskRoutes.js |
+| POST | `/ramstask` | admin, director, healthSafetyAdvisor | ramsTaskRoutes.js |
+| POST | `/ramstask/:uuid` | admin, director, healthSafetyAdvisor | ramsTaskRoutes.js |
+| POST | `/ramstask/:uuid/approve` | admin, director, healthSafetyAdvisor | ramsTaskRoutes.js |
+| POST | `/ramstask/:uuid/delete` | admin, director, healthSafetyAdvisor | ramsTaskRoutes.js |
+| POST | `/ramstask/:uuid/new-version` | admin, director, healthSafetyAdvisor | ramsTaskRoutes.js |
+| POST | `/ramstask/:uuid/retire` | admin, director, healthSafetyAdvisor | ramsTaskRoutes.js |
+| POST | `/ramstask/:uuid/reviewed` | admin, director, healthSafetyAdvisor | ramsTaskRoutes.js |
 | GET | `/ramstask/create` | Any signed-in user. Redirects to `/ramstasks/new` | addressRoutes.js |
-| GET | `/ramstask/create` | admin | ramsTaskRoutes.js |
+| GET | `/ramstask/create` | admin, director, healthSafetyAdvisor | ramsTaskRoutes.js |
 | GET | `/ramstask/read/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/ramstask/read/:uuid` | Any signed-in user. Redirects to `/ramstasks/:ref` | addressRoutes.js |
 | GET | `/ramstask/update/:uuid` | Any signed-in user. Redirects to `/ramstasks/:ref/edit` | addressRoutes.js |
-| GET | `/ramstask/update/:uuid` | admin | ramsTaskRoutes.js |
+| GET | `/ramstask/update/:uuid` | admin, director, healthSafetyAdvisor | ramsTaskRoutes.js |
 
 ## /ramstasks
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/ramstasks` | admin | listRoutes.js |
+| GET | `/ramstasks` | admin, director, contractsManager, healthSafetyAdvisor | listRoutes.js |
 | GET | `/ramstasks/:ref` | Any signed-in user. Opens `/ramstask/read/:uuid` | addressRoutes.js |
-| GET | `/ramstasks/:ref/edit` | admin. Opens `/ramstask/update/:uuid` | addressRoutes.js |
+| GET | `/ramstasks/:ref/edit` | admin, director, healthSafetyAdvisor. Opens `/ramstask/update/:uuid` | addressRoutes.js |
 | GET | `/ramstasks/:ref/edit/:section` | Any signed-in user. Opens `/ramstask/:uuid/section/:section` | addressRoutes.js |
-| GET | `/ramstasks/new` | admin. Opens `/ramstask/create` | addressRoutes.js |
+| GET | `/ramstasks/new` | admin, director, healthSafetyAdvisor. Opens `/ramstask/create` | addressRoutes.js |
 
 ## /receipts
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/receipts/change-submission` | admin | submissionRoutes.js |
+| POST | `/receipts/change-submission` | admin, director | submissionRoutes.js |
 
 ## /roles
 
@@ -2406,8 +2406,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/settings` | admin | settingsAreaRoutes.js |
-| GET | `/settings/company` | admin | settingsAreaRoutes.js |
+| GET | `/settings` | admin, director | settingsAreaRoutes.js |
+| GET | `/settings/company` | admin, director | settingsAreaRoutes.js |
 | GET | `/settings/company/appearance` | Any signed-in user. Opens `/admin/config/appearance` | settingsAreaRoutes.js |
 | GET | `/settings/company/connections/email` | Any signed-in user. Opens `/admin/config/smtp` | settingsAreaRoutes.js |
 | GET | `/settings/company/connections/kashflow` | Any signed-in user. Opens `/admin/config/kashflow` | settingsAreaRoutes.js |
@@ -2425,7 +2425,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/settings/company/details` | Any signed-in user. Opens `/admin/config/organisation` | settingsAreaRoutes.js |
 | GET | `/settings/company/logo` | admin. Opens `/admin/branding` | settingsAreaRoutes.js |
 | GET | `/settings/customise` | admin, director | customiseRoutes.js |
-| GET | `/settings/how-things-work` | admin | settingsAreaRoutes.js |
+| GET | `/settings/how-things-work` | admin, director | settingsAreaRoutes.js |
 | GET | `/settings/how-things-work/document-emails` | Any signed-in user. Opens `/admin/config/document-notifications` | settingsAreaRoutes.js |
 | GET | `/settings/how-things-work/emails` | admin. Opens `/admin/emails` | settingsAreaRoutes.js |
 | GET | `/settings/how-things-work/emails/compose` | admin. Opens `/admin/emails/compose` | settingsAreaRoutes.js |
@@ -2443,16 +2443,16 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/settings/payroll/tax-rates` | admin | payrollRoutes.js |
 | GET | `/settings/payroll/tax-rates/:year` | admin | payrollRoutes.js |
 | POST | `/settings/payroll/tax-rates/:year` | admin | payrollRoutes.js |
-| GET | `/settings/people` | admin | settingsAreaRoutes.js |
+| GET | `/settings/people` | admin, director | settingsAreaRoutes.js |
 | GET | `/settings/people/roles` | admin. Opens `/admin/job-roles` | settingsAreaRoutes.js |
 | GET | `/settings/people/roles/:slug` | admin. Opens `/admin/job-roles/:slug` | settingsAreaRoutes.js |
 | GET | `/settings/reminders` | admin, director | customiseRoutes.js |
-| GET | `/settings/starter-packs` | admin | settingsAreaRoutes.js |
+| GET | `/settings/starter-packs` | admin, director | settingsAreaRoutes.js |
 | POST | `/settings/starter-packs/apply` | admin, director | starterPackRoutes.js |
 | POST | `/settings/starter-packs/undo` | admin, director | starterPackRoutes.js |
 | GET | `/settings/system` | admin | settingsAreaRoutes.js |
 | GET | `/settings/system/all-settings` | admin. Opens `/admin/config` | settingsAreaRoutes.js |
-| GET | `/settings/system/audit` | admin. Opens `/audit` | settingsAreaRoutes.js |
+| GET | `/settings/system/audit` | admin, director. Opens `/audit` | settingsAreaRoutes.js |
 | GET | `/settings/system/audit-settings` | Any signed-in user. Opens `/admin/config/audit` | settingsAreaRoutes.js |
 | GET | `/settings/system/data-check` | admin. Opens `/admin/data-check` | settingsAreaRoutes.js |
 | GET | `/settings/system/deleted-items` | admin. Opens `/admin/deleted-items` | settingsAreaRoutes.js |
@@ -2464,7 +2464,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/settings/system/logs/staffology` | admin. Opens `/logs/staffology` | settingsAreaRoutes.js |
 | GET | `/settings/system/maintenance` | admin. Opens `/admin/maintenance` | settingsAreaRoutes.js |
 | GET | `/settings/system/maintenance-settings` | Any signed-in user. Opens `/admin/config/maintenance` | settingsAreaRoutes.js |
-| GET | `/settings/system/security-events` | admin. Opens `/admin/security-events` | settingsAreaRoutes.js |
+| GET | `/settings/system/security-events` | admin, director. Opens `/admin/security-events` | settingsAreaRoutes.js |
 | GET | `/settings/system/sessions` | Any signed-in user. Opens `/admin/config/sso` | settingsAreaRoutes.js |
 | GET | `/settings/system/sign-in-protection` | Any signed-in user. Opens `/admin/config/security` | settingsAreaRoutes.js |
 | GET | `/settings/system/ui-guidelines` | admin. Opens `/admin/ui-guidelines` | settingsAreaRoutes.js |
@@ -2498,35 +2498,35 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/site` | admin | CRUDRoutes.js |
-| POST | `/site/:uuid` | admin | CRUDRoutes.js |
+| POST | `/site` | admin, director, contractsManager, quantitySurveyor | CRUDRoutes.js |
+| POST | `/site/:uuid` | admin, director, contractsManager, quantitySurveyor | CRUDRoutes.js |
 | POST | `/site/:uuid/archive` | admin | CRUDRoutes.js |
-| GET | `/site/:uuid/cdm` | admin | cdmRoutes.js |
-| POST | `/site/:uuid/cdm` | admin | cdmRoutes.js |
+| GET | `/site/:uuid/cdm` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cdmRoutes.js |
+| POST | `/site/:uuid/cdm` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cdmRoutes.js |
 | POST | `/site/:uuid/delete` | admin | CRUDRoutes.js |
-| GET | `/site/:uuid/emergency` | admin | cdmRoutes.js |
-| POST | `/site/:uuid/emergency` | admin | cdmRoutes.js |
+| GET | `/site/:uuid/emergency` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cdmRoutes.js |
+| POST | `/site/:uuid/emergency` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | cdmRoutes.js |
 | POST | `/site/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/site/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/site/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/site/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
+| GET | `/site/:uuid/section/:section` | admin, director, contractsManager, quantitySurveyor | CRUDRoutes.js |
+| POST | `/site/:uuid/section/:section` | admin, director, contractsManager, quantitySurveyor | CRUDRoutes.js |
+| POST | `/site/:uuid/section/:section/undo` | admin, director, contractsManager, quantitySurveyor | CRUDRoutes.js |
 | POST | `/site/bulk-delete` | admin | CRUDRoutes.js |
 | POST | `/site/bulk-delete/confirm` | admin | CRUDRoutes.js |
 | POST | `/site/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/site/create` | admin | CRUDRoutes.js |
+| GET | `/site/create` | admin, director, contractsManager, quantitySurveyor | CRUDRoutes.js |
 | GET | `/site/create` | Any signed-in user. Redirects to `/sites/new` | addressRoutes.js |
 | GET | `/site/delete/:uuid` | admin | CRUDRoutes.js |
-| GET | `/site/read/:uuid` | admin | CRUDRoutes.js |
+| GET | `/site/read/:uuid` | admin, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values | CRUDRoutes.js |
 | GET | `/site/read/:uuid` | Any signed-in user. Redirects to `/sites/:ref` | addressRoutes.js |
-| GET | `/site/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/site/update/:uuid` | admin, director, contractsManager, quantitySurveyor | CRUDRoutes.js |
 | GET | `/site/update/:uuid` | Any signed-in user. Redirects to `/sites/:ref/edit` | addressRoutes.js |
 
 ## /site-day
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/site-day` | admin | siteDayRoutes.js |
-| POST | `/site-day/brief` | admin | siteDayRoutes.js |
+| GET | `/site-day` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | siteDayRoutes.js |
+| POST | `/site-day/brief` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | siteDayRoutes.js |
 
 ## /sitemap
 
@@ -2538,11 +2538,11 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/sites` | admin | listRoutes.js |
-| GET | `/sites/:ref` | admin. Opens `/site/read/:uuid` | addressRoutes.js |
-| GET | `/sites/:ref/edit` | admin. Opens `/site/update/:uuid` | addressRoutes.js |
-| GET | `/sites/:ref/edit/:section` | admin. Opens `/site/:uuid/section/:section` | addressRoutes.js |
-| GET | `/sites/new` | admin. Opens `/site/create` | addressRoutes.js |
+| GET | `/sites` | admin, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values | listRoutes.js |
+| GET | `/sites/:ref` | admin, director, contractsManager, quantitySurveyor, siteManager+values, supervisor+values. Opens `/site/read/:uuid` | addressRoutes.js |
+| GET | `/sites/:ref/edit` | admin, director, contractsManager, quantitySurveyor. Opens `/site/update/:uuid` | addressRoutes.js |
+| GET | `/sites/:ref/edit/:section` | admin, director, contractsManager, quantitySurveyor. Opens `/site/:uuid/section/:section` | addressRoutes.js |
+| GET | `/sites/new` | admin, director, contractsManager, quantitySurveyor. Opens `/site/create` | addressRoutes.js |
 
 ## /sso
 
@@ -2598,7 +2598,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/statementimports` | admin | listRoutes.js |
+| GET | `/statementimports` | admin, director | listRoutes.js |
 | GET | `/statementimports/:ref` | Any signed-in user. Opens `/statementimport/read/:uuid` | addressRoutes.js |
 | GET | `/statementimports/:ref/edit` | Any signed-in user. Opens `/statementimport/update/:uuid` | addressRoutes.js |
 | GET | `/statementimports/:ref/edit/:section` | Any signed-in user. Opens `/statementimport/:uuid/section/:section` | addressRoutes.js |
@@ -2631,7 +2631,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/statementlines` | admin | listRoutes.js |
+| GET | `/statementlines` | admin, director | listRoutes.js |
 | GET | `/statementlines/:ref` | Any signed-in user. Opens `/statementline/read/:uuid` | addressRoutes.js |
 | GET | `/statementlines/:ref/edit` | Any signed-in user. Opens `/statementline/update/:uuid` | addressRoutes.js |
 | GET | `/statementlines/:ref/edit/:section` | Any signed-in user. Opens `/statementline/:uuid/section/:section` | addressRoutes.js |
@@ -2641,22 +2641,22 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/subcontractor/assign` | admin | subcontractorRoutes.js |
-| POST | `/subcontractor/assign` | admin | subcontractorRoutes.js |
+| GET | `/subcontractor/assign` | admin, director | subcontractorRoutes.js |
+| POST | `/subcontractor/assign` | admin, director | subcontractorRoutes.js |
 
 ## /subcontractors
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/subcontractors` | admin | listRoutes.js |
+| GET | `/subcontractors` | admin, director, contractsManager, quantitySurveyor | listRoutes.js |
 
 ## /supplier
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/supplier/change/:uuid` | admin | subcontractorRoutes.js |
-| POST | `/supplier/change/:uuid` | admin | subcontractorRoutes.js |
-| GET | `/supplier/read/:uuid` | admin, accountant, subcontractor, hmrc | CRUDRoutes.js |
+| GET | `/supplier/change/:uuid` | admin, director | subcontractorRoutes.js |
+| POST | `/supplier/change/:uuid` | admin, director | subcontractorRoutes.js |
+| GET | `/supplier/read/:uuid` | admin, accountant, subcontractor, hmrc, director, contractsManager, quantitySurveyor | CRUDRoutes.js |
 | GET | `/supplier/read/:uuid` | Any signed-in user. Redirects to `/suppliers/:ref` | addressRoutes.js |
 
 ## /supplierlayouts
@@ -2669,59 +2669,59 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/suppliers` | admin, accountant, subcontractor, hmrc | listRoutes.js |
-| GET | `/suppliers/:ref` | admin, accountant, subcontractor, hmrc. Opens `/supplier/read/:uuid` | addressRoutes.js |
+| GET | `/suppliers` | admin, accountant, subcontractor, hmrc, director, contractsManager, quantitySurveyor | listRoutes.js |
+| GET | `/suppliers/:ref` | admin, accountant, subcontractor, hmrc, director, contractsManager, quantitySurveyor. Opens `/supplier/read/:uuid` | addressRoutes.js |
 
 ## /task
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/task` | admin | CRUDRoutes.js |
-| POST | `/task/:uuid` | admin | CRUDRoutes.js |
+| POST | `/task` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/task/:uuid` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | POST | `/task/:uuid/archive` | admin | CRUDRoutes.js |
 | POST | `/task/:uuid/complete` | Any signed-in user | indexRoutes.js |
 | POST | `/task/:uuid/delete` | admin | CRUDRoutes.js |
 | POST | `/task/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/task/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/task/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/task/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
+| GET | `/task/:uuid/section/:section` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/task/:uuid/section/:section` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
+| POST | `/task/:uuid/section/:section/undo` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | POST | `/task/bulk-delete` | admin | CRUDRoutes.js |
 | POST | `/task/bulk-delete/confirm` | admin | CRUDRoutes.js |
 | POST | `/task/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/task/create` | admin | CRUDRoutes.js |
+| GET | `/task/create` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/task/create` | Any signed-in user. Redirects to `/tasks/new` | addressRoutes.js |
 | GET | `/task/delete/:uuid` | admin | CRUDRoutes.js |
-| GET | `/task/read/:uuid` | admin | CRUDRoutes.js |
+| GET | `/task/read/:uuid` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/task/read/:uuid` | Any signed-in user. Redirects to `/tasks/:ref` | addressRoutes.js |
-| GET | `/task/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/task/update/:uuid` | admin, director, officeManager, payrollHr | CRUDRoutes.js |
 | GET | `/task/update/:uuid` | Any signed-in user. Redirects to `/tasks/:ref/edit` | addressRoutes.js |
 
 ## /tasks
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/tasks` | admin | listRoutes.js |
-| GET | `/tasks/:ref` | admin. Opens `/task/read/:uuid` | addressRoutes.js |
-| GET | `/tasks/:ref/edit` | admin. Opens `/task/update/:uuid` | addressRoutes.js |
-| GET | `/tasks/:ref/edit/:section` | admin. Opens `/task/:uuid/section/:section` | addressRoutes.js |
-| GET | `/tasks/new` | admin. Opens `/task/create` | addressRoutes.js |
+| GET | `/tasks` | admin, director, officeManager, payrollHr | listRoutes.js |
+| GET | `/tasks/:ref` | admin, director, officeManager, payrollHr. Opens `/task/read/:uuid` | addressRoutes.js |
+| GET | `/tasks/:ref/edit` | admin, director, officeManager, payrollHr. Opens `/task/update/:uuid` | addressRoutes.js |
+| GET | `/tasks/:ref/edit/:section` | admin, director, officeManager, payrollHr. Opens `/task/:uuid/section/:section` | addressRoutes.js |
+| GET | `/tasks/new` | admin, director, officeManager, payrollHr. Opens `/task/create` | addressRoutes.js |
 | GET | `/tasks/upcoming` | admin | adminRoutes.js |
 
 ## /toolbox-talks
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/toolbox-talks` | admin | toolboxTalkRoutes.js |
-| GET | `/toolbox-talks/:uuid` | admin | toolboxTalkRoutes.js |
-| POST | `/toolbox-talks/:uuid` | admin | toolboxTalkRoutes.js |
-| GET | `/toolbox-talks/:uuid/edit` | admin | toolboxTalkRoutes.js |
-| POST | `/toolbox-talks/:uuid/status` | admin | toolboxTalkRoutes.js |
-| GET | `/toolbox-talks/give` | admin | toolboxTalkRoutes.js |
-| POST | `/toolbox-talks/give` | admin | toolboxTalkRoutes.js |
-| GET | `/toolbox-talks/given` | admin | toolboxTalkRoutes.js |
-| GET | `/toolbox-talks/new` | admin | toolboxTalkRoutes.js |
-| POST | `/toolbox-talks/new` | admin | toolboxTalkRoutes.js |
-| POST | `/toolbox-talks/starters` | admin | toolboxTalkRoutes.js |
+| GET | `/toolbox-talks` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
+| GET | `/toolbox-talks/:uuid` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
+| POST | `/toolbox-talks/:uuid` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
+| GET | `/toolbox-talks/:uuid/edit` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
+| POST | `/toolbox-talks/:uuid/status` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
+| GET | `/toolbox-talks/give` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
+| POST | `/toolbox-talks/give` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
+| GET | `/toolbox-talks/given` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
+| GET | `/toolbox-talks/new` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
+| POST | `/toolbox-talks/new` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
+| POST | `/toolbox-talks/starters` | admin, director, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | toolboxTalkRoutes.js |
 
 ## /toolboxtalk
 
@@ -2807,7 +2807,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | GET | `/trainingrecord/create` | Any signed-in user | CRUDRoutes.js |
 | GET | `/trainingrecord/create` | Any signed-in user. Redirects to `/trainingrecords/new` | addressRoutes.js |
 | GET | `/trainingrecord/delete/:uuid` | Any signed-in user | CRUDRoutes.js |
-| GET | `/trainingrecord/read/:uuid` | admin, employee, subcontractor | CRUDRoutes.js |
+| GET | `/trainingrecord/read/:uuid` | admin, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | CRUDRoutes.js |
 | GET | `/trainingrecord/read/:uuid` | Any signed-in user. Redirects to `/trainingrecords/:ref` | addressRoutes.js |
 | GET | `/trainingrecord/update/:uuid` | Any signed-in user | CRUDRoutes.js |
 | GET | `/trainingrecord/update/:uuid` | Any signed-in user. Redirects to `/trainingrecords/:ref/edit` | addressRoutes.js |
@@ -2816,8 +2816,8 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/trainingrecords` | admin, employee, subcontractor | listRoutes.js |
-| GET | `/trainingrecords/:ref` | admin, employee, subcontractor. Opens `/trainingrecord/read/:uuid` | addressRoutes.js |
+| GET | `/trainingrecords` | admin, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor | listRoutes.js |
+| GET | `/trainingrecords/:ref` | admin, employee, subcontractor, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, healthSafetyAdvisor. Opens `/trainingrecord/read/:uuid` | addressRoutes.js |
 | GET | `/trainingrecords/:ref/edit` | Any signed-in user. Opens `/trainingrecord/update/:uuid` | addressRoutes.js |
 | GET | `/trainingrecords/:ref/edit/:section` | Any signed-in user. Opens `/trainingrecord/:uuid/section/:section` | addressRoutes.js |
 | GET | `/trainingrecords/new` | Any signed-in user. Opens `/trainingrecord/create` | addressRoutes.js |
@@ -2928,45 +2928,45 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/vatreturn/read/:uuid` | admin, accountant | CRUDRoutes.js |
+| GET | `/vatreturn/read/:uuid` | admin, accountant, director | CRUDRoutes.js |
 | GET | `/vatreturn/read/:uuid` | Any signed-in user. Redirects to `/vatreturns/:ref` | addressRoutes.js |
 
 ## /vatreturns
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/vatreturns` | admin, accountant | listRoutes.js |
-| GET | `/vatreturns/:ref` | admin, accountant. Opens `/vatreturn/read/:uuid` | addressRoutes.js |
+| GET | `/vatreturns` | admin, accountant, director | listRoutes.js |
+| GET | `/vatreturns/:ref` | admin, accountant, director. Opens `/vatreturn/read/:uuid` | addressRoutes.js |
 
 ## /vehicle
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/vehicle` | admin | CRUDRoutes.js |
-| POST | `/vehicle/:uuid` | admin | CRUDRoutes.js |
-| POST | `/vehicle/:uuid/archive` | admin | CRUDRoutes.js |
-| POST | `/vehicle/:uuid/delete` | admin | CRUDRoutes.js |
-| POST | `/vehicle/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/vehicle/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/vehicle/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/vehicle/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
-| POST | `/vehicle/bulk-delete` | admin | CRUDRoutes.js |
-| POST | `/vehicle/bulk-delete/confirm` | admin | CRUDRoutes.js |
-| POST | `/vehicle/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/vehicle/create` | admin | CRUDRoutes.js |
+| POST | `/vehicle` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehicle/:uuid` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehicle/:uuid/archive` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehicle/:uuid/delete` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehicle/:uuid/restore` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehicle/:uuid/section/:section` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehicle/:uuid/section/:section` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehicle/:uuid/section/:section/undo` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehicle/bulk-delete` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehicle/bulk-delete/confirm` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehicle/bulk-restore` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehicle/create` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehicle/create` | Any signed-in user. Redirects to `/vehicles/new` | addressRoutes.js |
-| GET | `/vehicle/delete/:uuid` | admin | CRUDRoutes.js |
-| GET | `/vehicle/read/:uuid` | admin, employee, subcontractor | CRUDRoutes.js |
+| GET | `/vehicle/delete/:uuid` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehicle/read/:uuid` | admin, employee, subcontractor, director, contractsManager, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehicle/read/:uuid` | Any signed-in user. Redirects to `/vehicles/:ref` | addressRoutes.js |
-| GET | `/vehicle/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/vehicle/update/:uuid` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehicle/update/:uuid` | Any signed-in user. Redirects to `/vehicles/:ref/edit` | addressRoutes.js |
 
 ## /vehicle-deployment
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| PATCH | `/vehicle-deployment/:uuid` | admin, accountant | attendanceRoutes.js |
-| POST | `/vehicle-deployment/inline` | admin, accountant | attendanceRoutes.js |
+| PATCH | `/vehicle-deployment/:uuid` | admin, accountant, director, contractsManager | attendanceRoutes.js |
+| POST | `/vehicle-deployment/inline` | admin, accountant, director, contractsManager | attendanceRoutes.js |
 
 ## /vehicledeployment
 
@@ -2995,7 +2995,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/vehicledeployments` | admin | listRoutes.js |
+| GET | `/vehicledeployments` | admin, director, contractsManager, siteManager, siteManager+values, supervisor, supervisor+values, officeManager, payrollHr, healthSafetyAdvisor, fleetManager | listRoutes.js |
 | GET | `/vehicledeployments/:ref` | Any signed-in user. Opens `/vehicledeployment/read/:uuid` | addressRoutes.js |
 | GET | `/vehicledeployments/:ref/edit` | Any signed-in user. Opens `/vehicledeployment/update/:uuid` | addressRoutes.js |
 | GET | `/vehicledeployments/:ref/edit/:section` | Any signed-in user. Opens `/vehicledeployment/:uuid/section/:section` | addressRoutes.js |
@@ -3005,110 +3005,110 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/vehiclefuellog` | admin | CRUDRoutes.js |
-| POST | `/vehiclefuellog/:uuid` | admin | CRUDRoutes.js |
-| POST | `/vehiclefuellog/:uuid/archive` | admin | CRUDRoutes.js |
-| POST | `/vehiclefuellog/:uuid/delete` | admin | CRUDRoutes.js |
-| POST | `/vehiclefuellog/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/vehiclefuellog/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/vehiclefuellog/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/vehiclefuellog/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
-| POST | `/vehiclefuellog/bulk-delete` | admin | CRUDRoutes.js |
-| POST | `/vehiclefuellog/bulk-delete/confirm` | admin | CRUDRoutes.js |
-| POST | `/vehiclefuellog/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/vehiclefuellog/create` | admin | CRUDRoutes.js |
+| POST | `/vehiclefuellog` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclefuellog/:uuid` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclefuellog/:uuid/archive` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclefuellog/:uuid/delete` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclefuellog/:uuid/restore` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehiclefuellog/:uuid/section/:section` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclefuellog/:uuid/section/:section` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclefuellog/:uuid/section/:section/undo` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclefuellog/bulk-delete` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclefuellog/bulk-delete/confirm` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclefuellog/bulk-restore` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehiclefuellog/create` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehiclefuellog/create` | Any signed-in user. Redirects to `/vehiclefuellogs/new` | addressRoutes.js |
-| GET | `/vehiclefuellog/delete/:uuid` | admin | CRUDRoutes.js |
-| GET | `/vehiclefuellog/read/:uuid` | admin, employee, subcontractor | CRUDRoutes.js |
+| GET | `/vehiclefuellog/delete/:uuid` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehiclefuellog/read/:uuid` | admin, employee, subcontractor, director, contractsManager, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehiclefuellog/read/:uuid` | Any signed-in user. Redirects to `/vehiclefuellogs/:ref` | addressRoutes.js |
-| GET | `/vehiclefuellog/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/vehiclefuellog/update/:uuid` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehiclefuellog/update/:uuid` | Any signed-in user. Redirects to `/vehiclefuellogs/:ref/edit` | addressRoutes.js |
 
 ## /vehiclefuellogs
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/vehiclefuellogs` | admin, employee, subcontractor | listRoutes.js |
-| GET | `/vehiclefuellogs/:ref` | admin, employee, subcontractor. Opens `/vehiclefuellog/read/:uuid` | addressRoutes.js |
-| GET | `/vehiclefuellogs/:ref/edit` | admin. Opens `/vehiclefuellog/update/:uuid` | addressRoutes.js |
-| GET | `/vehiclefuellogs/:ref/edit/:section` | admin. Opens `/vehiclefuellog/:uuid/section/:section` | addressRoutes.js |
-| GET | `/vehiclefuellogs/new` | admin. Opens `/vehiclefuellog/create` | addressRoutes.js |
+| GET | `/vehiclefuellogs` | admin, employee, subcontractor, director, contractsManager, officeManager, fleetManager | listRoutes.js |
+| GET | `/vehiclefuellogs/:ref` | admin, employee, subcontractor, director, contractsManager, officeManager, fleetManager. Opens `/vehiclefuellog/read/:uuid` | addressRoutes.js |
+| GET | `/vehiclefuellogs/:ref/edit` | admin, director, officeManager, fleetManager. Opens `/vehiclefuellog/update/:uuid` | addressRoutes.js |
+| GET | `/vehiclefuellogs/:ref/edit/:section` | admin, director, officeManager, fleetManager. Opens `/vehiclefuellog/:uuid/section/:section` | addressRoutes.js |
+| GET | `/vehiclefuellogs/new` | admin, director, officeManager, fleetManager. Opens `/vehiclefuellog/create` | addressRoutes.js |
 
 ## /vehiclemileagelog
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/vehiclemileagelog` | admin | CRUDRoutes.js |
-| POST | `/vehiclemileagelog/:uuid` | admin | CRUDRoutes.js |
-| POST | `/vehiclemileagelog/:uuid/archive` | admin | CRUDRoutes.js |
-| POST | `/vehiclemileagelog/:uuid/delete` | admin | CRUDRoutes.js |
-| POST | `/vehiclemileagelog/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/vehiclemileagelog/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/vehiclemileagelog/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/vehiclemileagelog/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
-| POST | `/vehiclemileagelog/bulk-delete` | admin | CRUDRoutes.js |
-| POST | `/vehiclemileagelog/bulk-delete/confirm` | admin | CRUDRoutes.js |
-| POST | `/vehiclemileagelog/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/vehiclemileagelog/create` | admin | CRUDRoutes.js |
+| POST | `/vehiclemileagelog` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclemileagelog/:uuid` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclemileagelog/:uuid/archive` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclemileagelog/:uuid/delete` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclemileagelog/:uuid/restore` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehiclemileagelog/:uuid/section/:section` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclemileagelog/:uuid/section/:section` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclemileagelog/:uuid/section/:section/undo` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclemileagelog/bulk-delete` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclemileagelog/bulk-delete/confirm` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehiclemileagelog/bulk-restore` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehiclemileagelog/create` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehiclemileagelog/create` | Any signed-in user. Redirects to `/vehiclemileagelogs/new` | addressRoutes.js |
-| GET | `/vehiclemileagelog/delete/:uuid` | admin | CRUDRoutes.js |
-| GET | `/vehiclemileagelog/read/:uuid` | admin, employee, subcontractor | CRUDRoutes.js |
+| GET | `/vehiclemileagelog/delete/:uuid` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehiclemileagelog/read/:uuid` | admin, employee, subcontractor, director, contractsManager, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehiclemileagelog/read/:uuid` | Any signed-in user. Redirects to `/vehiclemileagelogs/:ref` | addressRoutes.js |
-| GET | `/vehiclemileagelog/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/vehiclemileagelog/update/:uuid` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehiclemileagelog/update/:uuid` | Any signed-in user. Redirects to `/vehiclemileagelogs/:ref/edit` | addressRoutes.js |
 
 ## /vehiclemileagelogs
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/vehiclemileagelogs` | admin, employee, subcontractor | listRoutes.js |
-| GET | `/vehiclemileagelogs/:ref` | admin, employee, subcontractor. Opens `/vehiclemileagelog/read/:uuid` | addressRoutes.js |
-| GET | `/vehiclemileagelogs/:ref/edit` | admin. Opens `/vehiclemileagelog/update/:uuid` | addressRoutes.js |
-| GET | `/vehiclemileagelogs/:ref/edit/:section` | admin. Opens `/vehiclemileagelog/:uuid/section/:section` | addressRoutes.js |
-| GET | `/vehiclemileagelogs/new` | admin. Opens `/vehiclemileagelog/create` | addressRoutes.js |
+| GET | `/vehiclemileagelogs` | admin, employee, subcontractor, director, contractsManager, officeManager, fleetManager | listRoutes.js |
+| GET | `/vehiclemileagelogs/:ref` | admin, employee, subcontractor, director, contractsManager, officeManager, fleetManager. Opens `/vehiclemileagelog/read/:uuid` | addressRoutes.js |
+| GET | `/vehiclemileagelogs/:ref/edit` | admin, director, officeManager, fleetManager. Opens `/vehiclemileagelog/update/:uuid` | addressRoutes.js |
+| GET | `/vehiclemileagelogs/:ref/edit/:section` | admin, director, officeManager, fleetManager. Opens `/vehiclemileagelog/:uuid/section/:section` | addressRoutes.js |
+| GET | `/vehiclemileagelogs/new` | admin, director, officeManager, fleetManager. Opens `/vehiclemileagelog/create` | addressRoutes.js |
 
 ## /vehicles
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/vehicles` | admin, employee, subcontractor | listRoutes.js |
-| GET | `/vehicles/:ref` | admin, employee, subcontractor. Opens `/vehicle/read/:uuid` | addressRoutes.js |
-| GET | `/vehicles/:ref/edit` | admin. Opens `/vehicle/update/:uuid` | addressRoutes.js |
-| GET | `/vehicles/:ref/edit/:section` | admin. Opens `/vehicle/:uuid/section/:section` | addressRoutes.js |
-| GET | `/vehicles/new` | admin. Opens `/vehicle/create` | addressRoutes.js |
+| GET | `/vehicles` | admin, employee, subcontractor, director, contractsManager, officeManager, fleetManager | listRoutes.js |
+| GET | `/vehicles/:ref` | admin, employee, subcontractor, director, contractsManager, officeManager, fleetManager. Opens `/vehicle/read/:uuid` | addressRoutes.js |
+| GET | `/vehicles/:ref/edit` | admin, director, officeManager, fleetManager. Opens `/vehicle/update/:uuid` | addressRoutes.js |
+| GET | `/vehicles/:ref/edit/:section` | admin, director, officeManager, fleetManager. Opens `/vehicle/:uuid/section/:section` | addressRoutes.js |
+| GET | `/vehicles/new` | admin, director, officeManager, fleetManager. Opens `/vehicle/create` | addressRoutes.js |
 
 ## /vehicleservice
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/vehicleservice` | admin | CRUDRoutes.js |
-| POST | `/vehicleservice/:uuid` | admin | CRUDRoutes.js |
-| POST | `/vehicleservice/:uuid/archive` | admin | CRUDRoutes.js |
-| POST | `/vehicleservice/:uuid/delete` | admin | CRUDRoutes.js |
-| POST | `/vehicleservice/:uuid/restore` | admin | CRUDRoutes.js |
-| GET | `/vehicleservice/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/vehicleservice/:uuid/section/:section` | admin | CRUDRoutes.js |
-| POST | `/vehicleservice/:uuid/section/:section/undo` | admin | CRUDRoutes.js |
-| POST | `/vehicleservice/bulk-delete` | admin | CRUDRoutes.js |
-| POST | `/vehicleservice/bulk-delete/confirm` | admin | CRUDRoutes.js |
-| POST | `/vehicleservice/bulk-restore` | admin | CRUDRoutes.js |
-| GET | `/vehicleservice/create` | admin | CRUDRoutes.js |
+| POST | `/vehicleservice` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehicleservice/:uuid` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehicleservice/:uuid/archive` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehicleservice/:uuid/delete` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehicleservice/:uuid/restore` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehicleservice/:uuid/section/:section` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehicleservice/:uuid/section/:section` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehicleservice/:uuid/section/:section/undo` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
+| POST | `/vehicleservice/bulk-delete` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehicleservice/bulk-delete/confirm` | admin, fleetManager | CRUDRoutes.js |
+| POST | `/vehicleservice/bulk-restore` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehicleservice/create` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehicleservice/create` | Any signed-in user. Redirects to `/vehicleservices/new` | addressRoutes.js |
-| GET | `/vehicleservice/delete/:uuid` | admin | CRUDRoutes.js |
-| GET | `/vehicleservice/read/:uuid` | admin | CRUDRoutes.js |
+| GET | `/vehicleservice/delete/:uuid` | admin, fleetManager | CRUDRoutes.js |
+| GET | `/vehicleservice/read/:uuid` | admin, director, contractsManager, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehicleservice/read/:uuid` | Any signed-in user. Redirects to `/vehicleservices/:ref` | addressRoutes.js |
-| GET | `/vehicleservice/update/:uuid` | admin | CRUDRoutes.js |
+| GET | `/vehicleservice/update/:uuid` | admin, director, officeManager, fleetManager | CRUDRoutes.js |
 | GET | `/vehicleservice/update/:uuid` | Any signed-in user. Redirects to `/vehicleservices/:ref/edit` | addressRoutes.js |
 
 ## /vehicleservices
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/vehicleservices` | admin | listRoutes.js |
-| GET | `/vehicleservices/:ref` | admin. Opens `/vehicleservice/read/:uuid` | addressRoutes.js |
-| GET | `/vehicleservices/:ref/edit` | admin. Opens `/vehicleservice/update/:uuid` | addressRoutes.js |
-| GET | `/vehicleservices/:ref/edit/:section` | admin. Opens `/vehicleservice/:uuid/section/:section` | addressRoutes.js |
-| GET | `/vehicleservices/new` | admin. Opens `/vehicleservice/create` | addressRoutes.js |
+| GET | `/vehicleservices` | admin, director, contractsManager, officeManager, fleetManager | listRoutes.js |
+| GET | `/vehicleservices/:ref` | admin, director, contractsManager, officeManager, fleetManager. Opens `/vehicleservice/read/:uuid` | addressRoutes.js |
+| GET | `/vehicleservices/:ref/edit` | admin, director, officeManager, fleetManager. Opens `/vehicleservice/update/:uuid` | addressRoutes.js |
+| GET | `/vehicleservices/:ref/edit/:section` | admin, director, officeManager, fleetManager. Opens `/vehicleservice/:uuid/section/:section` | addressRoutes.js |
+| GET | `/vehicleservices/new` | admin, director, officeManager, fleetManager. Opens `/vehicleservice/create` | addressRoutes.js |
 
 ## /views
 
@@ -3124,21 +3124,21 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/website` | admin | indexRoutes.js |
-| GET | `/website/:type` | admin | webRoutes.js |
-| POST | `/website/:type` | admin | webRoutes.js |
-| POST | `/website/:type/:uuid` | admin | webRoutes.js |
-| POST | `/website/:type/:uuid/delete` | admin | webRoutes.js |
-| GET | `/website/:type/:uuid/edit` | admin | webRoutes.js |
-| POST | `/website/:type/:uuid/publish` | admin | webRoutes.js |
-| POST | `/website/:type/:uuid/unpublish` | admin | webRoutes.js |
-| GET | `/website/:type/create` | admin | webRoutes.js |
-| GET | `/website/media` | admin | webRoutes.js |
-| POST | `/website/media` | admin | webRoutes.js |
-| POST | `/website/media/:uuid` | admin | webRoutes.js |
-| POST | `/website/media/:uuid/delete` | admin | webRoutes.js |
-| GET | `/website/media/:uuid/file` | admin | webRoutes.js |
-| POST | `/website/media/:uuid/replace` | admin | webRoutes.js |
+| GET | `/website` | admin, director | indexRoutes.js |
+| GET | `/website/:type` | admin, director | webRoutes.js |
+| POST | `/website/:type` | admin, director | webRoutes.js |
+| POST | `/website/:type/:uuid` | admin, director | webRoutes.js |
+| POST | `/website/:type/:uuid/delete` | admin, director | webRoutes.js |
+| GET | `/website/:type/:uuid/edit` | admin, director | webRoutes.js |
+| POST | `/website/:type/:uuid/publish` | admin, director | webRoutes.js |
+| POST | `/website/:type/:uuid/unpublish` | admin, director | webRoutes.js |
+| GET | `/website/:type/create` | admin, director | webRoutes.js |
+| GET | `/website/media` | admin, director | webRoutes.js |
+| POST | `/website/media` | admin, director | webRoutes.js |
+| POST | `/website/media/:uuid` | admin, director | webRoutes.js |
+| POST | `/website/media/:uuid/delete` | admin, director | webRoutes.js |
+| GET | `/website/media/:uuid/file` | admin, director | webRoutes.js |
+| POST | `/website/media/:uuid/replace` | admin, director | webRoutes.js |
 | GET | `/website/settings` | admin | webRoutes.js |
 | POST | `/website/settings` | admin | webRoutes.js |
 
@@ -3146,27 +3146,27 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/weekly-flow/:year?/:week?` | admin, accountant | attendanceRoutes.js |
-| POST | `/weekly-flow/:year/:week/assignments` | admin, accountant | attendanceRoutes.js |
-| POST | `/weekly-flow/:year/:week/copy-previous` | admin, accountant | attendanceRoutes.js |
-| POST | `/weekly-flow/:year/:week/record` | admin, accountant | attendanceRoutes.js |
-| POST | `/weekly-flow/:year/:week/staffology-pull` | admin, accountant | attendanceRoutes.js |
+| GET | `/weekly-flow/:year?/:week?` | admin, accountant, director, contractsManager, payrollHr | attendanceRoutes.js |
+| POST | `/weekly-flow/:year/:week/assignments` | admin, accountant, director, contractsManager | attendanceRoutes.js |
+| POST | `/weekly-flow/:year/:week/copy-previous` | admin, accountant, director, contractsManager | attendanceRoutes.js |
+| POST | `/weekly-flow/:year/:week/record` | admin, accountant, director, contractsManager | attendanceRoutes.js |
+| POST | `/weekly-flow/:year/:week/staffology-pull` | admin, accountant, director, payrollHr | attendanceRoutes.js |
 
 ## /weekly-management
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/weekly-management/:year?/:week?` | admin, accountant, employee, subcontractor | attendanceRoutes.js |
+| GET | `/weekly-management/:year?/:week?` | admin, accountant, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
 
 ## /weekly-sheet
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| POST | `/weekly-sheet/:monday` | admin, accountant | attendanceRoutes.js |
-| GET | `/weekly-sheet/:monday?` | admin, accountant | attendanceRoutes.js |
-| POST | `/weekly-sheet/:monday/copy-day` | admin, accountant | attendanceRoutes.js |
-| POST | `/weekly-sheet/:monday/people/add` | admin, accountant | attendanceRoutes.js |
-| POST | `/weekly-sheet/:monday/people/remove` | admin, accountant | attendanceRoutes.js |
+| POST | `/weekly-sheet/:monday` | admin, accountant, director, contractsManager | attendanceRoutes.js |
+| GET | `/weekly-sheet/:monday?` | admin, accountant, director, contractsManager, payrollHr | attendanceRoutes.js |
+| POST | `/weekly-sheet/:monday/copy-day` | admin, accountant, director, contractsManager | attendanceRoutes.js |
+| POST | `/weekly-sheet/:monday/people/add` | admin, accountant, director, contractsManager | attendanceRoutes.js |
+| POST | `/weekly-sheet/:monday/people/remove` | admin, accountant, director, contractsManager | attendanceRoutes.js |
 | GET | `/weekly-sheet/import` | admin | attendanceRoutes.js |
 | POST | `/weekly-sheet/import` | admin | attendanceRoutes.js |
 | GET | `/weekly-sheet/import/:uuid` | admin | attendanceRoutes.js |
@@ -3178,7 +3178,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 
 | Method | Path | Who can open | Declared in |
 |---|---|---|---|
-| GET | `/weekly/:year?/:week?` | admin, accountant, employee, subcontractor | attendanceRoutes.js |
+| GET | `/weekly/:year?/:week?` | admin, accountant, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
 
 ## /weeklysheetpeople
 
