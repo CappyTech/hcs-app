@@ -17,6 +17,7 @@ import jr, {
 import kfSession from '../services/kashflowSessionService.js';
 import lifecycle, { stageHooks } from '../mongoose/services/jobRegisterLifecycleService.js';
 import { readFilters } from '../mongoose/controllers/jobRegisterController.js';
+import { getCurrentTaxYear } from '../services/taxService.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const Job = mongoose.models.jobRegisterTest || mongoose.model('jobRegisterTest', jobRegisterModel.schema.clone());
@@ -311,9 +312,13 @@ describe('Job Register filters', () => {
     assert.deepEqual(suggestNext({ kashflow: null, register: [], synced: [] }), { number: null, source: 'sync' });
   });
 
-  it('reads the year from the query string, and ignores junk', () => {
+  it('reads the year from the query string; no year or junk is this tax year, all is every year', () => {
+    const now = getCurrentTaxYear();
     assert.equal(readFilters({ year: '2026' }).year, 2026);
-    assert.equal(readFilters({ year: 'x' }).year, null);
+    assert.equal(readFilters({ year: 'x' }).year, now);
+    assert.equal(readFilters({}).year, now);
+    assert.equal(readFilters({ year: 'all' }).year, null);
+    assert.equal(readFilters({ year: 'ALL' }).year, null);
     assert.equal(readFilters({}).stage, 'all');
   });
 });

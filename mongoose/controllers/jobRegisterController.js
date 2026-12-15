@@ -8,19 +8,23 @@ import jobSite from '../services/jobSiteService.js';
 import oneDrive from '../../services/oneDriveFolderService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import overviewEngine from '../services/overviewEngine.js';
+import { getCurrentTaxYear } from '../../services/taxService.js';
 
 const VIEW = (name) => path.join('tailwindcss', 'jobRegister', name);
 const jobUrl = (uuid) => `/job-register/${encodeURIComponent(uuid)}`;
 const registerCrumbs = (req) => [...overviewEngine.breadcrumbs(req, 'projects'), { label: 'Job Register', href: '/job-register' }];
 const canEditRegister = (req) => rbac.hasGroup(req.user, 'commercial', 'edit');
 
-/** ?stage=&client=&year=&q= from the query string. No year means every year. */
+/**
+ * ?stage=&client=&year=&q= from the query string. The register is paged by
+ * tax year: no year (or junk) means the current one, year=all every year.
+ */
 export function readFilters(query = {}) {
-  const yearRaw = String(query.year ?? '').trim();
+  const yearRaw = String(query.year ?? '').trim().toLowerCase();
   return {
     stage: String(query.stage || 'all'),
     client: String(query.client || ''),
-    year: /^\d{4}$/.test(yearRaw) ? Number(yearRaw) : null,
+    year: yearRaw === 'all' ? null : /^\d{4}$/.test(yearRaw) ? Number(yearRaw) : getCurrentTaxYear(),
     q: String(query.q || '').slice(0, 100),
   };
 }
@@ -49,6 +53,7 @@ async function renderRegister(req, res, filters, fill = null) {
     customers: await jobRegister.customerChoices(),
     crumbs: overviewEngine.breadcrumbs(req, 'projects'),
     oneDriveOn: oneDrive.isConfigured(),
+    thisTaxYear: getCurrentTaxYear(),
     form: fill ? jobRegister.fillNext(fill, data.next) : {},
   });
 }
