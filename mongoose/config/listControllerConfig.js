@@ -166,7 +166,7 @@ export async function loadEmployeeHrCard(item, user, now = new Date()) {
  */
 export const NO_UUID_SETTINGS_MODELS = Object.freeze([
   'appConfig', 'appIcon', 'companyConfigVersion', 'emailBranding', 'homeLayout', 'jobRoleConfig',
-  'layoutPreference', 'letterhead', 'navPreference', 'overviewConfig',
+  'layoutPreference', 'learningPreference', 'letterhead', 'navPreference', 'overviewConfig',
 ]);
 
 // A settings page's current address. Pages that moved under /settings keep
@@ -3195,6 +3195,7 @@ const listControllerConfig = {
   // One per person, changed by that person on their account page.
   ...settingsOnly('navPreference', 'Navigation Preferences', '/user/account/navigation', { rowHref: () => null }),
   ...settingsOnly('layoutPreference', 'Layout Preferences', '/user/account/layout', { rowHref: () => null }),
+  ...settingsOnly('learningPreference', 'Learning Preferences', '/learning', { rowHref: () => null }),
 };
 
 export default listControllerConfig;

@@ -21666,6 +21666,15 @@
     },
     {
       "method": "GET",
+      "path": "/learningpreferences",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "listRoutes.js"
+    },
+    {
+      "method": "GET",
       "path": "/legal/accessibility",
       "access": "public",
       "roles": [],
