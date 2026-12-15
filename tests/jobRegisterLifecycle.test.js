@@ -730,7 +730,7 @@ describe('OneDrive folders on quote, win and completion', () => {
       return r.done ? { ...r, result: await r.done } : r;
     };
 
-    it('links what is there, makes the rest where its stage puts it, and skips cancelled jobs and jobs with a folder', async () => {
+    it('links what is there, makes the rest where its stage puts it (cancelled ones too), and skips jobs with a folder', async () => {
       const events = [];
       mdb.INTERNAL.securityEvent = { create: async (doc) => { events.push(doc); return doc; } };
       rows.push({ uuid: 'has', site: 'y', oneDriveFolderId: 'KEEP', quotes: [{ number: 900111, status: 'quoted' }] });
@@ -739,16 +739,19 @@ describe('OneDrive folders on quote, win and completion', () => {
       fakeOneDrive({ folderIndex: index(), syncJobFolder: made });
       const r = await start();
       assert.equal(r.started, true);
-      assert.deepEqual(r.result, { checked: 4, linked: 1, made: 1, cancelled: 1, left: 1, failed: 0, stopped: null });
+      assert.deepEqual(r.result, { checked: 4, linked: 1, made: 2, cancelled: 1, left: 1, failed: 0, stopped: null });
       assert.equal(calls.folderIndex.length, 1);
       assert.equal(job('won').oneDriveFolderId, 'L1');
       assert.deepEqual(calls.syncJobFolder, [{
         stage: 'quoted', quoteNumber: 900101, projectNumber: undefined, site: '1 Test Street, Testtown', quoteDate: d('2026-11-02'),
-        wonDate: undefined, folderId: undefined, rename: 'always', create: true, search: false, step: 'bulk',
+        wonDate: undefined, folderId: undefined, rename: 'always', create: true, search: false, makeCancelled: true, step: 'bulk',
+      }, {
+        stage: 'cancelled', quoteNumber: 900112, projectNumber: undefined, site: 'z', quoteDate: undefined,
+        wonDate: undefined, folderId: undefined, rename: 'always', create: true, search: false, makeCancelled: true, step: 'bulk',
       }]);
       assert.equal(job('enq').oneDriveFolderId, 'M900101');
       assert.equal(job('has').oneDriveFolderId, 'KEEP');
-      assert.equal(job('gone').oneDriveFolderId, undefined);
+      assert.equal(job('gone').oneDriveFolderId, 'M900112');
       await new Promise((res) => setImmediate(res));
       assert.deepEqual(events.map((e) => [e.type, e.meta]), [['onedrive_folders_bulk_made', r.result]]);
     });

@@ -276,11 +276,12 @@ const STOP_AFTER = 3;
 /**
  * Give every job with no folder one: linked from one read of the structure
  * where its folder is already there (as linkAllFolders), else made where its
- * stage puts it, named "<number> <site>". Cancelled jobs are skipped, and so
- * is a job whose folder can't be placed yet (no number). One job failing is
+ * stage puts it, named "<number> <site>" (a cancelled job's in the Cancelled
+ * folder of its year). A job whose folder can't be placed yet (no number) is
+ * left. One job failing is
  * recorded and the rest carry on; STOP_AFTER failures in a row stop the run.
- * Nothing is moved or renamed. Returns { checked, linked, made, cancelled,
- * left, failed, stopped } (stopped: why it stopped early, or null), or
+ * Nothing is moved or renamed. Returns { checked, linked, made, cancelled
+ * (how many of those made were cancelled jobs), left, failed, stopped } (stopped: why it stopped early, or null), or
  * { skipped } when OneDrive is off.
  */
 export async function makeAllFolders() {
@@ -292,14 +293,14 @@ export async function makeAllFolders() {
   let inARow = 0;
   for (const job of rest) {
     const args = syncArgs(job);
-    if (args.stage === 'cancelled') { out.cancelled += 1; continue; }
     if (args.projectNumber == null && args.quoteNumber == null) { out.left += 1; continue; }
     try {
-      const folder = await oneDrive.syncJobFolder({ ...args, rename: 'always', create: true, search: false, step: 'bulk' });
+      const folder = await oneDrive.syncJobFolder({ ...args, rename: 'always', create: true, search: false, makeCancelled: true, step: 'bulk' });
       inARow = 0;
       if (!folder?.id) { out.left += 1; continue; }
       await storeFolder(job.uuid, folder);
       out.made += 1;
+      if (args.stage === 'cancelled') out.cancelled += 1;
     } catch (err) {
       out.failed += 1;
       inARow += 1;

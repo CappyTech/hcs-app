@@ -414,7 +414,7 @@ export const postMakeFolders = async (req, res) => {
   const r = lifecycle.startMakeAllFolders();
   if (r.skipped) req.flash('error', ONEDRIVE_OFF);
   else if (r.running) req.flash('info', 'OneDrive folders are already being made. Refresh in a few minutes.');
-  else req.flash('success', 'Making OneDrive folders for every job without one, in the background. A folder already in OneDrive is linked; the rest are made where each job\'s stage puts it (cancelled jobs are skipped). It takes a few minutes: refresh to see the folders on the jobs, and Security events shows what it did when it has finished.');
+  else req.flash('success', 'Making OneDrive folders for every job without one, in the background. A folder already in OneDrive is linked; the rest are made where each job\'s stage puts it (a cancelled job\'s in Cancelled). It takes a few minutes: refresh to see the folders on the jobs, and Security events shows what it did when it has finished.');
   res.redirect('/job-register');
 };
 

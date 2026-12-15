@@ -682,7 +682,10 @@ function placePath(s, place) {
  *                 'number' (the default): only when it doesn't already start
  *                 with the right number, so a name tidied by hand is kept
  *   create        make the folder where it should be when there is none
- *                 (never for a cancelled job)
+ *                 (not for a cancelled job unless makeCancelled)
+ *   makeCancelled make a cancelled job's folder too, in the Cancelled folder
+ *                 of its year (Make OneDrive folders); otherwise a cancelled
+ *                 job with no folder is left without one
  *   search        look for it by number when there is no folderId (the
  *                 default); false when the caller already knows it has none
  *                 (Make OneDrive folders, after its one read of the tree)
@@ -693,7 +696,7 @@ function placePath(s, place) {
  * (and none was made); { skipped } when OneDrive is off.
  */
 export async function syncJobFolder({
-  stage, quoteNumber, projectNumber, site, quoteDate, wonDate, folderId, rename = 'number', create = true, search = true, step = 'sync',
+  stage, quoteNumber, projectNumber, site, quoteDate, wonDate, folderId, rename = 'number', create = true, search = true, makeCancelled = false, step = 'sync',
 } = {}) {
   const s = settings();
   if (!isConfigured(s)) return { ...SKIPPED };
@@ -707,7 +710,7 @@ export async function syncJobFolder({
   if (!found && search && (cleanName(projectNumber) || cleanName(quoteNumber))) found = await searchJobFolder(s, { quoteNumber, projectNumber });
 
   if (!found) {
-    if (!create || STAGE_PLACE[stage] === 'cancelled') return null;
+    if (!create || (STAGE_PLACE[stage] === 'cancelled' && !makeCancelled)) return null;
     const place = placeFor(job);
     if (place.wait) return null;
     const parent = await ensurePlace(s, place);

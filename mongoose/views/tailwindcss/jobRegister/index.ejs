@@ -81,7 +81,7 @@
         </form>
         <form method="POST" action="/job-register/onedrive-folders/make" class="inline">
           <%- include('../partials/csrfHidden') %>
-          <button type="submit" class="<%= secondaryBtn %> whitespace-nowrap" title="Gives every job without a OneDrive folder one: linked where its folder is already there, otherwise made where the job's stage puts it. Cancelled jobs are skipped; nothing is moved or renamed. Runs in the background."><i class="bi bi-folder-plus" aria-hidden="true"></i> Make OneDrive folders</button>
+          <button type="submit" class="<%= secondaryBtn %> whitespace-nowrap" title="Gives every job without a OneDrive folder one: linked where its folder is already there, otherwise made where the job's stage puts it. A cancelled job's goes in Cancelled; nothing is moved or renamed. Runs in the background."><i class="bi bi-folder-plus" aria-hidden="true"></i> Make OneDrive folders</button>
         </form>
       <% } %>
       <a href="#add" class="<%= primaryBtn %> whitespace-nowrap"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add a job</a>
