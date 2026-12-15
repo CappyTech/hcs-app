@@ -2,7 +2,8 @@
   One job in the Job Register: the job (its KashFlow project), what it's
   quoted and invoiced, its quotes (variations) and its invoices (stage
   payments), each checked against KashFlow. The add forms are modals (ui-helpers.js
-  data-modal-open); ?quote=<id> / ?invoice=<id> renders that one's edit modal open.
+  data-modal-open); ?quote=<id> / ?invoice=<id> renders that one's edit modal open
+  (no #section on those links: the browser's jump to it takes focus out of the modal).
   Locals: job, stage, values { quoted, agreed, invoiced }, costs (optional: { purchases, labour, costs { materials, labour { employees, bought, total }, total }, margin, kashflow }), match { project, quotes[] (state converted: invoice { number, id, onJob }; deleted: KashFlow deleted it), invoices[], extras { quotes[], invoices[] (fromQuote: the quote it was converted from) } }, next,
           stageLabels, quoteStatuses, quoteStatusLabels, canEdit, canCreate { project, quotes: { id: bool } },
           editQuote, editInvoice, crumbs, title, oneDriveOn (OneDrive job folders set up: offer Find / Sync folder)
@@ -264,7 +265,7 @@
                     <% if (!x.sentAt && s && s.state === 'missing' && !s.deleted && can.quotes[id]) { %>
                       <a href="/job-register/<%= job.uuid %>/kashflow-quote/<%= id %>" class="<%= smallBtn %>"><i class="bi bi-cloud-upload" aria-hidden="true"></i> Create in KashFlow</a>
                     <% } %>
-                    <% if (canEdit) { %><a href="/job-register/<%= job.uuid %>?quote=<%= id %>#quotes" class="<%= smallBtn %>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><% } %>
+                    <% if (canEdit) { %><a href="/job-register/<%= job.uuid %>?quote=<%= id %>" class="<%= smallBtn %>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><% } %>
                   </div>
                 </td>
               </tr>
@@ -359,7 +360,7 @@
                   <% (s ? s.issues : []).forEach((issue) => { %><p class="text-red-700 dark:text-red-400 mt-0.5"><%= issue %></p><% }) %>
                 </td>
                 <td class="<%= td %> text-right">
-                  <% if (canEdit) { %><a href="/job-register/<%= job.uuid %>?invoice=<%= id %>#invoices" class="<%= smallBtn %>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><% } %>
+                  <% if (canEdit) { %><a href="/job-register/<%= job.uuid %>?invoice=<%= id %>" class="<%= smallBtn %>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><% } %>
                 </td>
               </tr>
             <% }) %>

@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.215.1] - 2026-12-15
+
+### Fixed
+- **Job page: Edit on a quote or invoice now puts keyboard focus in its modal.** The Edit links ended in `#quotes` / `#invoices`, and the browser's jump to that section after the page loaded took focus back out of the modal.
+
 ## [6.215.0] - 2026-12-15
 
 ### Added

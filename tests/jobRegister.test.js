@@ -682,11 +682,13 @@ describe('The job page', () => {
     assert.match(html, /href="\/job-register\/f\/edit"/);
     assert.match(html, /action="\/job-register\/f\/quotes"/);
     assert.match(html, /action="\/job-register\/f\/invoices"/);
-    assert.match(html, new RegExp(`href="/job-register/f\\?quote=${Q.f2}#quotes"`));
+    assert.match(html, new RegExp(`href="/job-register/f\\?quote=${Q.f2}"`));
     assert.match(html, /data-modal-open="quote-add-modal"/);
     assert.match(html, /id="quote-add-modal" class="hidden /);
     assert.match(html, /id="invoice-add-modal" class="hidden /);
     assert.doesNotMatch(html, /data-modal-open-on-load/);
+    // A #section on an Edit link makes the browser move focus out of the modal it opens
+    assert.doesNotMatch(html, /\?(quote|invoice)=[^"]*#/);
     assert.match(html, /name="_csrf"/);
     assert.doesNotMatch(html, /<script|onclick=/);
   });
