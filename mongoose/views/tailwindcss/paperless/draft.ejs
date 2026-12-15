@@ -75,7 +75,7 @@
 	<div class="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-6">
 		<!-- Left: Purchase / Subcontractor Invoice -->
 		<div class="space-y-4 min-w-0">
-			<div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<div class="hcs-card p-4">
 				<h2 class="font-semibold mb-2"><%= isSubcontractor ? 'Subcontractor Invoice' : 'Purchase Invoice' %></h2>
 				<div class="text-sm space-y-1">
 					<div><span class="font-medium">Supplier Name:</span> <span id="supplier-name-display"><%= draft.SupplierName || (selectedSupplier && selectedSupplier.Name) || '-' %></span></div>
@@ -99,7 +99,7 @@
 				</div>
 			</div>
 
-			<div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<div class="hcs-card p-4">
 				<h2 class="font-semibold mb-2">Amounts</h2>
 				<div class="text-sm space-y-1">
 					<div><span class="font-medium">Net:</span> <%= (draft.NetAmount ?? '-') %>
@@ -127,7 +127,7 @@
 				</div>
 			</div>
 
-			<div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<div class="hcs-card p-4">
 				<h2 class="font-semibold mb-2 flex items-center gap-2">Line Items
 					<% if (usedCustomFieldLines) { %>
 						<span class="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">Source: <%= (doc && doc.entry && doc.entry.savedAt) ? 'Entry' : 'Custom fields' %></span>
@@ -137,10 +137,10 @@
 				</h2>
 				<% if (isSubcontractor) { %>
 				<div class="mb-2 flex items-center gap-2 flex-wrap">
-					<button type="button" id="add-extra-line" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-50 text-gray-700 hover:bg-green-50 hover:text-green-700 border border-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700 dark:hover:bg-green-900/30">
+					<button type="button" id="add-extra-line" class="hcs-btn hcs-btn-secondary hcs-btn-sm">
 						<i class="bi bi-plus-lg"></i> Add line item
 					</button>
-					<button type="button" id="save-extra-lines" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-50 text-gray-700 hover:bg-green-50 hover:text-green-700 border border-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700 dark:hover:bg-green-900/30">
+					<button type="button" id="save-extra-lines" class="hcs-btn hcs-btn-secondary hcs-btn-sm">
 						<i class="bi bi-save"></i> Save added lines
 					</button>
 					<span id="save-extra-lines-status" class="text-xs text-slate-500"><%= (savedExtraLines || []).length ? ((savedExtraLines || []).length + ' saved line(s) restored.') : 'Added lines are appended to this invoice when sending.' %></span>
@@ -279,13 +279,13 @@
 			</div>
 
 			<% if (isSubcontractor) { %>
-			<div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<div class="hcs-card p-4">
 				<h2 class="font-semibold mb-2">Payment Lines <span class="text-xs font-normal text-slate-500">(optional — records payment(s) against this purchase in KashFlow)</span></h2>
 				<div class="hidden md:grid grid-cols-6 gap-2 text-xs text-slate-500 mb-1">
 					<div>Account Id</div><div>Amount</div><div>Date</div><div>Method</div><div>Note</div><div></div>
 				</div>
 				<div id="payment-lines-body"></div>
-				<button type="button" id="add-payment-line" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-50 text-gray-700 hover:bg-green-50 hover:text-green-700 border border-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700 dark:hover:bg-green-900/30">
+				<button type="button" id="add-payment-line" class="hcs-btn hcs-btn-secondary hcs-btn-sm">
 					<i class="bi bi-plus-lg"></i> Add payment line
 				</button>
 				<div class="text-xs text-slate-500 mt-2"><% if ((bankAccounts || []).length) { %>Accounts are synced from KashFlow. Method is a KashFlow numeric id; suggestions come from payments on previously synced purchases.<% } else { %>Account Id and Method are KashFlow numeric ids; suggestions come from payments on previously synced purchases (no synced bank accounts found — run a KashFlow sync to get named accounts).<% } %> For CIS subcontractors the amount actually paid is usually the invoice total minus the CIS deduction.</div>
@@ -308,7 +308,7 @@
 			</div>
 			<% } %>
 
-			<div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<div class="hcs-card p-4">
 				<h2 class="font-semibold mb-2">Notes</h2>
 				<div class="text-sm whitespace-pre-wrap"><%= isSubcontractor ? 'This subcontractor invoice was created automatically, with manual oversight and checks.' : 'This purchase invoice was created automatically, with manual oversight and checks.' %></div>
 			</div>
@@ -348,7 +348,7 @@
 				</label>
 				<% } %>
 				<div>
-						<button id="send-button" type="submit" class="inline-flex items-center px-4 py-2 rounded-lg text-white disabled:opacity-50 disabled:cursor-not-allowed bg-green-600 hover:bg-green-700 shadow-sm font-medium transition" <%= canSend ? '' : 'disabled' %>>
+						<button id="send-button" type="submit" class="hcs-btn hcs-btn-primary" <%= canSend ? '' : 'disabled' %>>
 							<% if (locals.sodBlocked) { %>Dry run only<% } else { %><%= isSubcontractor ? 'Send to KashFlow (Create a Subcontractor Invoice)' : 'Send to KashFlow (Create a Purchase Invoice)' %><% } %>
 						</button>
 						<% if (isSubcontractor) { %>
@@ -384,7 +384,7 @@
 
 		<!-- Right: Required info and setup -->
 		<div class="space-y-4 w-full lg:w-[360px] lg:max-w-[420px] lg:justify-self-end">
-			<div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<div class="hcs-card p-4">
 				<h2 class="font-semibold mb-2">Before sending</h2>
 				<ul class="text-sm space-y-2">
 					<li class="flex items-start gap-2">
@@ -422,7 +422,7 @@
 				</ul>
 			</div>
 
-			<div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<div class="hcs-card p-4">
 				<h2 class="font-semibold mb-2">Supplier</h2>
 				<div class="text-sm space-y-2">
 					<div>
@@ -462,14 +462,14 @@
 									<% }) %>
 								</select>
 							</div>
-							<button type="button" id="new-supplier-create" class="inline-flex items-center gap-1 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm px-3 py-1.5"><i class="bi bi-plus-circle"></i> Create in KashFlow</button>
+							<button type="button" id="new-supplier-create" class="hcs-btn hcs-btn-primary hcs-btn-sm"><i class="bi bi-plus-circle"></i> Create in KashFlow</button>
 							<div id="new-supplier-status" class="text-xs text-slate-500"></div>
 						</div>
 					</details>
 				</div>
 			</div>
 
-			<details class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<details class="hcs-card p-4">
 				<summary class="cursor-pointer font-semibold">Legend & troubleshooting</summary>
 				<div class="mt-2 text-sm space-y-4">
 					<div>
@@ -526,12 +526,12 @@
 				</div>
 			</details>
 
-			<details class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<details class="hcs-card p-4">
 				<summary class="cursor-pointer font-semibold">KashFlow payload (debug)</summary>
 				<pre class="mt-2 text-xs bg-neutral-50 dark:bg-neutral-900 p-3 rounded overflow-auto"><%= JSON.stringify(payloadPreview || { error: 'payload build failed' }, null, 2) %></pre>
 			</details>
 
-			<details class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<details class="hcs-card p-4">
 				<summary class="cursor-pointer font-semibold">Parsed line items (debug)</summary>
 				<div class="mt-2 grid md:grid-cols-2 gap-3">
 					<div>
@@ -545,7 +545,7 @@
 				</div>
 			</details>
 
-			<details class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+			<details class="hcs-card p-4">
 				<summary class="cursor-pointer font-semibold">Raw draft (debug)</summary>
 				<pre class="mt-2 text-xs bg-neutral-50 dark:bg-neutral-900 p-3 rounded overflow-auto"><%= JSON.stringify(draft, null, 2) %></pre>
 			</details>

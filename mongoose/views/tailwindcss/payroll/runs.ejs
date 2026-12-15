@@ -6,17 +6,17 @@
     crumbs: [{ label: 'Payroll', href: '/payroll/dashboard' }],
     slot: true,
   } }) %>
-    <a href="/payroll/dashboard" class="inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition shadow-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800">
+    <a href="/payroll/dashboard" class="hcs-btn hcs-btn-secondary">
       <i class="bi bi-house" aria-hidden="true"></i> Dashboard
     </a>
     <% if (canGroup('payroll', 'edit')) { %>
     <button type="button" data-modal-open="createRunModal"
-      class="inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition shadow-sm bg-green-600 hover:bg-green-700 text-white">
+      class="hcs-btn hcs-btn-primary">
       <i class="bi bi-plus-circle" aria-hidden="true"></i> New run
     </button>
     <% } %>
   <%- include('../partials/_page-header-end') %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
 
       <!-- Filters -->
@@ -39,7 +39,7 @@
           <option value="locked" <%= query.status === 'locked' ? 'selected' : '' %>>Locked</option>
           <option value="submitted" <%= query.status === 'submitted' ? 'selected' : '' %>>Submitted</option>
         </select>
-        <button type="submit" class="px-4 py-2 bg-gray-800 dark:bg-gray-100 text-white dark:text-gray-900 rounded-lg text-sm font-medium hover:bg-gray-700 dark:hover:bg-gray-200 transition">
+        <button type="submit" class="hcs-btn hcs-btn-secondary">
           Filter
         </button>
       </form>
@@ -163,10 +163,10 @@
       </div>
       <div class="flex justify-end gap-3 mt-6">
         <button type="button" data-modal-close="createRunModal"
-          class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition">
+          class="hcs-btn hcs-btn-secondary">
           Cancel
         </button>
-        <button type="submit" class="px-5 py-2 rounded-lg text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition">
+        <button type="submit" class="hcs-btn hcs-btn-primary">
           Create Run
         </button>
       </div>

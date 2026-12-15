@@ -4,7 +4,7 @@
     icon: 'bi-list-check',
     intro: 'Each type maps to a stable key used by the sending code. Core types can be disabled but not deleted.',
   } }) %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
 
       <!-- Existing types -->
@@ -71,7 +71,7 @@
               <div class="flex justify-between items-center pt-2">
                 <a href="/admin/emails/types/<%= encodeURIComponent(t.key) %>/preview" target="_blank" class="text-sm text-blue-600 dark:text-blue-400 hover:underline"><i class="bi bi-eye"></i> Preview</a>
                 <div class="flex gap-2">
-                  <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white">Save</button>
+                  <button type="submit" class="hcs-btn hcs-btn-primary">Save</button>
                 </div>
               </div>
             </form>
@@ -85,7 +85,7 @@
               <% if (!t.isCore) { %>
               <form method="POST" action="/admin/emails/types/<%= encodeURIComponent(t.key) %>/delete" data-confirm="Delete the &quot;<%= t.label %>&quot; email type? This cannot be undone.">
                 <%- include('../partials/csrfHidden.ejs') %>
-                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-red-600 hover:bg-red-700 text-white">Delete</button>
+                <button type="submit" class="hcs-btn hcs-btn-danger hcs-btn-sm">Delete</button>
               </form>
               <% } %>
             </div>
@@ -137,7 +137,7 @@
           <label class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><input type="checkbox" name="enabled" checked> Enabled</label>
         </div>
         <div class="flex justify-end">
-          <button type="submit" class="px-5 py-2 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-700 text-white">Create type</button>
+          <button type="submit" class="hcs-btn hcs-btn-primary">Create type</button>
         </div>
       </form>
     </div>

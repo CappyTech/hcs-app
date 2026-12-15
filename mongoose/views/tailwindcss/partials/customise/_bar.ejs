@@ -17,7 +17,7 @@
         <input type="hidden" name="_csrf" value="<%= _csrf %>">
         <input type="hidden" name="on" value="1">
         <input type="hidden" name="returnTo" value="<%= _here %>">
-        <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium transition shadow-sm">
+        <button type="submit" class="hcs-btn hcs-btn-secondary hcs-btn-sm">
           <i class="bi bi-brush"></i> Customise this page
         </button>
       </form>
@@ -35,7 +35,7 @@
         <form method="POST" action="/customise/undo">
           <input type="hidden" name="_csrf" value="<%= _csrf %>">
           <input type="hidden" name="returnTo" value="<%= _here %>">
-          <button type="submit" class="text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 shadow-sm" data-customise-undo>
+          <button type="submit" class="hcs-btn hcs-btn-secondary hcs-btn-sm" data-customise-undo>
             <i class="bi bi-arrow-counterclockwise"></i> Undo last change
           </button>
         </form>
@@ -44,7 +44,7 @@
           <input type="hidden" name="_csrf" value="<%= _csrf %>">
           <input type="hidden" name="on" value="0">
           <input type="hidden" name="returnTo" value="<%= _here %>">
-          <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium" data-customise-done>Done</button>
+          <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm" data-customise-done>Done</button>
         </form>
       </div>
       <div class="mt-2 hidden flex flex-wrap items-center gap-2 text-xs" data-customise-tray></div>

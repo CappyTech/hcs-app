@@ -27,12 +27,12 @@
     slot: true,
   } }) %>
       <% page.actions.forEach((a) => { %>
-        <a href="<%= a.href %>" class="inline-flex items-center gap-1.5 text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition">
+        <a href="<%= a.href %>" class="hcs-btn hcs-btn-primary">
           <i class="bi <%= a.icon || 'bi-plus-lg' %>" aria-hidden="true"></i> <%= a.label %>
         </a>
       <% }) %>
       <% if (page.kind === 'node' && page.listHref) { %>
-        <a href="<%= page.listHref %>" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
+        <a href="<%= page.listHref %>" class="hcs-btn hcs-btn-secondary">
           <%= page.listLabel %> <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </a>
       <% } %>
@@ -47,7 +47,7 @@
       </h2>
       <div class="flex flex-wrap gap-2">
         <% page.views.forEach((v) => { %>
-          <a href="<%= v.href %>" title="<%= v.description || v.listLabel %>" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm text-sm text-gray-700 dark:text-gray-300 hover:border-green-400 dark:hover:border-green-600 hover:text-green-700 dark:hover:text-green-400 transition">
+          <a href="<%= v.href %>" title="<%= v.description || v.listLabel %>" class="hcs-btn hcs-btn-secondary">
             <i class="bi <%= v.scope === 'personal' ? 'bi-bookmark-star-fill text-green-600 dark:text-green-400' : (v.scope === 'shared' ? 'bi-people text-blue-600 dark:text-blue-400' : 'bi-bookmark-star text-gray-400') %>" aria-hidden="true"></i>
             <%= v.name %>
           </a>
@@ -62,7 +62,7 @@
     <% } %>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       <% page.cards.forEach((card) => { %>
-        <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <section class="hcs-card overflow-hidden flex flex-col">
           <div class="px-5 pt-5 pb-3 flex items-start justify-between gap-3">
             <div class="min-w-0">
               <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
@@ -105,7 +105,7 @@
     <% if (page.breakdowns.length) { %>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         <% page.breakdowns.forEach((b) => { %>
-          <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+          <section class="hcs-card p-4">
             <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3"><%= b.label %></h2>
             <div class="flex flex-wrap gap-2">
               <% b.segments.forEach((s) => { %>

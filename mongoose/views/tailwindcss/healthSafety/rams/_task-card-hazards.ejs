@@ -4,7 +4,7 @@
   const _canApprove = typeof canApproveTask !== 'undefined' && canApproveTask;
   const _h = typeof hazards !== 'undefined' ? hazards : [];
 %>
-  <div id="task-hazards" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-3">
+  <div id="task-hazards" class="hcs-card p-5 space-y-3">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Hazards (<%= _h.length %>)</h2>
     <% if (_h.length) { %>
       <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-xl">

@@ -23,17 +23,17 @@
   <% } %>
 
   <% if (policies.length === 0) { %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-12 text-center">
+    <div class="hcs-card p-12 text-center">
       <i class="bi bi-journal-x text-4xl text-gray-300 dark:text-gray-600 mb-3 block"></i>
       <p class="text-gray-500 dark:text-gray-400 text-sm">No policies yet. Create your first one.</p>
       <a href="/company-docs/policies/create"
-         class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition">
+         class="hcs-btn hcs-btn-primary mt-4">
         <i class="bi bi-plus-lg"></i> New Policy
       </a>
     </div>
   <% } else { %>
     <% groups.forEach(group => { %>
-      <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+      <section class="hcs-card overflow-hidden">
         <% const toneDot = { danger: 'bg-red-500', warning: 'bg-amber-500', success: 'bg-green-500' }[group.tone]; %>
         <div class="flex items-center justify-between gap-3 px-4 py-3 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
           <h2 class="flex items-center gap-2 font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">

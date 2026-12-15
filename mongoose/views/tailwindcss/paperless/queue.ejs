@@ -63,7 +63,7 @@ const waitClass = (days) => days == null ? 'text-gray-400'
     </div>
   <% } %>
 
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+  <div class="hcs-card">
     <div class="px-4 py-3 border-b border-gray-100 dark:border-gray-700">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400"><%= queue.label %> <span class="normal-case font-normal">(<%= total %>)</span></h2>
       <p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><%= queue.description %></p>
@@ -150,22 +150,22 @@ const waitClass = (days) => days == null ? 'text-gray-400'
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                   <% if (key === 'check-type') { %>
                     <a href="/paperless/ocr/<%= d.paperlessId %><%= isInvoiceType(d.documentType) ? '/entry' : '' %>"
-                       class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">Check</a>
+                       class="hcs-btn hcs-btn-primary hcs-btn-sm">Check</a>
                   <% } else if (key === 'needs-entry') { %>
                     <a href="/paperless/ocr/<%= d.paperlessId %>/entry"
-                       class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">Enter</a>
+                       class="hcs-btn hcs-btn-primary hcs-btn-sm">Enter</a>
                   <% } else if (key === 'ready') { %>
                     <a href="/paperless/ocr/<%= d.paperlessId %>/draft"
-                       class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">KashFlow draft</a>
+                       class="hcs-btn hcs-btn-primary hcs-btn-sm">KashFlow draft</a>
                     <a href="/paperless/ocr/<%= d.paperlessId %>/entry"
-                       class="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition shadow-sm">Entry</a>
+                       class="hcs-btn hcs-btn-secondary hcs-btn-sm">Entry</a>
                   <% } else { %>
                     <a href="/paperless/ocr/<%= d.paperlessId %>/entry"
-                       class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">View</a>
+                       class="hcs-btn hcs-btn-primary hcs-btn-sm">View</a>
                   <% } %>
                   <% if (plUrl(d.paperlessId)) { %>
                     <a href="<%= plUrl(d.paperlessId) %>" target="_blank" rel="noopener"
-                       class="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition shadow-sm">
+                       class="hcs-btn hcs-btn-secondary hcs-btn-sm">
                       Paperless <i class="bi bi-box-arrow-up-right"></i>
                     </a>
                   <% } %>

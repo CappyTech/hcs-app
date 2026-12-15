@@ -13,7 +13,7 @@
     writing the KashFlow number beside each line; leading with KashFlow's own
     ledger would put the screen in the opposite order from the work.
   -->
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 mb-6">
+  <div class="hcs-card p-5 mb-6">
     <div class="flex items-start justify-between gap-4 flex-wrap">
       <div>
         <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">
@@ -34,9 +34,7 @@
         <% } %>
       </div>
       <a href="/accountant/statements"
-         class="text-sm px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700
-                bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300
-                hover:bg-gray-50 dark:hover:bg-gray-800 transition shadow-sm font-medium whitespace-nowrap">
+         class="hcs-btn hcs-btn-secondary whitespace-nowrap">
         View statements
       </a>
     </div>
@@ -75,12 +73,12 @@
 
   <!-- Position -->
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Bank lines</div>
       <div class="text-2xl font-bold mt-1"><%= (totals.transactions || 0).toLocaleString('en-GB') %></div>
       <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">across all accounts</div>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Agreed</div>
       <div class="text-2xl font-bold mt-1 text-green-700 dark:text-green-400">
         <%= (totals.confirmed || 0).toLocaleString('en-GB') %>
@@ -89,14 +87,14 @@
         <%= totals.progress || 0 %>% &middot; checked and signed by a reviewer
       </div>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Proposed</div>
       <div class="text-2xl font-bold mt-1 text-blue-700 dark:text-blue-400">
         <%= (totals.suggested || 0).toLocaleString('en-GB') %>
       </div>
       <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">document identified, awaiting review</div>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Queries</div>
       <div class="text-2xl font-bold mt-1 <%= (totals.drifted || 0) > 0 ? 'text-amber-700 dark:text-amber-400' : '' %>">
         <%= (totals.drifted || 0).toLocaleString('en-GB') %>
@@ -110,7 +108,7 @@
   <!-- Accounts -->
   <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Accounts</h2>
 
-  <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+  <div class="hcs-card overflow-x-auto">
     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
       <thead class="bg-gray-50 dark:bg-gray-800">
         <tr>
@@ -157,8 +155,7 @@
             </td>
             <td class="px-4 py-3 text-right">
               <a href="/accountant/accounts/<%= a.accountId %>"
-                 class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700
-                        bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">
+                 class="hcs-btn hcs-btn-secondary hcs-btn-sm">
                 Open ledger
               </a>
             </td>

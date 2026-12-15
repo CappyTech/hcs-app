@@ -18,7 +18,7 @@
         <% } %>
       </div>
       <button type="button" data-modal-open="financialCheckModal"
-        class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition shadow-sm">
+        class="hcs-btn hcs-btn-primary">
         &#128269; Run Financial Check &amp; Email Alerts
       </button>
     </div>
@@ -88,7 +88,7 @@
                 data-modal-open="markCompleteModal"
                 data-modal-param-projectNumber="<%= p.Number %>"
                 data-modal-param-projectName="<%= (p.Name || '').replace(/"/g, '&quot;') %>"
-                class="inline-flex items-center px-3 py-1 rounded text-xs font-medium bg-green-600 hover:bg-green-700 text-white transition">
+                class="hcs-btn hcs-btn-primary hcs-btn-sm">
                 &#10003; Mark Complete
               </button>
               <% } else if (f.atRisk) { %>
@@ -125,11 +125,11 @@
       </div>
       <div class="flex justify-end gap-3">
         <button type="button" data-modal-close="financialCheckModal"
-          class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition">
+          class="hcs-btn hcs-btn-secondary">
           Cancel
         </button>
         <button type="submit" data-submit-once-text="Running…"
-          class="px-5 py-2 rounded-lg text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition">
+          class="hcs-btn hcs-btn-primary">
           &#128269; Run Check
         </button>
       </div>
@@ -149,11 +149,11 @@
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div class="flex justify-end gap-3">
         <button type="button" data-modal-close="markCompleteModal"
-          class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition">
+          class="hcs-btn hcs-btn-secondary">
           Cancel
         </button>
         <button type="submit" data-submit-once-text="Saving…"
-          class="px-5 py-2 rounded-lg text-sm font-medium bg-green-600 hover:bg-green-700 text-white transition">
+          class="hcs-btn hcs-btn-primary">
           &#10003; Confirm Complete
         </button>
       </div>

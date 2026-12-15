@@ -26,7 +26,7 @@ function sourcePill(f) {
     intro: group.description,
     crumbs: locals.settingsTrail ? undefined : [{ label: _back.label, href: _back.href }],
   } }) %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
 
       <div class="flex flex-wrap gap-2 mb-5">
@@ -156,7 +156,7 @@ function sourcePill(f) {
         <% }); %>
 
         <div class="flex justify-end pt-2">
-          <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg text-white bg-emerald-600 hover:bg-emerald-700 transition">
+          <button type="submit" class="hcs-btn hcs-btn-primary">
             <i class="bi bi-save"></i> Save changes
           </button>
         </div>

@@ -8,7 +8,7 @@
     actions: [{ href: area.path, label: 'Open page', icon: 'bi-box-arrow-up-right' }],
   } }) %>
 
-  <form method="POST" action="/admin/overviews/area/<%= encodeURIComponent(area.id) %>" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-5">
+  <form method="POST" action="/admin/overviews/area/<%= encodeURIComponent(area.id) %>" class="hcs-card p-6 space-y-5">
     <%- include('../../partials/csrfHidden') %>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
@@ -62,14 +62,14 @@
       <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Adding an overview here also lists this area as one of its places, so its breadcrumb can lead back.</p>
     </fieldset>
 
-    <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save</button>
+    <button type="submit" class="hcs-btn hcs-btn-primary">Save</button>
   </form>
 
   <% if (changed || custom) { %>
     <form method="POST" action="/admin/overviews/area/<%= encodeURIComponent(area.id) %>/reset" class="flex items-center justify-between gap-3 border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 rounded-xl px-4 py-3">
       <%- include('../../partials/csrfHidden') %>
       <span class="text-sm text-red-700 dark:text-red-400"><%= custom ? 'Delete this area. Its overviews stay, but leave this area.' : 'Undo every change to this area and use the built-in settings.' %></span>
-      <button type="submit" class="text-sm bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition"><%= custom ? 'Delete area' : 'Reset to default' %></button>
+      <button type="submit" class="hcs-btn hcs-btn-danger"><%= custom ? 'Delete area' : 'Reset to default' %></button>
     </form>
   <% } %>
 </div>

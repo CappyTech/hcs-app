@@ -16,7 +16,7 @@
   <% } %>
 
   <% groups.forEach((g) => { %>
-  <section class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden" aria-labelledby="views-<%= g.key %>">
+  <section class="hcs-card overflow-hidden" aria-labelledby="views-<%= g.key %>">
     <h2 id="views-<%= g.key %>" class="border-b border-gray-200 dark:border-gray-700 px-6 py-3 font-semibold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-2">
       <i class="bi <%= g.icon %> text-green-600 dark:text-green-400" aria-hidden="true"></i> <%= g.label %>
     </h2>
@@ -46,7 +46,7 @@
                 <input type="checkbox" name="shared" value="true" <%= v.scope === 'shared' ? 'checked' : '' %> class="rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500"> Shared with the company
               </label>
               <% } %>
-              <button type="submit" class="w-full text-sm bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition">Save</button>
+              <button type="submit" class="w-full hcs-btn hcs-btn-primary">Save</button>
             </form>
             <form method="POST" action="/views/<%= v.uuid %>/delete">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>">

@@ -17,13 +17,13 @@
     <form method="GET" action="/site-day" class="flex items-center gap-2">
       <% if (only) { %><input type="hidden" name="site" value="<%= only %>"><% } %>
       <input type="date" name="date" value="<%= date %>" max="<%= today %>" aria-label="Day" class="text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
-      <button type="submit" class="text-sm bg-gray-700 hover:bg-gray-800 text-white px-3 py-2 rounded-lg font-medium transition">Show</button>
+      <button type="submit" class="hcs-btn hcs-btn-secondary">Show</button>
     </form>
   <%- include('../partials/_page-header-end') %>
   <% if (only) { %><p><a href="/site-day?date=<%= date %>" class="text-sm text-green-700 dark:text-green-400 hover:underline">← All sites</a></p><% } %>
 
   <% if (!busy.length) { %>
-    <p id="nobody-planned" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">Nobody is planned on <%= only ? 'this site' : sitesOnly ? 'your sites' : 'an open site' %> this day.</p>
+    <p id="nobody-planned" class="text-sm text-gray-600 dark:text-gray-300 hcs-card p-6">Nobody is planned on <%= only ? 'this site' : sitesOnly ? 'your sites' : 'an open site' %> this day.</p>
   <% } %>
 
   <% busy.forEach((c) => { %>
@@ -77,7 +77,7 @@
                   <input type="hidden" name="result" value="pass">
                   <input type="hidden" name="backSite" value="<%= c.site.uuid %>">
                   <input type="hidden" name="from" value="site-day">
-                  <button type="submit" class="all-ok text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg font-medium transition">All OK</button>
+                  <button type="submit" class="all-ok hcs-btn hcs-btn-primary hcs-btn-sm">All OK</button>
                 </form>
               <% } else { %>
                 <a href="/inspect?site=<%= c.site.uuid %>" class="shrink-0 text-xs font-medium underline">Inspect</a>
@@ -120,7 +120,7 @@
                         <input type="hidden" name="site" value="<%= c.site.uuid %>">
                         <input type="hidden" name="rams" value="<%= f.rams %>">
                         <input type="hidden" name="person" value="<%= p.key %>">
-                        <button type="submit" class="brief-btn text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg font-medium transition">Briefed</button>
+                        <button type="submit" class="brief-btn hcs-btn hcs-btn-primary hcs-btn-sm">Briefed</button>
                       </form>
                     <% } else if (f.type === 'briefing') { %>
                       <a href="/rams/brief?rams=<%= f.rams %>" class="shrink-0 text-xs font-medium text-green-700 dark:text-green-400 underline">Brief</a>

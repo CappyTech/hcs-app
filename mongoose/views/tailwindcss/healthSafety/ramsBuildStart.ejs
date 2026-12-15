@@ -19,7 +19,7 @@
   <% } else { %>
   <form method="POST" action="/rams/build" class="space-y-5">
     <%- include('../partials/csrfHidden') %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+    <div class="hcs-card p-5">
       <label for="site" class="<%= labelCls %>">Site <span class="text-red-700 dark:text-red-400">*</span></label>
       <select id="site" name="site" required class="w-full <%= inputCls %>">
         <option value="">Choose the site…</option>
@@ -27,7 +27,7 @@
       </select>
     </div>
 
-    <fieldset class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-4">
+    <fieldset class="hcs-card p-5 space-y-4">
       <legend class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 px-1">The work</legend>
       <p class="<%= hintCls %>">Only approved tasks are offered. More can be added later in the editor.</p>
       <% Object.keys(byCategory).sort().forEach((cat) => { %>
@@ -45,7 +45,7 @@
       <% }) %>
     </fieldset>
 
-    <button type="submit" id="rams-build-start" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Start the RAMS</button>
+    <button type="submit" id="rams-build-start" class="hcs-btn hcs-btn-primary">Start the RAMS</button>
   </form>
   <% } %>
 </div>

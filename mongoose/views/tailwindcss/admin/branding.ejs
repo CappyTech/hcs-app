@@ -6,7 +6,7 @@
     intro: 'The icon people see in the browser tab, the header and footer, on an installed app and on the offline page.',
   } }) %>
 
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6">
+  <div class="hcs-card p-6">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-4">App icon</h2>
 
     <div class="flex flex-col sm:flex-row gap-6 items-start">
@@ -33,7 +33,7 @@
                    class="mt-2 block w-full text-sm text-gray-700 dark:text-gray-300 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 dark:file:bg-gray-800 file:px-3 file:py-2 file:text-sm file:font-medium">
           </div>
           <button type="submit"
-            class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
+            class="hcs-btn hcs-btn-primary">
             Upload icon
           </button>
         </form>
@@ -42,7 +42,7 @@
         <form method="POST" action="/admin/branding/icon/remove">
           <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
           <button type="submit"
-            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
+            class="hcs-btn hcs-btn-secondary hcs-btn-sm">
             Remove the uploaded icon
           </button>
         </form>
@@ -51,7 +51,7 @@
     </div>
   </div>
 
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-2">
+  <div class="hcs-card p-6 space-y-2">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Elsewhere</h2>
     <ul class="text-sm text-gray-700 dark:text-gray-300 list-disc pl-5 space-y-1">
       <li>

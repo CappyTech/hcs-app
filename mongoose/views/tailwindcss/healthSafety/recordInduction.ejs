@@ -28,11 +28,11 @@
   </nav>
 
   <% if (!sites.length && !(_company && people.length)) { %>
-    <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">
+    <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 hcs-card p-6">
       <%= sitesOnly ? 'No open site names you as a site manager, so there is nowhere to record an induction.' : 'There are no open sites.' %>
     </p>
   <% } else { %>
-  <form method="POST" action="/inductions/record" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-5">
+  <form method="POST" action="/inductions/record" class="hcs-card p-6 space-y-5">
     <%- include('../partials/csrfHidden') %>
     <input type="hidden" name="inductionKind" value="<%= _company ? 'company' : 'site' %>">
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -93,12 +93,12 @@
     </label>
 
     <div class="flex justify-end">
-      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Record <%= _company ? 'company' : 'site' %> induction</button>
+      <button type="submit" class="hcs-btn hcs-btn-primary">Record <%= _company ? 'company' : 'site' %> induction</button>
     </div>
   </form>
   <% } %>
 
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6">
+  <div class="hcs-card p-6">
     <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">Latest inductions<%= sitesOnly ? ' on your sites' : '' %></h2>
     <% if (!recent.length) { %>
       <p class="text-sm text-gray-500 dark:text-gray-400">None yet.</p>

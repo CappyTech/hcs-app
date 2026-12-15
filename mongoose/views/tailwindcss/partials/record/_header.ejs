@@ -12,8 +12,8 @@
     red: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700',
     green: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/40 dark:text-green-300 dark:border-green-700',
   };
-  const _btn = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition shadow-sm';
-  const _secondary = `${_btn} border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800`;
+  const _btn = 'hcs-btn';
+  const _secondary = `${_btn} hcs-btn-secondary`;
 %>
 <%
   // Status and badges sit beside the title; the subtitle is the intro line.
@@ -32,10 +32,10 @@
             <%- include('../csrfHidden') %>
             <input type="hidden" name="_version" value="<%= _h.next.version %>">
             <input type="hidden" name="<%= _h.next.field %>" value="<%= _h.next.value %>">
-            <button type="submit" id="record-next-step" class="<%= _btn %> bg-green-600 hover:bg-green-700 text-white"><i class="bi bi-arrow-right-circle" aria-hidden="true"></i> <%= _h.next.label %></button>
+            <button type="submit" id="record-next-step" class="<%= _btn %> hcs-btn-primary"><i class="bi bi-arrow-right-circle" aria-hidden="true"></i> <%= _h.next.label %></button>
           </form>
         <% } %>
-        <% (_h.actions || []).forEach((a) => { const _cls = a.primary ? `${_btn} bg-blue-600 hover:bg-blue-700 text-white` : _secondary; %>
+        <% (_h.actions || []).forEach((a) => { const _cls = a.primary ? `${_btn} hcs-btn-primary` : _secondary; %>
           <% if (a.post) { %>
             <form method="post" action="<%= a.href %>" class="contents">
               <%- include('../csrfHidden') %>
@@ -56,12 +56,12 @@
           </details>
         <% }) %>
         <% if (_h.fullEdit && _h.fullEdit.prominent) { %>
-          <a href="<%= _h.fullEdit.href %>" class="<%= _btn %> bg-green-600 hover:bg-green-700 text-white"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Update</a>
+          <a href="<%= _h.fullEdit.href %>" class="<%= _btn %> hcs-btn-primary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Update</a>
         <% } %>
         <% if (_h.archive) { %>
           <%- include('../_archive-actions', { archive: _h.archive }) %>
         <% } else if (_h.deleteHref) { %>
-          <a href="<%= _h.deleteHref %>" class="<%= _btn %> bg-red-600 hover:bg-red-700 text-white"><i class="bi bi-trash-fill" aria-hidden="true"></i><span class="sr-only sm:not-sr-only">Delete</span></a>
+          <a href="<%= _h.deleteHref %>" class="<%= _btn %> hcs-btn-danger"><i class="bi bi-trash-fill" aria-hidden="true"></i><span class="sr-only sm:not-sr-only">Delete</span></a>
         <% } %>
   <%- include('../_page-header-end') %>
   <% if (_h.description) { %>

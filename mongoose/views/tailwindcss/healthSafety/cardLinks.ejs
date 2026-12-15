@@ -29,11 +29,11 @@
   <% } %>
 
   <% if (!firms.length) { %>
-    <p id="no-firms" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">
+    <p id="no-firms" class="text-sm text-gray-600 dark:text-gray-300 hcs-card p-6">
       No subcontractor is assigned to <%= sitesOnly ? 'your sites' : 'an open site' %> in the last four weeks or the coming week.
     </p>
   <% } else { %>
-    <form method="POST" action="/cards/links" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:items-end">
+    <form method="POST" action="/cards/links" class="hcs-card p-6 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:items-end">
       <%- include('../partials/csrfHidden') %>
       <label class="block">
         <span class="<%= _label %>">Subcontractor</span>
@@ -49,11 +49,11 @@
           <% sites.forEach((s) => { %><option value="<%= s._id %>"><%= s.title %></option><% }) %>
         </select>
       </label>
-      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition">Make a link</button>
+      <button type="submit" class="hcs-btn hcs-btn-primary">Make a link</button>
     </form>
   <% } %>
 
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+  <div class="hcs-card">
     <% if (!links.length) { %>
       <p id="no-links" class="p-6 text-sm text-gray-500 dark:text-gray-400">No links made yet.</p>
     <% } else { %>

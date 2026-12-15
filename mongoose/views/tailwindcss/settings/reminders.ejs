@@ -9,7 +9,7 @@
     intro: 'Reminders become tasks for the people you choose, on the day you choose, until the missing detail is filled in. They also show on the upcoming tasks list.',
   } }) %>
 
-  <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+  <section class="hcs-card p-4">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Add a reminder</h2>
     <form method="POST" action="/customise/preview" class="text-sm text-gray-800 dark:text-gray-200 flex flex-wrap items-center gap-2" data-reminder-form>
       <input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -36,11 +36,11 @@
         <% choices.days.forEach(function (d) { %><option value="<%= d.value %>" <%= d.value === 'mon' ? 'selected' : '' %>><%= d.words %></option><% }); %>
       </select>
       <span>.</span>
-      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded-lg shadow-sm font-medium transition">Check and add…</button>
+      <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">Check and add…</button>
     </form>
   </section>
 
-  <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+  <section class="hcs-card p-4">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Your reminders</h2>
     <% if (!reminders.length) { %>
       <p class="text-sm text-gray-500 dark:text-gray-400">No reminders yet.</p>
@@ -60,7 +60,7 @@
                 <input type="hidden" name="change[reminder][who]" value="<%= r.who %>">
                 <input type="hidden" name="change[reminder][day]" value="<%= r.day %>">
                 <input type="hidden" name="change[reminder][on]" value="<%= r.on ? 'false' : 'true' %>">
-                <button type="submit" class="text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 shadow-sm"><%= r.on ? 'Switch off' : 'Switch on' %></button>
+                <button type="submit" class="hcs-btn hcs-btn-secondary hcs-btn-sm"><%= r.on ? 'Switch off' : 'Switch on' %></button>
               </form>
               <form method="POST" action="/customise/preview">
                 <input type="hidden" name="_csrf" value="<%= csrf %>">

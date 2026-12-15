@@ -2,8 +2,7 @@
 
 <% if (typeof jobRoleOptions !== 'undefined' && formData && formData.uuid) { %>
 <div class="max-w-3xl mx-auto pb-6">
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
       <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Job roles</h2>
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
@@ -44,7 +43,7 @@
         </label>
         <div class="pt-2">
           <button type="submit"
-            class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
+            class="hcs-btn hcs-btn-primary">
             Save job roles
           </button>
         </div>
@@ -58,8 +57,7 @@
 <%# Admin only: clear a person's authenticator app and/or passkeys when they've lost the device (userSignInSecurityController). %>
 <% const _sec = signInSecurity; const _none = !_sec.totpEnabled && !_sec.passkeys.length; %>
 <div class="max-w-3xl mx-auto pb-6" id="sign-in-security">
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-amber-500 to-orange-400"></div>
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
       <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Two-factor sign-in</h2>
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
@@ -108,7 +106,7 @@
               class="mt-1 w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-500">
           </label>
           <button type="submit"
-            class="inline-flex items-center justify-center gap-1.5 text-sm bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg shadow-sm font-medium transition"
+            class="hcs-btn hcs-btn-danger"
             data-confirm="Clear the ticked two-factor sign-in for <%= formData.username || 'this person' %>? They'll be able to sign in with their password alone until they set it up again.">
             <i class="bi bi-shield-x" aria-hidden="true"></i> Clear selected
           </button>
@@ -122,8 +120,7 @@
 
 <% if (typeof roleDetails !== 'undefined' && typeof allRoles !== 'undefined') { %>
 <div class="max-w-3xl mx-auto pb-10">
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-cyan-500 to-blue-400"></div>
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
       <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Role Permissions Preview</h2>
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">What each role grants when assigned to this user.</p>

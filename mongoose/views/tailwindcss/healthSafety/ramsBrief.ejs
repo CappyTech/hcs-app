@@ -19,11 +19,11 @@
   } }) %>
 
   <% if (!ramsList.length) { %>
-    <p id="no-rams" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">
+    <p id="no-rams" class="text-sm text-gray-600 dark:text-gray-300 hcs-card p-6">
       <%= sitesOnly ? 'There is no approved RAMS on your sites yet. Health & Safety writes and approves them.' : 'There is no approved RAMS on an open site yet.' %>
     </p>
   <% } else { %>
-    <form method="GET" action="/rams/brief" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 flex flex-col sm:flex-row gap-3 sm:items-end">
+    <form method="GET" action="/rams/brief" class="hcs-card p-6 flex flex-col sm:flex-row gap-3 sm:items-end">
       <label class="block flex-1">
         <span class="<%= _label %>">RAMS</span>
         <select name="rams" required class="<%= _input %>">
@@ -33,7 +33,7 @@
           <% }) %>
         </select>
       </label>
-      <button type="submit" class="text-sm bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg font-medium transition">Choose</button>
+      <button type="submit" class="hcs-btn hcs-btn-secondary">Choose</button>
     </form>
 
     <% if (rams && _links.length) { %>
@@ -53,7 +53,7 @@
     <% } %>
 
     <% if (rams) { %>
-      <form method="POST" action="/rams/brief" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-5">
+      <form method="POST" action="/rams/brief" class="hcs-card p-6 space-y-5">
         <%- include('../partials/csrfHidden') %>
         <input type="hidden" name="rams" value="<%= rams.uuid %>">
         <p class="text-sm text-gray-700 dark:text-gray-300"><strong><%= _name(rams) %></strong> on <%= _site[String(rams.siteId)] || 'this site' %></p>
@@ -110,12 +110,12 @@
             </label>
           </div>
           <div class="flex justify-end">
-            <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Record briefing</button>
+            <button type="submit" class="hcs-btn hcs-btn-primary">Record briefing</button>
           </div>
         <% } %>
       </form>
 
-      <div id="unsigned" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6">
+      <div id="unsigned" class="hcs-card p-6">
         <div class="flex items-center justify-between gap-3 mb-3">
           <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400">Not signed version <%= rams.version || 1 %> yet</h2>
           <a href="/rams/<%= rams.uuid %>/print" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap"><i class="bi bi-printer" aria-hidden="true"></i> Print the RAMS and sign-on sheet</a>
@@ -129,7 +129,7 @@
         <% } %>
       </div>
 
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6">
+      <div class="hcs-card p-6">
         <div class="flex items-center justify-between gap-3 mb-3">
           <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400">Briefed on this RAMS</h2>
           <span id="confirmed-count" class="text-xs text-gray-500 dark:text-gray-400"><%= locals.confirmedCount || 0 %> confirmed version <%= rams.version || 1 %> on their own phone</span>

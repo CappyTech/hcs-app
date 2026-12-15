@@ -8,7 +8,7 @@
   } }) %>
 
   <!-- Header -->
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
 
       <!-- Year-to-date totals -->
@@ -23,7 +23,7 @@
           { label: 'Net Pay',          value: yearTotals.netPay,          color: 'green'  }
         ] %>
         <% tiles.forEach(tile => { %>
-        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 text-center shadow-sm">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 text-center">
           <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1"><%= tile.label %></p>
           <p class="text-xl font-bold text-gray-900 dark:text-gray-100">£<%= fmt(tile.value) %></p>
         </div>
@@ -34,19 +34,19 @@
       <div class="flex flex-wrap gap-3 mb-8">
         <% if (canGroup('payroll', 'edit')) { %>
         <button data-modal-open="createRunModal"
-          class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+          class="hcs-btn hcs-btn-primary">
           <i class="bi bi-plus-circle"></i> New Payroll Run
         </button>
         <% } %>
         <% if (isAdmin) { %>
-        <a href="/settings/payroll" class="inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg text-sm font-medium transition">
+        <a href="/settings/payroll" class="hcs-btn hcs-btn-secondary">
           <i class="bi bi-gear"></i> Settings
         </a>
         <% } %>
-        <a href="/settings/payroll/tax-rates" class="inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg text-sm font-medium transition">
+        <a href="/settings/payroll/tax-rates" class="hcs-btn hcs-btn-secondary">
           <i class="bi bi-table"></i> Tax Rates
         </a>
-        <a href="/payroll/submissions" class="inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg text-sm font-medium transition">
+        <a href="/payroll/submissions" class="hcs-btn hcs-btn-secondary">
           <i class="bi bi-send"></i> HMRC Submissions
         </a>
       </div>
@@ -151,10 +151,10 @@
       </div>
       <div class="flex justify-end gap-3 mt-6">
         <button type="button" data-modal-close="createRunModal"
-          class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition">
+          class="hcs-btn hcs-btn-secondary">
           Cancel
         </button>
-        <button type="submit" class="px-5 py-2 rounded-lg text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition">
+        <button type="submit" class="hcs-btn hcs-btn-primary">
           Create Run
         </button>
       </div>

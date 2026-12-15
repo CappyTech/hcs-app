@@ -36,7 +36,7 @@ const problems = (overview.warnings || []).length;
   <% } %>
 
   <% if (lines.length) { %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 mb-6">
+    <div class="hcs-card p-4 mb-6">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Where to send it</h2>
       <ul class="divide-y divide-gray-100 dark:divide-gray-800">
         <% lines.forEach(function (line) { %>
@@ -70,7 +70,7 @@ const problems = (overview.warnings || []).length;
     </div>
   <% } %>
 
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+  <div class="hcs-card p-4">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">How this has changed</h2>
     <% if (!history.length) { %>
       <p class="text-sm text-gray-500 dark:text-gray-400">Nothing recorded yet. Changes to the mail rules in Paperless are recorded here from the first time they are read.</p>

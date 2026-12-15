@@ -65,7 +65,7 @@
               <% if (canManage) { %>
                 <td class="px-3 py-2 align-top text-right whitespace-nowrap">
                   <% if (!r.paid && !r.onVatReturn) { %>
-                    <a href="/paperless/ocr/<%= r.paperlessId %>/kashflow-update" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">Correct</a>
+                    <a href="/paperless/ocr/<%= r.paperlessId %>/kashflow-update" class="hcs-btn hcs-btn-primary hcs-btn-sm">Correct</a>
                   <% } else { %>
                     <span class="text-xs text-gray-500 dark:text-gray-400">Correct in KashFlow</span>
                   <% } %>

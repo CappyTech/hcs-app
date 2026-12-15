@@ -5,7 +5,7 @@
   const _policies = Array.isArray(employeePolicies.policies) ? employeePolicies.policies : [];
   const _fmt = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 %>
-<div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+<div class="hcs-card overflow-hidden">
   <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between gap-3">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400"><i class="bi bi-file-earmark-text mr-1.5 text-blue-500"></i>Policies</h2>
     <% if (employeePolicies.canEdit) { %>

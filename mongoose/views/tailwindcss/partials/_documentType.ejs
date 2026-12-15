@@ -22,7 +22,7 @@
           <option value="<%= t.id %>" <%= doc.documentType && doc.documentType.id === t.id ? 'selected' : '' %>><%= t.name %></option>
         <% }) %>
       </select>
-      <button type="submit" class="text-xs px-2.5 py-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition">Change type</button>
+      <button type="submit" class="hcs-btn hcs-btn-secondary hcs-btn-sm">Change type</button>
     </form>
     <p class="text-xs text-gray-400 mt-0.5">Changes it in Paperless too, and moves it to the right queue.</p>
   <% } else { %>

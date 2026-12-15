@@ -29,10 +29,10 @@
     <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
       <input type="checkbox" name="riddor" value="due" <%= filters.riddor ? 'checked' : '' %> class="rounded border-gray-300 text-green-600"> RIDDOR to report
     </label>
-    <button type="submit" class="text-sm bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg font-medium">Filter</button>
+    <button type="submit" class="hcs-btn hcs-btn-secondary">Filter</button>
   </form>
 
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-x-auto">
+  <div class="hcs-card overflow-x-auto">
     <% if (!rows.length) { %>
       <p id="no-entries" class="text-sm text-gray-500 dark:text-gray-400 p-6">No entries.</p>
     <% } else { %>

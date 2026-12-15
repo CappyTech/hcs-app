@@ -1,7 +1,7 @@
 <%
 const fmt = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 const btn = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium transition';
-const btnGrey = `${btn} border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800`;
+const btnGrey = 'hcs-btn hcs-btn-secondary hcs-btn-sm';
 const btnBlue = `${btn} border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30`;
 const spotText = (list) => {
   if (!list || !list.length) return null;
@@ -35,7 +35,7 @@ const spotText = (list) => {
           None of this supplier's invoices has been read yet. Open one on the entry screen and it will be.
         </div>
       <% } else { %>
-        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+        <div class="hcs-card">
           <div class="flex items-center gap-2 px-4 py-2 border-b border-gray-100 dark:border-gray-700">
             <h2 class="font-semibold text-sm text-gray-700 dark:text-gray-300 mr-auto truncate">
               <a href="/paperless/ocr/<%= shown.paperlessId %>/entry" class="hover:underline"><%= shown.title || `#${shown.paperlessId}` %></a>
@@ -56,7 +56,7 @@ const spotText = (list) => {
       <% } %>
 
       <% if (detail.documents.length > 1) { %>
-        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+        <div class="hcs-card p-4">
           <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">Their invoices</h2>
           <ul class="divide-y divide-gray-100 dark:divide-gray-700 text-sm">
             <% detail.documents.forEach((d) => { const f = d.readingOutcome?.fields || {}; const changed = Object.entries(f).filter(([, o]) => o === 'corrected' || o === 'filled').length; %>
@@ -81,7 +81,7 @@ const spotText = (list) => {
     <div class="lg:col-span-2 space-y-3" id="labels">
       <%# ── Due date arrangement ── %>
       <% const due = detail.dueTerms; %>
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 space-y-2" id="due-terms">
+      <div class="hcs-card p-4 space-y-2" id="due-terms">
         <h2 class="font-semibold text-sm text-gray-800 dark:text-gray-200">Due date arrangement</h2>
         <p class="text-xs <%= due ? 'text-green-700 dark:text-green-400' : 'text-gray-400' %>">
           <% if (due) { %><i class="bi bi-calendar-check"></i> <%= dueTermsText %>. Used for every invoice from <%= detail.name %>, over any terms the invoice prints.<% } else { %>None: the due date comes from the invoice (a printed due date or its payment terms).<% } %>
@@ -111,7 +111,7 @@ const spotText = (list) => {
       </div>
 
       <% fields.forEach((f) => { const list = detail.spots?.[f]; const words = detail.labels?.[f] || []; %>
-        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 space-y-2" data-field-card="<%= f %>">
+        <div class="hcs-card p-4 space-y-2" data-field-card="<%= f %>">
           <div class="flex items-center gap-2">
             <h2 class="font-semibold text-sm text-gray-800 dark:text-gray-200 mr-auto"><%= fieldLabels[f] %></h2>
             <% if (shown) { %>
@@ -142,7 +142,7 @@ const spotText = (list) => {
       <% }) %>
 
       <% if (Object.keys(detail.spots || {}).length || Object.keys(detail.labels || {}).length) { %>
-        <details class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 text-sm">
+        <details class="hcs-card p-4 text-sm">
           <summary class="cursor-pointer text-gray-500 dark:text-gray-400">Start again for this supplier</summary>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">Forgets every learned place and every label word for <%= detail.name %>. It starts learning again from the next invoice you save.</p>
           <form method="POST" action="/paperless/reading/supplier/<%= detail.correspondentId %>/forget" class="mt-2"><% if (_from) { %><input type="hidden" name="from" value="<%= _from %>"><% } %>

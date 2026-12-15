@@ -35,7 +35,7 @@
 <div id="card-linked">
   <!-- ═══════════ ENTITY TABBED SECTION ═══════════ -->
   <% if (hasEntity) { %>
-  <div x-data="profileTabs" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div x-data="profileTabs" class="hcs-card overflow-hidden">
 
     <!-- Tab bar -->
     <div class="border-b border-gray-200 dark:border-gray-700">
@@ -577,7 +577,7 @@
 
   <% } else { %>
     <!-- No linked entity -->
-    <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl p-8 text-center">
+    <div class="hcs-card p-8 text-center">
       <i class="bi bi-info-circle text-4xl text-gray-300 dark:text-gray-600"></i>
       <p class="mt-3 text-gray-500 dark:text-gray-400">No linked employee, subcontractor, or client record found for this account.</p>
     </div>

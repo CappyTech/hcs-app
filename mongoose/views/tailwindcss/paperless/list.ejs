@@ -8,7 +8,7 @@
   } }) %>
       <% const _openIds = (items || []).map(it => it.paperlessId).filter(id => id != null).sort((a, b) => Number(a) - Number(b)); %>
       <button type="button" id="open-all-tabs" data-ids='<%= JSON.stringify(_openIds) %>'
-              class="text-sm bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition shadow-sm font-medium disabled:opacity-50"
+              class="hcs-btn hcs-btn-primary"
               <%= _openIds.length === 0 ? 'disabled' : '' %>>
         Open all in new tabs (<%= _openIds.length %>)
       </button>
@@ -25,7 +25,7 @@
       <input type="checkbox" name="done" value="1" <%= done ? 'checked' : '' %> class="rounded border-slate-300 dark:border-gray-600 dark:bg-gray-800 accent-green-600" />
       Only data-entry-done
     </label>
-    <button class="text-sm bg-green-600 text-white px-5 py-2 rounded-lg hover:bg-green-700 transition shadow-sm font-medium">Search</button>
+    <button class="hcs-btn hcs-btn-primary">Search</button>
   </form>
 
   <div class="text-sm text-gray-600 dark:text-gray-300 mb-2">Total: <%= total %></div>

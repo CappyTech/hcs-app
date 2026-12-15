@@ -20,7 +20,7 @@
   </div>
 
   <!-- New rule -->
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 mb-6">
+  <div class="hcs-card p-4 mb-6">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">New rule</h2>
 
     <form method="POST" action="/bank/rules" class="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -118,7 +118,7 @@
           Enabled
         </label>
         <button type="submit"
-          class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
+          class="hcs-btn hcs-btn-primary">
           Create rule
         </button>
       </div>
@@ -133,9 +133,7 @@
     <form method="POST" action="/bank/rules/seed">
       <%- include('../partials/csrfHidden') %>
       <button type="submit"
-        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600
-               bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300
-               hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
+        class="hcs-btn hcs-btn-secondary">
         Add starter rules
       </button>
     </form>
@@ -147,7 +145,7 @@
       loans and bank charges &mdash; all suggest-only.
     </div>
   <% } else { %>
-    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+    <div class="hcs-card overflow-x-auto">
       <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
         <thead class="bg-gray-50 dark:bg-gray-800">
           <tr>
@@ -202,14 +200,14 @@
                   <form method="POST" action="/bank/rules/<%= r.uuid %>/test">
                     <%- include('../partials/csrfHidden') %>
                     <button type="submit"
-                      class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">
+                      class="hcs-btn hcs-btn-secondary hcs-btn-sm">
                       Preview
                     </button>
                   </form>
                   <form method="POST" action="/bank/rules/<%= r.uuid %>/delete">
                     <%- include('../partials/csrfHidden') %>
                     <button type="submit"
-                      class="text-xs px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white shadow-sm font-medium transition">
+                      class="hcs-btn hcs-btn-danger hcs-btn-sm">
                       Remove
                     </button>
                   </form>

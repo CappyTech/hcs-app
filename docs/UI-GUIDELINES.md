@@ -71,16 +71,18 @@ an intro line, and the page's actions. It is the only place an `<h1>` is written
 
 ## 3. Cards
 
-### Standard card
+### Card
 ```ejs
-<div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
-  ...
-</div>
+<div class="hcs-card p-4"> ... </div>
 ```
-Use `rounded-xl` for smaller/nested cards, `rounded-2xl` for primary content cards.
+`hcs-card` (`assets/tailwind.css`) is `bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm`.
+Every page-level box is one. Tiles inside a card are `rounded-xl` with no shadow. Don't use a heavier shadow
+(`shadow-md`/`lg`) or a coloured strip across the top (`h-1.5 bg-gradient-to-r …`); only dropdowns, popovers,
+modals (`shadow-xl`/`2xl`) and toasts float with a deeper shadow. Sign-in screens keep their own boxed frame.
+`tests/uiConsistency.test.js` checks this.
 
-### Coloured state cards
-Replace border/background with semantic colours:
+### Coloured callouts
+A callout is `rounded-xl` with a coloured border and background and no shadow. Amber is only ever a warning callout, never a button.
 - **Success/linked:** `border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20`
 - **Warning:** `border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20`
 - **Error/mismatch:** `border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20`
@@ -105,50 +107,21 @@ Replace border/background with semantic colours:
 
 ## 5. Buttons
 
-### Primary action
-```html
-<button type="submit"
-  class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
-  Save
-</button>
-```
+Three kinds, from `assets/tailwind.css`; `tests/uiConsistency.test.js` fails on any other solid colour:
 
-### Secondary / outline
-```html
-<a href="/path"
-  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600
-         bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300
-         hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
-  <i class="bi bi-arrow-left"></i> Back
-</a>
-```
+| Kind | Class | Use |
+|------|-------|-----|
+| Primary | `hcs-btn hcs-btn-primary` (green) | The one main action of a form, section or page |
+| Danger | `hcs-btn hcs-btn-danger` (red) | Destructive: delete, remove, reject, revoke |
+| Secondary | `hcs-btn hcs-btn-secondary` (bordered) | Everything else: back, export, view, filters, other choices |
 
-### Danger
+Add `hcs-btn-sm` in table rows and toolbars. Keep layout classes such as `w-full` beside them.
 ```html
-<button type="submit"
-  class="text-sm bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition">
-  Delete
-</button>
+<button type="submit" class="hcs-btn hcs-btn-primary">Save</button>
+<a href="/path" class="hcs-btn hcs-btn-secondary"><i class="bi bi-arrow-left"></i> Back</a>
+<button type="submit" class="hcs-btn hcs-btn-sm hcs-btn-danger">Delete</button>
 ```
-
-### Disabled / already-actioned state
-```html
-<button type="button" disabled
-  class="text-xs px-3 py-1.5 rounded-lg border border-green-400 text-green-700 dark:text-green-400
-         bg-white dark:bg-gray-900 cursor-default opacity-60">
-  Done
-</button>
-```
-
-### Small inline action (table rows, list items)
-```html
-<button type="submit"
-  class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">
-  Link
-</button>
-```
-
----
+No blue, indigo, violet, orange, amber or grey solid buttons.
 
 ## 6. Forms
 
@@ -159,10 +132,7 @@ Replace border/background with semantic colours:
     class="flex-1 min-w-0 text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2
            bg-white dark:bg-gray-800 text-gray-900 dark:text-white
            focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
-  <button type="submit"
-    class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
-    Search
-  </button>
+  <button type="submit" class="hcs-btn hcs-btn-primary">Search</button>
 </form>
 ```
 
@@ -208,7 +178,7 @@ If you must show an inline contextual message (e.g. form validation), use the ca
 
 ### Standard data table
 ```ejs
-<div class="overflow-hidden border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+<div class="hcs-card overflow-hidden">
   <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
     <thead class="bg-gray-50 dark:bg-gray-800">
       <tr>

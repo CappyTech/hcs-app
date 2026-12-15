@@ -31,7 +31,7 @@
             </div>
             <% (m.bankLines || []).slice(0, 1).forEach(l => { %>
               <a href="/bank/lines/<%= l.bankAccountId %>/<%= l.bankTransactionId %>"
-                class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">
+                class="hcs-btn hcs-btn-secondary hcs-btn-sm">
                 Open
               </a>
             <% }) %>
@@ -55,7 +55,7 @@
         Every linked bank line resolves cleanly.
       </div>
     <% } else { %>
-      <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+      <div class="hcs-card overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
           <thead class="bg-gray-50 dark:bg-gray-800">
             <tr>
@@ -77,7 +77,7 @@
                 </td>
                 <td class="px-4 py-3 text-right">
                   <a href="/bank/lines/<%= row.line.AccountId %>/<%= row.line.Id %>"
-                    class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">
+                    class="hcs-btn hcs-btn-secondary hcs-btn-sm">
                     Open
                   </a>
                 </td>
@@ -130,7 +130,7 @@
           <% } %>
         </div>
 
-        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+        <div class="hcs-card p-4">
           <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             In KashFlow, not on the statement
             <span class="text-gray-500 dark:text-gray-400">(<%= threeWayGaps.bankOnly.length %>)</span>
@@ -194,7 +194,7 @@
             </div>
             <% if (v.lines.length) { %>
               <a href="/bank/lines/<%= v.lines[0].bankAccountId %>/<%= v.lines[0].bankTransactionId %>"
-                class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">
+                class="hcs-btn hcs-btn-secondary hcs-btn-sm">
                 Open
               </a>
             <% } %>
@@ -210,7 +210,7 @@
       Disagrees with KashFlow
     </h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+      <div class="hcs-card p-4">
         <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
           KashFlow says reconciled, we have not confirmed
           <span class="text-gray-500 dark:text-gray-400">(<%= kfDisagreement.kfOnly.length %>)</span>
@@ -231,7 +231,7 @@
         <% } %>
       </div>
 
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+      <div class="hcs-card p-4">
         <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
           We have confirmed, KashFlow has not reconciled
           <span class="text-gray-500 dark:text-gray-400">(<%= kfDisagreement.usOnly.length %>)</span>
@@ -267,7 +267,7 @@
         Nothing outstanding beyond <%= slimDateTime(staleCutoff) %>.
       </div>
     <% } else { %>
-      <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+      <div class="hcs-card overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
           <thead class="bg-gray-50 dark:bg-gray-800">
             <tr>
@@ -287,7 +287,7 @@
                 </td>
                 <td class="px-4 py-3 text-right">
                   <a href="/bank/lines/<%= l.AccountId %>/<%= l.Id %>"
-                    class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">
+                    class="hcs-btn hcs-btn-secondary hcs-btn-sm">
                     Open
                   </a>
                 </td>

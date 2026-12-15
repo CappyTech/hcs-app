@@ -34,11 +34,11 @@
 
   <!-- Summary -->
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Account</div>
       <div class="text-sm font-bold mt-1"><%= statementImport.accountName || statementImport.accountId %></div>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Period</div>
       <div class="text-sm font-bold mt-1">
         <% if (statementImport.periodStart) { %>
@@ -46,14 +46,14 @@
         <% } else { %>&mdash;<% } %>
       </div>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Lines</div>
       <div class="text-2xl font-bold mt-1"><%= statementImport.lineCount %></div>
       <% if (statementImport.duplicateCount) { %>
         <div class="text-xs text-gray-500 dark:text-gray-400"><%= statementImport.duplicateCount %> already held</div>
       <% } %>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Read by</div>
       <div class="text-sm font-bold mt-1 font-mono text-xs"><%= statementImport.parserProfile || '—' %></div>
     </div>
@@ -61,7 +61,7 @@
 
   <!-- Warnings -->
   <% if (statementImport.warnings && statementImport.warnings.length) { %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 mb-6">
+    <div class="hcs-card p-4 mb-6">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">
         Notes from reading the file
       </h2>
@@ -79,7 +79,7 @@
       No lines were read from this file.
     </div>
   <% } else { %>
-    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+    <div class="hcs-card overflow-x-auto">
       <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
         <thead class="bg-gray-50 dark:bg-gray-800">
           <tr>

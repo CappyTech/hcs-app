@@ -20,10 +20,10 @@
     warning: 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20',
     info: 'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40',
   };
-  const card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm';
+  const card = 'hcs-card';
   const h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
-  const secondaryBtn = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm';
-  const primaryBtn = 'text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition';
+  const secondaryBtn = 'hcs-btn hcs-btn-secondary hcs-btn-sm';
+  const primaryBtn = 'hcs-btn hcs-btn-primary';
   const input = 'text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
   const num = (v) => v == null ? null : Number(v.$numberDecimal ?? v.toString());
   const recordLabel = (r) => {
@@ -233,7 +233,7 @@
           <input type="hidden" name="assignmentUuid" value="<%= a.uuid %>">
           <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-gray-100 dark:border-gray-700">
             <div class="text-sm"><span class="font-semibold text-gray-900 dark:text-gray-100"><%= c ? c.title : 'Removed site' %></span> <span class="text-gray-400">/</span> <span class="text-gray-700 dark:text-gray-300"><%= a.title %></span></div>
-            <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">Record ticked days</button>
+            <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">Record ticked days</button>
           </div>
           <div class="overflow-x-auto">
             <table class="min-w-full text-sm">

@@ -20,7 +20,7 @@
         <h2 id="settings-section-<%= s.label.toLowerCase().replace(/[^a-z0-9]+/g, '-') %>" class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><%= s.label %></h2>
         <% if (s.intro) { %><p class="text-sm text-gray-500 dark:text-gray-400 mt-1"><%= s.intro %></p><% } %>
       </div>
-      <ul class="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-800">
+      <ul class="hcs-card divide-y divide-gray-100 dark:divide-gray-800">
         <% s.pages.forEach(function (p) { %>
           <li>
             <a href="<%= p.href %>" data-settings-page="<%= p.key %>" class="flex items-start gap-3 px-5 py-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition">

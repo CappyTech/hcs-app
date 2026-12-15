@@ -2,6 +2,20 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.214.0] - 2026-12-15
+
+### Changed
+- **Buttons mean one thing.** Green is the page's main action, red is for deleting or other destructive steps, and every other button is the plain bordered one. The blue, indigo, purple, teal, amber, grey and other coloured buttons across bank, payroll, CIS, Paperless, overviews, health and safety, attendance, settings and admin pages, and on the shared list, form and record pages, now follow this. They come from three classes in the stylesheet (`hcs-btn-primary`, `hcs-btn-danger`, `hcs-btn-secondary`, plus `hcs-btn-sm`), so they are the same height and shape everywhere.
+- **One card style.** Every page-level box is the same white card with rounded corners and a light shadow (`hcs-card`), in place of the mix of heavy shadows and smaller corners. The coloured strips across the top of cards are gone, except on the sign-in screens. Modals, menus and pop-ups keep their deeper shadow.
+- **The UI component board** (Settings › System › UI component board) opens with the rules for page headers, width, buttons and cards, and its button and card examples use the shared classes.
+- Extra buttons in a list page's header ("Edit CIS Details", "Open the settings page") are plain buttons now; the green New button stays the main action.
+
+### Fixed
+- The summary tiles on the Deleted items page had a broken class attribute that printed stray characters into the page.
+
+### Added
+- A test fails if a view gives a button a colour other than green, red or the plain style, puts a coloured strip across a card, or gives a page card a heavy shadow.
+
 ## [6.213.0] - 2026-12-15
 
 ### Changed

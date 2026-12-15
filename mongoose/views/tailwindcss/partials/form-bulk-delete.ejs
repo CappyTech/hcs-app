@@ -1,6 +1,6 @@
 <div class="hcs-page hcs-page-form">
   <%- include('_page-header', { pageHeader: { title, intro: 'Check the records below before you go on.', actions: [{ href: cancelUrl, label: 'Go back', icon: 'bi-arrow-left' }] } }) %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
 
       <% if (skippedSelf) { %>
@@ -44,11 +44,11 @@
             <input type="hidden" name="uuids" value="<%= r.uuid %>">
           <% }) %>
           <% if (_archiveMode) { %>
-          <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-medium bg-gray-700 text-white hover:bg-gray-800 transition shadow-sm">
+          <button type="submit" class="hcs-btn hcs-btn-primary">
             <i class="bi bi-archive"></i> Archive <%= records.length %> record<%= records.length === 1 ? '' : 's' %>
           </button>
           <% } else { %>
-          <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition shadow-sm">
+          <button type="submit" class="hcs-btn hcs-btn-danger">
             <i class="bi bi-trash"></i> Delete <%= records.length %> record<%= records.length === 1 ? '' : 's' %>
           </button>
           <% } %>

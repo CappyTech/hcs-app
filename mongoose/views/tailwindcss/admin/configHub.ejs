@@ -33,7 +33,7 @@ function sourcePill(source) {
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
     <% groups.forEach(function (g) { %>
       <a href="<%= locals.groupHref ? groupHref(g.id) : '/admin/config/' + g.id %>"
-         class="group bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6 hover:border-indigo-400 dark:hover:border-indigo-500 transition">
+         class="hcs-card group p-6 hover:border-indigo-400 dark:hover:border-indigo-500 transition">
         <div class="flex items-center gap-3 mb-3">
           <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center">
             <i class="bi <%= g.icon %> text-indigo-600 dark:text-indigo-400 text-lg"></i>
@@ -53,7 +53,7 @@ function sourcePill(source) {
     <% }); %>
   </div>
 
-  <div class="bg-white dark:bg-gray-900 shadow rounded-2xl border border-gray-200 dark:border-gray-700 p-6">
+  <div class="hcs-card p-6">
     <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">Bootstrap settings</h2>
     <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
       These cannot be managed here and are read only from the environment. They are needed before there is a database to

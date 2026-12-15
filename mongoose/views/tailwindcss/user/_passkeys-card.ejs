@@ -6,8 +6,7 @@
 %>
 <% const _passkeys = Array.isArray(user.passkeys) ? user.passkeys : []; %>
 <% const _input = 'w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500'; %>
-<div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden" id="passkeys">
-  <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+<div class="hcs-card overflow-hidden" id="passkeys">
   <div class="p-6 sm:p-8">
     <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 text-center mb-2">Passkeys</h2>
     <p class="text-sm text-gray-600 dark:text-gray-300 text-center mb-4">
@@ -39,7 +38,7 @@
                     Your password
                     <input type="password" name="confirmPassword" required autocomplete="current-password" class="<%= _input %> mt-1 text-sm py-2">
                   </label>
-                  <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-red-600 hover:bg-red-700 text-white transition shadow-sm"
+                  <button type="submit" class="w-full hcs-btn hcs-btn-danger"
                     data-confirm="Remove this passkey? You won't be able to sign in with it any more.">
                     <i class="bi bi-trash" aria-hidden="true"></i> Remove passkey
                   </button>
@@ -58,7 +57,7 @@
         <label for="passkeyName" class="block font-medium">Name this passkey</label>
         <input type="text" id="passkeyName" name="name" maxlength="60" placeholder="e.g. Work laptop, iPhone" class="<%= _input %>">
         <div class="flex justify-center">
-          <button type="submit" class="w-full max-w-xs inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium bg-green-600 hover:bg-green-700 text-white transition shadow-sm disabled:opacity-60">
+          <button type="submit" class="w-full max-w-xs hcs-btn hcs-btn-primary">
             <i class="bi bi-plus-lg" aria-hidden="true"></i> Add a passkey
           </button>
         </div>

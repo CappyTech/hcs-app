@@ -18,19 +18,19 @@
   %>
   <!-- Stats Grid -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg p-6 text-center">
+    <div class="hcs-card p-6 text-center">
       <h4 class="text-lg font-semibold mb-2">Total Employee Payment</h4>
       <p class="text-4xl font-bold">&pound;<%= totalEmployeePay != null ? totalEmployeePay.toFixed(2) : '0.00' %> <small class="text-base font-normal">gross</small></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg p-6 text-center">
+    <div class="hcs-card p-6 text-center">
       <h4 class="text-lg font-semibold mb-2">Total Subcontractor Payment</h4>
       <p class="text-4xl font-bold">&pound;<%= totalSubcontractorPay != null ? totalSubcontractorPay.toFixed(2) : '0.00' %> <small class="text-base font-normal">net</small></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg p-6 text-center">
+    <div class="hcs-card p-6 text-center">
       <h4 class="text-lg font-semibold mb-2">Total Employee Hours Worked</h4>
       <p class="text-4xl font-bold"><%= totalEmployeeHours || '0' %> hour<%= Number(totalEmployeeHours) === 1 ? '' : 's' %></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg p-6 text-center">
+    <div class="hcs-card p-6 text-center">
       <h4 class="text-lg font-semibold mb-2">Total Subcontractor Days Worked</h4>
       <p class="text-4xl font-bold"><%= totalSubcontractorDays || '0' %> day<%= Number(totalSubcontractorDays) === 1 ? '' : 's' %></p>
     </div>
@@ -253,7 +253,7 @@
           <%- include('../partials/_returnTo') %>
           <input type="hidden" name="weekStart" value="<%= startDate %>">
           <input type="hidden" name="weekEnd" value="<%= endDate %>">
-          <button type="submit" class="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white rounded-lg px-5 py-2.5 text-sm font-medium transition shadow-sm"
+          <button type="submit" class="hcs-btn hcs-btn-primary"
                   data-confirm="Approve what's yours of the <%= waitingCount %> records awaiting approval this week?">
             <i class="bi bi-check-all"></i> Approve (<%= waitingCount %> waiting)
           </button>
@@ -308,7 +308,7 @@
       <p id="att-err" class="hidden text-xs text-red-600 dark:text-red-400"></p>
     </div>
     <div class="px-5 py-3 border-t border-gray-200 dark:border-gray-700 flex items-center gap-2">
-      <button type="button" id="att-save" class="px-4 py-1.5 rounded text-sm font-medium bg-green-600 hover:bg-green-700 text-white transition-colors">Save</button>
+      <button type="button" id="att-save" class="hcs-btn hcs-btn-primary hcs-btn-sm">Save</button>
       <button type="button" id="att-cancel" class="px-4 py-1.5 rounded text-sm font-medium bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 transition-colors">Cancel</button>
     </div>
   </dialog>

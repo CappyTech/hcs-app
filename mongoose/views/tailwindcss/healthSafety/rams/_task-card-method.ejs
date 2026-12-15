@@ -4,13 +4,13 @@
   const _canApprove = typeof canApproveTask !== 'undefined' && canApproveTask;
 %>
   <div id="task-method" class="grid md:grid-cols-2 gap-5">
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-2">
+    <div class="hcs-card p-5 space-y-2">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Steps</h2>
       <% if ((item.steps || []).length) { %>
         <ol class="list-decimal ml-5 text-sm text-gray-800 dark:text-gray-200 space-y-1"><% item.steps.forEach((s) => { %><li><%= s %></li><% }) %></ol>
       <% } else { %><p class="text-sm text-gray-500 dark:text-gray-400">No steps yet.</p><% } %>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-3 text-sm">
+    <div class="hcs-card p-5 space-y-3 text-sm">
       <% [['PPE', item.ppe], ['Cards and training needed', item.requiredTraining], ['Other assessments it needs', item.linkedAssessments]].forEach(([label, vals]) => { %>
         <div>
           <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1"><%= label %></h2>

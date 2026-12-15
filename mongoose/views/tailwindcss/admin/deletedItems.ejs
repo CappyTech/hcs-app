@@ -17,8 +17,7 @@
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">
       <% summary.forEach(s => { %>
         <a href="/settings/system/deleted-items?model=<%= s.modelName %>"
-           class="rounded-xl border' %>
-                  bg-white dark:bg-gray-900 p-4 shadow-sm hover:border-red-400 transition">
+           class="hcs-card p-4 hover:border-red-400 transition">
           <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1"><%= s.modelName %></div>
           <div class="text-2xl font-bold text-red-600 dark:text-red-400"><%= s.total.toLocaleString() %></div>
           <div class="text-xs text-gray-400 dark:text-gray-500 mt-1">
@@ -36,8 +35,7 @@
       <% }) %>
       <% if (filterModel) { %>
         <a href="/settings/system/deleted-items"
-           class="rounded-xl border border-dashed border-gray-300 dark:border-gray-600
-                  bg-white dark:bg-gray-900 p-4 shadow-sm hover:border-gray-400 transition
+           class="hcs-card border-dashed border-gray-300 dark:border-gray-600 p-4 hover:border-gray-400 transition
                   flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
           <i class="bi bi-x-circle mr-1"></i> Clear filter
         </a>
@@ -46,7 +44,7 @@
 
     <!-- Monthly distribution chart -->
     <% if (distribution.length > 0) { %>
-    <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-6 mb-6 shadow-lg">
+    <div class="hcs-card p-6 mb-6">
       <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
         <i class="bi bi-bar-chart"></i> Deletions by Month
         <span class="ml-2 text-xs font-normal text-gray-400">(all models · both field casings)</span>
@@ -82,7 +80,7 @@
       </div>
     </div>
 
-    <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 shadow-lg">
+    <div class="hcs-card overflow-x-auto">
       <table class="w-full text-sm text-left">
         <thead class="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 uppercase text-xs tracking-wide">
           <tr>

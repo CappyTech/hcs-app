@@ -24,7 +24,7 @@
   } }) %>
 
   <!-- Run header card -->
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
 
       <!-- Totals row -->
@@ -53,7 +53,7 @@
           <% if (canGroup('payroll', 'edit')) { %>
           <form method="POST" action="/payroll/run/<%= run.uuid %>/calculate">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <button type="submit" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+            <button type="submit" class="hcs-btn hcs-btn-primary">
               <i class="bi bi-calculator"></i> Calculate
             </button>
           </form>
@@ -61,7 +61,7 @@
           <% if (canGroup('payroll', 'approve')) { %>
           <form method="POST" action="/payroll/run/<%= run.uuid %>/lock">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <button type="submit" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+            <button type="submit" class="hcs-btn hcs-btn-secondary">
               <i class="bi bi-lock"></i> Lock
             </button>
           </form>
@@ -70,7 +70,7 @@
           <% if (canGroup('payroll', 'manage')) { %>
           <form method="POST" action="/payroll/run/<%= run.uuid %>/unlock">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <button type="submit" class="inline-flex items-center gap-1.5 bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+            <button type="submit" class="hcs-btn hcs-btn-secondary">
               <i class="bi bi-unlock"></i> Unlock
             </button>
           </form>
@@ -79,7 +79,7 @@
           <% if (canGroup('payroll', 'manage')) { %>
           <form method="POST" action="/payroll/run/<%= run.uuid %>/post-journal">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <button type="submit" class="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition" <%- locals.sodBlocked ? `disabled title="${sodMessage}" aria-disabled="true"` : '' %>>
+            <button type="submit" class="hcs-btn hcs-btn-primary" <%- locals.sodBlocked ? `disabled title="${sodMessage}" aria-disabled="true"` : '' %>>
               <i class="bi bi-journal-check"></i> Post Journal
             </button>
           </form>
@@ -90,25 +90,25 @@
           </span>
           <% } %>
           <a href="/payroll/run/<%= run.uuid %>/fps/download"
-            class="inline-flex items-center gap-1.5 bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+            class="hcs-btn hcs-btn-secondary">
             <i class="bi bi-download"></i> Download FPS
           </a>
           <% if (canGroup('payroll', 'manage')) { %>
           <form method="POST" action="/payroll/run/<%= run.uuid %>/fps/submit">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <button type="submit" class="inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition" <%- locals.sodBlocked ? `disabled title="${sodMessage}" aria-disabled="true"` : '' %>>
+            <button type="submit" class="hcs-btn hcs-btn-danger" <%- locals.sodBlocked ? `disabled title="${sodMessage}" aria-disabled="true"` : '' %>>
               <i class="bi bi-send"></i> Submit FPS to HMRC
             </button>
           </form>
           <% } %>
           <a href="/payroll/run/<%= run.uuid %>/pension/csv"
-            class="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+            class="hcs-btn hcs-btn-secondary">
             <i class="bi bi-file-earmark-spreadsheet"></i> Pension CSV
           </a>
           <% if (canGroup('payroll', 'manage')) { %>
           <form method="POST" action="/payroll/run/<%= run.uuid %>/pension/submit">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
-            <button type="submit" class="inline-flex items-center gap-1.5 bg-teal-700 hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium transition" <%- locals.sodBlocked ? `disabled title="${sodMessage}" aria-disabled="true"` : '' %>>
+            <button type="submit" class="hcs-btn hcs-btn-secondary" <%- locals.sodBlocked ? `disabled title="${sodMessage}" aria-disabled="true"` : '' %>>
               <i class="bi bi-cloud-upload"></i> Submit Pension
             </button>
           </form>
@@ -124,7 +124,7 @@
   </div>
 
   <!-- Entries table -->
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
       <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">
         Employee Entries <span class="text-sm font-normal text-gray-500 dark:text-gray-400">(<%= entries.length %>)</span>
@@ -197,7 +197,7 @@
 
   <!-- HMRC Submissions for this run -->
   <% if (submissions && submissions.length > 0) { %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
       <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">HMRC Submissions</h2>
       <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
@@ -258,11 +258,11 @@
     </div>
     <div class="flex justify-end gap-3 mt-6">
       <button type="button" data-modal-close="overrideModal"
-        class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition">
+        class="hcs-btn hcs-btn-secondary">
         Cancel
       </button>
       <button type="button" id="saveOverrideBtn"
-        class="px-5 py-2 rounded-lg text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition">
+        class="hcs-btn hcs-btn-primary">
         Save Override
       </button>
     </div>

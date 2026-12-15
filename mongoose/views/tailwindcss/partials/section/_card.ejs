@@ -19,7 +19,7 @@
   const _emptyText = _cs.empty?.text || 'Nothing filled in yet.';
   const _emptyAction = _cs.empty?.action || `Fill in ${String(_c.label || 'details').toLowerCase()}`;
 %>
-<section id="section-<%= _c.key %>" data-section-card="<%= _c.key %>" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
+<section id="section-<%= _c.key %>" data-section-card="<%= _c.key %>" class="hcs-card p-5 sm:p-6 space-y-4">
   <div class="flex items-center justify-between gap-3">
     <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100"><% if (_c.icon) { %><i class="bi <%= _c.icon %> mr-2 text-gray-400" aria-hidden="true"></i><% } %><%= _c.label %></h2>
     <% if (_filled.length) { %><%- include('_edit-button', { s: _c }) %><% } %>

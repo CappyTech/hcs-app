@@ -17,11 +17,11 @@
   } }) %>
 
   <% if (!rows.length) { %>
-    <p id="none-waiting" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">No uploaded cards are waiting to be checked.</p>
+    <p id="none-waiting" class="text-sm text-gray-600 dark:text-gray-300 hcs-card p-6">No uploaded cards are waiting to be checked.</p>
   <% } %>
 
   <% rows.forEach((r) => { %>
-    <div class="card-row bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="card-row hcs-card p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
       <div>
         <% if (r.hasPhoto) { %>
           <a href="/cards/photo/<%= r.uuid %>"><img src="/cards/photo/<%= r.uuid %>" alt="Photo of <%= r.personName %>'s card" width="320" class="rounded-lg border border-gray-200 dark:border-gray-700 max-w-full h-auto"></a>
@@ -52,7 +52,7 @@
             <input type="date" name="expiry" value="<%= _ymd(r.expiryDate) %>" class="<%= _input %>">
           </label>
           <div class="sm:col-span-2 flex justify-end">
-            <button type="submit" class="checked-btn text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition">Checked</button>
+            <button type="submit" class="checked-btn hcs-btn hcs-btn-primary">Checked</button>
           </div>
         </form>
         <form method="POST" action="/cards/<%= r.uuid %>/remove" data-confirm="Remove this card? The firm will need to send the right one." class="flex justify-end">

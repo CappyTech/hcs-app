@@ -24,7 +24,7 @@ const blocked = (verification.lines || []).filter(l => !l.ok);
   <% } %>
 
   <!-- Summary -->
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 mb-6">
+  <div class="hcs-card p-5 mb-6">
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
       <div><div class="text-gray-500 dark:text-gray-400">Pay from</div><div class="font-medium mt-0.5"><%= account.AccountName %></div></div>
       <div><div class="text-gray-500 dark:text-gray-400">Date</div><div class="font-medium mt-0.5"><%= date %></div></div>
@@ -35,12 +35,12 @@ const blocked = (verification.lines || []).filter(l => !l.ok);
   </div>
 
   <% if (!payable.length) { %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-8 text-center text-gray-500 dark:text-gray-400">
+    <div class="hcs-card p-8 text-center text-gray-500 dark:text-gray-400">
       Nothing left to pay. <a href="/payments/bulk" class="text-green-700 dark:text-green-400 hover:underline">Return to selection</a>.
     </div>
   <% } else { %>
 
-  <div class="overflow-x-auto bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm mb-4">
+  <div class="hcs-card overflow-x-auto mb-4">
     <table class="min-w-full text-sm">
       <thead class="bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
         <tr>
@@ -81,9 +81,9 @@ const blocked = (verification.lines || []).filter(l => !l.ok);
       <input type="hidden" name="amount" value="<%= Number(l.requestedAmount).toFixed(2) %>" />
     <% }); %>
 
-    <a href="/payments/bulk" class="text-sm px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800">Cancel</a>
+    <a href="/payments/bulk" class="hcs-btn hcs-btn-secondary">Cancel</a>
     <button type="submit"
-            class="text-sm font-semibold px-6 py-2.5 rounded-lg bg-green-600 text-white hover:bg-green-700">
+            class="hcs-btn hcs-btn-primary">
       Pay <%= gbp(verification.total) %> now
     </button>
   </form>

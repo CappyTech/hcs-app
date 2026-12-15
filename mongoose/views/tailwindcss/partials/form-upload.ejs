@@ -1,7 +1,7 @@
 <div class="hcs-page hcs-page-form">
   <% const _uploadFor = String(item?.Name || item?.Number || item?.uuid || ''); %>
   <%- include('_page-header', { pageHeader: { title: `${title} for ${_uploadFor}`, crumbs: [{ label: _uploadFor, href: linkTo(basePath, item.uuid) }], actions: [{ href: linkTo(basePath, item.uuid), label: 'Go back', icon: 'bi-arrow-left' }] } }) %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
 
   <!-- Allowed types & size -->
@@ -17,13 +17,13 @@
       <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">Drag & drop files here or click to browse</p>
       <input id="files" name="files" type="file" multiple class="hidden" />
       <button type="button" id="browseBtn"
-        class="inline-flex items-center gap-1.5 bg-green-600 text-white text-sm px-4 py-2 rounded-lg hover:bg-green-700 transition shadow-sm font-medium">Browse Files</button>
+        class="hcs-btn hcs-btn-secondary">Browse Files</button>
     </div>
 
     <div id="fileList" class="mt-4 text-sm text-gray-700 dark:text-gray-200"></div>
 
     <button type="submit"
-      class="mt-6 inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg transition shadow-sm font-medium"><i class="bi bi-upload"></i> Upload</button>
+      class="hcs-btn hcs-btn-primary mt-6"><i class="bi bi-upload"></i> Upload</button>
   </form>
     </div>
   </div>

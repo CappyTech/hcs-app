@@ -12,7 +12,7 @@
   const _closed = _period && _period.state === 'closed';
   const _closures = _c.closures || [];
   const _h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
-  const _card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm';
+  const _card = 'hcs-card';
   const _th = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
   const _at = (key) => new Date(`${key}T12:00:00Z`);
   const _short = (key) => _at(key).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -57,9 +57,7 @@
       <form method="POST" action="/weekly-flow/<%= week.year %>/<%= week.week %>/staffology-pull" class="print:hidden">
         <%- include('../partials/csrfHidden') %>
         <button type="submit"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600
-                 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300
-                 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
+          class="hcs-btn hcs-btn-secondary">
           <i class="bi bi-cloud-download" aria-hidden="true"></i> Pull from Staffology
         </button>
       </form>

@@ -20,7 +20,7 @@ const cellTitle = (c) => `${c.matched} kept, ${c.corrected} corrected, ${c.fille
       Nothing to report yet. Figures appear once invoices that were read are saved on the entry screen.
     </div>
   <% } else { %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-x-auto">
+    <div class="hcs-card overflow-x-auto">
       <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
         <thead class="bg-gray-50 dark:bg-gray-800">
           <tr>
@@ -54,7 +54,7 @@ const cellTitle = (c) => `${c.matched} kept, ${c.corrected} corrected, ${c.fille
       </table>
     </div>
 
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+    <div class="hcs-card">
       <div class="px-4 py-3 border-b border-gray-100 dark:border-gray-700">
         <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Corrected or missed (<%= report.corrected.length %>)</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">

@@ -19,7 +19,7 @@
       <div data-passkey-block hidden>
         <p class="text-sm text-gray-600 dark:text-gray-300 text-center mb-4">Confirm it's you with your passkey.</p>
         <button type="button" data-passkey-2fa
-          class="w-full inline-flex items-center justify-center gap-2 bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition shadow-sm font-medium disabled:opacity-60">
+          class="w-full hcs-btn hcs-btn-primary py-3">
           <i class="bi bi-fingerprint" aria-hidden="true"></i> Use your passkey
         </button>
         <p data-passkey-error hidden role="alert" class="mt-2 text-sm text-red-600 dark:text-red-400 text-center"></p>
@@ -53,7 +53,7 @@
           </p>
         </div>
         <button type="submit"
-          class="w-full inline-flex items-center justify-center gap-1.5 <%= _hasPasskey ? 'border border-green-600 text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20' : 'bg-green-600 text-white hover:bg-green-700 shadow-sm' %> px-6 py-3 rounded-lg transition font-medium">
+          class="w-full hcs-btn <%= _hasPasskey ? 'hcs-btn-secondary' : 'hcs-btn-primary' %> py-3">
           <i class="bi bi-shield-lock"></i> Verify
         </button>
       </form>

@@ -6,8 +6,8 @@
   const _taxYear = `${_tyStart}–${String(_tyStart + 1).slice(-2)}`;
   const _th = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400';
   const _td = 'px-4 py-3';
-  const _small = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm';
-  const _card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm';
+  const _small = 'hcs-btn hcs-btn-secondary hcs-btn-sm';
+  const _card = 'hcs-card';
   const _h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
 %>
 <div class="hcs-page space-y-6">
@@ -214,7 +214,7 @@
           <input type="date" id="submissionDateAll" name="submissionDate" required
             class="w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500">
         </div>
-        <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
+        <button type="submit" class="hcs-btn hcs-btn-primary">
           Update all
         </button>
       </form>
@@ -267,7 +267,7 @@
             refreshMaster();
           })();
         </script>
-        <button type="submit" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
+        <button type="submit" class="hcs-btn hcs-btn-secondary">
           Update selected
         </button>
       </form>

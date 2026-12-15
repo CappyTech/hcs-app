@@ -191,7 +191,7 @@ function settingsOnly(model, title, page, { rowHref, linkField = 'updatedAt', hi
         return target ? { [linkField]: target } : {};
       },
       headerActions: [
-        { label: 'Open the settings page', href: page, icon: 'bi bi-gear', class: 'bg-green-600 hover:bg-green-700' },
+        { label: 'Open the settings page', href: page, icon: 'bi bi-gear' },
       ],
     },
   };
@@ -1416,7 +1416,7 @@ const listControllerConfig = {
       { field: 'OutstandingBalance', label: 'Outstanding', type: 'numberrange' },
     ],
     headerActions: [
-      { label: 'Edit CIS Details', href: '/subcontractor/assign', icon: 'bi bi-pencil-square', class: 'bg-green-600 hover:bg-green-700' },
+      { label: 'Edit CIS Details', href: '/subcontractor/assign', icon: 'bi bi-pencil-square' },
     ],
     description: {
       manage: 'Manage subcontractors (suppliers with CIS details).',

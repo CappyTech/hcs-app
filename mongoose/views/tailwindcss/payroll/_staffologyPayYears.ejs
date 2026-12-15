@@ -6,7 +6,7 @@
 <% const th = 'px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400'; %>
 <div class="space-y-6">
   <% years.forEach((y) => { %>
-    <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+    <section class="hcs-card overflow-hidden">
       <div class="px-5 pt-5 pb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200"><%= taxYearLabel(y.taxYear) %></h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -40,7 +40,7 @@
                 <td class="px-3 py-2 text-right tabular-nums font-medium"><%= fmtMoney(t.TakeHomePay ?? t.NetPay) %></td>
                 <td class="px-3 py-2 text-right">
                   <% if (e.uuid) { %>
-                    <a href="<%= payslipHref(e) %>" target="_blank" rel="noopener" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">Payslip</a>
+                    <a href="<%= payslipHref(e) %>" target="_blank" rel="noopener" class="hcs-btn hcs-btn-secondary hcs-btn-sm">Payslip</a>
                   <% } %>
                 </td>
               </tr>
