@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.216.0] - 2026-12-15
+
+### Fixed
+- **Payments on invoice and purchase pages show the method's name.** The Method column showed KashFlow's bare Id for the payment method. hcs-sync 0.25.0 now copies KashFlow's sales and purchase payment-method lists into REST (`paymentmethods`, `@cappytech/hcs-schemas` 3.5.0). The payments card looks each line's Method up in the record's own list. An Id that isn't in the list yet shows "Unknown method", never the number.
+
+### Added
+- A read-only **Payment Methods** list at `/paymentmethods` (finance; admin and accountant), like Quote Categories.
+
 ## [6.215.1] - 2026-12-15
 
 ### Fixed

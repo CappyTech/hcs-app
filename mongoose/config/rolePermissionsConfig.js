@@ -78,6 +78,7 @@ const roleModelAccess = {
     currency:              'r,l',
     quoteCategory:         'r,l',
     purchaseOrderCategory: 'r,l',
+    paymentMethod:         'r,l',
     vehicleDeployment:  'c,r,u,l',
     assignment:         'c,r,u,l',
     // Bank reconciliation. The KashFlow-synced collections are read-only

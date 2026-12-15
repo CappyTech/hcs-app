@@ -43,10 +43,10 @@ export default [
     label: 'Finance',
     licensed: true,
     description: 'Invoices, purchases, customers, quotes, the chart of accounts and the accountant portal, read from the accounting system (KashFlow) by hcs-sync. Suppliers and projects stay, because attendance and sites use them.',
-    paths: ['/finance', '/overview/finance', '/accountant', '/kashflow', '/receipts', '/countries', '/currencies', '/quotecategories', '/purchaseordercategories'],
+    paths: ['/finance', '/overview/finance', '/accountant', '/kashflow', '/receipts', '/countries', '/currencies', '/quotecategories', '/purchaseordercategories', '/paymentmethods'],
     models: [
       'invoice', 'purchase', 'customer', 'quote', 'nominal', 'vatRate', 'vatReturn', 'journal', 'product',
-      'accountingPeriod', 'currency', 'country', 'quoteCategory', 'purchaseOrder', 'purchaseOrderCategory',
+      'accountingPeriod', 'currency', 'country', 'quoteCategory', 'purchaseOrder', 'purchaseOrderCategory', 'paymentMethod',
       'bankAccount', 'bankTransaction', 'bankReconciliation',
     ],
     departments: ['finance', 'accountant-portal'],

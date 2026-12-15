@@ -19,6 +19,7 @@ import { TICK_PATHS } from '../models/mongoose/INTERNAL/employeeChecklist.js';
 import { moves as settingsMoves } from './settingsAreasConfig.js';
 import { projectStatusFilter, withProjectStatus, moneyStatusFilter, PROJECT_STATUSES } from '../services/restStatusService.js';
 import { lineItemRefs } from '../services/lineItemRefsService.js';
+import { paymentMethodNames } from '../services/paymentMethodNamesService.js';
 
 // "View all" links from a synced record's page open the list filtered to it
 // (listController `key` filters). Rows are matched by code or id, so a record
@@ -964,7 +965,7 @@ const listControllerConfig = {
       cards: ['amounts', 'dates', { key: 'lineitems', label: 'Items', view: __path.join('tailwindcss', 'partials', 'record', '_card-lineitems') }, { key: 'payments', label: 'Payments', view: __path.join('tailwindcss', 'partials', 'record', '_card-payments') }],
       other: false,
     },
-    readLocals: async (item, req) => ({ relatedCustomer: await customerOf(item), ...(await lineItemRefs(item, req)) }),
+    readLocals: async (item, req) => ({ relatedCustomer: await customerOf(item), ...(await lineItemRefs(item, req)), ...(await paymentMethodNames(item, 'invoice')) }),
   },
   location: {
     title: 'Locations',
@@ -1344,7 +1345,7 @@ const listControllerConfig = {
       }
       // Line items' projects and nominals by name (shared with invoices and quotes).
       const { lineItemProjects, lineItemNominals } = await lineItemRefs(item, req);
-      return { relatedSupplier: supplier, paperlessDoc, lineItemProjects, lineItemNominals };
+      return { relatedSupplier: supplier, paperlessDoc, lineItemProjects, lineItemNominals, ...(await paymentMethodNames(item, 'purchase')) };
     },
   },
   session: {
@@ -2336,6 +2337,24 @@ const listControllerConfig = {
     fieldOrder: ['Number', 'Name'],
     strictOrder: true,
     sortField: 'Number',
+    sortOrder: 1,
+    department: ['finance'],
+    deny: ['c', 'u', 'd'],
+  },
+  paymentMethod: {
+    title: 'Payment Methods',
+    description: {
+      manage: 'How invoices are paid and purchases are paid out, as named in KashFlow. Payment lines store only the Id.'
+    },
+    linkField: 'Name',
+    pathOverride: '/paymentmethods',
+    listPath: '/paymentmethods',
+    hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid',
+      '_kfHash', 'syncedAt', 'createdByRunId', 'deletedAt', 'DeletedAt'],
+    fieldOrder: ['Type', 'Name', 'IsDefault', 'Id'],
+    labelOverrides: { Type: 'Used for', IsDefault: 'Default' },
+    strictOrder: true,
+    sortField: 'Type',
     sortOrder: 1,
     department: ['finance'],
     deny: ['c', 'u', 'd'],

@@ -35,6 +35,7 @@ const tileIcons = {
   country: 'bi-globe',
   currency: 'bi-currency-exchange',
   quoteCategory: 'bi-tags',
+  paymentMethod: 'bi-credit-card',
   purchaseOrderCategory: 'bi-tags',
   // CIS
   subcontractor: 'bi-person-gear',
