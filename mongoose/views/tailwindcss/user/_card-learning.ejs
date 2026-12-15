@@ -1,0 +1,36 @@
+<%
+  // A user's learning mode, on the user record page (a card type). An admin can
+  // switch it on or off for them (POST /learning/mode/:userUuid, admin only);
+  // anyone else who can open the page sees the state only.
+  // Locals: user, learning ({ enabled, activeJob, completedJobs }), canSwitchLearning.
+  const _learn = typeof learning !== 'undefined' && learning ? learning : { enabled: false, activeJob: null, completedJobs: [] };
+  const _done = (_learn.completedJobs || []).length;
+%>
+<div id="card-learning" class="hcs-card p-4 sm:p-6">
+  <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Learning</h2>
+  <div class="flex flex-wrap items-center gap-3">
+    <p class="flex-1 min-w-0 text-sm text-gray-700 dark:text-gray-300">
+      Learning mode is
+      <% if (_learn.enabled) { %>
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">On</span>:
+        the guide shows on their pages<%= _learn.activeJob ? ', with a job under way' : '' %>.
+      <% } else { %>
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">Off</span>.
+      <% } %>
+      <%= _done === 1 ? '1 job done.' : _done + ' jobs done.' %>
+    </p>
+    <% if (typeof canSwitchLearning !== 'undefined' && canSwitchLearning && user && user.uuid) { %>
+    <form method="POST" action="/learning/mode/<%= encodeURIComponent(user.uuid) %>">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+      <%- include('../partials/_returnTo') %>
+      <% if (_learn.enabled) { %>
+        <input type="hidden" name="enabled" value="off">
+        <button type="submit" class="hcs-btn hcs-btn-sm hcs-btn-secondary"><i class="bi bi-mortarboard"></i> Switch learning off</button>
+      <% } else { %>
+        <input type="hidden" name="enabled" value="on">
+        <button type="submit" class="hcs-btn hcs-btn-sm hcs-btn-primary"><i class="bi bi-mortarboard"></i> Switch learning on</button>
+      <% } %>
+    </form>
+    <% } %>
+  </div>
+</div>

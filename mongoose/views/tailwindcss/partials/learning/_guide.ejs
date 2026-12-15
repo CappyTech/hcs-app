@@ -1,0 +1,8 @@
+<%#
+  Learning mode's guide box. layout.ejs includes it only while the person has
+  learning mode on; public/js/learning.js fills it from GET /learning/guide and
+  shows it. Bottom-right, never printed, no overlay and no focus trap: the page
+  underneath stays usable, and the box can be collapsed to a small button.
+%>
+<aside data-learning-guide role="region" aria-label="Learning guide" aria-live="polite"
+       class="hidden fixed bottom-4 right-4 z-40 w-80 max-w-[calc(100vw-2rem)] print:hidden"></aside>

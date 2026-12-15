@@ -20,6 +20,7 @@ import checklists from '../services/checklistService.js';
 import hrStages from '../services/hrStageService.js';
 import permissionWords from '../../services/permissionWordsService.js';
 import { viewerOpens } from '../services/tileAccessService.js';
+import learningPrefs from '../services/learningPreferenceService.js';
 
 /**
  * Copy the latest probation review's outcome onto the employee
@@ -788,6 +789,7 @@ export default {
         'account',
         { key: 'linked', label: 'Linked record', view: path.join('tailwindcss', 'user', '_card-linked') },
         { key: 'permissions', label: 'Permissions', view: path.join('tailwindcss', 'user', '_card-permissions') },
+        { key: 'learning', label: 'Learning', view: path.join('tailwindcss', 'user', '_card-learning') },
       ],
       other: false,
     },
@@ -834,7 +836,12 @@ export default {
         }
       } catch (_) { /* ignore */ }
 
-      return { user: item, employee, subcontractor, client, permissions, lastLoginTime, isAdminView: true };
+      // Learning mode (learningPreferenceService never throws); only an admin
+      // may switch it for someone else (POST /learning/mode/:userUuid).
+      const learning = await learningPrefs.get(item._id);
+      const canSwitchLearning = req?.user?.role === 'admin';
+
+      return { user: item, employee, subcontractor, client, permissions, lastLoginTime, isAdminView: true, learning, canSwitchLearning };
     },
   },
   employeeHoliday: {
