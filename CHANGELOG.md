@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.214.1] - 2026-12-15
+
+### Changed
+- **Job page: adding or editing a quote or invoice now opens in a modal** instead of a form card always shown under each table. Add quote / Add invoice open an empty one; Edit on a row opens that one's modal (Cancel or the close button goes back to the job). A server-rendered modal can now start open with `data-modal-open-on-load` (`ui-helpers.js`).
+
 ## [6.214.0] - 2026-12-15
 
 ### Changed

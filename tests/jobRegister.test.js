@@ -682,7 +682,11 @@ describe('The job page', () => {
     assert.match(html, /href="\/job-register\/f\/edit"/);
     assert.match(html, /action="\/job-register\/f\/quotes"/);
     assert.match(html, /action="\/job-register\/f\/invoices"/);
-    assert.match(html, new RegExp(`href="/job-register/f\\?quote=${Q.f2}#quote-form"`));
+    assert.match(html, new RegExp(`href="/job-register/f\\?quote=${Q.f2}#quotes"`));
+    assert.match(html, /data-modal-open="quote-add-modal"/);
+    assert.match(html, /id="quote-add-modal" class="hidden /);
+    assert.match(html, /id="invoice-add-modal" class="hidden /);
+    assert.doesNotMatch(html, /data-modal-open-on-load/);
     assert.match(html, /name="_csrf"/);
     assert.doesNotMatch(html, /<script|onclick=/);
   });
@@ -695,6 +699,8 @@ describe('The job page', () => {
     assert.match(html, /value="Extra wall"/);
     assert.match(html, new RegExp(`action="/job-register/f/invoices/${I.f1}/delete"`));
     assert.match(html, /Save invoice/);
+    assert.match(html, /id="quote-edit-modal" class="fixed [^"]*" data-modal-open-on-load/);
+    assert.match(html, /id="invoice-edit-modal" class="fixed [^"]*" data-modal-open-on-load/);
   });
 
   it('offers Create in KashFlow per quote only where it is missing and allowed', async () => {

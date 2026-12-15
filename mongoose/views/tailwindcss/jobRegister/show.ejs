@@ -1,8 +1,8 @@
 <%#
   One job in the Job Register: the job (its KashFlow project), what it's
   quoted and invoiced, its quotes (variations) and its invoices (stage
-  payments), each checked against KashFlow. No script: the forms post, and
-  ?quote=<id> / ?invoice=<id> opens one for editing.
+  payments), each checked against KashFlow. The add forms are modals (ui-helpers.js
+  data-modal-open); ?quote=<id> / ?invoice=<id> renders that one's edit modal open.
   Locals: job, stage, values { quoted, agreed, invoiced }, costs (optional: { purchases, labour, costs { materials, labour { employees, bought, total }, total }, margin, kashflow }), match { project, quotes[] (state converted: invoice { number, id, onJob }; deleted: KashFlow deleted it), invoices[], extras { quotes[], invoices[] (fromQuote: the quote it was converted from) } }, next,
           stageLabels, quoteStatuses, quoteStatusLabels, canEdit, canCreate { project, quotes: { id: bool } },
           editQuote, editInvoice, crumbs, title, oneDriveOn (OneDrive job folders set up: offer Find / Sync folder)
@@ -54,8 +54,6 @@
   const sideFor = (list, x) => list.find((s) => s.id === String(x._id)) || null;
   const can = locals.canCreate || { project: false, quotes: {} };
   const partInvoiced = values.invoiced > 0 && stage === 'won';
-  const q = editQuote || {};
-  const inv = editInvoice || {};
   const costs = locals.costs || null;
   const signed = (v) => (Number(v) < 0 ? '-' : '') + money(Math.abs(Number(v) || 0));
   const num = (v) => Number(v || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 });
@@ -225,7 +223,7 @@
   <section id="quotes" class="mb-8 scroll-mt-20">
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
       <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Quotes <span class="text-sm font-normal text-gray-500 dark:text-gray-400">· <%= quotes.length %></span></h2>
-      <% if (canEdit && editQuote) { %><a href="/job-register/<%= job.uuid %>#quote-form" class="<%= secondaryBtn %>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add quote</a><% } else if (canEdit) { %><a href="#quote-form" class="<%= secondaryBtn %>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add quote</a><% } %>
+      <% if (canEdit) { %><button type="button" data-modal-open="quote-add-modal" class="<%= secondaryBtn %>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add quote</button><% } %>
     </div>
     <% if (!quotes.length) { %>
       <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">No quotes on this job.</div>
@@ -264,7 +262,7 @@
                     <% if (!x.sentAt && s && s.state === 'missing' && !s.deleted && can.quotes[id]) { %>
                       <a href="/job-register/<%= job.uuid %>/kashflow-quote/<%= id %>" class="<%= smallBtn %>"><i class="bi bi-cloud-upload" aria-hidden="true"></i> Create in KashFlow</a>
                     <% } %>
-                    <% if (canEdit) { %><a href="/job-register/<%= job.uuid %>?quote=<%= id %>#quote-form" class="<%= smallBtn %>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><% } %>
+                    <% if (canEdit) { %><a href="/job-register/<%= job.uuid %>?quote=<%= id %>#quotes" class="<%= smallBtn %>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><% } %>
                   </div>
                 </td>
               </tr>
@@ -274,61 +272,66 @@
       </div>
     <% } %>
 
-    <% if (canEdit) { %>
-      <div id="quote-form" class="<%= card %> p-4 mt-4 scroll-mt-24">
-        <h3 class="<%= h2 %> mb-1"><%= editQuote ? `Edit quote ${editQuote.number ?? ''}` : 'Add a quote' %></h3>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
-          <% if (editQuote) { %>Change this quote, or take it off the job.<% } else { %>A variation, or the job's first quote. Give it the number it will have in KashFlow<% if (next && next.quote) { %> (next: <span class="font-mono"><%= next.quote %></span>)<% } %>.<% } %>
-        </p>
-        <form method="POST" action="/job-register/<%= job.uuid %>/quotes<%= editQuote ? `/${editQuote._id}` : '' %>" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <%- include('../partials/csrfHidden') %>
-          <div>
-            <label for="q-number" class="<%= label %>">Quote no. (KashFlow)</label>
-            <input id="q-number" name="number" inputmode="numeric" value="<%= q.number ?? '' %>" placeholder="<%= next && next.quote ? next.quote : '' %>" class="<%= input %> font-mono">
+    <% if (canEdit) { [{ key: 'add', q: {} }, ...(editQuote ? [{ key: 'edit', q: editQuote }] : [])].forEach(({ key, q }) => { const editing = key === 'edit'; const p = `q-${key}-`; %>
+      <div id="quote-<%= key %>-modal" class="<%= editing ? '' : 'hidden ' %>fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/50 px-4 py-8 overflow-y-auto"<%= editing ? ' data-modal-open-on-load' : '' %>>
+        <div class="<%= card %> w-full max-w-2xl p-6 shadow-2xl">
+          <div class="flex items-start justify-between gap-3 mb-1">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100"><%= editing ? `Edit quote ${q.number ?? ''}` : 'Add a quote' %></h3>
+            <% if (editing) { %><a href="/job-register/<%= job.uuid %>#quotes" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></a><% } else { %><button type="button" data-modal-close="quote-add-modal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button><% } %>
           </div>
-          <div>
-            <label for="q-date" class="<%= label %>">Date</label>
-            <input id="q-date" type="date" name="date" value="<%= ymd(q.date) %>" class="<%= input %>">
-          </div>
-          <div>
-            <label for="q-value" class="<%= label %>">Value (net £)</label>
-            <input id="q-value" name="value" inputmode="decimal" value="<%= q.value != null ? Number(q.value).toFixed(2) : '' %>" class="<%= input %>">
-          </div>
-          <div>
-            <label for="q-status" class="<%= label %>">Status</label>
-            <select id="q-status" name="status" class="<%= input %>">
-              <% quoteStatuses.forEach((st) => { %><option value="<%= st %>" <%= (q.status || 'quoted') === st ? 'selected' : '' %>><%= quoteStatusLabels[st] %></option><% }) %>
-            </select>
-          </div>
-          <div class="sm:col-span-2">
-            <label for="q-description" class="<%= label %>">Description</label>
-            <input id="q-description" name="description" maxlength="300" value="<%= q.description || '' %>" placeholder="Extra fencing, revised scope…" class="<%= input %>">
-          </div>
-          <div class="sm:col-span-2">
-            <label for="q-notes" class="<%= label %>">Notes</label>
-            <input id="q-notes" name="notes" maxlength="2000" value="<%= q.notes || '' %>" class="<%= input %>">
-          </div>
-          <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-3">
-            <button type="submit" class="<%= primaryBtn %>"><%= editQuote ? 'Save quote' : 'Add quote' %></button>
-            <% if (editQuote) { %><a href="/job-register/<%= job.uuid %>#quotes" class="<%= secondaryBtn %>">Cancel</a><% } %>
-          </div>
-        </form>
-        <% if (editQuote) { %>
-          <form method="POST" action="/job-register/<%= job.uuid %>/quotes/<%= editQuote._id %>/delete" class="mt-3">
+          <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+            <% if (editing) { %>Change this quote, or take it off the job.<% } else { %>A variation, or the job's first quote. Give it the number it will have in KashFlow<% if (next && next.quote) { %> (next: <span class="font-mono"><%= next.quote %></span>)<% } %>.<% } %>
+          </p>
+          <form method="POST" action="/job-register/<%= job.uuid %>/quotes<%= editing ? `/${q._id}` : '' %>" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <%- include('../partials/csrfHidden') %>
-            <button type="submit" class="text-xs text-red-700 dark:text-red-400 hover:underline"><i class="bi bi-trash" aria-hidden="true"></i> Remove this quote from the job</button>
-            <span class="text-xs text-gray-500 dark:text-gray-400">Only from the register: anything in KashFlow stays there.</span>
+            <div>
+              <label for="<%= p %>number" class="<%= label %>">Quote no. (KashFlow)</label>
+              <input id="<%= p %>number" name="number" inputmode="numeric" value="<%= q.number ?? '' %>" placeholder="<%= next && next.quote ? next.quote : '' %>" class="<%= input %> font-mono">
+            </div>
+            <div>
+              <label for="<%= p %>date" class="<%= label %>">Date</label>
+              <input id="<%= p %>date" type="date" name="date" value="<%= ymd(q.date) %>" class="<%= input %>">
+            </div>
+            <div>
+              <label for="<%= p %>value" class="<%= label %>">Value (net £)</label>
+              <input id="<%= p %>value" name="value" inputmode="decimal" value="<%= q.value != null ? Number(q.value).toFixed(2) : '' %>" class="<%= input %>">
+            </div>
+            <div>
+              <label for="<%= p %>status" class="<%= label %>">Status</label>
+              <select id="<%= p %>status" name="status" class="<%= input %>">
+                <% quoteStatuses.forEach((st) => { %><option value="<%= st %>" <%= (q.status || 'quoted') === st ? 'selected' : '' %>><%= quoteStatusLabels[st] %></option><% }) %>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="<%= p %>description" class="<%= label %>">Description</label>
+              <input id="<%= p %>description" name="description" maxlength="300" value="<%= q.description || '' %>" placeholder="Extra fencing, revised scope…" class="<%= input %>">
+            </div>
+            <div class="sm:col-span-2">
+              <label for="<%= p %>notes" class="<%= label %>">Notes</label>
+              <input id="<%= p %>notes" name="notes" maxlength="2000" value="<%= q.notes || '' %>" class="<%= input %>">
+            </div>
+            <div class="sm:col-span-2 flex flex-wrap items-center justify-end gap-3 mt-2">
+              <% if (editing) { %><a href="/job-register/<%= job.uuid %>#quotes" class="<%= secondaryBtn %>">Cancel</a><% } else { %><button type="button" data-modal-close="quote-add-modal" class="<%= secondaryBtn %>">Cancel</button><% } %>
+              <button type="submit" class="<%= primaryBtn %>"><%= editing ? 'Save quote' : 'Add quote' %></button>
+            </div>
           </form>
-        <% } %>
+          <% if (editing) { %>
+            <form method="POST" action="/job-register/<%= job.uuid %>/quotes/<%= q._id %>/delete" class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
+              <%- include('../partials/csrfHidden') %>
+              <button type="submit" class="text-xs text-red-700 dark:text-red-400 hover:underline"><i class="bi bi-trash" aria-hidden="true"></i> Remove this quote from the job</button>
+              <span class="text-xs text-gray-500 dark:text-gray-400">Only from the register: anything in KashFlow stays there.</span>
+            </form>
+          <% } %>
+        </div>
       </div>
-    <% } %>
+    <% }) } %>
   </section>
 
   <!-- Invoices -->
   <section id="invoices" class="mb-8 scroll-mt-20">
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
       <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Invoices <span class="text-sm font-normal text-gray-500 dark:text-gray-400">· <%= invoices.length %></span></h2>
-      <% if (canEdit && job.projectNumber != null) { %><a href="<%= editInvoice ? `/job-register/${job.uuid}` : '' %>#invoice-form" class="<%= secondaryBtn %>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add invoice</a><% } %>
+      <% if (canEdit && job.projectNumber != null) { %><button type="button" data-modal-open="invoice-add-modal" class="<%= secondaryBtn %>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add invoice</button><% } %>
     </div>
     <% if (!invoices.length) { %>
       <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">No invoices yet.</div>
@@ -354,7 +357,7 @@
                   <% (s ? s.issues : []).forEach((issue) => { %><p class="text-red-700 dark:text-red-400 mt-0.5"><%= issue %></p><% }) %>
                 </td>
                 <td class="<%= td %> text-right">
-                  <% if (canEdit) { %><a href="/job-register/<%= job.uuid %>?invoice=<%= id %>#invoice-form" class="<%= smallBtn %>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><% } %>
+                  <% if (canEdit) { %><a href="/job-register/<%= job.uuid %>?invoice=<%= id %>#invoices" class="<%= smallBtn %>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><% } %>
                 </td>
               </tr>
             <% }) %>
@@ -365,42 +368,47 @@
 
     <% if (canEdit && job.projectNumber == null) { %>
       <p class="text-sm text-gray-500 dark:text-gray-400 mt-3">Give the job its project number (Edit job) before adding an invoice.</p>
-    <% } else if (canEdit) { %>
-      <div id="invoice-form" class="<%= card %> p-4 mt-4 scroll-mt-24">
-        <h3 class="<%= h2 %> mb-1"><%= editInvoice ? `Edit invoice ${editInvoice.number}` : 'Add an invoice' %></h3>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">The KashFlow invoice's number. A stage payment leaves the job won; tick Completed on the job when it's finished. Leave the value blank for an invoice that covers the rest of the job.</p>
-        <form method="POST" action="/job-register/<%= job.uuid %>/invoices<%= editInvoice ? `/${editInvoice._id}` : '' %>" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <%- include('../partials/csrfHidden') %>
-          <div>
-            <label for="i-number" class="<%= label %>">Invoice no. (KashFlow)</label>
-            <input id="i-number" name="number" inputmode="numeric" required value="<%= inv.number ?? '' %>" class="<%= input %> font-mono">
+    <% } else if (canEdit) { [{ key: 'add', v: {} }, ...(editInvoice ? [{ key: 'edit', v: editInvoice }] : [])].forEach(({ key, v }) => { const editing = key === 'edit'; const p = `i-${key}-`; %>
+      <div id="invoice-<%= key %>-modal" class="<%= editing ? '' : 'hidden ' %>fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/50 px-4 py-8 overflow-y-auto"<%= editing ? ' data-modal-open-on-load' : '' %>>
+        <div class="<%= card %> w-full max-w-2xl p-6 shadow-2xl">
+          <div class="flex items-start justify-between gap-3 mb-1">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100"><%= editing ? `Edit invoice ${v.number}` : 'Add an invoice' %></h3>
+            <% if (editing) { %><a href="/job-register/<%= job.uuid %>#invoices" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></a><% } else { %><button type="button" data-modal-close="invoice-add-modal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button><% } %>
           </div>
-          <div>
-            <label for="i-date" class="<%= label %>">Date</label>
-            <input id="i-date" type="date" name="date" value="<%= ymd(inv.date) %>" class="<%= input %>">
-          </div>
-          <div>
-            <label for="i-value" class="<%= label %>">Value (net £)</label>
-            <input id="i-value" name="value" inputmode="decimal" value="<%= inv.value != null ? Number(inv.value).toFixed(2) : '' %>" class="<%= input %>">
-          </div>
-          <div>
-            <label for="i-notes" class="<%= label %>">Notes</label>
-            <input id="i-notes" name="notes" maxlength="2000" value="<%= inv.notes || '' %>" placeholder="Stage 1 of 3…" class="<%= input %>">
-          </div>
-          <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-3">
-            <button type="submit" class="<%= primaryBtn %>"><%= editInvoice ? 'Save invoice' : 'Add invoice' %></button>
-            <% if (editInvoice) { %><a href="/job-register/<%= job.uuid %>#invoices" class="<%= secondaryBtn %>">Cancel</a><% } %>
-          </div>
-        </form>
-        <% if (editInvoice) { %>
-          <form method="POST" action="/job-register/<%= job.uuid %>/invoices/<%= editInvoice._id %>/delete" class="mt-3">
+          <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">The KashFlow invoice's number. A stage payment leaves the job won; tick Completed on the job when it's finished. Leave the value blank for an invoice that covers the rest of the job.</p>
+          <form method="POST" action="/job-register/<%= job.uuid %>/invoices<%= editing ? `/${v._id}` : '' %>" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <%- include('../partials/csrfHidden') %>
-            <button type="submit" class="text-xs text-red-700 dark:text-red-400 hover:underline"><i class="bi bi-trash" aria-hidden="true"></i> Remove this invoice from the job</button>
-            <span class="text-xs text-gray-500 dark:text-gray-400">Only from the register: the invoice stays in KashFlow.</span>
+            <div>
+              <label for="<%= p %>number" class="<%= label %>">Invoice no. (KashFlow)</label>
+              <input id="<%= p %>number" name="number" inputmode="numeric" required value="<%= v.number ?? '' %>" class="<%= input %> font-mono">
+            </div>
+            <div>
+              <label for="<%= p %>date" class="<%= label %>">Date</label>
+              <input id="<%= p %>date" type="date" name="date" value="<%= ymd(v.date) %>" class="<%= input %>">
+            </div>
+            <div>
+              <label for="<%= p %>value" class="<%= label %>">Value (net £)</label>
+              <input id="<%= p %>value" name="value" inputmode="decimal" value="<%= v.value != null ? Number(v.value).toFixed(2) : '' %>" class="<%= input %>">
+            </div>
+            <div>
+              <label for="<%= p %>notes" class="<%= label %>">Notes</label>
+              <input id="<%= p %>notes" name="notes" maxlength="2000" value="<%= v.notes || '' %>" placeholder="Stage 1 of 3…" class="<%= input %>">
+            </div>
+            <div class="sm:col-span-2 flex flex-wrap items-center justify-end gap-3 mt-2">
+              <% if (editing) { %><a href="/job-register/<%= job.uuid %>#invoices" class="<%= secondaryBtn %>">Cancel</a><% } else { %><button type="button" data-modal-close="invoice-add-modal" class="<%= secondaryBtn %>">Cancel</button><% } %>
+              <button type="submit" class="<%= primaryBtn %>"><%= editing ? 'Save invoice' : 'Add invoice' %></button>
+            </div>
           </form>
-        <% } %>
+          <% if (editing) { %>
+            <form method="POST" action="/job-register/<%= job.uuid %>/invoices/<%= v._id %>/delete" class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
+              <%- include('../partials/csrfHidden') %>
+              <button type="submit" class="text-xs text-red-700 dark:text-red-400 hover:underline"><i class="bi bi-trash" aria-hidden="true"></i> Remove this invoice from the job</button>
+              <span class="text-xs text-gray-500 dark:text-gray-400">Only from the register: the invoice stays in KashFlow.</span>
+            </form>
+          <% } %>
+        </div>
       </div>
-    <% } %>
+    <% }) } %>
   </section>
 
   <% if (costs) { const P = costs.purchases; const L = costs.labour; %>
