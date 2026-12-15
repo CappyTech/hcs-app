@@ -125,16 +125,30 @@ describe('visibleJobs', () => {
   it('lists who does a step from its access, job roles included', () => {
     const job = jobFor(admin, 'weekly-attendance');
     const confirm = job.steps.find((s) => s.id === 'confirm-days');
-    assert.deepEqual([...doersOf(confirm)].sort(), ['admin', 'contractsManager', 'director', 'employee', 'siteManager', 'subcontractor']);
+    assert.deepEqual([...doersOf(confirm)].sort(), ['admin', 'employee', 'subcontractor']);
     const plan = job.steps.find((s) => s.id === 'plan');
     assert.deepEqual([...doersOf(plan)].sort(), ['accountant', 'admin', 'contractsManager', 'director']);
   });
 
-  it('confirm-days: a Site Manager (who may mark a day not attended) does it; a Supervisor does not', () => {
+  it('a Site-Manager-only user is not offered confirm-days or approve (the route table refuses their actions)', () => {
     const job = jobFor(admin, 'weekly-attendance');
-    const confirm = job.steps.find((s) => s.id === 'confirm-days');
-    assert.equal(canSeeStep({ role: 'none', roles: ['siteManager'] }, confirm), true);
-    assert.equal(canSeeStep({ role: 'none', roles: ['supervisor'] }, confirm), false);
+    const siteManager = { role: 'none', roles: ['siteManager'] };
+    for (const id of ['confirm-days', 'approve']) {
+      const step = job.steps.find((s) => s.id === id);
+      assert.equal(canSeeStep(siteManager, step), false, id);
+      assert.equal(canSeeStep({ ...siteManager, canSeeValues: true }, step), false, `${id} (values)`);
+      assert.ok(!doersOf(step).includes('siteManager'), `${id}: siteManager named as a doer`);
+    }
+    assert.equal(canSeeStep({ role: 'none', roles: ['supervisor'] }, job.steps.find((s) => s.id === 'confirm-days')), false);
+  });
+
+  it('names as doers only roles the route table lets open the page and an action', () => {
+    const job = jobFor(admin, 'weekly-attendance');
+    const approve = job.steps.find((s) => s.id === 'approve');
+    for (const slug of doersOf(approve)) {
+      const probe = slug === 'admin' ? { role: 'admin' } : { role: 'none', roles: [slug] };
+      assert.equal(canSeeStep(probe, approve), true, slug);
+    }
   });
 
   describe('when a company edits its job roles', () => {

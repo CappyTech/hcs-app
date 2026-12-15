@@ -7,7 +7,10 @@
  * permission-group grants (`groups`, with `project` where the guard has it),
  * a subset of what the step's route lets in. Job roles are never named here,
  * so a company that edits or adds job roles (/admin/job-roles) is offered the
- * steps its roles can do. Admin always sees every step. `targets` name
+ * steps its roles can do. Optional `actions` ({ method, path } sitemap
+ * patterns) are the routes the step's work posts to: a person is offered the
+ * step only when the global route table lets them open its page and at least
+ * one of its actions. Admin always sees every step. `targets` name
  * `data-learn` markers on the page. `offApp` steps happen outside the app
  * and are never guided.
  *
@@ -23,12 +26,10 @@ const DOCUMENT_ENTRY = { method: 'GET', path: '/paperless/ocr/:paperlessId/entry
 // Who does what, from the guards of the routes each step's actions post to.
 // Plan the week: Site Ops edit (weekly-sheet and weekly-flow POSTs).
 const SITE_PLAN = { roles: ['admin', 'accountant'], groups: [{ group: 'siteOps', level: 'edit' }] };
-// Confirm a day: the person confirms their own; those who may mark a day
-// not attended (POST /attendance/:uuid/not-attended) do that.
-const CONFIRM_DAY = {
-  roles: ['admin', 'employee', 'subcontractor'],
-  groups: [{ group: 'siteOps', level: 'approve', project: true }],
-};
+// Confirm a day: the person confirms their own (POST /attendance/:uuid/confirm);
+// marking a day not attended is also behind the global /attendance route
+// entry, so only roles that table lets in are offered the step.
+const CONFIRM_DAY = { roles: ['admin', 'employee', 'subcontractor'] };
 // The approve step on /weekly-flow needs Site Ops approve (weeklyFlowController).
 const WEEK_APPROVE = { roles: ['admin'], groups: [{ group: 'siteOps', level: 'approve' }] };
 // The Staffology comparison shows to payroll view (canSeeStaffologyChanges).
@@ -76,6 +77,10 @@ export const JOBS = [
         route: { method: 'GET', path: '/daily/:date?' },
         open: '/daily',
         access: CONFIRM_DAY,
+        actions: [
+          { method: 'POST', path: '/attendance/:uuid/confirm' },
+          { method: 'POST', path: '/attendance/:uuid/not-attended' },
+        ],
         targets: ['daily-confirm'],
       },
       {
@@ -94,6 +99,7 @@ export const JOBS = [
         route: WEEKLY_FLOW,
         open: '/weekly-flow',
         access: WEEK_APPROVE,
+        actions: [{ method: 'POST', path: '/attendance/bulk-approve' }],
         targets: ['flow-approve'],
       },
       {
