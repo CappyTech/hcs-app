@@ -396,7 +396,7 @@ export const GROUPS = [
       { key: 'ONEDRIVE_OWNER', label: 'OneDrive owner', type: 'text', help: 'Sign-in name (UPN) or email of the account whose OneDrive holds the job folders, e.g. admin@example.com.' },
       { key: 'ONEDRIVE_ROOT_FOLDER', label: 'Top folder', type: 'text', help: 'Path of the folder holding the year folders, from the top of that OneDrive. Blank = "Jobs & Quotes". It must already exist; the app will not create it.' },
       { key: 'ONEDRIVE_QUOTES_FOLDER', label: 'Quotes folder name', type: 'text', help: 'Name of each year\'s quotes folder; {year} is replaced by the calendar year of the quote date. Blank = "3. QUOTES {year}".' },
-      { key: 'ONEDRIVE_LIVE_FOLDER', label: 'Live jobs folder name', type: 'text', help: 'Name of each year\'s live jobs folder; {year} is the calendar year the quote was won. Blank = "1.1 QUOTES {year}".' },
+      { key: 'ONEDRIVE_LIVE_FOLDER', label: 'Live jobs folder name', type: 'text', help: 'Name of each year\'s live jobs folder; {year} is the calendar year the quote was won. Blank = "1.1 LIVE JOBS {year}".' },
       { key: 'ONEDRIVE_COMPLETED_FOLDER', label: 'Completed folder name', type: 'text', help: 'Folder inside a live jobs folder that completed jobs move to. Blank = "Completed Jobs".' },
       { key: 'ONEDRIVE_CANCELLED_FOLDER', label: 'Cancelled folder name', type: 'text', help: 'Folder inside each quotes or live jobs year folder that a cancelled job (or one whose quotes were all lost) moves to. Blank = "Cancelled".' },
     ],
