@@ -571,7 +571,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
             <p><i class="bi bi-check-circle-fill text-green-600"></i> Reviewed<%= doc.statementReviewedChanged?.at ? ` on ${day(doc.statementReviewedChanged.at)}` : '' %><%= doc.statementReviewedChanged?.by?.name ? ` by ${doc.statementReviewedChanged.by.name}` : '' %>.</p>
           <% } else { %>
             <p>Statements have no fields to enter. Check it against KashFlow below, then mark it reviewed: that takes it out of Statements to Review, sends the statement email and records how it stood.</p>
-            <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/reviewed">
+            <form data-learn="statement-reviewed" method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/reviewed">
               <%- include('../partials/csrfHidden') %>
               <button type="submit" class="hcs-btn hcs-btn-primary"><i class="bi bi-check2"></i> Mark reviewed</button>
             </form>
@@ -595,7 +595,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
           const SHOW = 60;
           const purchaseLink = (p) => p.uuid ? linkTo('purchase', p) : null;
         %>
-        <div class="border rounded-2xl shadow-sm p-4 text-sm text-gray-700 dark:text-gray-300 space-y-3 <%= CARD[tone] %>" data-statement-check="<%= sum?.status || (st ? 'unread' : 'none') %>">
+        <div data-learn="statement-check" class="border rounded-2xl shadow-sm p-4 text-sm text-gray-700 dark:text-gray-300 space-y-3 <%= CARD[tone] %>" data-statement-check="<%= sum?.status || (st ? 'unread' : 'none') %>">
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mr-auto">Against KashFlow</h2>
             <% if (st?.at) { %><span class="text-xs text-gray-500 dark:text-gray-400">checked <%= when(st.at) %></span><% } %>
@@ -728,7 +728,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
             const btn = 'hcs-btn hcs-btn-secondary hcs-btn-sm';
           %>
             <div hidden data-statement-marks="<%= JSON.stringify(lineMarks) %>" data-statement-columns="<%= JSON.stringify(columnMarks) %>"></div>
-            <details class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900" data-statement-teach data-paperless-id="<%= doc.paperlessId %>" data-source="<%= st.source || 'text' %>">
+            <details data-learn="statement-layout" class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900" data-statement-teach data-paperless-id="<%= doc.paperlessId %>" data-source="<%= st.source || 'text' %>">
               <summary class="cursor-pointer px-3 py-2 font-medium">Columns <span class="font-normal text-xs text-gray-500 dark:text-gray-400"><%= st.source === 'positions' ? `read column by column from the PDF${st.taught ? ', as pointed out for this supplier' : ''}` : 'read from the OCR text' %></span></summary>
               <div class="px-3 pb-3 space-y-2 text-xs">
                 <% if (st.source === 'positions' && columns.length) { %>

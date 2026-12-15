@@ -115,7 +115,7 @@
                     </form>
                   <% } %>
                   <% if (act && act.confirm) { %>
-                    <form method="POST" action="/attendance/<%= record.uuid %>/confirm" class="inline">
+                    <form data-learn="daily-confirm" method="POST" action="/attendance/<%= record.uuid %>/confirm" class="inline">
                       <%- include('../partials/csrfHidden.ejs') %>
                       <%- include('../partials/_returnTo') %>
                       <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm" title="I was here: confirm this planned day">

@@ -79,7 +79,7 @@ describe('learning config: routes and roles', () => {
 });
 
 describe('learning config: view markers', () => {
-  it('every target and tip target appears as data-learn in a view', { todo: 'markers land in Task 7' }, () => {
+  it('every target and tip target appears as data-learn in a view', () => {
     const views = readViews(viewsDir);
     const names = new Set();
     for (const { step } of allSteps) for (const t of step.targets || []) names.add(t);

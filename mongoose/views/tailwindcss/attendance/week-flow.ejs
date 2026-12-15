@@ -83,7 +83,7 @@
   </ol>
 
   <!-- Step 1: Sites -->
-  <section id="step-1" class="mb-10 scroll-mt-24">
+  <section data-learn="flow-sites" id="step-1" class="mb-10 scroll-mt-24">
     <div class="flex items-center justify-between gap-3 mb-3">
       <div>
         <h2 class="<%= h2 %>">1. Sites running this week</h2>
@@ -134,13 +134,13 @@
   </section>
 
   <!-- Step 2: Assignments -->
-  <section id="step-2" class="mb-10 scroll-mt-24">
+  <section data-learn="flow-assignments" id="step-2" class="mb-10 scroll-mt-24">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
       <div>
         <h2 class="<%= h2 %>">2. Who is on which site</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400">One or more assignments per site, naming the employees and subcontractors working on it this week.</p>
       </div>
-      <form method="POST" action="<%= base %>/copy-previous" class="flex-none">
+      <form data-learn="copy-previous" method="POST" action="<%= base %>/copy-previous" class="flex-none">
         <%- include('../partials/csrfHidden') %>
         <button type="submit" class="<%= secondaryBtn %>"><i class="bi bi-copy"></i> Copy last week's assignments</button>
       </form>
@@ -209,7 +209,7 @@
   </section>
 
   <!-- Step 3: Attendance -->
-  <section id="step-3" class="mb-10 scroll-mt-24">
+  <section data-learn="flow-days" id="step-3" class="mb-10 scroll-mt-24">
     <div class="mb-3">
       <h2 class="<%= h2 %>">3. Days worked</h2>
       <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -296,7 +296,7 @@
   </section>
 
   <!-- Step 4: Review & approve -->
-  <section id="step-4" class="mb-10 scroll-mt-24">
+  <section data-learn="flow-approve" id="step-4" class="mb-10 scroll-mt-24">
     <h2 class="<%= h2 %> mb-3">4. Review and approve</h2>
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 space-y-3">

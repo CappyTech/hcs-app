@@ -21,7 +21,7 @@
 
   <% const kfRows = (typeof fromKashflow !== 'undefined' ? fromKashflow : []).reduce((t, c) => t + c.count, 0); %>
   <% if (kfRows) { %>
-    <form method="POST" action="/job-register/link-clients/kashflow" class="<%= card %> p-4 mb-6">
+    <form data-learn="jr-link-clients" method="POST" action="/job-register/link-clients/kashflow" class="<%= card %> p-4 mb-6">
       <%- include('../partials/csrfHidden') %>
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">From KashFlow</h2>
       <p class="text-sm text-gray-700 dark:text-gray-300 mb-3">
