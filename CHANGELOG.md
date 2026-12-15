@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.218.0] - 2026-12-15
+
+### Added
+- **"No invoice yet" in the Job Register's KashFlow column.** A won or completed job that KashFlow has no invoice for now says so under its project and quotes, so the column covers invoicing too. It isn't shown once the job has an invoice, a quote of it is seen to have become one, or KashFlow has an invoice on the job's project that isn't on the job yet (that one is already listed in red). The legend explains it.
+
 ## [6.217.0] - 2026-12-15
 
 ### Changed

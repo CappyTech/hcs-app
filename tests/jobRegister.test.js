@@ -1,6 +1,7 @@
 import { describe, it, before, after, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import ejs from 'ejs';
@@ -1031,5 +1032,27 @@ describe('KashFlow extras on the pages', () => {
     });
     assert.match(html, /Quote 51802 is on this job in KashFlow, not here/);
     assert.match(html, /href="\/job-register\/f"/);
+  });
+});
+
+describe('No invoice yet', () => {
+  const won = { projectNumber: 99001, quotes: [{ number: 99501, status: 'won' }] };
+  it('flags a won or completed job that KashFlow has no invoice for', () => {
+    assert.equal(jr.awaitingInvoice('won', won, { quotes: [{ state: 'missing' }], extras: { quotes: [], invoices: [] } }), true);
+    assert.equal(jr.awaitingInvoice('completed', won, {}), true);
+  });
+  it('not before the job is won, nor once it is invoiced or cancelled', () => {
+    for (const stage of ['toQuote', 'quoted', 'invoiced', 'cancelled']) assert.equal(jr.awaitingInvoice(stage, won, {}), false, stage);
+  });
+  it('not when the job has an invoice, a quote became one, or KashFlow has one on the project', () => {
+    assert.equal(jr.awaitingInvoice('won', { ...won, invoices: [{ number: 99701 }] }, {}), false);
+    assert.equal(jr.awaitingInvoice('won', won, { quotes: [{ state: 'converted' }] }), false);
+    assert.equal(jr.awaitingInvoice('won', won, { extras: { quotes: [], invoices: [{ Number: 99702 }] } }), false);
+  });
+  it('the register row carries it and the KashFlow column shows it', () => {
+    const reg = jr.buildRegister({ entries: [{ uuid: 'u1', ...won }], quotesByNumber: new Map(), projectsByNumber: new Map(), invoicesByNumber: new Map() });
+    assert.equal(reg.rows[0].awaitingInvoice, true);
+    const src = readFileSync(path.join(root, 'mongoose/views/tailwindcss/jobRegister/index.ejs'), 'utf8');
+    assert.match(src, /if \(awaitingInvoice\) \{ %>.*No invoice yet/);
   });
 });

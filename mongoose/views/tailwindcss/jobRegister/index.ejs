@@ -262,7 +262,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
-          <% g.rows.forEach(({ entry: e, stage, match, values }) => { const href = `/job-register/${e.uuid}`; const quotes = e.quotes || []; const invoices = e.invoices || []; %>
+          <% g.rows.forEach(({ entry: e, stage, match, values, awaitingInvoice }) => { const href = `/job-register/${e.uuid}`; const quotes = e.quotes || []; const invoices = e.invoices || []; %>
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition <%= stage === 'cancelled' ? 'opacity-60' : '' %>">
               <td class="<%= td %> whitespace-nowrap">
                 <a href="<%= href %>" class="font-mono text-xs text-green-700 dark:text-green-400 hover:underline"><%= e.projectNumber ?? 'Enquiry' %></a>
@@ -310,6 +310,7 @@
                   <%- sideBadge(match.project, 'Project') %>
                   <% match.quotes.forEach((s) => { %><%- sideBadge(s, 'Quote') %><% }) %>
                   <% match.invoices.forEach((s) => { %><%- sideBadge(s, 'Invoice') %><% }) %>
+                  <% if (awaitingInvoice) { %><span class="inline-flex items-center gap-1 text-gray-500 dark:text-gray-400" title="Won, and KashFlow has no invoice for this job yet"><i class="bi bi-receipt" aria-hidden="true"></i>No invoice yet</span><% } %>
                 </div>
                 <% [match.project, ...match.quotes, ...match.invoices].flatMap((s) => s.issues).forEach((issue) => { %>
                   <p class="text-red-700 dark:text-red-400 whitespace-normal mt-0.5"><%= issue %></p>
@@ -331,6 +332,7 @@
       <span><i class="bi bi-hourglass-split text-amber-600" aria-hidden="true"></i> Not in KashFlow yet (or not synced; a quote may have been deleted, or converted before it was synced)</span>
       <span><i class="bi bi-trash text-amber-600" aria-hidden="true"></i> Deleted in KashFlow, no invoice found for it</span>
       <span><i class="bi bi-exclamation-triangle-fill text-red-600" aria-hidden="true"></i> In KashFlow but differs</span>
+      <span><i class="bi bi-receipt text-gray-500" aria-hidden="true"></i> No invoice yet: won, and KashFlow has no invoice for the job</span>
     </p>
   <% } %>
 
@@ -360,7 +362,7 @@
               <% }) %>
             </ul>
             <% if (total > list.length) { %><p class="text-xs text-gray-500 dark:text-gray-400 mt-1">and <%= total - list.length %> more</p><% } %>
-          </div>
+</div>
         <% }) %>
       </div>
     </div>
