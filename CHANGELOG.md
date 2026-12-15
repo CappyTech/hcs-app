@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.212.0] - 2026-12-15
+
+### Added
+- **Changing a OneDrive folder name renames the folders already there.** Saving a new quotes, live jobs, Completed or Cancelled folder name in the OneDrive settings (or reverting one) now renames the matching folders in OneDrive to the new name, keeping the year and everything inside, so nobody has to rename them by hand. Job folders stay linked, since jobs keep them by id. A folder whose new name is already taken is left alone and the page says so. Nothing is renamed when the owner or top folder changes in the same save. Each rename is an `onedrive_folder_renamed` security event (step `settings`).
+
 ## [6.211.1] - 2026-12-15
 
 ### Fixed

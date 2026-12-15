@@ -384,7 +384,7 @@ export const GROUPS = [
     id: 'onedrive',
     label: 'OneDrive (job folders)',
     icon: 'bi-folder-symlink-fill',
-    description: 'Creates and moves job folders in one Microsoft 365 user\'s OneDrive: a quote gets "<quote no> <site>" in the quotes folder for its year, a won job is moved to the live jobs folder for its year and renamed "<job no> <site>", and a completed job goes into Completed Jobs inside that live jobs folder. A cancelled job (or one whose quotes were all lost) goes into Cancelled inside the year folder it is in, a job moved back a stage has its folder moved back, and a folder is renamed when the job\'s site or number changes. Uses its own Entra app registration with the Microsoft Graph application permission Files.ReadWrite.All, granted admin consent. Test connection only reads the top folder.',
+    description: 'Creates and moves job folders in one Microsoft 365 user\'s OneDrive: a quote gets "<quote no> <site>" in the quotes folder for its year, a won job is moved to the live jobs folder for its year and renamed "<job no> <site>", and a completed job goes into Completed Jobs inside that live jobs folder. A cancelled job (or one whose quotes were all lost) goes into Cancelled inside the year folder it is in, a job moved back a stage has its folder moved back, and a folder is renamed when the job\'s site or number changes. Uses its own Entra app registration with the Microsoft Graph application permission Files.ReadWrite.All, granted admin consent. Changing a folder name below renames the folders already in OneDrive to match, with everything inside them. Test connection only reads the top folder.',
     test: 'onedrive',
     // The service caches an access token for the credentials it last used.
     afterSave: 'onedrive',
