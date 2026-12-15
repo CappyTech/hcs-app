@@ -91,7 +91,7 @@
           </ul>
         </details>
       <% } %>
-      <a href="#add" class="<%= primaryBtn %> whitespace-nowrap"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add a job</a>
+      <a href="#add" data-modal-open="add" class="<%= primaryBtn %> whitespace-nowrap"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add a job</a>
   <%- include('../partials/_page-header-end') %>
 
   <!-- What the register shows: tax year page, stage, client and search, one panel -->
@@ -366,23 +366,31 @@
     </div>
   <% } %>
 
-  <!-- Add -->
-  <div id="add" class="<%= card %> p-4 scroll-mt-24">
-    <h2 class="<%= h2 %> mb-1">Add a job</h2>
-    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-      An enquiry is a job with a quote number and no project number yet; a job that's won has its project number. Give each the number it will have in KashFlow.
-      <% if (next.quote) { %>Next quote number: <span class="font-mono"><%= next.quote %></span>.<% } %>
-      <% if (next.project) { %>Next project number: <span class="font-mono"><%= next.project %></span>.<% } %>
-      <% if ((next.quote || next.project) && (next.quoteSource === 'sync' || next.projectSource === 'sync')) { %><span class="text-amber-700 dark:text-amber-400">KashFlow didn't answer, so these are one past the last synced numbers; check them in KashFlow.</span><% } %>
-      Leave the project number blank until the quote is won. More quotes and the invoices are added on the job's page.
-    </p>
-    <form method="POST" action="/job-register" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <%- include('../partials/csrfHidden') %>
-      <%- include('_fields', { entry: locals.form || {}, next, clients, sites, customers: locals.customers || [], input, label, nextAction: '/job-register/next#add', withQuote: true }) %>
-      <div class="sm:col-span-2 lg:col-span-4">
-        <button type="submit" class="<%= primaryBtn %>">Add to register</button>
+  <!-- Add a job: a modal, opened by the header button, by #add in the address
+       (a failed save comes back there) or already open when Next refilled it -->
+  <% const addOpen = Object.keys(locals.form || {}).length > 0; %>
+  <div id="add" class="<%= addOpen ? '' : 'hidden ' %>fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 py-8 overflow-y-auto"<%= addOpen ? ' data-modal-open-on-load' : '' %> data-modal-open-on-hash>
+    <div class="<%= card %> w-full max-w-5xl p-6 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 mb-1">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Add a job</h2>
+        <button type="button" data-modal-close="add" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
       </div>
-    </form>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+        An enquiry is a job with a quote number and no project number yet; a job that's won has its project number. Give each the number it will have in KashFlow.
+        <% if (next.quote) { %>Next quote number: <span class="font-mono"><%= next.quote %></span>.<% } %>
+        <% if (next.project) { %>Next project number: <span class="font-mono"><%= next.project %></span>.<% } %>
+        <% if ((next.quote || next.project) && (next.quoteSource === 'sync' || next.projectSource === 'sync')) { %><span class="text-amber-700 dark:text-amber-400">KashFlow didn't answer, so these are one past the last synced numbers; check them in KashFlow.</span><% } %>
+        Leave the project number blank until the quote is won. More quotes and the invoices are added on the job's page.
+      </p>
+      <form method="POST" action="/job-register" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <%- include('../partials/csrfHidden') %>
+        <%- include('_fields', { entry: locals.form || {}, next, clients, sites, customers: locals.customers || [], input, label, nextAction: '/job-register/next#add', withQuote: true }) %>
+        <div class="sm:col-span-2 lg:col-span-4">
+          <button type="submit" class="<%= primaryBtn %>">Add to register</button>
+          <button type="button" data-modal-close="add" class="hcs-btn hcs-btn-secondary ml-2">Cancel</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Clients not linked to KashFlow customers yet -->

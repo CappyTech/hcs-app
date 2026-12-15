@@ -9,6 +9,7 @@ All notable changes to hcs-app will be documented here. Format follows [Keep a C
 - **Year, stage, client and search are one panel above the list,** ending with a line that says what's shown ("Showing N jobs: tax year 2026/27 · Won") and that the totals and list are for those jobs. The Filter button is now **Show jobs**.
 - **Header tools in one menu.** Import workbook, Make missing sites, Link OneDrive folders and Make OneDrive folders sit in a **Tools** menu beside Add a job, instead of four buttons across the top. Same actions, same admin-only and OneDrive-on rules.
 - The "clients typed in" warning moved to the bottom of the page.
+- **Add a job opens as a pop-up** over the register instead of a card at the bottom. It stays open after **Next** fills a number, and a save that fails comes back with it open. Pages can now open a modal from the address (`data-modal-open-on-hash`, e.g. `/job-register#add`); closing it drops the hash.
 
 ## [6.216.0] - 2026-12-15
 
