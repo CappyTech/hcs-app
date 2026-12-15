@@ -24,6 +24,9 @@ router.post('/job-register/link-clients/kashflow', authService.ensureGroup('comm
 // Link every job without one to its OneDrive folder. Admin only (a bulk
 // write). Before /:uuid.
 router.post('/job-register/onedrive-folders', authService.ensureRole('admin'), ctrl.postLinkFolders);
+// Make a folder for every job without one (linking any already there), in
+// the background. Admin only (a bulk write). Before /:uuid.
+router.post('/job-register/onedrive-folders/make', authService.ensureRole('admin'), ctrl.postMakeFolders);
 // Give every open job without one its site, as winning it would. Admin
 // only (a bulk write). Before /:uuid.
 router.post('/job-register/sites', authService.ensureRole('admin'), ctrl.postMakeSites);

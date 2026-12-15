@@ -18916,6 +18916,15 @@
     },
     {
       "method": "POST",
+      "path": "/job-register/onedrive-folders/make",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "jobRegisterRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/job-register/sites",
       "access": "roles",
       "roles": [
