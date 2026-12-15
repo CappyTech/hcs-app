@@ -482,7 +482,7 @@ describe('OneDrive folders on quote, win and completion', () => {
 
   it('a won job moves its folder to the live jobs folder, by the folder kept on it', async () => {
     job('won').oneDriveFolderId = 'F1';
-    fakeOneDrive({ moveToLive: folder('F1', 'Jobs & Quotes/1.1 LIVE JOBS 2026/800201 2 Sample Road') });
+    fakeOneDrive({ moveToLive: folder('F1', 'Jobs & Quotes/1.1 QUOTES 2026/800201 2 Sample Road') });
     const notices = await lifecycle.onJobWon(job('won'));
     assert.equal(calls.moveToLive.length, 1);
     const a = calls.moveToLive[0];
@@ -490,7 +490,7 @@ describe('OneDrive folders on quote, win and completion', () => {
       quoteNumber: 900102, projectNumber: 800201, site: '2 Sample Road', quoteDate: undefined, wonDate: true, folderId: 'F1',
     });
     assert.deepEqual(notices, []);
-    assert.equal(job('won').oneDriveFolderPath, 'Jobs & Quotes/1.1 LIVE JOBS 2026/800201 2 Sample Road');
+    assert.equal(job('won').oneDriveFolderPath, 'Jobs & Quotes/1.1 QUOTES 2026/800201 2 Sample Road');
   });
 
   it('waits for the project number before moving to live', async () => {
@@ -502,7 +502,7 @@ describe('OneDrive folders on quote, win and completion', () => {
 
   it('a completed job moves its folder to Completed Jobs', async () => {
     Object.assign(job('won'), { oneDriveFolderId: 'F1', completed: true });
-    fakeOneDrive({ moveToCompleted: folder('F1', 'Jobs & Quotes/1.1 LIVE JOBS 2026/Completed Jobs/800201 2 Sample Road') });
+    fakeOneDrive({ moveToCompleted: folder('F1', 'Jobs & Quotes/1.1 QUOTES 2026/Completed Jobs/800201 2 Sample Road') });
     assert.deepEqual(await lifecycle.onJobCompleted(job('won')), []);
     assert.deepEqual(calls.moveToCompleted, [{ projectNumber: 800201, site: '2 Sample Road', wonDate: d('2026-11-10'), folderId: 'F1' }]);
     assert.match(job('won').oneDriveFolderPath, /Completed Jobs/);
@@ -537,7 +537,7 @@ describe('OneDrive folders on quote, win and completion', () => {
   it('records a failed step and a folder found as security events, with the job', async () => {
     const events = [];
     mdb.INTERNAL.securityEvent = { create: async (doc) => { events.push(doc); return doc; } };
-    fakeOneDrive({ moveToLive: new Error('Graph says no'), syncJobFolder: folder('F7', 'Jobs & Quotes/1.1 LIVE JOBS 2025/800201 2 Sample Road') });
+    fakeOneDrive({ moveToLive: new Error('Graph says no'), syncJobFolder: folder('F7', 'Jobs & Quotes/1.1 QUOTES 2025/800201 2 Sample Road') });
     await lifecycle.onJobWon(job('won'));
     await lifecycle.syncFolder('won');
     fakeOneDrive({ syncJobFolder: new Error('Graph is down') });
@@ -545,7 +545,7 @@ describe('OneDrive folders on quote, win and completion', () => {
     await new Promise((r) => setImmediate(r));
     assert.deepEqual(events.map((e) => [e.type, e.meta]), [
       ['onedrive_folder_failed', { job: 'job 800201', jobUuid: 'won', step: 'moved to the live jobs folder', error: 'Graph says no' }],
-      ['onedrive_folder_linked', { job: 'job 800201', jobUuid: 'won', path: 'Jobs & Quotes/1.1 LIVE JOBS 2025/800201 2 Sample Road', itemId: 'F7' }],
+      ['onedrive_folder_linked', { job: 'job 800201', jobUuid: 'won', path: 'Jobs & Quotes/1.1 QUOTES 2025/800201 2 Sample Road', itemId: 'F7' }],
       ['onedrive_folder_failed', { job: 'job enq', jobUuid: 'enq', step: 'synced', error: 'Graph is down' }],
     ]);
   });
@@ -559,7 +559,7 @@ describe('OneDrive folders on quote, win and completion', () => {
 
   describe('Sync folder', () => {
     it('syncs the folder by the job, renaming it exactly, and keeps it', async () => {
-      fakeOneDrive({ syncJobFolder: { ...folder('F7', 'Jobs & Quotes/1.1 LIVE JOBS 2025/800201 2 Sample Road'), moved: true } });
+      fakeOneDrive({ syncJobFolder: { ...folder('F7', 'Jobs & Quotes/1.1 QUOTES 2025/800201 2 Sample Road'), moved: true } });
       job('won').oneDriveFolderId = 'F6';
       const r = await lifecycle.syncFolder('won');
       assert.deepEqual(calls.syncJobFolder, [{
@@ -588,7 +588,7 @@ describe('OneDrive folders on quote, win and completion', () => {
         await ctrl.postSyncFolder({ params: { uuid: 'won' }, flash: (t, m) => flashes.push([t, m]) }, { redirect: (u) => { to = u; } }, (e) => { throw e; });
         return { flashes, to };
       };
-      const where = 'Jobs & Quotes/1.1 LIVE JOBS 2025/800201 2 Sample Road';
+      const where = 'Jobs & Quotes/1.1 QUOTES 2025/800201 2 Sample Road';
       fakeOneDrive({ syncJobFolder: folder('F7', where) });
       assert.deepEqual(await run(), { flashes: [['success', `Found the OneDrive folder: ${where}.`]], to: '/job-register/won' });
       fakeOneDrive({ syncJobFolder: { ...folder('F7', where), moved: true } });
@@ -667,7 +667,7 @@ describe('OneDrive folders on quote, win and completion', () => {
 
   describe('Link OneDrive folders', () => {
     const index = () => ({
-      live: new Map([['800201', folder('L1', 'Jobs & Quotes/1.1 LIVE JOBS 2026/800201 2 Sample Road')]]),
+      live: new Map([['800201', folder('L1', 'Jobs & Quotes/1.1 QUOTES 2026/800201 2 Sample Road')]]),
       quotes: new Map([['900101', folder('Q1', 'Jobs & Quotes/3. QUOTES 2026/900101 1 Test Street')]]),
     });
 
@@ -721,7 +721,7 @@ describe('OneDrive folders on quote, win and completion', () => {
     beforeEach(() => { oneDrive.isConfigured = () => true; });
 
     const index = () => ({
-      live: new Map([['800201', folder('L1', 'Jobs & Quotes/1.1 LIVE JOBS 2026/800201 2 Sample Road')]]),
+      live: new Map([['800201', folder('L1', 'Jobs & Quotes/1.1 QUOTES 2026/800201 2 Sample Road')]]),
       quotes: new Map(),
     });
     const made = (args) => ({ ...folder(`M${args.quoteNumber ?? args.projectNumber}`, `Jobs & Quotes/x/${args.quoteNumber ?? args.projectNumber}`), created: true });

@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.210.1] - 2026-12-15
+
+### Fixed
+- **OneDrive live jobs folder default.** Left blank, the live jobs folder name now defaults to "1.1 QUOTES {year}", the company's own naming for won jobs, instead of "1.1 LIVE JOBS {year}". A saved setting is unchanged.
+
 ## [6.210.0] - 2026-12-15
 
 ### Added
