@@ -57,6 +57,7 @@ for (const ns of ['REST', 'INTERNAL', 'PAPERLESS', 'WEB']) {
 
 const { default: rbac } = await import('../mongoose/config/rolePermissionsConfig.js');
 const { isPublicPath } = await import('../services/authService.js');
+const { baseRole, VALUES_SUFFIX } = await import('../mongoose/config/accessGroupsConfig.js');
 const ALL_ROLES = Object.keys(rbac.roleDepartments);
 
 // ── 2. Load every router ─────────────────────────────────────────────
@@ -118,6 +119,21 @@ function collect(router, source, mount) {
   }
 }
 
+// authService.jobRoleGranted, for one compiled job role. A job role is never in
+// a guard's `roles`; it gets in through the guard's grant, or, with no grant,
+// through the routeAccess fallback (never past an admin-only guard).
+function jobRoleGranted(compiled, a, matched) {
+  // A hand-written label that names job roles (ensureCustomise) is exact
+  if (a.roles?.some((x) => rbac.JOB_ROLES.has(baseRole(x)))) return a.roles.includes(compiled);
+  const holder = { role: 'none', roles: [baseRole(compiled)], canSeeValues: compiled.endsWith(VALUES_SUFFIX) };
+  const g = a.grant;
+  if (g?.model && g.operation) return rbac.canAccess(compiled, g.model, g.operation).allowed;
+  if (g?.department) return rbac.canAccessDepartment(compiled, g.department);
+  if (g?.groups) return g.groups.some(({ group, level, project }) => rbac.hasGroup(holder, group, level, { project: !!project }));
+  if (a.roles?.length === 1 && a.roles[0] === 'admin') return false;
+  return !!matched && rbac.canAccessRoute(compiled, matched);
+}
+
 function resolveAccess(routePath, handlers) {
   if (isPublicPath(routePath)) return { access: 'public', roles: [] };
 
@@ -125,15 +141,22 @@ function resolveAccess(routePath, handlers) {
   const matched = rbac.matchRoutePattern(routePath);
   if (matched) roles = roles.filter((r) => rbac.canAccessRoute(r, matched, {}));
 
+  let groups;
   for (const fn of handlers) {
     const a = fn?.__access;
     if (!a) continue;
-    if (a.roles) roles = roles.filter((r) => a.roles.includes(r));
-    if (a.model) roles = roles.filter((r) => rbac.canAccess(r, a.model, a.operation, {}).allowed);
-    if (a.department) roles = roles.filter((r) => rbac.canAccessDepartment(r, a.department, {}));
+    if (a.grant?.groups) groups = a.grant.groups.map(({ group, level, project }) => ({ group, level, ...(project ? { project: true } : {}) }));
+    roles = roles.filter((r) => {
+      if (rbac.JOB_ROLES.has(baseRole(r))) return !a.roles || jobRoleGranted(r, a, matched);
+      if (a.roles && !a.roles.includes(r)) return false;
+      if (a.model && !rbac.canAccess(r, a.model, a.operation, {}).allowed) return false;
+      if (a.department && !rbac.canAccessDepartment(r, a.department, {})) return false;
+      return true;
+    });
   }
-  if (roles.length === ALL_ROLES.length) return { access: 'signed-in', roles };
-  return { access: roles.length ? 'roles' : 'nobody', roles };
+  const extra = groups ? { groups } : {};
+  if (roles.length === ALL_ROLES.length) return { access: 'signed-in', roles, ...extra };
+  return { access: roles.length ? 'roles' : 'nobody', roles, ...extra };
 }
 
 // ── 3. Tidy and check ────────────────────────────────────────────────

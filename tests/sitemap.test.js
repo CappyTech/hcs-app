@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /**
  * scripts/generate-sitemap.mjs loads every router, so it runs in its own
@@ -50,9 +50,29 @@ describe('sitemap generator', () => {
     assert.ok(!bank.roles.includes('employee'));
   });
 
+  it('lists job roles a group guard lets in', () => {
+    assert.ok(find('POST', '/attendance/bulk-approve').roles.includes('siteManager'));
+    assert.deepEqual(find('GET', '/job-register').groups, [
+      { group: 'commercial', level: 'view' },
+      { group: 'finance', level: 'view' },
+    ]);
+  });
+
+  it('lists every job role holding the group, and no other', async () => {
+    const { default: rbac } = await import(pathToFileURL(path.join(ROOT, 'mongoose/config/rolePermissionsConfig.js')).href);
+    const { baseRole, VALUES_SUFFIX } = await import(pathToFileURL(path.join(ROOT, 'mongoose/config/accessGroupsConfig.js')).href);
+    const holders = sitemap.roles.filter((compiled) => rbac.JOB_ROLES.has(baseRole(compiled))
+      && rbac.hasGroup({ role: 'none', roles: [baseRole(compiled)], canSeeValues: compiled.endsWith(VALUES_SUFFIX) }, 'commercial', 'edit'));
+    assert.ok(holders.length > 0);
+    assert.deepEqual([...find('POST', '/job-register').roles].sort(), ['admin', ...holders].sort());
+  });
+
   it('applies the global routeAccess table', () => {
-    // cisRoutes has no per-route role guard; only routeAccess limits it.
-    assert.deepEqual(find('GET', '/CIS/Dashboard/:year/:month').roles.sort(), ['accountant', 'admin', 'hmrc']);
+    // The route's own guard (a group guard) names three primary roles; routeAccess
+    // keeps every other primary role out. Job roles are covered by the group tests.
+    const primary = ['admin', 'accountant', 'employee', 'subcontractor', 'client', 'hmrc', 'none'];
+    const roles = find('GET', '/CIS/Dashboard/:year/:month').roles.filter((r) => primary.includes(r));
+    assert.deepEqual(roles.sort(), ['accountant', 'admin', 'hmrc']);
   });
 
   it('mounts the dev and setup routers at their prefixes, outside the login guard', () => {
