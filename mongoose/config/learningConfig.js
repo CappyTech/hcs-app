@@ -59,7 +59,7 @@ export const JOBS = [
       {
         id: 'confirm-days',
         title: 'Confirm each day',
-        text: 'Once a planned day has come, confirm your own day. A site manager marks a day not attended when someone did not turn up.',
+        text: 'Once a planned day has come, confirm your own day. A contracts manager or director marks a day not attended when someone did not turn up.',
         route: { method: 'GET', path: '/daily/:date?' },
         open: '/daily',
         roles: ['employee', 'subcontractor', ...NOT_ATTENDED],
@@ -77,7 +77,7 @@ export const JOBS = [
       {
         id: 'approve',
         title: 'Approve the week',
-        text: 'Approve the week (flow step 4). It has two stages: the Site Manager approves their own sites, then a contracts manager gives final approval. An admin approves in one step.',
+        text: 'Approve the week (flow step 4). A contracts manager or director approves it. An admin approves in one step.',
         route: WEEKLY_FLOW,
         open: '/weekly-flow',
         roles: APPROVERS,

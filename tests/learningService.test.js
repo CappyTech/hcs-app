@@ -195,6 +195,22 @@ describe('learningConfig', () => {
     }
   });
 
+  it('never has a Site Manager doing a step they are not in the roles for', () => {
+    // job-register/won only assigns a Site Manager to the contract; nobody
+    // called Site Manager acts in it, so it is exempt.
+    const EXEMPT = new Set(['job-register/won']);
+    for (const job of config.JOBS) {
+      for (const step of job.steps) {
+        const key = `${job.id}/${step.id}`;
+        if (EXEMPT.has(key) || step.roles.includes('siteManager')) continue;
+        assert.ok(!/site manager/i.test(`${step.title} ${step.text}`), key);
+      }
+    }
+    for (const tip of config.TIPS) {
+      if (!tip.roles.includes('siteManager')) assert.ok(!/site manager/i.test(tip.text), tip.id);
+    }
+  });
+
   it('carries no business data', () => {
     const text = JSON.stringify(config);
     assert.ok(!text.includes('£'));
