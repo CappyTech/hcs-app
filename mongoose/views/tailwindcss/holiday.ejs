@@ -2,8 +2,7 @@
 <%- include('./partials/errorAlert.ejs') %>
 
 <div class="max-w-3xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+  <div class="hcs-card overflow-hidden">
     <div class="p-10 text-center">
     <h1 class="text-4xl font-extrabold text-hcs-green mb-8 flex items-center justify-center gap-3">
       <i class="bi bi-calendar-x"></i>
@@ -43,9 +42,9 @@
     </p>
 
     <% if (isAuthenticated) { %>
-      <button id="dismissHolidayBtn" class="inline-flex items-center gap-1.5 bg-green-600 text-white text-lg px-6 py-3 rounded-lg mt-4 hover:bg-green-700 transition shadow-sm font-medium">Dismiss Holiday Notice</button>
+      <button id="dismissHolidayBtn" class="hcs-btn hcs-btn-primary mt-4">Dismiss Holiday Notice</button>
     <% } else { %>
-      <a href="/user/login" class="inline-flex items-center gap-1.5 bg-green-600 text-white text-lg px-6 py-3 rounded-lg mt-4 hover:bg-green-700 transition shadow-sm font-medium">
+      <a href="/user/login" class="hcs-btn hcs-btn-primary mt-4">
         Log In
       </a>
     <% } %>

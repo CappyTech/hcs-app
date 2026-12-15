@@ -27,7 +27,7 @@
   <form method="POST" action="<%= action %>" class="space-y-6">
     <%- include('../partials/csrfHidden') %>
 
-    <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+    <section class="hcs-card overflow-hidden">
       <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-800">
         <h2 class="font-semibold text-gray-900 dark:text-gray-100">What needs me</h2>
         <p class="text-xs text-gray-500 dark:text-gray-400">Today, this week and what is waiting on you, at the top of home. Each line opens the record where it needs doing.</p>
@@ -40,7 +40,7 @@
       </div>
     </section>
 
-    <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+    <section class="hcs-card overflow-hidden">
       <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-800">
         <h2 class="font-semibold text-gray-900 dark:text-gray-100">Overview tiles</h2>
         <p class="text-xs text-gray-500 dark:text-gray-400">The areas shown as tiles on home (up to <%= limits.areas %>).</p>
@@ -58,7 +58,7 @@
       </div>
     </section>
 
-    <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+    <section class="hcs-card overflow-hidden">
       <div class="px-5 py-3 border-b border-gray-100 dark:border-gray-800">
         <h2 class="font-semibold text-gray-900 dark:text-gray-100">Figures and lists</h2>
         <p class="text-xs text-gray-500 dark:text-gray-400">Figures appear as numbers at the top of home (up to <%= limits.figures %>); lists show their first few records (up to <%= limits.lists %>). Each links to the full list.</p>
@@ -98,7 +98,7 @@
     </section>
 
     <div class="flex flex-wrap items-center gap-3">
-      <button type="submit" class="inline-flex items-center gap-1.5 text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition">
+      <button type="submit" class="inline-flex items-center gap-1.5 hcs-btn hcs-btn-primary">
         <i class="bi bi-check-lg" aria-hidden="true"></i> Save
       </button>
       <a href="<%= back.href %>" class="text-sm text-gray-600 dark:text-gray-400 hover:underline">Cancel</a>

@@ -67,11 +67,11 @@
 
   <!-- Summary -->
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 print-plain">
+    <div class="hcs-card p-4 print-plain">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Account</div>
       <div class="text-sm font-bold mt-1"><%= statementImport.accountName || statementImport.accountId || '—' %></div>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 print-plain">
+    <div class="hcs-card p-4 print-plain">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Period</div>
       <div class="text-sm font-bold mt-1">
         <% if (statementImport.periodStart) { %>
@@ -79,12 +79,12 @@
         <% } else { %>&mdash;<% } %>
       </div>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 print-plain">
+    <div class="hcs-card p-4 print-plain">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Found in KashFlow</div>
       <div class="text-2xl font-bold mt-1 text-green-700 dark:text-green-400"><%= summary.matched %></div>
       <div class="text-xs text-gray-500 dark:text-gray-400">of <%= summary.total %> lines</div>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 print-plain">
+    <div class="hcs-card p-4 print-plain">
       <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Not found</div>
       <div class="text-2xl font-bold mt-1 <%= summary.unmatched > 0 ? 'text-amber-700 dark:text-amber-400' : '' %>">
         <%= summary.unmatched %>
@@ -94,7 +94,7 @@
   </div>
 
   <% if (statementImport.warnings && statementImport.warnings.length) { %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 mb-6 print-plain">
+    <div class="hcs-card p-4 mb-6 print-plain">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">
         Notes from reading the file
       </h2>
@@ -107,9 +107,7 @@
   <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Statement lines</h2>
     <button type="button" onclick="window.print()"
-      class="no-print text-sm px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700
-             bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300
-             hover:bg-gray-50 dark:hover:bg-gray-800 transition shadow-sm font-medium">
+      class="no-print hcs-btn hcs-btn-secondary">
       <i class="bi bi-printer" aria-hidden="true"></i> Print
     </button>
   </div>

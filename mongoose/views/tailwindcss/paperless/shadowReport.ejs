@@ -18,11 +18,11 @@ const BUCKETS = [
 
   <%# Current settings %>
   <div class="grid sm:grid-cols-3 gap-4">
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Notification mode</p>
       <p class="text-lg font-bold <%= isShadow ? 'text-slate-700 dark:text-slate-300' : 'text-green-700 dark:text-green-400' %>"><%= isShadow ? 'Shadow' : 'Live' %></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Following Paperless tags</p>
       <p class="text-lg font-bold"><%= followTags ? 'On' : 'Off' %></p>
     </div>
@@ -55,7 +55,7 @@ const BUCKETS = [
     <select id="days" name="days" class="text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
       <% [1, 2, 3, 7, 14].forEach(n => { %><option value="<%= n %>" <%= n === days ? 'selected' : '' %>><%= n === 1 ? '24 hours' : `${n} days` %></option><% }) %>
     </select>
-    <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Compare</button>
+    <button type="submit" class="hcs-btn hcs-btn-primary">Compare</button>
   </form>
 
   <%# Per kind %>
@@ -86,7 +86,7 @@ const BUCKETS = [
   <%# Mismatches %>
   <% const anyIssues = Object.values(live.kinds).some(k => k.missing.length || k.extra.length || k.pending.length); %>
   <% if (anyIssues) { %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 space-y-4">
+    <div class="hcs-card p-4 space-y-4">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">To look at</h2>
       <% Object.entries(live.kinds).forEach(([kind, k]) => { %>
         <% BUCKETS.forEach(([bucket, label, cls]) => { if (!k[bucket].length) return; %>
@@ -111,7 +111,7 @@ const BUCKETS = [
   <% } %>
 
   <%# Saved daily reports %>
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+  <div class="hcs-card p-4">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">Daily reports</h2>
     <% if (!saved.length) { %>
       <p class="text-sm text-gray-400">None yet. The first is saved for yesterday within six hours of deploying.</p>
@@ -130,7 +130,7 @@ const BUCKETS = [
   </div>
 
   <%# Cutover %>
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 text-sm text-gray-700 dark:text-gray-300">
+  <div class="hcs-card p-4 text-sm text-gray-700 dark:text-gray-300">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">Cutover checklist</h2>
     <ol class="list-decimal ml-5 space-y-1">
       <li>About a week of clean daily reports, and a few of hcs-app's posts above compared by eye with Discord (date format and wording).</li>

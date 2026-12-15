@@ -4,7 +4,7 @@
     icon: 'bi-building',
     intro: 'Each subcontractor\'s CIS returns by tax year and month, ready to view or print.',
   } }) %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
 
     <% if (suppliersWithMonths.length===0) { %>
@@ -19,7 +19,7 @@
             const years = data.years;
             const receiptsByYear = data.receiptsByYear;
             %>
-            <details name="cis-suppliers" class="group border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-hidden">
+            <details name="cis-suppliers" class="group border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
                 <summary
                   class="list-none [&::-webkit-details-marker]:hidden cursor-pointer w-full px-4 py-3 text-left flex justify-between items-center focus:outline-none focus-visible:ring focus-visible:ring-green-500">
                   <span class="font-semibold text-lg text-gray-900 dark:text-gray-100">
@@ -50,13 +50,13 @@
                         <%= year %>-<%= (Number(year) + 1).toString().slice(-2) %>
                       </h3>
                       <ul class="flex flex-col space-y-1 flex-grow">
-                        <li class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 shadow-sm hover:bg-green-50 dark:hover:bg-green-900/20 relative">
+                        <li class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 hover:bg-green-50 dark:hover:bg-green-900/20 relative">
                           <a href="/CIS/returns/<%= supplier.uuid %>/yearly/<%= year %>" class="block w-full h-full">
                             Yearly Report
                           </a>
                         </li>
                         <% receiptsByYear[year].forEach(month=> { %>
-                          <li class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 shadow-sm hover:bg-green-50 dark:hover:bg-green-900/20 relative">
+                          <li class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 hover:bg-green-50 dark:hover:bg-green-900/20 relative">
                             <a href="/CIS/returns/<%= supplier.uuid %>/<%= year %>/<%= month %>"
                               class="block w-full h-full">
                               <%= monthNames[month - 1] %> <%= month >= 10 ? Number(year) + 1 : year %>

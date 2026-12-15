@@ -57,13 +57,11 @@ const qs = (over = {}) => {
              focus:outline-none focus:ring-2 focus:ring-green-500" />
 
     <button type="submit"
-      class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
+      class="hcs-btn hcs-btn-primary">
       Filter
     </button>
     <a href="/accountant/accounts/<%= account.accountId %>"
-      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600
-             bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300
-             hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
+      class="hcs-btn hcs-btn-secondary">
       Reset
     </a>
   </form>
@@ -77,7 +75,7 @@ const qs = (over = {}) => {
       Nothing matches these filters.
     </div>
   <% } else { %>
-    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+    <div class="hcs-card overflow-x-auto">
       <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
         <thead class="bg-gray-50 dark:bg-gray-800">
           <tr>
@@ -140,8 +138,7 @@ const qs = (over = {}) => {
               </td>
               <td class="px-4 py-3 text-right">
                 <a href="/accountant/lines/<%= row.AccountId %>/<%= row.Id %>"
-                  class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700
-                         bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">
+                  class="hcs-btn hcs-btn-secondary hcs-btn-sm">
                   Open
                 </a>
               </td>
@@ -154,14 +151,12 @@ const qs = (over = {}) => {
         <div class="flex justify-between items-center px-4 py-3 border-t border-gray-100 dark:border-gray-700">
           <% if (page > 1) { %>
             <a href="?<%= qs({ page: page - 1 }) %>"
-               class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700
-                      bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">&larr; Prev</a>
+               class="hcs-btn hcs-btn-secondary hcs-btn-sm">&larr; Prev</a>
           <% } else { %><span></span><% } %>
           <span class="text-xs text-gray-500">Page <%= page %> of <%= pageCount %></span>
           <% if (page < pageCount) { %>
             <a href="?<%= qs({ page: page + 1 }) %>"
-               class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700
-                      bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">Next &rarr;</a>
+               class="hcs-btn hcs-btn-secondary hcs-btn-sm">Next &rarr;</a>
           <% } else { %><span></span><% } %>
         </div>
       <% } %>

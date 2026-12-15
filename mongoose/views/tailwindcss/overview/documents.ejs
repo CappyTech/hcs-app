@@ -25,45 +25,45 @@ const kfUrl = (d) => d.kashflowPurchaseNumber
 
   <!-- Summary Stats -->
   <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-4 mb-8">
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg p-4 text-center">
+    <div class="hcs-card p-4 text-center">
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Total Docs</p>
       <p class="text-3xl font-bold text-gray-900 dark:text-gray-100"><%= totalDocs %></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg p-4 text-center">
+    <div class="hcs-card p-4 text-center">
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">KF Linked</p>
       <p class="text-3xl font-bold text-green-600"><%= linkedDocs %></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border <%- orphanedDocs > 0 ? 'border-orange-400 dark:border-orange-600' : 'border-gray-200 dark:border-gray-700' %> rounded-2xl shadow-lg p-4 text-center" title="OcrDocuments whose linked KashFlow purchase has been deleted or is no longer active">
+    <div class="hcs-card p-4 text-center <%- orphanedDocs > 0 ? 'border-orange-400 dark:border-orange-600' : '' %>" title="OcrDocuments whose linked KashFlow purchase has been deleted or is no longer active">
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Stale Links</p>
       <p class="text-3xl font-bold <%- orphanedDocs > 0 ? 'text-orange-600' : 'text-gray-400' %>"><%= orphanedDocs %></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg p-4 text-center" title="Purchases with no KashFlow link<%= unlinkedExcluded > 0 ? ` — excludes ${unlinkedExcluded} statements/subcontractor docs/credits/original-pdf-tagged docs` : '' %>">
+    <div class="hcs-card p-4 text-center" title="Purchases with no KashFlow link<%= unlinkedExcluded > 0 ? ` — excludes ${unlinkedExcluded} statements/subcontractor docs/credits/original-pdf-tagged docs` : '' %>">
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Unlinked</p>
       <p class="text-3xl font-bold text-yellow-600"><%= unlinkedDocs %></p>
       <% if (unlinkedExcluded > 0) { %><p class="text-[10px] text-gray-400">+<%= unlinkedExcluded %> excluded</p><% } %>
     </div>
-    <div class="bg-white dark:bg-gray-900 border <%- driftedDocs > 0 ? 'border-purple-400 dark:border-purple-600' : 'border-gray-200 dark:border-gray-700' %> rounded-2xl shadow-lg p-4 text-center" title="Documents where MongoDB and Paperless-ngx disagree on the KashFlow link">
+    <div class="hcs-card p-4 text-center <%- driftedDocs > 0 ? 'border-purple-400 dark:border-purple-600' : '' %>" title="Documents where MongoDB and Paperless-ngx disagree on the KashFlow link">
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Custom Field Drift</p>
       <p class="text-3xl font-bold <%- driftedDocs > 0 ? 'text-purple-600' : 'text-gray-400' %>"><%= driftedDocs %></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg p-4 text-center">
+    <div class="hcs-card p-4 text-center">
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Errors</p>
       <p class="text-3xl font-bold <%= errorDocs > 0 ? 'text-red-600' : 'text-gray-400' %>"><%= errorDocs %></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg p-4 text-center" title="Purchases never sent to KashFlow<%= neverSentExcluded > 0 ? ` — excludes ${neverSentExcluded} statements/subcontractor docs/credits/original-pdf-tagged docs` : '' %>">
+    <div class="hcs-card p-4 text-center" title="Purchases never sent to KashFlow<%= neverSentExcluded > 0 ? ` — excludes ${neverSentExcluded} statements/subcontractor docs/credits/original-pdf-tagged docs` : '' %>">
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Never Sent</p>
       <p class="text-3xl font-bold text-gray-600 dark:text-gray-300"><%= neverSentEligible %></p>
       <% if (neverSentExcluded > 0) { %><p class="text-[10px] text-gray-400">+<%= neverSentExcluded %> excluded</p><% } %>
     </div>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg p-4 text-center">
+    <div class="hcs-card p-4 text-center">
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Ingest Errors</p>
       <p class="text-3xl font-bold <%= ingestStats.error > 0 ? 'text-red-600' : 'text-gray-400' %>"><%= ingestStats.error || 0 %></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border <%- addedNoKfNumber > 0 ? 'border-amber-400 dark:border-amber-600' : 'border-gray-200 dark:border-gray-700' %> rounded-2xl shadow-lg p-4 text-center" title="Tagged 'added' in Paperless but no KashFlow purchase number recorded">
+    <div class="hcs-card p-4 text-center <%- addedNoKfNumber > 0 ? 'border-amber-400 dark:border-amber-600' : '' %>" title="Tagged 'added' in Paperless but no KashFlow purchase number recorded">
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Missing KF Link</p>
       <p class="text-3xl font-bold <%- addedNoKfNumber > 0 ? 'text-amber-600' : 'text-gray-400' %>"><%= addedNoKfNumber %></p>
     </div>
-    <div class="bg-white dark:bg-gray-900 border <%- possibleReuploadCount > 0 ? 'border-blue-400 dark:border-blue-600' : 'border-gray-200 dark:border-gray-700' %> rounded-2xl shadow-lg p-4 text-center" title="Deleted Paperless documents with a matching content hash in a live document — likely re-uploads">
+    <div class="hcs-card p-4 text-center <%- possibleReuploadCount > 0 ? 'border-blue-400 dark:border-blue-600' : '' %>" title="Deleted Paperless documents with a matching content hash in a live document — likely re-uploads">
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Possible Re-uploads</p>
       <p class="text-3xl font-bold <%- possibleReuploadCount > 0 ? 'text-blue-600' : 'text-gray-400' %>"><%= possibleReuploadCount %></p>
     </div>
@@ -123,7 +123,7 @@ const kfUrl = (d) => d.kashflowPurchaseNumber
         <% if (typeof canGroup === 'function' && canGroup('documents', 'manage')) { %>
         <form method="POST" action="/paperless/repair-drift" data-submit-once>
           <% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-          <button type="submit" data-submit-once-text="Running…" class="inline-flex items-center gap-1 bg-purple-600 hover:bg-purple-700 text-white rounded-lg px-3 py-1.5 text-sm font-medium transition shadow-sm">Fix All</button>
+          <button type="submit" data-submit-once-text="Running…" class="hcs-btn hcs-btn-primary hcs-btn-sm">Fix All</button>
         </form>
         <% } %>
         <span class="text-purple-400 text-sm group-open:hidden">▼</span>
@@ -188,7 +188,7 @@ const kfUrl = (d) => d.kashflowPurchaseNumber
               <% if (typeof canGroup === 'function' && canGroup('documents', 'manage')) { %>
               <form method="POST" action="/paperless/ocr/<%= d.paperlessId %>/remove" data-submit-once class="inline">
                 <% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-                <button type="submit" data-submit-once-text="Removing…" data-confirm="Remove the MongoDB copy of document #<%= d.paperlessId %>? This cannot be undone." class="inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-700 text-white rounded px-2 py-1 text-xs font-medium transition shadow-sm">Remove</button>
+                <button type="submit" data-submit-once-text="Removing…" data-confirm="Remove the MongoDB copy of document #<%= d.paperlessId %>? This cannot be undone." class="hcs-btn hcs-btn-danger hcs-btn-sm">Remove</button>
               </form>
               <% } %>
             </td>
@@ -212,7 +212,7 @@ const kfUrl = (d) => d.kashflowPurchaseNumber
       enter the <strong>KashFlow Purchase Number</strong> custom field, then re-fetch the document to link it automatically.
     </p>
     <div class="mt-2">
-      <a href="/paperless/ocr?tag=added&noKfNumber=1" class="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition shadow-sm">View affected documents &rarr;</a>
+      <a href="/paperless/ocr?tag=added&noKfNumber=1" class="hcs-btn hcs-btn-secondary">View affected documents &rarr;</a>
     </div>
   </div>
   <% } %>
@@ -357,7 +357,7 @@ const kfUrl = (d) => d.kashflowPurchaseNumber
         <% if (typeof canGroup === 'function' && canGroup('documents', 'manage')) { %>
         <form method="POST" action="/paperless/clear-orphans" data-submit-once>
           <% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-          <button type="submit" data-submit-once-text="Running…" class="inline-flex items-center gap-1 bg-orange-600 hover:bg-orange-700 text-white rounded-lg px-3 py-1.5 text-sm font-medium transition shadow-sm">Fix Now</button>
+          <button type="submit" data-submit-once-text="Running…" class="hcs-btn hcs-btn-primary hcs-btn-sm">Fix Now</button>
         </form>
         <% } %>
         <span class="text-orange-400 text-sm shrink-0 group-open:hidden">▼</span><span class="text-orange-400 text-sm shrink-0 hidden group-open:inline">▲</span>
@@ -415,14 +415,14 @@ const kfUrl = (d) => d.kashflowPurchaseNumber
         <% if (typeof canGroup === 'function' && canGroup('documents', 'manage')) { %>
         <form method="POST" action="/paperless/resolve-numbers" data-submit-once>
           <% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-          <button type="submit" data-submit-once-text="Running…" class="inline-flex items-center gap-1 bg-orange-600 hover:bg-orange-700 text-white rounded-lg px-3 py-1.5 text-sm font-medium transition shadow-sm">Resolve Numbers</button>
+          <button type="submit" data-submit-once-text="Running…" class="hcs-btn hcs-btn-primary hcs-btn-sm">Resolve Numbers</button>
         </form>
         <% } %>
         <% } %>
         <% if (typeof canGroup === 'function' && canGroup('documents', 'manage')) { %>
         <form method="POST" action="/paperless/match-references" data-submit-once title="Cross-check unlinked documents against synced KashFlow purchases by supplier reference (invoice number), validated by amount or supplier name">
           <% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-          <button type="submit" data-submit-once-text="Running…" class="inline-flex items-center gap-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg px-3 py-1.5 text-sm font-medium transition shadow-sm">Match References</button>
+          <button type="submit" data-submit-once-text="Running…" class="hcs-btn hcs-btn-secondary hcs-btn-sm">Match References</button>
         </form>
         <% } %>
         <span class="text-yellow-400 text-sm group-open:hidden">▼</span><span class="text-yellow-400 text-sm hidden group-open:inline">▲</span>

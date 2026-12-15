@@ -16,7 +16,7 @@
   </div>
 
   <!-- Fetch from Paperless -->
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 mb-6">
+  <div class="hcs-card p-4 mb-6">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">
       From Paperless
     </h2>
@@ -37,14 +37,14 @@
     <form method="POST" action="/bank/statements/grab">
       <%- include('../partials/csrfHidden') %>
       <button type="submit"
-        class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
+        class="hcs-btn hcs-btn-primary">
         <i class="bi bi-arrow-repeat"></i> Fetch from Paperless
       </button>
     </form>
   </div>
 
   <!-- Upload -->
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 mb-6">
+  <div class="hcs-card p-4 mb-6">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">
       Upload a statement
     </h2>
@@ -110,7 +110,7 @@
           the movements in the file.
         </p>
         <button type="submit"
-          class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
+          class="hcs-btn hcs-btn-primary">
           <i class="bi bi-upload"></i> Upload and read
         </button>
       </div>
@@ -125,7 +125,7 @@
       No statements have been imported yet.
     </div>
   <% } else { %>
-    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+    <div class="hcs-card overflow-x-auto">
       <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
         <thead class="bg-gray-50 dark:bg-gray-800">
           <tr>
@@ -176,7 +176,7 @@
               </td>
               <td class="px-4 py-3 text-right">
                 <a href="/bank/statements/<%= imp.uuid %>"
-                  class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">
+                  class="hcs-btn hcs-btn-secondary hcs-btn-sm">
                   Open
                 </a>
               </td>

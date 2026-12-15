@@ -86,8 +86,7 @@
                 </td>
                 <td class="px-4 py-3 text-right">
                   <a href="/accountant/lines/<%= g.transaction.AccountId %>/<%= g.transaction.Id %>"
-                     class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700
-                            bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">Open</a>
+                     class="hcs-btn hcs-btn-secondary hcs-btn-sm">Open</a>
                 </td>
               </tr>
             <% }) %>
@@ -112,7 +111,7 @@
       <p class="text-sm text-gray-700 dark:text-gray-300">Every line has either a document or a rule behind it.</p>
     </div>
   <% } else { %>
-    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+    <div class="hcs-card overflow-x-auto">
       <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
         <thead class="bg-gray-50 dark:bg-gray-800">
           <tr>
@@ -134,8 +133,7 @@
               <td class="px-4 py-3 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400"><%= l.AccountId %></td>
               <td class="px-4 py-3 text-right">
                 <a href="/accountant/lines/<%= l.AccountId %>/<%= l.Id %>"
-                   class="text-xs px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700
-                          bg-white dark:bg-gray-900 hover:bg-green-600 hover:text-white transition">Open</a>
+                   class="hcs-btn hcs-btn-secondary hcs-btn-sm">Open</a>
               </td>
             </tr>
           <% }) %>

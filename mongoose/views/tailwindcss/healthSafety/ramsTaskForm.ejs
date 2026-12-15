@@ -15,7 +15,7 @@
   <form method="POST" action="<%= action %>" class="space-y-5">
     <%- include('../partials/csrfHidden') %>
 
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-4">
+    <div class="hcs-card p-5 space-y-4">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">The work</h2>
       <div class="grid sm:grid-cols-3 gap-4">
         <div class="sm:col-span-2">
@@ -34,7 +34,7 @@
     </div>
 
     <!-- Hazards -->
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-3">
+    <div class="hcs-card p-5 space-y-3">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Hazards</h2>
       <p class="text-sm text-gray-700 dark:text-gray-300">Score each hazard 1 to 5 for likelihood and severity, before and after the controls. Risk = likelihood × severity: 1-4 Low, 5-9 Medium, 10-16 High, 20-25 Very high. List controls in order: remove the hazard, use something safer, guard or separate, then procedures, then PPE. A row left without a hazard is ignored; use <strong>Save and add more rows</strong> for more.</p>
       <div class="space-y-4">
@@ -82,7 +82,7 @@
     </div>
 
     <!-- Method -->
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-4">
+    <div class="hcs-card p-5 space-y-4">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Method</h2>
       <div>
         <label for="steps" class="<%= labelCls %>">Steps of the work, one per line</label>
@@ -104,7 +104,7 @@
     <!-- Lists -->
     <div class="grid md:grid-cols-3 gap-5">
       <% [['PPE', 'ppe', options.RAMS_PPE, task.ppe], ['Cards and training needed', 'requiredTraining', options.TRAINING_TYPES, task.requiredTraining], ['Other assessments it needs', 'linkedAssessments', options.LINKED_ASSESSMENTS, task.linkedAssessments]].forEach(([heading, name, opts, current]) => { %>
-        <fieldset class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+        <fieldset class="hcs-card p-5">
           <legend class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 px-1"><%= heading %></legend>
           <div class="space-y-1 mt-2">
             <% opts.forEach((o) => { %>
@@ -115,14 +115,14 @@
       <% }) %>
     </div>
 
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+    <div class="hcs-card p-5">
       <label for="notes" class="<%= labelCls %>">Notes</label>
       <textarea id="notes" name="notes" rows="2" maxlength="2000" class="w-full <%= inputCls %>"><%= task.notes || '' %></textarea>
     </div>
 
     <div class="flex flex-wrap gap-3">
-      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save draft</button>
-      <button type="submit" name="more" value="1" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">Save and add more rows</button>
+      <button type="submit" class="hcs-btn hcs-btn-primary">Save draft</button>
+      <button type="submit" name="more" value="1" class="hcs-btn hcs-btn-secondary">Save and add more rows</button>
     </div>
   </form>
 </div>

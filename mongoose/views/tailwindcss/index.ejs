@@ -4,8 +4,7 @@
   <% if (isAuthenticated) { %>
 
     <!-- Welcome + Holiday -->
-    <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-      <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+    <div class="hcs-card overflow-hidden">
       <div class="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Welcome, <%= firstName %>.</h1>
@@ -64,7 +63,7 @@
     <% } %>
 
     <% if (isAuthenticated) { %>
-    <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+    <div class="hcs-card overflow-hidden">
       <div class="border-b border-gray-200 dark:border-gray-700 px-6 py-3 font-semibold text-sm text-gray-900 dark:text-gray-100 flex items-center justify-between gap-2">
         <span class="flex items-center gap-2"><i class="bi bi-speedometer2 text-green-600 dark:text-green-400"></i> Overviews</span>
         <a href="/home/customise" class="text-xs font-medium text-green-700 dark:text-green-400 hover:underline inline-flex items-center gap-1 py-1 -my-1"><i class="bi bi-sliders" aria-hidden="true"></i> Customise home</a>
@@ -87,7 +86,7 @@
 
     <!-- Frequently Visited -->
     <% if (frequentPages && frequentPages.length > 0) { %>
-    <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+    <div class="hcs-card overflow-hidden">
       <div class="border-b border-gray-200 dark:border-gray-700 px-6 py-3 font-semibold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-2">
         <i class="bi bi-clock-history text-green-600 dark:text-green-400"></i> Frequently Visited
       </div>
@@ -103,7 +102,7 @@
     <% } %>
 
     <!-- Tasks -->
-    <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+    <div class="hcs-card overflow-hidden">
       <div class="border-b border-gray-200 dark:border-gray-700 px-6 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
         <div class="flex items-center gap-3 flex-grow">
           <span class="font-bold text-gray-900 dark:text-gray-100">Your Tasks</span>
@@ -123,7 +122,7 @@
           <a href="/tasks" class="inline-block py-1 -my-1 text-xs text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 hover:underline">View all</a>
           <% } %>
           <% if (_tl.create) { %>
-          <a href="<%= linkTo('task', null, 'create') %>" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 transition"><i class="bi bi-plus-lg"></i> New Task</a>
+          <a href="<%= linkTo('task', null, 'create') %>" class="hcs-btn hcs-btn-primary hcs-btn-sm"><i class="bi bi-plus-lg"></i> New Task</a>
           <% } %>
         </div>
       </div>
@@ -140,7 +139,7 @@
           <input type="date" id="qt-due" name="dueDate"
                  class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-sm text-gray-900 dark:text-gray-100 px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none">
         </div>
-        <button type="submit" class="inline-flex items-center gap-1 px-4 py-2 text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 transition whitespace-nowrap">
+        <button type="submit" class="hcs-btn hcs-btn-primary whitespace-nowrap">
           <i class="bi bi-plus-lg"></i> Add
         </button>
       </form>
@@ -182,17 +181,15 @@
     <div class="grid gap-6 items-start <%= _features.length ? 'lg:grid-cols-[minmax(19rem,22rem)_1fr]' : 'max-w-xl mx-auto' %>">
 
       <%#
-        Both panes are the same card: accent bar, a small header row (icon + title),
+        Both panes are the same card: a small header row (icon + title),
         then the body. Signed out, home is the sign-in page, so nobody is sent elsewhere
         to log in; the form is the one the login page uses.
       %>
-      <% const _card = 'bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden'; %>
-      <% const _bar = 'h-1.5 bg-gradient-to-r from-green-500 to-emerald-400'; %>
+      <% const _card = 'hcs-card overflow-hidden'; %>
       <% const _head = 'border-b border-gray-200 dark:border-gray-700 px-5 py-3 font-semibold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-2'; %>
 
       <!-- Left pane: sign in. Stays in view while the features scroll. -->
       <section aria-labelledby="sign-in" class="lg:sticky lg:top-6 <%= _card %>">
-        <div class="<%= _bar %>"></div>
         <div class="<%= _head %>">
           <i class="bi bi-box-arrow-in-right text-green-600 dark:text-green-400" aria-hidden="true"></i>
           <h1 id="sign-in">Log in</h1>
@@ -213,7 +210,6 @@
       <% if (_features.length) { %>
       <!-- Right pane: everything this company uses (publicFeaturesConfig, filtered by publicFeaturesService) -->
       <section aria-labelledby="whats-inside" class="<%= _card %>">
-        <div class="<%= _bar %>"></div>
         <div class="<%= _head %>">
           <i class="bi bi-grid text-green-600 dark:text-green-400" aria-hidden="true"></i>
           <h2 id="whats-inside">What's inside</h2>

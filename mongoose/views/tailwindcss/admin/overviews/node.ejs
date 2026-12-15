@@ -5,7 +5,7 @@
 <%
   const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
   const _small = 'text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
-  const _card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-4';
+  const _card = 'hcs-card p-6 space-y-4';
   const _h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
   const _label = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
   const hasModel = !!node.model;
@@ -357,14 +357,14 @@
       </section>
     <% } %>
 
-    <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save</button>
+    <button type="submit" class="hcs-btn hcs-btn-primary">Save</button>
   </form>
 
   <% if (changed || custom) { %>
     <form method="POST" action="/admin/overviews/node/<%= encodeURIComponent(node.id) %>/reset" class="flex flex-wrap items-center justify-between gap-3 border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 rounded-xl px-4 py-3">
       <%- include('../../partials/csrfHidden') %>
       <span class="text-sm text-red-700 dark:text-red-400"><%= custom ? 'Delete this overview and take it out of its areas.' : 'Undo every change to this overview and use the built-in settings.' %></span>
-      <button type="submit" class="text-sm bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition"><%= custom ? 'Delete overview' : 'Reset to default' %></button>
+      <button type="submit" class="hcs-btn hcs-btn-danger"><%= custom ? 'Delete overview' : 'Reset to default' %></button>
     </form>
   <% } %>
 </div>

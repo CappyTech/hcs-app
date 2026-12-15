@@ -3,7 +3,7 @@
   ramsSignController. Works signed out.
 %>
 <div class="hcs-page hcs-page-form">
-  <div id="rams-sign-result" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 text-center space-y-3">
+  <div id="rams-sign-result" class="hcs-card p-6 text-center space-y-3">
     <i class="bi <%= ok ? 'bi-check-circle text-green-600' : 'bi-link-45deg text-amber-600' %> text-4xl" aria-hidden="true"></i>
     <p class="text-base text-gray-800 dark:text-gray-200"><%= message %></p>
     <% if (ok) { %><p class="text-sm text-gray-500 dark:text-gray-400">You can close this page.</p><% } %>

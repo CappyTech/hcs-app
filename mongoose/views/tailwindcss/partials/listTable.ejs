@@ -110,12 +110,13 @@
   %>
   <%- include('_page-header', { pageHeader: { title: title || 'Data Table', crumbs: _listCrumbs, customise: true, slot: true } }) %>
           <% if (typeof canModel === 'function' && typeof modelName !== 'undefined' && canModel(modelName, 'c') && (typeof canCreate === 'undefined' || canCreate)) { %>
-            <a href="<%= linkTo(modelName, null, 'create') %>" class="inline-flex items-center gap-1.5 text-white text-sm px-3 py-1.5 rounded-lg shadow-sm bg-green-600 hover:bg-green-700 transition">
+            <a href="<%= linkTo(modelName, null, 'create') %>" class="hcs-btn hcs-btn-primary hcs-btn-sm">
               <i class="bi bi-plus-circle"></i> New
             </a>
           <% } %>
           <% hdrActions.forEach(a => { %>
-            <a href="<%= a.href %>" class="inline-flex items-center gap-1.5 text-white text-sm px-3 py-1.5 rounded-lg shadow-sm <%= a.class || 'bg-green-600 hover:bg-green-700' %> transition">
+            <%# The New button is the header's primary action; extra header actions are secondary unless one sets primary: true. %>
+            <a href="<%= a.href %>" class="hcs-btn hcs-btn-sm <%= a.primary ? 'hcs-btn-primary' : 'hcs-btn-secondary' %>">
               <% if (a.icon) { %><i class="<%= a.icon %>"></i><% } %> <%= a.label %>
             </a>
           <% }) %>
@@ -143,7 +144,7 @@
       <a href="<%= _activeView.clearHref %>" class="font-medium text-blue-700 dark:text-blue-300 hover:underline">Show all</a>
     </div>
   <% } %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
       <div class="flex flex-col lg:flex-row justify-end items-start lg:items-center gap-4 lg:gap-6 mb-6">
         <div class="flex flex-wrap items-center gap-4">
@@ -201,7 +202,7 @@
               class="text-sm border rounded-lg px-3 py-1.5 w-48 bg-white dark:bg-gray-800 dark:text-gray-200 border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-green-500">
 
         <button type="submit"
-                class="text-sm bg-green-600 text-white px-4 py-1.5 rounded-lg hover:bg-green-700 transition shadow-sm">
+                class="hcs-btn hcs-btn-primary hcs-btn-sm">
           Apply
         </button>
 
@@ -276,7 +277,7 @@
           </div>
 
           <div class="flex gap-2 mt-3">
-            <button type="submit" class="text-sm bg-green-600 text-white px-4 py-1.5 rounded-lg hover:bg-green-700 transition shadow-sm">Apply filters</button>
+            <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">Apply filters</button>
             <% if (_hasActiveFilters) { %>
               <a href="<%= _clearUrl %>" class="text-sm text-gray-500 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-red-300 transition inline-flex items-center gap-1">
                 <i class="bi bi-x-circle"></i> Clear
@@ -361,7 +362,7 @@
         <span class="flex flex-wrap items-center gap-2">
           <% if (_bulkApprove) { %>
           <button type="submit" x-bind="submitBtn" formaction="<%= bulkApproveAction %>" id="bulk-approve-btn"
-            class="inline-flex items-center gap-1.5 text-sm bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg shadow-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
+            class="hcs-btn hcs-btn-primary hcs-btn-sm">
             <i class="bi bi-check2-all"></i> Approve selected
           </button>
           <% } %>
@@ -375,17 +376,17 @@
           <% } %>
           <% if (_bulkDel && _av && _av.active && _av.restoreAction) { %>
           <button type="submit" x-bind="submitBtn" formaction="<%= _av.restoreAction %>" id="bulk-restore-btn"
-            class="inline-flex items-center gap-1.5 text-sm bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg shadow-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
+            class="hcs-btn hcs-btn-primary hcs-btn-sm">
             <i class="bi bi-arrow-counterclockwise"></i> Restore selected
           </button>
           <% } else if (_bulkDel && _av) { %>
           <button type="submit" x-bind="submitBtn" formaction="<%= bulkDeleteAction %>" id="bulk-archive-btn"
-            class="inline-flex items-center gap-1.5 text-sm bg-gray-700 hover:bg-gray-800 text-white px-3 py-1.5 rounded-lg shadow-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
+            class="hcs-btn hcs-btn-secondary hcs-btn-sm">
             <i class="bi bi-archive"></i> Archive selected…
           </button>
           <% } else if (_bulkDel) { %>
           <button type="submit" x-bind="submitBtn" formaction="<%= bulkDeleteAction %>"
-            class="inline-flex items-center gap-1.5 text-sm bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg shadow-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed">
+            class="hcs-btn hcs-btn-danger hcs-btn-sm">
             <i class="bi bi-trash"></i> Delete selected…
           </button>
           <% } %>

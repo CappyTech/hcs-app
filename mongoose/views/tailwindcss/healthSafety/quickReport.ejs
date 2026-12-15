@@ -27,7 +27,7 @@
     <% }) %>
   </nav>
 
-  <form method="POST" action="/accident-report/quick" enctype="multipart/form-data" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 sm:p-5 space-y-4">
+  <form method="POST" action="/accident-report/quick" enctype="multipart/form-data" class="hcs-card p-4 sm:p-5 space-y-4">
     <%- include('../partials/csrfHidden') %>
     <input type="hidden" name="category" value="<%= kind %>">
     <% if (from) { %><input type="hidden" name="from" value="site-day"><% } %>
@@ -86,7 +86,7 @@
       </fieldset>
     <% } %>
 
-    <button type="submit" class="w-full text-base bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-xl shadow-sm font-medium transition">Send report</button>
+    <button type="submit" class="w-full hcs-btn hcs-btn-primary text-base py-3">Send report</button>
     <p class="text-xs text-center text-gray-500 dark:text-gray-400">Only Health &amp; Safety and admins can read it. <a href="/accident-report/mine" class="underline">My reports</a></p>
   </form>
 </div>

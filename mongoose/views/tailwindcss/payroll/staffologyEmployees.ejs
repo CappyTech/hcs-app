@@ -12,7 +12,7 @@
   } }) %>
 
   <% if (locals.staffologyMode) { %>
-  <div class="flex flex-wrap items-center justify-between gap-3 border border-gray-200 dark:border-gray-700 rounded-xl p-4 bg-white dark:bg-gray-900">
+  <div class="hcs-card flex flex-wrap items-center justify-between gap-3 p-4">
     <p class="text-sm text-gray-700 dark:text-gray-300">
       Linked employees take their pay rate from Staffology (hourly, or daily for people paid by the day).
       It is copied when they are linked and every hour after that, and can't be edited in hcs-app.
@@ -20,7 +20,7 @@
     <% if (isAdmin) { %>
       <form method="POST" action="/payroll/staffology/employees/sync-rates">
         <%- include('../partials/csrfHidden') %>
-        <button type="submit" class="text-sm px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">
+        <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">
           <i class="bi bi-arrow-repeat mr-1" aria-hidden="true"></i>Update rates from Staffology
         </button>
       </form>
@@ -39,7 +39,7 @@
       </div>
     <% } %>
 
-    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+    <div class="hcs-card overflow-x-auto">
       <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
         <thead class="bg-gray-50 dark:bg-gray-800">
           <tr>
@@ -82,7 +82,7 @@
                         <option value="<%= c.uuid %>" <%= suggestion && c.uuid === suggestion.uuid ? 'selected' : '' %>><%= c.name %><%= suggestion && c.uuid === suggestion.uuid ? ' (suggested)' : '' %><%= c.status === 'inactive' ? ' (inactive)' : '' %></option>
                       <% }) %>
                     </select>
-                    <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">Link</button>
+                    <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">Link</button>
                   </form>
                 <% } else if (isAdmin) { %>
                   <span class="text-xs text-amber-700 dark:text-amber-400">Not linked.</span>

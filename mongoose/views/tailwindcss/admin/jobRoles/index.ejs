@@ -16,7 +16,7 @@
 
   <section class="space-y-3">
     <% roles.forEach((r) => { %>
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+      <div class="hcs-card p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <a href="/settings/people/roles/<%= encodeURIComponent(r.slug) %>" class="font-semibold text-gray-900 dark:text-gray-100 hover:text-green-700 dark:hover:text-green-400"><%= r.label %></a>
@@ -35,7 +35,7 @@
     <% }) %>
   </section>
 
-  <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-3">
+  <section class="hcs-card p-5 space-y-3">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Add a job role</h2>
     <form method="POST" action="/admin/job-roles" class="flex flex-col sm:flex-row gap-3 sm:items-end">
       <%- include('../../partials/csrfHidden') %>
@@ -43,7 +43,7 @@
         <span class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Name</span>
         <input name="label" required maxlength="60" placeholder="e.g. Site Manager" class="<%= _input %>">
       </label>
-      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Add</button>
+      <button type="submit" class="hcs-btn hcs-btn-primary">Add</button>
     </form>
     <p class="text-xs text-gray-500 dark:text-gray-400">Type the name as people say it, such as Site Manager; the app takes care of the rest. A new job role starts turned off with no areas. Give it its areas, then turn it on and add it to people from their user page.</p>
   </section>

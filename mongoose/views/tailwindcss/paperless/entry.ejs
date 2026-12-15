@@ -29,7 +29,7 @@ const err = (name) => errors && errors[name];
 const val = (v) => (v == null ? '' : v);
 const inputCls = (name) => `w-full text-sm border ${err(name) ? 'border-red-400 dark:border-red-600' : 'border-gray-300 dark:border-gray-600'} rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent disabled:opacity-60`;
 const labelCls = 'block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1';
-const smallBtn = 'inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition';
+const smallBtn = 'hcs-btn hcs-btn-secondary hcs-btn-sm';
 const railHead = 'text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2';
 const disabled = locked ? 'disabled' : '';
 // Only a queue the document is actually in (In KashFlow, credit notes and reviewed statements are in none)
@@ -151,7 +151,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
   <div <%- panelAttr('entry') %> class="grid gap-4 lg:grid-cols-12 items-start">
     <%# ── Rail: where it is, who it's from, what needs attention ── %>
     <aside class="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-20 space-y-4 text-sm text-gray-700 dark:text-gray-300" data-rail>
-      <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+      <section class="hcs-card p-4">
         <h2 class="<%= railHead %>">Progress</h2>
         <ol class="space-y-2">
           <% steps.forEach((s) => { %>
@@ -167,7 +167,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
         </ol>
       </section>
 
-      <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 space-y-1.5">
+      <section class="hcs-card p-4 space-y-1.5">
         <h2 class="<%= railHead %>">Supplier</h2>
         <div class="font-medium text-gray-900 dark:text-white break-words"><%= doc.correspondent?.name || '—' %></div>
         <% if (kind === 'invoice' && doc.correspondent?.id != null) { %>
@@ -224,7 +224,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
         <% } %>
       </section>
 
-      <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 space-y-2" data-checks>
+      <section class="hcs-card p-4 space-y-2" data-checks>
         <h2 class="<%= railHead %>">Checks</h2>
         <% if (!checks.length) { %>
           <p class="text-xs text-gray-400"><i class="bi bi-check2-circle text-green-600"></i> Nothing flagged.</p>
@@ -248,7 +248,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
       </section>
 
       <% if (kind === 'invoice') { %>
-        <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 space-y-3 text-xs" data-more-actions>
+        <section class="hcs-card p-4 space-y-3 text-xs" data-more-actions>
           <h2 class="<%= railHead %>">Also</h2>
 
           <%# Credit note (PB-9, PB-12) %>
@@ -331,7 +331,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
         </section>
       <% } %>
 
-      <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4" data-notifications>
+      <section class="hcs-card p-4" data-notifications>
         <h2 class="<%= railHead %>">Notifications</h2>
         <% if ((locals.notifyMode || 'shadow') === 'shadow') { %>
           <p class="text-xs text-gray-400 mb-2">Shadow mode: hcs-app records what it would send, and Paperless still does the sending.<% if (locals.isAdmin) { %> <a href="/settings/how-things-work/document-emails" class="underline hover:no-underline">Configure</a><% } %></p>
@@ -359,7 +359,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
 
     <%# ── Document ── %>
     <div class="<%= COLS.doc %> lg:sticky lg:top-20 space-y-3">
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+      <div class="hcs-card">
         <div class="flex items-center gap-2 px-4 py-2 border-b border-gray-100 dark:border-gray-700">
           <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mr-auto">Document</h2>
           <button type="button" id="pdf-highlights-toggle" hidden aria-pressed="true" title="Boxes around what hcs-app read off the document" class="hcs-highlights-toggle text-xs px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 mr-2"><i class="bi bi-bounding-box"></i> Highlights</button>
@@ -378,7 +378,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
         </div>
       </div>
 
-      <details class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+      <details class="hcs-card">
         <summary class="cursor-pointer px-4 py-2 font-semibold text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">OCR text</summary>
         <div class="px-4 pb-4">
           <% if (doc.ocrText) { %>
@@ -393,7 +393,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
     <%# ── Entry ── %>
     <div class="<%= COLS.form %> space-y-4">
       <% if (kind === 'invoice') { %>
-        <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/entry" data-suggest-form data-values-source="<%= values.source || '' %>" data-cis-rate="<%= locals.cis?.ratePct ?? '' %>" data-paperless-id="<%= doc.paperlessId %>" data-layout="<%= JSON.stringify(locals.readerLayout || {}) %>" data-labels="<%= JSON.stringify(locals.labels || {}) %>" data-due-terms="<%= JSON.stringify(locals.dueTerms || null) %>" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 space-y-4">
+        <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/entry" data-suggest-form data-values-source="<%= values.source || '' %>" data-cis-rate="<%= locals.cis?.ratePct ?? '' %>" data-paperless-id="<%= doc.paperlessId %>" data-layout="<%= JSON.stringify(locals.readerLayout || {}) %>" data-labels="<%= JSON.stringify(locals.labels || {}) %>" data-due-terms="<%= JSON.stringify(locals.dueTerms || null) %>" class="hcs-card p-4 space-y-4">
           <%- include('../partials/csrfHidden') %>
           <div class="flex items-center gap-2">
             <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mr-auto"><%= locals.subcontractor ? 'Subcontractor invoice' : 'Invoice' %></h2>
@@ -519,11 +519,11 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
 
           <% if (!locked) { %>
             <div class="flex flex-wrap gap-2 pt-3 border-t border-gray-100 dark:border-gray-700">
-              <button type="submit" name="action" value="save" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save</button>
-              <button type="submit" name="action" value="addLine" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm"><i class="bi bi-plus-lg"></i> Add line</button>
+              <button type="submit" name="action" value="save" class="hcs-btn <%= state === 'awaiting_entry' ? 'hcs-btn-secondary' : 'hcs-btn-primary' %>">Save</button>
+              <button type="submit" name="action" value="addLine" class="hcs-btn hcs-btn-secondary hcs-btn-sm"><i class="bi bi-plus-lg"></i> Add line</button>
               <button type="button" data-clear-entry title="Empty every box, header and lines. Nothing changes until you save." class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-300 dark:border-red-700 bg-white dark:bg-gray-900 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium transition shadow-sm"><i class="bi bi-eraser"></i> Clear entry</button>
               <% if (state === 'awaiting_entry') { %>
-                <button type="submit" name="action" value="complete" class="ml-auto text-sm bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition"><i class="bi bi-check2"></i> Complete entry</button>
+                <button type="submit" name="action" value="complete" class="hcs-btn hcs-btn-primary ml-auto"><i class="bi bi-check2"></i> Complete entry</button>
               <% } %>
             </div>
             <% if (state === 'awaiting_entry') { %>
@@ -533,7 +533,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
         </form>
 
       <% } else if (kind === 'bank') { const b = values.bank || {}; %>
-        <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/entry" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 space-y-4">
+        <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/entry" class="hcs-card p-4 space-y-4">
           <%- include('../partials/csrfHidden') %>
           <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Bank statement</h2>
           <% if (values.source === 'paperless' && (b.accountId || b.periodStart)) { %>
@@ -561,11 +561,11 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
               <input id="bankClosing" name="bank[closingBalance]" inputmode="decimal" value="<%= val(b.closingBalance) %>" class="<%= inputCls('bank.closingBalance') %>">
             </div>
           </div>
-          <button type="submit" name="action" value="save" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save</button>
+          <button type="submit" name="action" value="save" class="hcs-btn hcs-btn-primary">Save</button>
         </form>
 
       <% } else if (kind === 'statement') { %>
-        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 text-sm text-gray-700 dark:text-gray-300 space-y-3">
+        <div class="hcs-card p-4 text-sm text-gray-700 dark:text-gray-300 space-y-3">
           <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Supplier statement</h2>
           <% if (doc.statementReviewed) { %>
             <p><i class="bi bi-check-circle-fill text-green-600"></i> Reviewed<%= doc.statementReviewedChanged?.at ? ` on ${day(doc.statementReviewedChanged.at)}` : '' %><%= doc.statementReviewedChanged?.by?.name ? ` by ${doc.statementReviewedChanged.by.name}` : '' %>.</p>
@@ -573,7 +573,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
             <p>Statements have no fields to enter. Check it against KashFlow below, then mark it reviewed: that takes it out of Statements to Review, sends the statement email and records how it stood.</p>
             <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/reviewed">
               <%- include('../partials/csrfHidden') %>
-              <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition"><i class="bi bi-check2"></i> Mark reviewed</button>
+              <button type="submit" class="hcs-btn hcs-btn-primary"><i class="bi bi-check2"></i> Mark reviewed</button>
             </form>
           <% } %>
         </div>
@@ -601,7 +601,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
             <% if (st?.at) { %><span class="text-xs text-gray-500 dark:text-gray-400">checked <%= when(st.at) %></span><% } %>
             <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/statement-check">
               <%- include('../partials/csrfHidden') %>
-              <button type="submit" class="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition shadow-sm"><i class="bi bi-arrow-repeat"></i> Check again</button>
+              <button type="submit" class="hcs-btn hcs-btn-secondary hcs-btn-sm"><i class="bi bi-arrow-repeat"></i> Check again</button>
             </form>
           </div>
 
@@ -725,7 +725,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
             const columnMarks = columns.filter((c) => c.box && c.box.y != null).map((c) => ({ key: `col:${c.role}`, box: c.box, label: `${COLUMN_LABEL[c.role]}${c.taught ? ' (pointed out)' : ''}` }));
             const canTeach = doc.correspondent?.id != null;
             const kindNow = st.openItemsTaught === true ? 'open' : st.openItemsTaught === false ? 'running' : 'auto';
-            const btn = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition';
+            const btn = 'hcs-btn hcs-btn-secondary hcs-btn-sm';
           %>
             <div hidden data-statement-marks="<%= JSON.stringify(lineMarks) %>" data-statement-columns="<%= JSON.stringify(columnMarks) %>"></div>
             <details class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900" data-statement-teach data-paperless-id="<%= doc.paperlessId %>" data-source="<%= st.source || 'text' %>">
@@ -774,7 +774,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
 
   <% if (hasAudit) { %>
     <%# ── Audit log (admin): everything that happened to this document, newest first ── %>
-    <div <%- panelAttr('audit') %> x-cloak class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm" data-audit-log>
+    <div <%- panelAttr('audit') %> x-cloak class="hcs-card" data-audit-log>
       <div class="px-4 py-3 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-3">
         <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mr-auto">Audit log</h2>
         <span class="text-xs text-gray-400 flex items-center gap-3">

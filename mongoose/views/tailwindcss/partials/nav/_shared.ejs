@@ -21,7 +21,7 @@
 
 <% } else if (_part === 'create') { %>
   <% if (_nav.create) { %>
-  <a href="<%= _nav.create.href %>" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-green-600 hover:bg-green-700 text-white shadow-sm transition whitespace-nowrap shrink-0" <%- _nav.create.active ? 'aria-current="page"' : '' %> data-nav-item data-nav-label="<%= _nav.create.label.toLowerCase() %>">
+  <a href="<%= _nav.create.href %>" class="hcs-btn hcs-btn-primary hcs-btn-sm whitespace-nowrap shrink-0" <%- _nav.create.active ? 'aria-current="page"' : '' %> data-nav-item data-nav-label="<%= _nav.create.label.toLowerCase() %>">
     <i class="bi bi-plus-lg" aria-hidden="true"></i>
     <span class="<%= typeof createLabelClass !== 'undefined' ? createLabelClass : '' %>"><%= _nav.create.label %></span>
   </a>

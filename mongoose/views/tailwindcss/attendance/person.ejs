@@ -27,19 +27,19 @@
 
   <%# Totals for the period %>
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Days worked</div>
       <div class="mt-1 text-2xl font-bold tabular-nums text-gray-900 dark:text-white"><%= totals.worked %></div>
       <div class="text-xs text-gray-500 dark:text-gray-400">Work and training, of <%= totals.days %> recorded</div>
     </div>
     <% if (showHours) { %>
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+      <div class="hcs-card p-4">
         <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Hours</div>
         <div class="mt-1 text-2xl font-bold tabular-nums text-gray-900 dark:text-white"><%= hrs(totals.hours) %></div>
         <div class="text-xs text-gray-500 dark:text-gray-400">Recorded on these days</div>
       </div>
     <% } %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+    <div class="hcs-card p-4">
       <div class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Approved</div>
       <div class="mt-1 text-2xl font-bold tabular-nums text-green-700 dark:text-green-400"><%= totals.approved %></div>
       <div class="text-xs text-gray-500 dark:text-gray-400">Final; payroll counts these</div>
@@ -69,7 +69,7 @@
 
   <div class="space-y-6">
     <% weeks.forEach((w) => { %>
-      <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+      <section class="hcs-card overflow-hidden">
         <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
           <h2 class="font-semibold text-sm text-gray-900 dark:text-gray-100">Week of <%= fmt(w.monday) %></h2>
           <div class="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-4 gap-y-1">

@@ -20,7 +20,7 @@
     <input type="hidden" name="t" value="<%= token %>">
     <% for (let i = 0; i < rows; i++) { %>
       <% if (i === 3) { %><details class="space-y-4"><summary class="text-sm font-medium text-green-700 dark:text-green-400 cursor-pointer">More cards</summary><% } %>
-      <fieldset class="card-row bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 <%= i >= 3 ? 'mt-4' : '' %>">
+      <fieldset class="card-row hcs-card p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 <%= i >= 3 ? 'mt-4' : '' %>">
         <legend class="text-sm font-semibold text-gray-800 dark:text-gray-200 px-1">Card <%= i + 1 %></legend>
         <label class="block">
           <span class="<%= _label %>">Operative's name</span>
@@ -49,6 +49,6 @@
     <% } %>
     <% if (rows > 3) { %></details><% } %>
     <p class="text-xs text-gray-500 dark:text-gray-400">Photos up to <%= photoMb %> MB each. Location data is removed. The cards are kept as your firm's training records and checked by us.</p>
-    <button type="submit" class="w-full text-base bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-xl shadow-sm font-medium transition">Send the cards</button>
+    <button type="submit" class="w-full hcs-btn hcs-btn-primary text-base py-3">Send the cards</button>
   </form>
 </div>

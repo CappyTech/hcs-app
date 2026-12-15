@@ -18,7 +18,7 @@
   <% } %>
 
   <% if (!result.problems.length) { %>
-    <div id="data-check-clear" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 text-sm text-gray-700 dark:text-gray-300">
+    <div id="data-check-clear" class="hcs-card p-6 text-sm text-gray-700 dark:text-gray-300">
       <i class="bi bi-check-circle text-green-600" aria-hidden="true"></i>
       No problems found across <%= result.checked %> kinds of record.
     </div>
@@ -27,7 +27,7 @@
       <strong><%= result.total %></strong> problem<%= result.total === 1 ? '' : 's' %> across <%= result.checked %> kinds of record checked.
     </p>
     <% result.problems.forEach((p) => { %>
-      <section class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-3">
+      <section class="hcs-card p-6 space-y-3">
         <div class="flex items-center justify-between gap-3">
           <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100"><%= p.title %></h2>
           <% if (p.listPath) { %><a href="<%= p.listPath %>" class="text-sm text-green-700 dark:text-green-400 hover:underline whitespace-nowrap">Open list</a><% } %>

@@ -23,7 +23,7 @@
       You have no notifications.
     </div>
   <% } else { %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+    <div class="hcs-card overflow-hidden">
       <div class="divide-y divide-gray-100 dark:divide-gray-700">
         <% _items.forEach(function (n) { const isUnread = !n.readAt; %>
         <div class="flex items-start gap-4 px-4 py-3 <%= isUnread ? 'bg-green-50/60 dark:bg-green-900/10' : '' %> hover:bg-gray-50 dark:hover:bg-gray-800" data-notification="<%= n.uuid %>" data-read="<%= isUnread ? 'false' : 'true' %>">
@@ -44,7 +44,7 @@
             <% if (n.link) { %>
             <form method="POST" action="/notifications/<%= encodeURIComponent(n.uuid) %>/open">
               <%- include('../partials/csrfHidden') %>
-              <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">
+              <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">
                 Open
               </button>
             </form>
@@ -53,7 +53,7 @@
             <form method="POST" action="/notifications/<%= encodeURIComponent(n.uuid) %>/read">
               <%- include('../partials/csrfHidden') %>
               <input type="hidden" name="page" value="<%= _page %>">
-              <button type="submit" class="text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition">
+              <button type="submit" class="hcs-btn hcs-btn-secondary hcs-btn-sm">
                 Mark as read
               </button>
             </form>

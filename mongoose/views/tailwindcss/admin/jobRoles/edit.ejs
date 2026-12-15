@@ -14,7 +14,7 @@
     intro: `${custom ? 'Added here.' : (changed ? 'Built-in job role, changed here.' : 'Built-in job role.')} ${holders} ${holders === 1 ? 'person holds' : 'people hold'} it.`,
   } }) %>
 
-  <form method="POST" action="/admin/job-roles/<%= encodeURIComponent(slug) %>" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-6">
+  <form method="POST" action="/admin/job-roles/<%= encodeURIComponent(slug) %>" class="hcs-card p-6 space-y-6">
     <%- include('../../partials/csrfHidden') %>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -94,7 +94,7 @@
     </div>
 
     <div class="flex justify-end">
-      <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save</button>
+      <button type="submit" class="hcs-btn hcs-btn-primary">Save</button>
     </div>
   </form>
 
@@ -104,7 +104,7 @@
       <p class="text-sm text-red-800 dark:text-red-300">
         <%= custom ? 'Delete this job role. Only possible once nobody holds it.' : 'Put this job role back to its built-in settings.' %>
       </p>
-      <button type="submit" class="text-sm bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition"><%= custom ? 'Delete' : 'Reset to default' %></button>
+      <button type="submit" class="hcs-btn hcs-btn-danger"><%= custom ? 'Delete' : 'Reset to default' %></button>
     </form>
   <% } %>
 </div>

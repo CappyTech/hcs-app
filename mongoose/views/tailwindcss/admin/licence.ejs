@@ -22,7 +22,7 @@
   } }) %>
 
   <!-- Current state -->
-  <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6 space-y-4">
+  <div class="hcs-card p-6 space-y-4">
     <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium <%= tone %>"><%= stateLabel %></span>
 
     <% if (!status.enforced) { %>
@@ -50,7 +50,7 @@
   </div>
 
   <!-- Modules -->
-  <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
       <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Modules</h2>
       <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Paid add-ons need the licence. Anything the licence includes can still be switched off under <a href="/settings/system/all-settings" class="underline">Configuration → Modules</a>.</p>
@@ -77,7 +77,7 @@
 
   <% if (status.enforced) { %>
   <!-- Check-in -->
-  <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6 space-y-3">
+  <div class="hcs-card p-6 space-y-3">
     <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">hcs-control check-in</h2>
     <% if (!checkInConfigured) { %>
       <p class="text-sm text-gray-600 dark:text-gray-400">This deployment is not connected to hcs-control (CONTROL_PLANE_URL and CONTROL_PLANE_TOKEN), so licences have to be pasted below.</p>
@@ -101,7 +101,7 @@
   </div>
 
   <!-- Paste -->
-  <form method="POST" action="/admin/licence" class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6 space-y-4">
+  <form method="POST" action="/admin/licence" class="hcs-card p-6 space-y-4">
     <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
     <div>
       <label for="licence" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Install a licence key</label>
@@ -109,7 +109,7 @@
       <textarea id="licence" name="licence" rows="4" required spellcheck="false" autocomplete="off"
                 class="mt-2 w-full font-mono text-xs rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-green-500"></textarea>
     </div>
-    <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 shadow-sm transition">
+    <button type="submit" class="hcs-btn hcs-btn-primary">
       <i class="bi bi-patch-check"></i> Install licence
     </button>
   </form>

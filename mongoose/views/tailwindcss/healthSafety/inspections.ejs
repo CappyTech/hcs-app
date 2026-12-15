@@ -24,11 +24,11 @@
   <% if (only) { %><p><a href="/inspect" class="text-sm text-green-700 dark:text-green-400 hover:underline">← All sites</a></p><% } %>
 
   <% if (!allSites.length) { %>
-    <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6"><%= sitesOnly ? 'No open site names you as a site manager.' : 'There are no open sites.' %></p>
+    <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 hcs-card p-6"><%= sitesOnly ? 'No open site names you as a site manager.' : 'There are no open sites.' %></p>
   <% } %>
 
   <% sites.forEach((s) => { %>
-    <section id="site-<%= s.uuid %>" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 sm:p-5 space-y-3">
+    <section id="site-<%= s.uuid %>" class="hcs-card p-4 sm:p-5 space-y-3">
       <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100"><a href="/inspect?site=<%= s.uuid %>" class="hover:underline"><%= s.title %></a></h2>
       <% if (!s.items.length) { %>
         <p class="text-sm text-gray-500 dark:text-gray-400">Nothing to inspect on this site yet.</p>
@@ -45,7 +45,7 @@
                 <%- include('../partials/csrfHidden') %>
                 <input type="hidden" name="result" value="pass">
                 <input type="hidden" name="backSite" value="<%= only || '' %>">
-                <button type="submit" class="all-ok text-sm <%= it.due.state === 'ok' ? 'bg-gray-600 hover:bg-gray-700' : 'bg-green-600 hover:bg-green-700' %> text-white px-4 py-2 rounded-lg font-medium transition"><%= it.due.state === 'out-of-use' ? 'All OK: back in use' : 'All OK' %></button>
+                <button type="submit" class="all-ok hcs-btn <%= it.due.state === 'ok' ? 'hcs-btn-secondary' : 'hcs-btn-primary' %>"><%= it.due.state === 'out-of-use' ? 'All OK: back in use' : 'All OK' %></button>
               </form>
             </div>
             <div class="flex flex-wrap gap-x-4 gap-y-2 text-xs">
@@ -81,7 +81,7 @@
                   <label class="flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
                     <input type="checkbox" name="outOfUse" value="yes" <%= t.outOfUse ? 'checked' : '' %> class="rounded border-gray-300 dark:border-gray-600 text-red-600 focus:ring-red-500"> Take it out of use until it passes
                   </label>
-                  <button type="submit" class="record-fail text-sm bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition">Record the fail</button>
+                  <button type="submit" class="record-fail hcs-btn hcs-btn-danger">Record the fail</button>
                 </form>
               </details>
               <a href="/inspect/item/<%= it.uuid %>" class="text-gray-600 dark:text-gray-300 underline">History</a>
@@ -98,7 +98,7 @@
   <% }) %>
 
   <% if (allSites.length) { %>
-    <form method="POST" action="/inspect/items" id="add-item" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4 sm:p-5 space-y-3">
+    <form method="POST" action="/inspect/items" id="add-item" class="hcs-card p-4 sm:p-5 space-y-3">
       <%- include('../partials/csrfHidden') %>
       <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Add something to inspect</h2>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -120,7 +120,7 @@
         </label>
       </div>
       <div class="flex justify-end">
-        <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition">Add</button>
+        <button type="submit" class="hcs-btn hcs-btn-primary">Add</button>
       </div>
     </form>
   <% } %>

@@ -19,9 +19,9 @@
   } }) %>
 
   <% if (!sites.length) { %>
-    <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6"><%= sitesOnly ? "You don't manage an open site." : 'There is no open site.' %></p>
+    <p id="no-sites" class="text-sm text-gray-600 dark:text-gray-300 hcs-card p-6"><%= sitesOnly ? "You don't manage an open site." : 'There is no open site.' %></p>
   <% } else { %>
-    <form method="GET" action="/toolbox-talks/give" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 flex flex-col sm:flex-row gap-3 sm:items-end">
+    <form method="GET" action="/toolbox-talks/give" class="hcs-card p-6 flex flex-col sm:flex-row gap-3 sm:items-end">
       <% if (chosen) { %><input type="hidden" name="talk" value="<%= chosen.talk.uuid %>"><% } %>
       <label class="block flex-1">
         <span class="<%= _label %>">Site</span>
@@ -30,15 +30,15 @@
           <% sites.forEach((s) => { %><option value="<%= s.uuid %>" <%= _site && _site.uuid === s.uuid ? 'selected' : '' %>><%= s.title %></option><% }) %>
         </select>
       </label>
-      <button type="submit" class="text-sm bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg font-medium transition">Choose</button>
+      <button type="submit" class="hcs-btn hcs-btn-secondary">Choose</button>
     </form>
   <% } %>
 
   <% if (data) { %>
     <% if (!data.suggestions.length) { %>
-      <p id="no-talks" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">No talks are published yet. Health &amp; Safety writes and publishes them in the toolbox talk library.</p>
+      <p id="no-talks" class="text-sm text-gray-600 dark:text-gray-300 hcs-card p-6">No talks are published yet. Health &amp; Safety writes and publishes them in the toolbox talk library.</p>
     <% } else if (!chosen) { %>
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-3">
+      <div class="hcs-card p-6 space-y-3">
         <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Suggested for <%= _site.title %></h2>
         <% if (data.noRams) { %><p class="text-xs text-gray-500 dark:text-gray-400">There is no approved RAMS on this site, so suggestions go by the time of year and what was given last.</p><% } %>
         <ul id="suggestions" class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -55,7 +55,7 @@
         </ul>
       </div>
     <% } else { %>
-      <form method="POST" action="/toolbox-talks/give" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6 space-y-5">
+      <form method="POST" action="/toolbox-talks/give" class="hcs-card p-6 space-y-5">
         <%- include('../partials/csrfHidden') %>
         <input type="hidden" name="site" value="<%= _site.uuid %>">
         <input type="hidden" name="talk" value="<%= chosen.talk.uuid %>">
@@ -109,7 +109,7 @@
             </label>
           </div>
           <div class="flex justify-end">
-            <button type="submit" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Record the talk</button>
+            <button type="submit" class="hcs-btn hcs-btn-primary">Record the talk</button>
           </div>
         <% } %>
       </form>

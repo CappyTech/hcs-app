@@ -5,7 +5,7 @@
         data-confirm="Try the <%= recent %> email<%= recent === 1 ? '' : 's' %> that gave up in the last <%= days %> days again? Fix the reason first, or they will fail again.">
     <%- include('../partials/csrfHidden.ejs') %>
     <% if (back) { %><input type="hidden" name="back" value="<%= back %>"><% } %>
-    <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition">
+    <button type="submit" class="hcs-btn hcs-btn-secondary hcs-btn-sm">
       <i class="bi bi-arrow-clockwise"></i> Try again (<%= recent %>)
     </button>
   </form>

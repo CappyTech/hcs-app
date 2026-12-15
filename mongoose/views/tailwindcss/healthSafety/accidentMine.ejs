@@ -12,7 +12,7 @@
     intro: 'The accidents and near misses you have reported, and where each one has got to.',
     actions: [{ href: '/accident-report', label: 'Report an accident', icon: 'bi-plus-lg', kind: 'danger' }],
   } }) %>
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6">
+  <div class="hcs-card p-6">
     <% if (!rows.length) { %>
       <p id="no-reports" class="text-sm text-gray-500 dark:text-gray-400">You haven't reported anything.</p>
     <% } else { %>

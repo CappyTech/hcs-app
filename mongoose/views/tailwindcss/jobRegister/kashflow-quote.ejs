@@ -6,12 +6,12 @@
   nominals [{ code, name }], defaultNominal, vatChoices, crumbs, title
 %>
 <%
-  const card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm';
+  const card = 'hcs-card';
   const h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
   const base = 'w-full text-sm border rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
   const input = (key) => `${base} ${errors[key] ? 'border-red-400 dark:border-red-600' : 'border-gray-300 dark:border-gray-600'}`;
-  const primaryBtn = 'text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition';
-  const secondaryBtn = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm';
+  const primaryBtn = 'hcs-btn hcs-btn-primary';
+  const secondaryBtn = 'hcs-btn hcs-btn-secondary hcs-btn-sm';
   const label = 'block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1';
   const money = (v) => v == null ? '' : '£' + Number(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const err = (key) => errors[key] ? `<p class="text-xs text-red-700 dark:text-red-400 mt-1">${errors[key]}</p>` : '';

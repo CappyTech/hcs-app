@@ -16,7 +16,7 @@
   } }) %>
   <p class="-mt-4 text-sm text-gray-500 dark:text-gray-400">Given <%= given %> time<%= given === 1 ? '' : 's' %><%= canEdit ? '' : ' on your sites' %></p>
 
-  <article class="talk-text prose prose-sm sm:prose-base dark:prose-invert max-w-none bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 sm:p-6">
+  <article class="talk-text prose prose-sm sm:prose-base dark:prose-invert max-w-none hcs-card p-5 sm:p-6">
     <%- talk.contentHtml || '' %>
   </article>
 
@@ -31,18 +31,18 @@
   <% } %>
 
   <% if (canEdit) { %>
-    <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 space-y-2 text-sm">
+    <div class="hcs-card p-4 space-y-2 text-sm">
       <p class="text-gray-600 dark:text-gray-300">
         Suggested where the RAMS mention: <%= (talk.matchWords || []).length ? talk.matchWords.join(', ') : 'nothing set (a general talk)' %>.
         In season: <%= (talk.months || []).length ? talk.months.map((m) => _months[m - 1]).join(', ') : 'all year' %>.
       </p>
       <div class="flex flex-wrap gap-2">
-        <a href="/toolbox-talks/<%= talk.uuid %>/edit" class="text-sm border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition">Edit</a>
-        <% [['Published', 'Publish', 'bg-green-600 hover:bg-green-700 text-white'], ['Retired', 'Retire', 'bg-gray-700 hover:bg-gray-800 text-white'], ['Draft', 'Back to draft', 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200']].filter(([s]) => s !== talk.status).forEach(([s, label, cls]) => { %>
+        <a href="/toolbox-talks/<%= talk.uuid %>/edit" class="hcs-btn hcs-btn-secondary">Edit</a>
+        <% [['Published', 'Publish', 'hcs-btn-primary'], ['Retired', 'Retire', 'hcs-btn-secondary'], ['Draft', 'Back to draft', 'hcs-btn-secondary']].filter(([s]) => s !== talk.status).forEach(([s, label, cls]) => { %>
           <form method="POST" action="/toolbox-talks/<%= talk.uuid %>/status">
             <%- include('../partials/csrfHidden') %>
             <input type="hidden" name="status" value="<%= s %>">
-            <button type="submit" class="status-<%= s.toLowerCase() %> text-sm px-4 py-2 rounded-lg font-medium transition <%= cls %>"><%= label %></button>
+            <button type="submit" class="status-<%= s.toLowerCase() %> hcs-btn <%= cls %>"><%= label %></button>
           </form>
         <% }) %>
       </div>

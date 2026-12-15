@@ -2,7 +2,7 @@
   const inputCls = 'text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
   const labelCls = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
   const hintCls = 'text-xs text-gray-500 dark:text-gray-400 mt-1';
-  const card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5';
+  const card = 'hcs-card p-5';
   const h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
   const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-GB') : '—');
   const tasks = rams.tasks || [];
@@ -167,7 +167,7 @@
           </fieldset>
         <% }) %>
       </div>
-      <button type="submit" name="more" value="1" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">Save and add more rows</button>
+      <button type="submit" name="more" value="1" class="hcs-btn hcs-btn-secondary">Save and add more rows</button>
     </div>
 
     <!-- Part H -->
@@ -233,8 +233,8 @@
     </div>
 
     <div class="flex flex-wrap gap-3">
-      <button type="submit" id="rams-build-save" class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">Save draft</button>
-      <button type="submit" name="done" value="1" class="inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">Save and see what's left to approve</button>
+      <button type="submit" id="rams-build-save" class="hcs-btn hcs-btn-primary">Save draft</button>
+      <button type="submit" name="done" value="1" class="hcs-btn hcs-btn-secondary">Save and see what's left to approve</button>
     </div>
   </form>
 </div>

@@ -16,11 +16,11 @@
         <option value="error" <%= status==='error'?'selected':'' %>>Error</option>
       </select>
     </div>
-    <button class="h-[34px] text-sm bg-green-600 text-white px-5 py-2 rounded-lg hover:bg-green-700 transition shadow-sm font-medium">Filter</button>
+    <button class="hcs-btn hcs-btn-primary h-[34px]">Filter</button>
   </form>
 
   <% if (typeof canGroup === 'function' && canGroup('documents', 'manage')) { %>
-  <form method="post" action="/paperless/ingest/trigger" class="mb-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4">
+  <form method="post" action="/paperless/ingest/trigger" class="hcs-card mb-6 p-4">
     <% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
     <h2 class="font-semibold mb-2">Trigger grab</h2>
     <div class="grid md:grid-cols-4 gap-3">
@@ -42,7 +42,7 @@
       </div>
     </div>
     <div class="mt-3">
-      <button class="text-sm bg-green-600 text-white px-5 py-2 rounded-lg hover:bg-green-700 transition shadow-sm font-medium">Run grab</button>
+      <button class="hcs-btn hcs-btn-primary">Run grab</button>
     </div>
   </form>
   <% } %>

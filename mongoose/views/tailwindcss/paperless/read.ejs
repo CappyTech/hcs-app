@@ -32,9 +32,9 @@
     const _hasAlerts = !!(doc.deletedInPaperlessAt || doc.excludedReason === 'not_for_kashflow' || (_hasAddedTag && !doc.kashflowPurchaseNumber && !doc.kashflowPermalink) || _sentUnlinked || hasDrift || hashDuplicate);
     const _ocr = (doc.ocrText || '').trim();
     const _cfs = Array.isArray(doc.customFields) ? doc.customFields : [];
-    const _btn = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition shadow-sm';
-    const _btnOutline = `${_btn} border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800`;
-    const _card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm';
+    const _btn = 'hcs-btn hcs-btn-sm';
+    const _btnOutline = `${_btn} hcs-btn-secondary`;
+    const _card = 'hcs-card';
     const _h2 = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
   %>
   <%
@@ -79,7 +79,7 @@
         <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/remove" class="mt-3"
               data-confirm="Remove this deleted-in-Paperless record from the app?">
           <input type="hidden" name="_csrf" value="<%= _csrf %>">
-          <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white shadow-sm font-medium transition">Remove record</button>
+          <button type="submit" class="hcs-btn hcs-btn-danger hcs-btn-sm">Remove record</button>
         </form>
         <% } %>
       </div>
@@ -136,7 +136,7 @@
           <% if (_canManage) { %>
           <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/sync-fields" class="mt-2">
             <input type="hidden" name="_csrf" value="<%= _csrf %>">
-            <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white shadow-sm font-medium transition">Sync Paperless custom fields</button>
+            <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">Sync Paperless custom fields</button>
           </form>
           <% } %>
         <% } else { %>
@@ -144,7 +144,7 @@
           <% if (_canManage) { %>
           <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/ingest" class="mt-2">
             <input type="hidden" name="_csrf" value="<%= _csrf %>">
-            <button type="submit" class="text-xs px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white shadow-sm font-medium transition">Re-ingest document</button>
+            <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">Re-ingest document</button>
           </form>
           <% } %>
         <% } %>

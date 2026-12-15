@@ -21,11 +21,11 @@
         <option value="">Every site</option>
         <% sites.forEach((s) => { %><option value="<%= s.uuid %>" <%= only === s.uuid ? 'selected' : '' %>><%= s.title %></option><% }) %>
       </select>
-      <button type="submit" class="text-sm bg-gray-700 hover:bg-gray-800 text-white px-4 py-2 rounded-lg font-medium transition">Show</button>
+      <button type="submit" class="hcs-btn hcs-btn-secondary">Show</button>
     </form>
   <% } %>
 
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm">
+  <div class="hcs-card">
     <% if (!rows.length) { %>
       <p id="none-given" class="p-6 text-sm text-gray-500 dark:text-gray-400">No talks recorded yet.</p>
     <% } else { %>

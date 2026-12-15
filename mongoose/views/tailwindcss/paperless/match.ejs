@@ -30,7 +30,7 @@
     <%# ── Left: document details ──────────────────────────────────────────────── %>
     <div class="lg:col-span-2 space-y-4">
 
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+      <div class="hcs-card p-4">
         <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Paperless Document</h2>
         <div class="space-y-1.5 text-sm">
           <div class="flex gap-2"><span class="w-28 shrink-0 font-medium text-gray-500">ID</span><span>#<%= doc.paperlessId %></span></div>
@@ -114,7 +114,7 @@
                         focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
           <button type="submit" data-submit-once
                   onclick="return confirm('Move the KashFlow link to the replacement document and remove this record?');"
-                  class="text-sm bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg shadow-sm font-medium transition">
+                  class="hcs-btn hcs-btn-primary">
             Reassign
           </button>
         </form>
@@ -127,7 +127,7 @@
     <div class="lg:col-span-3 space-y-4">
 
       <%# Search form — GET, no CSRF %>
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+      <div class="hcs-card p-4">
         <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Search Purchases</h2>
         <form method="GET" action="/paperless/ocr/<%= doc.paperlessId %>/match" class="flex gap-2 flex-wrap">
           <input name="q" value="<%= q %>" aria-label="Search purchases" placeholder="Purchase number, supplier name or reference"
@@ -135,7 +135,7 @@
                         bg-white dark:bg-gray-800 text-gray-900 dark:text-white
                         focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent" />
           <button type="submit"
-                  class="text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition">
+                  class="hcs-btn hcs-btn-primary">
             Search
           </button>
         </form>
@@ -143,12 +143,12 @@
 
       <%# Results %>
       <% if (q && purchases.length === 0) { %>
-        <div class="text-sm text-gray-500 dark:text-gray-400 p-4 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+        <div class="hcs-card text-sm text-gray-500 dark:text-gray-400 p-4">
           No purchases found for <strong><%= q %></strong>.
         </div>
 
       <% } else if (purchases.length > 0) { %>
-        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+        <div class="hcs-card overflow-hidden">
           <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-700">
             <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
               <%= purchaseTotal %> result<%= purchaseTotal !== 1 ? 's' : '' %> for <strong><%= q %></strong>
@@ -197,7 +197,7 @@
                     </button>
                   <% } else { %>
                     <button type="submit" data-submit-once
-                            class="text-xs px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white shadow-sm font-medium transition">
+                            class="hcs-btn hcs-btn-primary hcs-btn-sm">
                       Link
                     </button>
                   <% } %>

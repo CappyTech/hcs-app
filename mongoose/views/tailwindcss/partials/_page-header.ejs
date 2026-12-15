@@ -45,12 +45,7 @@
     }
     _trail = [{ label: 'Home', href: '/' }, ..._crumbs];
   }
-  const _btn = 'inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition shadow-sm';
-  const _kind = {
-    primary: `${_btn} bg-green-600 hover:bg-green-700 text-white`,
-    danger: `${_btn} bg-red-600 hover:bg-red-700 text-white`,
-    secondary: `${_btn} border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800`,
-  };
+  const _kind = { primary: 'hcs-btn hcs-btn-primary', danger: 'hcs-btn hcs-btn-danger', secondary: 'hcs-btn hcs-btn-secondary' };
   const _actions = Array.isArray(_ph.actions) ? _ph.actions.filter(Boolean) : [];
   const _hasActions = _actions.length > 0 || _ph.slot;
 %>

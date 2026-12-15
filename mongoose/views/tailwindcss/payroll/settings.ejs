@@ -5,7 +5,7 @@
     intro: 'Company PAYE configuration and KashFlow nominals',
     actions: [{ href: '/payroll/dashboard', label: 'Payroll', icon: 'bi-cash-coin' }],
   } }) %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
 
       <form method="POST" action="/settings/payroll">
@@ -115,8 +115,8 @@
         </div>
 
         <div class="flex justify-end gap-3">
-          <a href="/payroll/dashboard" class="px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition">Cancel</a>
-          <button type="submit" class="px-5 py-2 rounded-lg text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition">Save Settings</button>
+          <a href="/payroll/dashboard" class="hcs-btn hcs-btn-secondary">Cancel</a>
+          <button type="submit" class="hcs-btn hcs-btn-primary">Save Settings</button>
         </div>
       </form>
 

@@ -12,8 +12,7 @@
   <!-- LEFT: Passkeys, then TOTP -->
   <div class="space-y-6">
   <%- include('./_passkeys-card.ejs') %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-    <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
     <div>
       <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 text-center mb-4">Two-Factor Authentication (TOTP)</h2>
@@ -54,7 +53,7 @@
         <input type="text" name="totpToken" id="totpToken" required maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code"
           class="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500 mb-3">
         <div class="flex justify-center">
-          <button type="submit" class="w-full max-w-xs inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium bg-green-600 hover:bg-green-700 text-white transition shadow-sm">
+          <button type="submit" class="w-full max-w-xs hcs-btn hcs-btn-primary">
             Verify & Enable 2FA
           </button>
         </div>
@@ -68,7 +67,7 @@
             class="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-red-500">
         </div>
         <div class="flex justify-center">
-          <button type="submit" class="w-full max-w-xs inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium bg-red-600 hover:bg-red-700 text-white transition shadow-sm"
+          <button type="submit" class="w-full max-w-xs hcs-btn hcs-btn-danger"
             data-confirm="Are you sure you want to disable Two-Factor Authentication?">
             <i class="bi bi-shield-x"></i> Disable 2FA
           </button>
@@ -85,7 +84,7 @@
             class="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500">
         </div>
         <div class="flex justify-center">
-          <button type="submit" class="w-full max-w-xs inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium bg-green-600 hover:bg-green-700 text-white transition shadow-sm">
+          <button type="submit" class="w-full max-w-xs hcs-btn hcs-btn-primary">
             <i class="bi bi-key"></i> Regenerate Backup Codes
           </button>
         </div>
@@ -98,8 +97,7 @@
   <!-- RIGHT: Account Details + Change Password -->
   <div class="space-y-6">
     <!-- Account Details -->
-    <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-      <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+    <div class="hcs-card overflow-hidden">
       <div class="p-6 sm:p-8">
       <h2 class="text-xl font-bold text-center mb-6 text-gray-900 dark:text-gray-100">Account Details</h2>
 
@@ -115,7 +113,7 @@
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Changing your email will require re-verification.</p>
         </div>
         <div class="flex justify-end gap-2 mt-2">
-          <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium bg-green-600 hover:bg-green-700 text-white transition shadow-sm">
+          <button type="submit" class="hcs-btn hcs-btn-primary">
             Update Details
           </button>
         </div>
@@ -124,8 +122,7 @@
     </div>
 
     <!-- Change Password -->
-    <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-      <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+    <div class="hcs-card overflow-hidden">
       <div class="p-6 sm:p-8">
       <h2 class="text-xl font-bold text-center mb-6 text-gray-900 dark:text-gray-100">Change Password</h2>
       <form action="/user/account/change-password" method="POST" class="space-y-4">
@@ -144,7 +141,7 @@
           <input type="password" id="confirmNewPassword" name="confirmNewPassword" required minlength="6" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500">
         </div>
         <div class="flex justify-end gap-2 mt-2">
-          <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium bg-green-600 hover:bg-green-700 text-white transition shadow-sm">
+          <button type="submit" class="hcs-btn hcs-btn-primary">
             Update Password
           </button>
         </div>
@@ -159,8 +156,7 @@
 <% const _navStyles = locals.navStyles || []; %>
 <% const _pinnable = (locals.nav && locals.nav.items ? locals.nav.items : []).filter((i) => i.special !== 'create' && i.slug !== 'user'); %>
 <% const _pinnedNow = Array.isArray(_navPref.pinned) ? _navPref.pinned : ['human-resources', 'attendance', 'documents', 'finance', 'construction-industry-scheme']; %>
-<div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden mt-6" id="navigation-style">
-  <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+<div class="hcs-card overflow-hidden mt-6" id="navigation-style">
   <div class="p-6 sm:p-8">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
       <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">Navigation</h2>
@@ -206,11 +202,11 @@
 
       <div class="flex flex-wrap justify-end gap-2">
         <% if (_navPref.source === 'user') { %>
-        <button type="submit" formaction="/user/account/navigation/reset" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
+        <button type="submit" formaction="/user/account/navigation/reset" class="hcs-btn hcs-btn-secondary hcs-btn-sm">
           Use the company default
         </button>
         <% } %>
-        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium bg-green-600 hover:bg-green-700 text-white transition shadow-sm">
+        <button type="submit" class="hcs-btn hcs-btn-primary">
           Save navigation
         </button>
       </div>
@@ -221,8 +217,7 @@
 <!-- Layout: page width (layoutPreferenceController). Applies on the next page load. -->
 <% const _layoutPref = locals.layoutPreference || { width: 'standard', source: 'default' }; %>
 <% const _widths = locals.contentWidths || []; %>
-<div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden mt-6" id="layout">
-  <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+<div class="hcs-card overflow-hidden mt-6" id="layout">
   <div class="p-6 sm:p-8">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
       <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">Layout</h2>
@@ -253,11 +248,11 @@
 
       <div class="flex flex-wrap justify-end gap-2">
         <% if (_layoutPref.source === 'user') { %>
-        <button type="submit" formaction="/user/account/layout/reset" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium transition shadow-sm">
+        <button type="submit" formaction="/user/account/layout/reset" class="hcs-btn hcs-btn-secondary hcs-btn-sm">
           Use the company default
         </button>
         <% } %>
-        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium bg-green-600 hover:bg-green-700 text-white transition shadow-sm">
+        <button type="submit" class="hcs-btn hcs-btn-primary">
           Save layout
         </button>
       </div>
@@ -266,15 +261,14 @@
 </div>
 
 <!-- Active Sessions -->
-<div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden mt-6">
-  <div class="h-1.5 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+<div class="hcs-card overflow-hidden mt-6">
   <div class="p-6 sm:p-8">
   <div class="flex items-center justify-between mb-6">
     <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">Active Sessions</h2>
     <% if (sessions.filter(s => !s.isCurrent).length > 0) { %>
       <form action="/user/account/logout-all-sessions" method="POST">
         <%- include('../partials/csrfHidden.ejs') %>
-        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-red-600 hover:bg-red-700 text-white transition shadow-sm"
+        <button type="submit" class="hcs-btn hcs-btn-danger"
           data-confirm="Log out all other sessions? Other devices will need to sign in again.">
           <i class="bi bi-box-arrow-right"></i> Log out all other sessions
         </button>
@@ -330,7 +324,7 @@
                   <form action="/user/account/logout-session" method="POST">
                     <%- include('../partials/csrfHidden.ejs') %>
                     <input type="hidden" name="sessionId" value="<%= session.sessionId %>">
-                    <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-600 hover:bg-red-700 text-white transition shadow-sm"
+                    <button type="submit" class="hcs-btn hcs-btn-danger hcs-btn-sm"
                       data-confirm="Log out this session?">
                       Logout
                     </button>

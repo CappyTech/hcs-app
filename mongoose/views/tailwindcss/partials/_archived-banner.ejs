@@ -14,7 +14,7 @@
   <% if (_rec.canRestore) { %>
   <form method="POST" action="<%= _rec.restoreUrl %>" class="inline-flex">
     <%- include('./csrfHidden.ejs') %>
-    <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 transition shadow-sm">
+    <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm">
       <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Restore
     </button>
   </form>

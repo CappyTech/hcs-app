@@ -4,8 +4,8 @@
           uploads[] (workbookImportStore.recentUploads: saved, plus unexpired, newest first)
 %>
 <%
-  const card = 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm';
-  const primaryBtn = 'text-sm bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg shadow-sm font-medium transition';
+  const card = 'hcs-card';
+  const primaryBtn = 'hcs-btn hcs-btn-primary';
   const th = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 whitespace-nowrap';
   const td = 'px-4 py-3 text-gray-900 dark:text-gray-100 align-top';
   const when = (d) => d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Europe/London', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
@@ -69,7 +69,7 @@
                 <% } %>
               </td>
               <td class="<%= td %> text-right whitespace-nowrap">
-                <a href="<%= action %>/<%= u.uuid %>" class="text-xs px-3 py-1.5 rounded-lg <%= u.importedAt && !u.failed ? 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' : 'bg-green-600 hover:bg-green-700 text-white shadow-sm' %> font-medium transition"><%= u.importedAt ? (u.failed ? 'Import the missing days' : 'View') : u.saved ? 'Carry on' : 'Check and import' %></a>
+                <a href="<%= action %>/<%= u.uuid %>" class="hcs-btn hcs-btn-sm <%= u.importedAt && !u.failed ? 'hcs-btn-secondary' : 'hcs-btn-primary' %>"><%= u.importedAt ? (u.failed ? 'Import the missing days' : 'View') : u.saved ? 'Carry on' : 'Check and import' %></a>
                 <form method="POST" action="<%= action %>/<%= u.uuid %>/delete" class="inline">
                   <%- include('../partials/csrfHidden') %>
                   <button type="submit" class="text-xs px-2 py-1.5 text-red-700 dark:text-red-400 hover:underline" aria-label="Delete the upload <%= u.fileName %>"><i class="bi bi-trash" aria-hidden="true"></i></button>

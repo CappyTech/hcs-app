@@ -15,9 +15,9 @@
   } }) %>
 
   <% if (!linked) { %>
-    <p id="my-rams-unlinked" class="text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-6">Your account isn't linked to an employee or subcontractor record, so there are no briefings to show. Ask an administrator to link it.</p>
+    <p id="my-rams-unlinked" class="text-sm text-gray-600 dark:text-gray-300 hcs-card p-6">Your account isn't linked to an employee or subcontractor record, so there are no briefings to show. Ask an administrator to link it.</p>
   <% } else { %>
-    <div id="my-rams-waiting" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+    <div id="my-rams-waiting" class="hcs-card p-5">
       <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">Waiting for you to confirm</h2>
       <% if (!waiting.length) { %>
         <p class="text-sm text-green-700 dark:text-green-400"><i class="bi bi-check-circle" aria-hidden="true"></i> Nothing waiting.</p>
@@ -30,7 +30,7 @@
                   <span class="block text-base font-medium text-gray-900 dark:text-gray-100 group-hover:underline"><%= _name(b.ramsId) %> <span class="text-sm text-gray-500 dark:text-gray-400">v<%= b.ramsVersion || 1 %></span></span>
                   <span class="block text-sm text-gray-500 dark:text-gray-400"><%= b.siteId && b.siteId.title ? b.siteId.title : 'Site' %> · briefed <%= _fmt(b.date) %></span>
                 </span>
-                <span class="text-sm bg-green-600 text-white px-3 py-2 rounded-lg whitespace-nowrap">Read and confirm</span>
+                <span class="hcs-btn hcs-btn-primary whitespace-nowrap">Read and confirm</span>
               </a>
             </li>
           <% }) %>
@@ -38,7 +38,7 @@
       <% } %>
     </div>
 
-    <div id="my-rams-done" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5">
+    <div id="my-rams-done" class="hcs-card p-5">
       <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-3">Confirmed</h2>
       <% if (!done.length) { %>
         <p class="text-sm text-gray-500 dark:text-gray-400">None yet.</p>

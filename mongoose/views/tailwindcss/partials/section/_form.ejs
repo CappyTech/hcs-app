@@ -30,6 +30,6 @@
   </div>
   <div class="flex items-center justify-end gap-2 px-5 py-4 border-t border-gray-100 dark:border-gray-800">
     <a href="<%= backHref %>" data-section-close class="inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800">Cancel</a>
-    <button type="submit" data-submit-once class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" <%= stale ? 'disabled' : '' %>><i class="bi bi-check-lg" aria-hidden="true"></i> Save</button>
+    <button type="submit" data-submit-once class="hcs-btn hcs-btn-primary" <%= stale ? 'disabled' : '' %>><i class="bi bi-check-lg" aria-hidden="true"></i> Save</button>
   </div>
 </form>

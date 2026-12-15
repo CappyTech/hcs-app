@@ -7,7 +7,7 @@
   } }) %>
 
   <% if (!areas.length) { %>
-    <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-6 text-sm text-gray-600 dark:text-gray-300">
+    <div class="hcs-card p-6 text-sm text-gray-600 dark:text-gray-300">
       There are no settings you can change. Ask your administrator if you need something set up.
     </div>
   <% } %>
@@ -15,7 +15,7 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
     <% areas.forEach(function (a) { %>
       <a href="<%= a.href %>" data-settings-area="<%= a.id %>"
-         class="group bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:border-green-400 dark:hover:border-green-500 transition">
+         class="hcs-card group p-6 hover:border-green-400 dark:hover:border-green-500 transition">
         <div class="flex items-center gap-3 mb-3">
           <div class="w-10 h-10 rounded-xl bg-green-100 dark:bg-green-900/40 flex items-center justify-center">
             <i class="bi <%= a.icon %> text-green-700 dark:text-green-400 text-lg" aria-hidden="true"></i>

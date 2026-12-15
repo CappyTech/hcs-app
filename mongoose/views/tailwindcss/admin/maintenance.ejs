@@ -7,7 +7,7 @@
   } }) %>
 
   <!-- Current state -->
-  <div class="bg-white dark:bg-gray-900 rounded-2xl shadow border <%= active ? 'border-amber-400 dark:border-amber-600' : 'border-gray-200 dark:border-gray-700' %> p-6">
+  <div class="hcs-card p-6 <%= active ? 'border-amber-400 dark:border-amber-600' : '' %>">
     <div class="flex items-center gap-3">
       <% if (active) { %>
         <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">
@@ -29,7 +29,7 @@
   </div>
 
   <% if (!envLocked) { %>
-  <form method="POST" action="/admin/maintenance" class="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-200 dark:border-gray-700 p-6 space-y-5">
+  <form method="POST" action="/admin/maintenance" class="hcs-card p-6 space-y-5">
     <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
 
     <div>
@@ -46,20 +46,20 @@
     <div class="flex flex-col sm:flex-row gap-3">
       <% if (active) { %>
         <button type="submit" name="action" value="disable"
-                class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 shadow-sm transition">
+                class="hcs-btn hcs-btn-primary">
           <i class="bi bi-play-circle"></i> End maintenance — bring the app back online
         </button>
         <button type="submit" name="action" value="save"
-                class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600 transition">
+                class="hcs-btn hcs-btn-secondary">
           Save banner only
         </button>
       <% } else { %>
         <button type="submit" name="action" value="enable"
-                class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg text-white bg-amber-600 hover:bg-amber-700 shadow-sm transition">
+                class="hcs-btn hcs-btn-primary">
           <i class="bi bi-cone-striped"></i> Start maintenance mode now
         </button>
         <button type="submit" name="action" value="save"
-                class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-600 transition">
+                class="hcs-btn hcs-btn-secondary">
           Save banner only
         </button>
       <% } %>

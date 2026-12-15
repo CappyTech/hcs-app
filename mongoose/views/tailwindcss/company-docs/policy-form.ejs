@@ -22,7 +22,7 @@
 
   <%- include('../partials/_errorSummary') %>
 
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-6">
+  <div class="hcs-card p-6">
     <form method="POST"
           action="<%= policy ? '/company-docs/policies/' + policy.uuid : '/company-docs/policies' %>"
           class="space-y-5"
@@ -159,7 +159,7 @@
       <div class="flex items-center justify-end gap-3 pt-2">
         <a href="/company-docs/policies" class="text-sm text-gray-500 hover:underline">Cancel</a>
         <button type="submit" id="policy-submit"
-          class="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition">
+          class="hcs-btn hcs-btn-primary">
           <i class="bi bi-check-lg"></i> <%= policy ? 'Save Changes' : 'Create Policy' %>
         </button>
       </div>

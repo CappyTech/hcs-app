@@ -4,7 +4,7 @@
   const _canApprove = typeof canApproveTask !== 'undefined' && canApproveTask;
 %>
   <% if (_canApprove && item.status === 'Approved') { %>
-  <div id="task-review" class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-5 space-y-3">
+  <div id="task-review" class="hcs-card p-5 space-y-3">
     <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Review</h2>
     <p class="text-sm text-gray-700 dark:text-gray-300">If the work and the controls are unchanged, record the review here. If anything needs changing, make a new version instead.<% if (item.reviewedAt) { %> Last reviewed <%= v.fmt(item.reviewedAt) %><%= typeof reviewedByName !== 'undefined' && reviewedByName ? ` by ${reviewedByName}` : '' %>.<% } %></p>
     <form method="POST" action="/ramstask/<%= item.uuid %>/reviewed" class="flex flex-wrap items-end gap-3">

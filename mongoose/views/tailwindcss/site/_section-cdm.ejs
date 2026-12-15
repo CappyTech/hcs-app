@@ -8,8 +8,7 @@
 <% const _heading = (typeof card !== 'undefined' && card && card.label) || (typeof section === 'function' && (section(item, 'cdm') || {}).label) || 'CDM 2015'; %>
 <% if (_cdm) { %>
 <!-- CDM 2015 -->
-<div id="site-cdm" data-section-card="cdm" class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
-  <div class="h-1.5 bg-gradient-to-r from-amber-500 to-orange-400"></div>
+<div id="site-cdm" data-section-card="cdm" class="hcs-card overflow-hidden">
   <div class="p-6 sm:p-8 space-y-4">
     <div class="flex items-center justify-between gap-3">
       <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100"><i class="bi bi-clipboard-check mr-2 text-amber-500"></i><%= _heading %></h2>

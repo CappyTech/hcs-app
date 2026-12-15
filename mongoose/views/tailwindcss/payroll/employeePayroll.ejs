@@ -6,7 +6,7 @@
     crumbs: [{ label: employee.name || employee.firstName || 'Employee', href: linkTo('employees', employee.uuid) }],
     actions: [{ href: '/payroll/dashboard', label: 'Payroll', icon: 'bi-cash-coin' }],
   } }) %>
-  <div class="bg-white dark:bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+  <div class="hcs-card overflow-hidden">
     <div class="p-6 sm:p-8">
 
       <% if (typeof flash !== 'undefined' && flash?.success) { %>
@@ -149,11 +149,11 @@
         <!-- Submit -->
         <div class="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
           <a href="<%= linkTo('employees', employee.uuid) %>"
-            class="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm">
+            class="hcs-btn hcs-btn-secondary">
             Cancel
           </a>
           <button type="submit"
-            class="px-6 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm">
+            class="hcs-btn hcs-btn-primary">
             Save Payroll Settings
           </button>
         </div>
@@ -163,7 +163,7 @@
   </div>
 
   <!-- Recent pay from Staffology (synced by hcs-sync; matched on Payroll ID) -->
-  <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm p-4">
+  <div class="hcs-card p-4">
     <div class="flex items-center justify-between mb-3">
       <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">Recent pay from Staffology</h2>
       <a href="/payroll/staffology" class="inline-block py-1 -my-1 text-sm text-green-700 dark:text-green-400 hover:underline">Pay vs attendance</a>

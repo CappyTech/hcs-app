@@ -124,10 +124,10 @@ describe('page header partial', () => {
         { href: '/run', label: 'Run', post: true, kind: 'danger' },
       ],
     }, { csrfToken: 'tok' });
-    assert.match(html, /href="\/new"[^>]*class="[^"]*bg-green-600/);
-    assert.match(html, /href="\/back"[^>]*class="[^"]*border-gray-300/);
+    assert.match(html, /href="\/new"[^>]*class="hcs-btn hcs-btn-primary"/);
+    assert.match(html, /href="\/back"[^>]*class="hcs-btn hcs-btn-secondary"/);
     assert.match(html, /<form method="post" action="\/run"/);
-    assert.match(html, /bg-red-600[^>]*> Run/);
+    assert.match(html, /hcs-btn-danger[^>]*> Run/);
   });
 
   it('leaves the actions box open with slot, for the page to close', async () => {
