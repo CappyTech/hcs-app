@@ -5,13 +5,15 @@
  *
  * A step is shown when its page is on (module switched on, not hidden by the
  * payroll mode) and any `needs` is met. It is the person's own (`mine`) when
- * one of their roles (base names, so `siteManager+values` counts as
- * `siteManager`) is in the step's roles; admin owns every step. Admin-only
- * steps are left out for everyone else.
+ * they pass the step's `access` the way the route guard decides it (primary
+ * role in access.roles, or rbac.hasGroup for one of access.groups) and the
+ * global route table lets them open its page (as authService
+ * ensureRouteAccess does). Admin owns every step. Admin-only steps are left
+ * out for everyone else. Job roles are read from rbac at run time, so roles a
+ * company edits or adds at /admin/job-roles count straight away.
  */
 import config from '../config/learningConfig.js';
 import rbac from '../config/rolePermissionsConfig.js';
-import accessGroups from '../config/accessGroupsConfig.js';
 import modules from '../../services/moduleService.js';
 import staffologyMode from '../../services/staffologyModeService.js';
 
@@ -57,11 +59,7 @@ const specificity = (pattern) => String(pattern).split('/').filter((s) => s && !
 
 const cleanPath = (path) => String(path || '').split(/[?#]/)[0];
 
-function rolesFor(user) {
-  return rbac.rolesOf(user).map(accessGroups.baseRole);
-}
-
-const isAdmin = (user) => !!user && rolesFor(user).includes('admin');
+const isAdmin = (user) => !!user && user.role === 'admin';
 
 /** Is a page on for this company right now (module and payroll mode)? */
 function pathOn(path) {
@@ -76,19 +74,48 @@ function stepOn(step) {
   return pathOn(path);
 }
 
-function hasRole(user, roles) {
+/** Does this person pass an access rule ({ roles, groups }) as a route guard would? */
+function passes(user, access) {
   if (!user) return false;
   if (isAdmin(user)) return true;
-  const mine = rolesFor(user);
-  return (roles || []).some((r) => mine.includes(r));
+  const a = access || {};
+  if ((a.roles || []).includes(user.role || 'none')) return true;
+  return (a.groups || []).some((g) => rbac.hasGroup(user, g.group, g.level, { project: !!g.project }));
 }
+
+/** Does the global route table (rolePermissionsConfig.routeAccess) let this person open a page? */
+function routeTableAllows(user, path) {
+  if (!path) return true;
+  const matched = rbac.matchRoutePattern(path);
+  if (!matched) return true;
+  return rbac.canAccessRoute(rbac.rolesOf(user), matched, user.customPermissions || {});
+}
+
+const stepPath = (step) => step.open || (step.route ? literalPrefix(step.route.path) : null);
 
 /** May this person see (and do) this step? */
 export function canSeeStep(user, step) {
   if (!user || !step) return false;
   if (!stepOn(step)) return false;
   if (step.adminOnly) return isAdmin(user);
-  return hasRole(user, step.roles);
+  if (!passes(user, step.access)) return false;
+  return step.offApp ? true : routeTableAllows(user, stepPath(step));
+}
+
+/**
+ * Who does a step, as role slugs: the primary roles in its access, then every
+ * job role (as rbac knows them now) whose grants pass one of its groups.
+ * Admin is listed first when it is in the access roles.
+ */
+export function doersOf(step) {
+  const access = step?.access || {};
+  const out = [...(access.roles || [])];
+  if (step?.adminOnly) return out.filter((r) => r === 'admin');
+  for (const slug of rbac.JOB_ROLES) {
+    const probe = { role: 'none', roles: [slug], canSeeValues: true, customPermissions: {} };
+    if ((access.groups || []).some((g) => rbac.hasGroup(probe, g.group, g.level, { project: !!g.project }))) out.push(slug);
+  }
+  return [...new Set(out)];
 }
 
 /**
@@ -121,28 +148,47 @@ export function jobFor(user, jobId) {
  */
 export function stepsMatching(path) {
   const p = cleanPath(path);
-  const hits = [];
+  return bestOf(stepPatterns().filter((h) => patternToRegExp(h.pattern).test(p)))
+    .map(({ jobId, stepId }) => ({ jobId, stepId }));
+}
+
+/** Every in-app step's route pattern. */
+function stepPatterns() {
+  const out = [];
   for (const job of config.JOBS) {
     for (const step of job.steps) {
       if (step.offApp || !step.route?.path) continue;
-      if (patternToRegExp(step.route.path).test(p)) {
-        hits.push({ jobId: job.id, stepId: step.id, score: specificity(step.route.path) });
-      }
+      out.push({ jobId: job.id, stepId: step.id, pattern: step.route.path });
     }
   }
-  const best = Math.max(-1, ...hits.map((h) => h.score));
-  return hits.filter((h) => h.score === best).map(({ jobId, stepId }) => ({ jobId, stepId }));
+  return out;
 }
 
-/** The tips for a page that this person may see and has not dismissed. */
+/** The hits whose pattern is the most specific among them. */
+function bestOf(hits) {
+  const scored = hits.map((h) => ({ ...h, score: specificity(h.pattern) }));
+  const best = Math.max(-1, ...scored.map((h) => h.score));
+  return scored.filter((h) => h.score === best);
+}
+
+/**
+ * The tips for a page that this person may see and has not dismissed. Like
+ * stepsMatching, a tip shows only where its pattern is the most specific one
+ * known (among steps and tips) for that path, so the /weekly-sheet/:monday?
+ * tip stays off /weekly-sheet/import.
+ */
 export function tipsFor(user, path, dismissed = []) {
   if (!user) return [];
   const p = cleanPath(path);
   const gone = new Set(dismissed || []);
+  const known = [...stepPatterns(), ...config.TIPS.map((t) => ({ pattern: t.path }))]
+    .filter((h) => patternToRegExp(h.pattern).test(p));
+  const best = new Set(bestOf(known).map((h) => h.pattern));
   return config.TIPS.filter((tip) => !gone.has(tip.id)
-    && patternToRegExp(tip.path).test(p)
+    && best.has(tip.path)
     && pathOn(literalPrefix(tip.path))
-    && hasRole(user, tip.roles));
+    && passes(user, tip.access)
+    && routeTableAllows(user, literalPrefix(tip.path)));
 }
 
 /** Index of the next in-app step that is the person's own, going `dir` from `fromIndex`; -1 if none. */
@@ -158,6 +204,7 @@ export function nextMine(job, fromIndex, dir = 1) {
 export default {
   patternToRegExp,
   canSeeStep,
+  doersOf,
   visibleJobs,
   jobFor,
   stepsMatching,

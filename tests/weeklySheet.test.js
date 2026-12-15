@@ -246,6 +246,9 @@ describe('Weekly sheet page', () => {
     assert.match(html, /action="\/weekly-sheet\/2026-04-27"/);
     assert.match(html, /name="_csrf"/);
     assert.doesNotMatch(html, /<script/);
+    // The learning marker is on the first copy-day button only.
+    assert.ok((html.match(/formaction="[^"]*\/copy-day"/g) || []).length > 1);
+    assert.equal((html.match(/data-learn="copy-day"/g) || []).length, 1);
   });
 });
 

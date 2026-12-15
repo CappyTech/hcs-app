@@ -74,13 +74,26 @@ export async function dismissTip(userId, tipId) {
 /**
  * The job and step this person is on, or null. The step is looked up in the
  * job as this person sees it; if the job or step is gone (module off, role
- * changed, removed from config) the stored state is cleared.
+ * changed, removed from config) the stored state is cleared. A step that is
+ * no longer the person's own (or is off-app) moves on to their next own step,
+ * which is stored; with none left, the job stops.
  */
 export async function current(user) {
   const pref = await get(user?._id);
   if (!pref.activeJob) return null;
   const job = learningService.jobFor(user, pref.activeJob);
-  const stepIndex = job ? job.steps.findIndex((s) => s.id === pref.activeStep) : -1;
+  let stepIndex = job ? job.steps.findIndex((s) => s.id === pref.activeStep) : -1;
+  if (stepIndex >= 0 && (!job.steps[stepIndex].mine || job.steps[stepIndex].offApp)) {
+    const to = learningService.nextMine(job, stepIndex, 1);
+    if (to >= 0) {
+      try {
+        await moveTo(user._id, job.steps[to].id);
+      } catch (err) {
+        logger.warn(`[learningPreference] move for ${user._id} failed: ${err.message}`);
+      }
+    }
+    stepIndex = to;
+  }
   if (stepIndex < 0) {
     try {
       await stop(user._id);

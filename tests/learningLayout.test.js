@@ -102,6 +102,23 @@ describe('learning.js', () => {
     assert.match(read('assets/tailwind.css'), /\.hcs-learn-target\s*\{/);
     assert.match(read('public/css/tailwind.css'), /\.hcs-learn-target\{/);
   });
+
+  it('highlights with a ring only, never reshaping the target', () => {
+    const rule = /\.hcs-learn-target\s*\{([^}]*)\}/.exec(read('assets/tailwind.css'))[1];
+    assert.match(rule, /ring-/);
+    assert.doesNotMatch(rule, /rounded/);
+    const built = /\.hcs-learn-target\{([^}]*)\}/.exec(read('public/css/tailwind.css'))[1];
+    assert.doesNotMatch(built, /border-radius/);
+  });
+
+  it('locks the whole button row on the first step click (no Next then Skip)', () => {
+    assert.match(src, /function lockRow\(\)/);
+    assert.match(src, /row\.querySelectorAll\('button'\)/);
+  });
+
+  it('shows the handoff line as text', () => {
+    assert.match(src, /step\.handoff/);
+  });
 });
 
 describe('wiring', () => {
@@ -125,5 +142,24 @@ describe('wiring', () => {
     const other = await ejs.renderFile(card, { ...base, canSwitchLearning: false }, { async: false });
     assert.ok(!other.includes('/learning/mode/'));
     assert.match(other, /On/);
+  });
+});
+
+describe('learning job page', () => {
+  it('says "Someone else does this step" when nobody is named', async () => {
+    const job = {
+      id: 'j', title: 'J', why: 'w', done: 'd', area: 'site-ops', who: '',
+      steps: [
+        { id: 'a', title: 'A', text: 't', mine: true, who: 'Admin' },
+        { id: 'b', title: 'B', text: 't', mine: false, who: '' },
+        { id: 'c', title: 'C', text: 't', mine: false, who: 'Director' },
+      ],
+    };
+    const html = await ejs.renderFile(path.join(VIEWS, 'learning', 'job.ejs'), {
+      job, area: null, pref: { enabled: false, activeJob: null, completedJobs: [] }, csrfToken: 't',
+    }, { async: false });
+    assert.match(html, /Someone else does this step\./);
+    assert.match(html, /Director does this step\./);
+    assert.doesNotMatch(html, />\s*does this step/);
   });
 });

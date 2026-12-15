@@ -2,10 +2,14 @@
  * learningConfig — the jobs the /learning pages teach, step by step.
  *
  * Each step is tied to a real GET route (its `route.path` is the sitemap
- * pattern, `open` the link actually followed). `roles` are base role names
- * from docs/sitemap.json (no `+values`), narrowed to the people who do that
- * step; admin always sees every step. `targets` name `data-learn` markers on
- * the page. `offApp` steps happen outside the app and are never guided.
+ * pattern, `open` the link actually followed). `access` is who does the
+ * step, in the route guard's own terms: primary roles (`roles`) and
+ * permission-group grants (`groups`, with `project` where the guard has it),
+ * a subset of what the step's route lets in. Job roles are never named here,
+ * so a company that edits or adds job roles (/admin/job-roles) is offered the
+ * steps its roles can do. Admin always sees every step. `targets` name
+ * `data-learn` markers on the page. `offApp` steps happen outside the app
+ * and are never guided.
  *
  * Read by mongoose/services/learningService.js. Job text must carry no
  * business data (names, amounts, invoice numbers). Job ids must not be a
@@ -16,13 +20,22 @@ const WEEKLY_FLOW = { method: 'GET', path: '/weekly-flow/:year?/:week?' };
 const JOB_PAGE = { method: 'GET', path: '/job-register/:uuid' };
 const DOCUMENT_ENTRY = { method: 'GET', path: '/paperless/ocr/:paperlessId/entry' };
 
-// Who does what, from the routes each step's actions post to.
-const PLANNERS = ['admin', 'accountant', 'director', 'contractsManager'];
-const NOT_ATTENDED = ['admin', 'director', 'contractsManager'];
-const APPROVERS = ['admin', 'director', 'contractsManager'];
-const PAYROLL_VIEW = ['admin', 'accountant', 'director', 'payrollHr'];
-const COMMERCIAL_EDIT = ['admin', 'director', 'contractsManager', 'quantitySurveyor'];
-const DOCUMENTS_EDIT = ['admin', 'director', 'officeManager'];
+// Who does what, from the guards of the routes each step's actions post to.
+// Plan the week: Site Ops edit (weekly-sheet and weekly-flow POSTs).
+const SITE_PLAN = { roles: ['admin', 'accountant'], groups: [{ group: 'siteOps', level: 'edit' }] };
+// Confirm a day: the person confirms their own; those who may mark a day
+// not attended (POST /attendance/:uuid/not-attended) do that.
+const CONFIRM_DAY = {
+  roles: ['admin', 'employee', 'subcontractor'],
+  groups: [{ group: 'siteOps', level: 'approve', project: true }],
+};
+// The approve step on /weekly-flow needs Site Ops approve (weeklyFlowController).
+const WEEK_APPROVE = { roles: ['admin'], groups: [{ group: 'siteOps', level: 'approve' }] };
+// The Staffology comparison shows to payroll view (canSeeStaffologyChanges).
+const PAYROLL_VIEW = { roles: ['admin', 'accountant'], groups: [{ group: 'payroll', level: 'view' }] };
+const COMMERCIAL_EDIT = { roles: ['admin'], groups: [{ group: 'commercial', level: 'edit' }] };
+const DOCUMENTS_EDIT = { roles: ['admin'], groups: [{ group: 'documents', level: 'edit' }] };
+const ADMIN_ONLY = { roles: ['admin'] };
 
 export const AREAS = [
   { id: 'site-ops', title: 'Site work', icon: 'bi-cone-striped' },
@@ -44,7 +57,7 @@ export const JOBS = [
         text: 'Fill in who is where each day. Add or remove people, and use the copy-day button to repeat a day.',
         route: { method: 'GET', path: '/weekly-sheet/:monday?' },
         open: '/weekly-sheet',
-        roles: PLANNERS,
+        access: SITE_PLAN,
         targets: ['weekly-sheet-grid', 'weekly-sheet-add-person'],
       },
       {
@@ -53,16 +66,16 @@ export const JOBS = [
         text: 'Check the sites running this week and who is on each (flow steps 1 and 2). Copy last week where it helps.',
         route: WEEKLY_FLOW,
         open: '/weekly-flow',
-        roles: PLANNERS,
+        access: SITE_PLAN,
         targets: ['flow-sites', 'flow-assignments'],
       },
       {
         id: 'confirm-days',
         title: 'Confirm each day',
-        text: 'Once a planned day has come, confirm your own day. A contracts manager or director marks a day not attended when someone did not turn up.',
+        text: 'Once a planned day has come, confirm your own day. Whoever approves attendance for the site marks a day not attended when someone did not turn up.',
         route: { method: 'GET', path: '/daily/:date?' },
         open: '/daily',
-        roles: ['employee', 'subcontractor', ...NOT_ATTENDED],
+        access: CONFIRM_DAY,
         targets: ['daily-confirm'],
       },
       {
@@ -71,16 +84,16 @@ export const JOBS = [
         text: 'Check the days worked for the week (flow step 3) and correct anything that is wrong.',
         route: WEEKLY_FLOW,
         open: '/weekly-flow',
-        roles: PLANNERS,
+        access: SITE_PLAN,
         targets: ['flow-days'],
       },
       {
         id: 'approve',
         title: 'Approve the week',
-        text: 'Approve the week (flow step 4). A contracts manager or director approves it. An admin approves in one step.',
+        text: 'Approve the week (flow step 4). An admin approves it in one step.',
         route: WEEKLY_FLOW,
         open: '/weekly-flow',
-        roles: APPROVERS,
+        access: WEEK_APPROVE,
         targets: ['flow-approve'],
       },
       {
@@ -89,7 +102,7 @@ export const JOBS = [
         text: 'Compare the week with the open Staffology pay run. Use Pull from Staffology to fetch the latest run first.',
         route: WEEKLY_FLOW,
         open: '/weekly-flow',
-        roles: PAYROLL_VIEW,
+        access: PAYROLL_VIEW,
         targets: ['flow-staffology'],
         needs: 'staffologyMode',
       },
@@ -99,7 +112,7 @@ export const JOBS = [
         text: 'Import a weekly attendance workbook instead of typing the week in.',
         route: { method: 'GET', path: '/weekly-sheet/import' },
         open: '/weekly-sheet/import',
-        roles: ['admin'],
+        access: ADMIN_ONLY,
         adminOnly: true,
       },
     ],
@@ -117,7 +130,7 @@ export const JOBS = [
         text: 'Add the job to the register.',
         route: { method: 'GET', path: '/job-register' },
         open: '/job-register',
-        roles: COMMERCIAL_EDIT,
+        access: COMMERCIAL_EDIT,
         targets: ['jr-add'],
       },
       {
@@ -126,7 +139,7 @@ export const JOBS = [
         text: 'Link the client to a KashFlow customer, so quotes and projects go to the right account.',
         route: { method: 'GET', path: '/job-register/link-clients' },
         open: '/job-register/link-clients',
-        roles: COMMERCIAL_EDIT,
+        access: COMMERCIAL_EDIT,
         targets: ['jr-link-clients'],
       },
       {
@@ -135,7 +148,7 @@ export const JOBS = [
         text: 'Open the job from the list. Add its quotes and invoices on the job page.',
         route: JOB_PAGE,
         open: '/job-register',
-        roles: COMMERCIAL_EDIT,
+        access: COMMERCIAL_EDIT,
         targets: ['jr-quotes'],
       },
       {
@@ -143,7 +156,7 @@ export const JOBS = [
         title: 'Create it in KashFlow',
         text: 'From the job page, create the quote and then the project in KashFlow.',
         route: JOB_PAGE,
-        roles: COMMERCIAL_EDIT,
+        access: COMMERCIAL_EDIT,
         targets: ['jr-kashflow'],
       },
       {
@@ -151,7 +164,7 @@ export const JOBS = [
         title: 'Mark it won',
         text: 'Edit the job and mark it won. Its contract is made once it has a project number, and saving asks you for its Site Manager.',
         route: { method: 'GET', path: '/job-register/:uuid/edit' },
-        roles: COMMERCIAL_EDIT,
+        access: COMMERCIAL_EDIT,
         targets: ['jr-won'],
       },
       {
@@ -159,7 +172,7 @@ export const JOBS = [
         title: 'Use the job folder',
         text: 'Keep the job files in its folder: upload, rename and move them here.',
         route: { method: 'GET', path: '/job-register/:uuid/files' },
-        roles: COMMERCIAL_EDIT,
+        access: COMMERCIAL_EDIT,
       },
       {
         id: 'import',
@@ -167,7 +180,7 @@ export const JOBS = [
         text: 'Import the Job Register workbook instead of adding jobs one by one.',
         route: { method: 'GET', path: '/job-register/import' },
         open: '/job-register/import',
-        roles: ['admin'],
+        access: ADMIN_ONLY,
         adminOnly: true,
       },
     ],
@@ -183,7 +196,7 @@ export const JOBS = [
         id: 'arrives',
         title: 'The statement arrives',
         text: 'The supplier emails it, and it lands in Paperless as a supplier statement. Nobody has to ask for it.',
-        roles: DOCUMENTS_EDIT,
+        access: DOCUMENTS_EDIT,
         offApp: true,
       },
       {
@@ -192,7 +205,7 @@ export const JOBS = [
         text: 'Open the statement from the statements queue.',
         route: { method: 'GET', path: '/paperless/queues/:queue' },
         open: '/paperless/queues/statements',
-        roles: DOCUMENTS_EDIT,
+        access: DOCUMENTS_EDIT,
         targets: ['queue-list'],
       },
       {
@@ -200,7 +213,7 @@ export const JOBS = [
         title: 'Read the comparison',
         text: 'Read the comparison: lines that matched, lines on the statement only (usually a missing purchase invoice), and lines in KashFlow only.',
         route: DOCUMENT_ENTRY,
-        roles: DOCUMENTS_EDIT,
+        access: DOCUMENTS_EDIT,
         targets: ['statement-check'],
       },
       {
@@ -208,7 +221,7 @@ export const JOBS = [
         title: 'Point out the columns',
         text: 'If the lines were not read, point out the columns once. This is remembered for that supplier.',
         route: DOCUMENT_ENTRY,
-        roles: DOCUMENTS_EDIT,
+        access: DOCUMENTS_EDIT,
         targets: ['statement-layout'],
       },
       {
@@ -216,7 +229,7 @@ export const JOBS = [
         title: 'Mark it reviewed',
         text: 'Fix what differs, then press Mark reviewed. That takes it out of the queue and sends the statement email.',
         route: DOCUMENT_ENTRY,
-        roles: DOCUMENTS_EDIT,
+        access: DOCUMENTS_EDIT,
         targets: ['statement-reviewed'],
       },
     ],
@@ -229,14 +242,14 @@ export const TIPS = [
     path: '/weekly-sheet/:monday?',
     target: 'copy-day',
     text: 'Copy a day to repeat who is where, instead of filling it in again.',
-    roles: PLANNERS,
+    access: SITE_PLAN,
   },
   {
     id: 'copy-previous',
     path: '/weekly-flow/:year?/:week?',
     target: 'copy-previous',
     text: 'Copy last week to start this week from the same sites and people.',
-    roles: PLANNERS,
+    access: SITE_PLAN,
   },
 ];
 

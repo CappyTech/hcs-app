@@ -129,9 +129,41 @@ describe('POST /learning/step', () => {
     assert.equal((await learningPreference.get('u-1')).activeStep, 'plan');
   });
 
+  it('says when the job passes to someone else before your next step', async () => {
+    const accountant = { _id: 'u-3', role: 'accountant', customPermissions: {} };
+    await learningPreference.start('u-3', 'weekly-attendance', 'plan');
+    const { res } = await call(ctrl.postStep, fakeReq(accountant, { xhr: true, body: { dir: 'next' } }));
+    // Plan, sites and people are the accountant's; confirm-days is not.
+    assert.equal(res.body.step.id, 'sites-and-people');
+    assert.equal(res.body.step.handoff, null);
+    const next = await call(ctrl.postStep, fakeReq(accountant, { xhr: true, body: { dir: 'next' } }));
+    assert.equal(next.res.body.step.id, 'days-worked');
+    assert.match(next.res.body.step.handoff, /passes to someone else/);
+    assert.match(next.res.body.step.handoff, /Confirm each day \(/);
+    assert.match(next.res.body.step.handoff, /Employee/);
+    assert.doesNotMatch(next.res.body.step.handoff, /Plan the week|Admin/);
+  });
+
   it('refuses a step move with no active job', async () => {
     const { err } = await call(ctrl.postStep, fakeReq(employee, { xhr: true, body: { dir: 'next' } }));
     assert.equal(err?.statusCode, 404);
+  });
+});
+
+describe('handoffBefore', () => {
+  const job = {
+    steps: [
+      { id: 'a', title: 'A', mine: true, access: { roles: ['admin'] } },
+      { id: 'b', title: 'Off', mine: false, offApp: true, access: { roles: ['admin', 'employee'] } },
+      { id: 'c', title: 'Theirs', mine: false, access: { roles: ['admin', 'employee'] } },
+      { id: 'd', title: 'D', mine: true, access: { roles: ['admin'] } },
+      { id: 'e', title: 'E', mine: true, access: { roles: ['admin'] } },
+    ],
+  };
+  it('names the other people\'s in-app steps since your previous step, else null', () => {
+    assert.equal(ctrl.handoffBefore(job, 0), null);
+    assert.equal(ctrl.handoffBefore(job, 3), 'Before this, the job passes to someone else: Theirs (Employee).');
+    assert.equal(ctrl.handoffBefore(job, 4), null);
   });
 });
 

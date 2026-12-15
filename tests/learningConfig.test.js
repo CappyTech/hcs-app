@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import config from '../mongoose/config/learningConfig.js';
+import accessGroups from '../mongoose/config/accessGroupsConfig.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sitemap = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'sitemap.json'), 'utf8'));
@@ -52,22 +53,54 @@ describe('learning config: routes and roles', () => {
     }
   });
 
-  it('every step role (bar admin) may open the step route', () => {
+  // A step's access must be a subset of its route guard: primary roles the
+  // route lets in, and group grants the route takes (same group, a level at
+  // least the route's, project-scoped only where the route accepts it).
+  const LEVELS = accessGroups.LEVELS;
+  const isPrimary = (r) => !accessGroups.jobRoles[baseRole(r)];
+  const primaryRolesOf = (route) => new Set(route.roles.map(baseRole).filter(isPrimary));
+
+  function checkAccess(key, access, route) {
+    const primary = primaryRolesOf(route);
+    for (const role of access.roles || []) {
+      assert.ok(primary.has(role), `${key}: primary role ${role} cannot open ${route.path}`);
+    }
+    for (const g of access.groups || []) {
+      const ok = (route.groups || []).some((rg) => rg.group === g.group
+        && LEVELS.indexOf(g.level) >= LEVELS.indexOf(rg.level)
+        && (!g.project || !!rg.project));
+      assert.ok(ok, `${key}: ${g.group} ${g.level}${g.project ? ' (project)' : ''} is not a grant ${route.path} takes`);
+    }
+  }
+
+  it('every step\'s access is within its route\'s guard (roles and groups)', () => {
     for (const { job, step } of allSteps) {
       if (step.offApp) continue;
       const route = findRoute('GET', step.route.path);
-      if (!route) continue;
-      const allowed = new Set(route.roles.map(baseRole));
-      for (const role of step.roles) {
-        if (role === 'admin') continue;
-        assert.ok(allowed.has(role), `${job.id}/${step.id}: ${role} cannot open ${step.route.path}`);
-      }
+      assert.ok(route, `${job.id}/${step.id}`);
+      assert.ok(step.access, `${job.id}/${step.id}: no access`);
+      checkAccess(`${job.id}/${step.id}`, step.access, route);
     }
+  });
+
+  it('every tip\'s access is within its route\'s guard', () => {
+    for (const tip of config.TIPS) {
+      const route = findRoute('GET', tip.path);
+      assert.ok(route, tip.id);
+      checkAccess(tip.id, tip.access, route);
+    }
+  });
+
+  it('names no job role in access.roles (job roles are read from rbac at run time)', () => {
+    for (const { job, step } of allSteps) {
+      for (const r of step.access?.roles || []) assert.ok(isPrimary(r), `${job.id}/${step.id}: ${r}`);
+    }
+    for (const tip of config.TIPS) for (const r of tip.access?.roles || []) assert.ok(isPrimary(r), `${tip.id}: ${r}`);
   });
 
   it('adminOnly steps list only admin', () => {
     for (const { job, step } of allSteps) {
-      if (step.adminOnly) assert.deepEqual(step.roles, ['admin'], `${job.id}/${step.id}`);
+      if (step.adminOnly) assert.deepEqual(step.access, { roles: ['admin'] }, `${job.id}/${step.id}`);
     }
   });
 

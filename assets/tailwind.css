@@ -241,7 +241,7 @@ main[data-content-width="full"] .hcs-page:not(.hcs-page-form) {
 */
 @layer components {
   .hcs-learn-target {
-    @apply ring-4 ring-green-500 ring-offset-2 ring-offset-white dark:ring-offset-gray-900 rounded-lg scroll-mt-24 transition-shadow;
+    @apply ring-4 ring-green-500 ring-offset-2 ring-offset-white dark:ring-offset-gray-900 scroll-mt-24 transition-shadow;
   }
 }
 
