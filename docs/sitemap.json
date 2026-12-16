@@ -3782,7 +3782,9 @@
       "roles": [
         "admin",
         "director",
-        "contractsManager"
+        "contractsManager",
+        "siteManager",
+        "siteManager+values"
       ],
       "groups": [
         {
@@ -3834,7 +3836,9 @@
       "roles": [
         "admin",
         "director",
-        "contractsManager"
+        "contractsManager",
+        "siteManager",
+        "siteManager+values"
       ],
       "groups": [
         {
@@ -3852,7 +3856,9 @@
       "roles": [
         "admin",
         "director",
-        "contractsManager"
+        "contractsManager",
+        "siteManager",
+        "siteManager+values"
       ],
       "groups": [
         {
@@ -3944,7 +3950,9 @@
       "roles": [
         "admin",
         "director",
-        "contractsManager"
+        "contractsManager",
+        "siteManager",
+        "siteManager+values"
       ],
       "groups": [
         {
@@ -3962,7 +3970,9 @@
       "roles": [
         "admin",
         "director",
-        "contractsManager"
+        "contractsManager",
+        "siteManager",
+        "siteManager+values"
       ],
       "groups": [
         {
@@ -24863,7 +24873,9 @@
       "access": "roles",
       "roles": [
         "admin",
-        "accountant"
+        "accountant",
+        "director",
+        "payrollHr"
       ],
       "groups": [
         {

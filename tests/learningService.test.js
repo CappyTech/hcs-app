@@ -130,9 +130,15 @@ describe('visibleJobs', () => {
     assert.deepEqual([...doersOf(plan)].sort(), ['accountant', 'admin', 'contractsManager', 'director']);
   });
 
-  it('a Site-Manager-only user is not offered confirm-days or approve (the route table refuses their actions)', () => {
+  it('a Site-Manager-only user approves on the daily page, not the weekly flow', () => {
     const job = jobFor(admin, 'weekly-attendance');
     const siteManager = { role: 'none', roles: ['siteManager'] };
+    const siteApprove = job.steps.find((s) => s.id === 'site-approve');
+    assert.equal(canSeeStep(siteManager, siteApprove), true);
+    assert.equal(canSeeStep({ ...siteManager, canSeeValues: true }, siteApprove), true);
+    assert.ok(doersOf(siteApprove).includes('siteManager'));
+    assert.equal(canSeeStep({ role: 'none', roles: ['supervisor'] }, siteApprove), false);
+    assert.equal(canSeeStep(employee, siteApprove), false);
     for (const id of ['confirm-days', 'approve']) {
       const step = job.steps.find((s) => s.id === id);
       assert.equal(canSeeStep(siteManager, step), false, id);

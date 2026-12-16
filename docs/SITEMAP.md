@@ -315,20 +315,20 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | POST | `/attendance` | admin, employee, subcontractor, director, contractsManager | CRUDRoutes.js |
 | POST | `/attendance/:uuid` | admin, director, contractsManager | CRUDRoutes.js |
 | PATCH | `/attendance/:uuid` | admin, director, contractsManager | attendanceRoutes.js |
-| POST | `/attendance/:uuid/approve` | admin, director, contractsManager | attendanceRoutes.js |
+| POST | `/attendance/:uuid/approve` | admin, director, contractsManager, siteManager, siteManager+values | attendanceRoutes.js |
 | POST | `/attendance/:uuid/archive` | admin | CRUDRoutes.js |
 | POST | `/attendance/:uuid/confirm` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
 | POST | `/attendance/:uuid/delete` | admin | CRUDRoutes.js |
-| POST | `/attendance/:uuid/not-attended` | admin, director, contractsManager | attendanceRoutes.js |
-| POST | `/attendance/:uuid/reject` | admin, director, contractsManager | attendanceRoutes.js |
+| POST | `/attendance/:uuid/not-attended` | admin, director, contractsManager, siteManager, siteManager+values | attendanceRoutes.js |
+| POST | `/attendance/:uuid/reject` | admin, director, contractsManager, siteManager, siteManager+values | attendanceRoutes.js |
 | POST | `/attendance/:uuid/restore` | admin | CRUDRoutes.js |
 | GET | `/attendance/:uuid/section/:section` | admin, director, contractsManager | CRUDRoutes.js |
 | POST | `/attendance/:uuid/section/:section` | admin, director, contractsManager | CRUDRoutes.js |
 | POST | `/attendance/:uuid/section/:section/undo` | admin, director, contractsManager | CRUDRoutes.js |
 | GET | `/attendance/:uuid/sign-in` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
 | POST | `/attendance/:uuid/sign-in` | admin, employee, subcontractor, director, contractsManager, officeManager, payrollHr, healthSafetyAdvisor | attendanceRoutes.js |
-| POST | `/attendance/approve-all` | admin, director, contractsManager | attendanceRoutes.js |
-| POST | `/attendance/approve-selected` | admin, director, contractsManager | attendanceRoutes.js |
+| POST | `/attendance/approve-all` | admin, director, contractsManager, siteManager, siteManager+values | attendanceRoutes.js |
+| POST | `/attendance/approve-selected` | admin, director, contractsManager, siteManager, siteManager+values | attendanceRoutes.js |
 | POST | `/attendance/bulk-approve` | admin, director, contractsManager, siteManager, siteManager+values | attendanceRoutes.js |
 | POST | `/attendance/bulk-delete` | admin | CRUDRoutes.js |
 | POST | `/attendance/bulk-delete/confirm` | admin | CRUDRoutes.js |
@@ -1916,7 +1916,7 @@ to their own records (rolePermissionsConfig `:own` scopes).
 | POST | `/payroll/staffology/employees/:uuid/link` | admin | payrollRoutes.js |
 | POST | `/payroll/staffology/employees/link` | admin | payrollRoutes.js |
 | POST | `/payroll/staffology/employees/sync-rates` | admin | payrollRoutes.js |
-| GET | `/payroll/staffology/payslip/:entryUuid` | admin, accountant | payrollRoutes.js |
+| GET | `/payroll/staffology/payslip/:entryUuid` | admin, accountant, director, payrollHr | payrollRoutes.js |
 | GET | `/payroll/submissions` | admin, accountant, director, payrollHr | payrollRoutes.js |
 
 ## /payrollconfig

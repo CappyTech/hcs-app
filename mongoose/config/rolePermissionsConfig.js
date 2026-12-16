@@ -197,9 +197,16 @@ const routeAccess = {
   '/weekly-sheet':        ['admin', 'accountant'], // same as /weekly-flow
   '/job-register':        ['admin', 'accountant'], // Job Register (Commercial; accountant reads)
   '/attendance/submit':   ['employee', 'subcontractor'],
-  '/attendance/approve':  ['admin'],
-  '/attendance/reject':   ['admin'],
-  '/attendance/bulk-approve': ['admin'],
+  // The approval actions. Without their own entries the '/attendance'
+  // dashboard entry (employee, subcontractor) covered them by prefix and
+  // refused a Site Manager whom their ensureGroup guard lets in. Job roles
+  // reach them through Site Ops approve (accessGroupsConfig).
+  '/attendance/:uuid/approve':      ['admin'],
+  '/attendance/:uuid/reject':       ['admin'],
+  '/attendance/:uuid/not-attended': ['admin'],
+  '/attendance/bulk-approve':       ['admin'],
+  '/attendance/approve-selected':   ['admin'],
+  '/attendance/approve-all':        ['admin'],
 
   // CIS
   '/CIS/Dashboard':       ['admin', 'accountant', 'hmrc'],
@@ -207,10 +214,8 @@ const routeAccess = {
 
   // Bank reconciliation.
   //
-  // matchRoutePattern does literal longest-prefix matching with no support for
-  // :params, so '/bank' alone covers the whole module. Listing something like
-  // '/bank/matches/:uuid/unconfirm' here would never match a real request and
-  // would read as protection that does not exist.
+  // matchRoutePattern matches by path prefix, so '/bank' alone covers the
+  // whole module.
   //
   // The two admin-only actions — reversing a confirmation, and reopening a
   // signed period, both of which undo something a reviewer put their name to —
@@ -809,7 +814,11 @@ function getAllowedRolesForRoute(routePattern) {
 
 /**
  * Match a real request path (e.g. '/CIS/Dashboard/2026/2') to the best
- * routeAccess key using longest-prefix matching.
+ * routeAccess key using longest-prefix matching, segment by segment. A key
+ * segment starting with ':' matches any one segment ('/attendance/:uuid/approve'
+ * covers '/attendance/<uuid>/approve'). The key with the most segments wins;
+ * on a tie, the one with more literal segments ('/attendance/bulk-approve'
+ * beats a '/attendance/:uuid').
  * Returns the matched pattern key, or null if no pattern covers this path.
  * @param {string} reqPath
  * @returns {string|null}
@@ -819,11 +828,22 @@ function matchRoutePattern(reqPath) {
   const normalised = reqPath.endsWith('/') && reqPath.length > 1
     ? reqPath.slice(0, -1)
     : reqPath;
+  const segs = normalised.split('/');
   let best = null;
-  let bestLen = 0;
+  let bestRank = [-1, -1];
   for (const pattern of Object.keys(routeAccess)) {
-    if (normalised === pattern || normalised.startsWith(pattern + '/')) {
-      if (pattern.length > bestLen) { best = pattern; bestLen = pattern.length; }
+    const keySegs = pattern.split('/');
+    if (keySegs.length > segs.length) continue;
+    let literal = 0;
+    const matches = keySegs.every((k, i) => {
+      if (k.startsWith(':')) return segs[i] !== '';
+      literal += 1;
+      return k === segs[i];
+    });
+    if (!matches) continue;
+    if (keySegs.length > bestRank[0] || (keySegs.length === bestRank[0] && literal > bestRank[1])) {
+      best = pattern;
+      bestRank = [keySegs.length, literal];
     }
   }
   return best;

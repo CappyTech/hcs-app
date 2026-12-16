@@ -26,10 +26,12 @@ const DOCUMENT_ENTRY = { method: 'GET', path: '/paperless/ocr/:paperlessId/entry
 // Who does what, from the guards of the routes each step's actions post to.
 // Plan the week: Site Ops edit (weekly-sheet and weekly-flow POSTs).
 const SITE_PLAN = { roles: ['admin', 'accountant'], groups: [{ group: 'siteOps', level: 'edit' }] };
-// Confirm a day: the person confirms their own (POST /attendance/:uuid/confirm);
-// marking a day not attended is also behind the global /attendance route
-// entry, so only roles that table lets in are offered the step.
+// Confirm a day: the person confirms their own (POST /attendance/:uuid/confirm,
+// behind the global /attendance route entry).
 const CONFIRM_DAY = { roles: ['admin', 'employee', 'subcontractor'] };
+// Approve or mark not attended on /daily: Site Ops approve, a Site Manager on
+// their own sites (POST /attendance/:uuid/approve and /not-attended).
+const SITE_DAY_APPROVE = { roles: ['admin'], groups: [{ group: 'siteOps', level: 'approve', project: true }] };
 // The approve step on /weekly-flow needs Site Ops approve (weeklyFlowController).
 const WEEK_APPROVE = { roles: ['admin'], groups: [{ group: 'siteOps', level: 'approve' }] };
 // The Staffology comparison shows to payroll view (canSeeStaffologyChanges).
@@ -73,15 +75,25 @@ export const JOBS = [
       {
         id: 'confirm-days',
         title: 'Confirm each day',
-        text: 'Once a planned day has come, confirm your own day. If someone did not turn up, an admin, contracts manager or director marks the day not attended.',
+        text: 'Once a planned day has come, confirm your own day.',
         route: { method: 'GET', path: '/daily/:date?' },
         open: '/daily',
         access: CONFIRM_DAY,
+        actions: [{ method: 'POST', path: '/attendance/:uuid/confirm' }],
+        targets: ['daily-confirm'],
+      },
+      {
+        id: 'site-approve',
+        title: 'Approve the days on your sites',
+        text: 'On the daily page, approve each day worked on your sites, or mark a day not attended if someone did not turn up. Days a site manager approves still need the final approval on the weekly flow.',
+        route: { method: 'GET', path: '/daily/:date?' },
+        open: '/daily',
+        access: SITE_DAY_APPROVE,
         actions: [
-          { method: 'POST', path: '/attendance/:uuid/confirm' },
+          { method: 'POST', path: '/attendance/:uuid/approve' },
           { method: 'POST', path: '/attendance/:uuid/not-attended' },
         ],
-        targets: ['daily-confirm'],
+        targets: ['daily-approve'],
       },
       {
         id: 'days-worked',
@@ -95,7 +107,7 @@ export const JOBS = [
       {
         id: 'approve',
         title: 'Approve the week',
-        text: 'Approve the week (flow step 4). An admin approves it in one step.',
+        text: 'Give the week its final approval (flow step 4), including days already approved for their site on the daily page. An admin approves in one step.',
         route: WEEKLY_FLOW,
         open: '/weekly-flow',
         access: WEEK_APPROVE,
