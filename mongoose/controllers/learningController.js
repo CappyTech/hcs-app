@@ -214,10 +214,16 @@ export async function getGuide(req, res, next) {
     if (!cur) return res.json({ on: true, job: null, step: null, tips });
     const { job, stepIndex, step } = cur;
     const here = learning.stepsMatching(path).some((h) => h.jobId === job.id && h.stepId === step.id);
+    const view = { ...stepView(job, stepIndex), here };
+    // Not on the step's page, but on the page it's reached from: show the way in.
+    const wayIn = step.wayIn;
+    if (!here && wayIn?.route?.path && learning.patternToRegExp(wayIn.route.path).test(path.split(/[?#]/)[0])) {
+      Object.assign(view, { way: true, targets: wayIn.targets || [] });
+    }
     res.json({
       on: true,
       job: { id: job.id, title: job.title },
-      step: { ...stepView(job, stepIndex), here },
+      step: view,
       tips,
     });
   } catch (err) {

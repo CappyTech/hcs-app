@@ -17,7 +17,8 @@
            under; false for none. Under /settings the trail starts Settings ›
            area (res.locals.settingsTrail) and these follow it.
   actions  [{ href, label, icon, kind: 'primary' | 'secondary' | 'danger',
-           post: true (a POST form), external: true, id }]. Secondary by default.
+           post: true (a POST form), external: true, id, learn (a data-learn
+           marker for the learning guide) }]. Secondary by default.
   slot     true leaves the actions box open for the page's own markup (forms,
            menus); close it with include('../partials/_page-header-end').
   titleHtml  optional trusted HTML shown after the title (status badges).
@@ -71,7 +72,7 @@
           <button type="submit" <% if (a.id) { %>id="<%= a.id %>"<% } %> class="<%= _cls %>"><% if (a.icon) { %><i class="bi <%= a.icon %>" aria-hidden="true"></i><% } %> <%= a.label %></button>
         </form>
       <% } else { %>
-        <a href="<%= a.href %>" <% if (a.id) { %>id="<%= a.id %>"<% } %> <% if (a.external) { %>target="_blank" rel="noopener noreferrer"<% } %> class="<%= _cls %>"><% if (a.icon) { %><i class="bi <%= a.icon %>" aria-hidden="true"></i><% } %> <%= a.label %><% if (a.external) { %><span class="sr-only"> (opens in a new tab)</span><% } %></a>
+        <a href="<%= a.href %>" <% if (a.id) { %>id="<%= a.id %>"<% } %> <% if (a.learn) { %>data-learn="<%= a.learn %>"<% } %> <% if (a.external) { %>target="_blank" rel="noopener noreferrer"<% } %> class="<%= _cls %>"><% if (a.icon) { %><i class="bi <%= a.icon %>" aria-hidden="true"></i><% } %> <%= a.label %><% if (a.external) { %><span class="sr-only"> (opens in a new tab)</span><% } %></a>
       <% } %>
     <% }) %>
 <% if (!_ph.slot) { %>

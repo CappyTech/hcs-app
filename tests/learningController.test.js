@@ -225,6 +225,19 @@ describe('GET /learning/guide', () => {
     assert.equal(res.body.step.open, '/weekly-flow');
   });
 
+  it('on the page a step is reached from, points at the way in instead', async () => {
+    await learningPreference.setEnabled('u-1', true);
+    await learningPreference.start('u-1', 'job-register', 'won');
+    let { res } = await call(ctrl.getGuide, fakeReq(admin, { query: { path: '/job-register/0b1c2d3e-0000-4000-8000-000000000001' } }));
+    assert.equal(res.body.step.here, false);
+    assert.equal(res.body.step.way, true);
+    assert.deepEqual(res.body.step.targets, ['jr-edit-job']);
+    ({ res } = await call(ctrl.getGuide, fakeReq(admin, { query: { path: '/job-register/0b1c2d3e-0000-4000-8000-000000000001/edit' } })));
+    assert.equal(res.body.step.here, true);
+    assert.equal(res.body.step.way, undefined);
+    assert.deepEqual(res.body.step.targets, ['jr-won']);
+  });
+
   it('lists the tips for the page that are not dismissed', async () => {
     await learningPreference.setEnabled('u-1', true);
     let { res } = await call(ctrl.getGuide, fakeReq(admin, { query: { path: '/weekly-sheet' } }));

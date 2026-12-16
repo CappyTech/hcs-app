@@ -11,7 +11,10 @@
  * patterns) are the routes the step's work posts to: a person is offered the
  * step only when the global route table lets them open its page and at least
  * one of its actions. Admin always sees every step. `targets` name
- * `data-learn` markers on the page. `offApp` steps happen outside the app
+ * `data-learn` markers on the page. A step whose page needs a record's own
+ * address (no `open`) gives `wayIn`: the page it's reached from
+ * (`route`) and the markers there that lead to it (`targets`), highlighted
+ * while the person is on that page. `offApp` steps happen outside the app
  * and are never guided.
  *
  * Read by mongoose/services/learningService.js. Job text must carry no
@@ -131,6 +134,7 @@ export const JOBS = [
         route: { method: 'GET', path: '/weekly-sheet/import' },
         open: '/weekly-sheet/import',
         access: ADMIN_ONLY,
+        targets: ['workbook-upload'],
         adminOnly: true,
       },
     ],
@@ -184,6 +188,7 @@ export const JOBS = [
         route: { method: 'GET', path: '/job-register/:uuid/edit' },
         access: COMMERCIAL_EDIT,
         targets: ['jr-won'],
+        wayIn: { route: JOB_PAGE, targets: ['jr-edit-job'] },
       },
       {
         id: 'files',
@@ -191,6 +196,8 @@ export const JOBS = [
         text: 'Keep the job files in its folder: upload, rename and move them here.',
         route: { method: 'GET', path: '/job-register/:uuid/files' },
         access: COMMERCIAL_EDIT,
+        targets: ['jr-files'],
+        wayIn: { route: JOB_PAGE, targets: ['jr-files-open'] },
       },
       {
         id: 'import',
@@ -199,6 +206,7 @@ export const JOBS = [
         route: { method: 'GET', path: '/job-register/import' },
         open: '/job-register/import',
         access: ADMIN_ONLY,
+        targets: ['workbook-upload'],
         adminOnly: true,
       },
     ],
@@ -233,6 +241,7 @@ export const JOBS = [
         route: DOCUMENT_ENTRY,
         access: DOCUMENTS_EDIT,
         targets: ['statement-check'],
+        wayIn: { route: { method: 'GET', path: '/paperless/queues/:queue' }, targets: ['queue-list'] },
       },
       {
         id: 'layout',
