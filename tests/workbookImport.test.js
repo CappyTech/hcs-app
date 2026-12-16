@@ -273,6 +273,20 @@ describe('Job Reg pairing', () => {
     assert.equal(uneven.ambiguous.length, 1);
   });
 
+  it('never pairs a job with a quote dated after it: another job at the same address', () => {
+    const dq = (n, d) => ({ ...q(n, '83 Test Ave', 'Example Homes', 100), quoteDate: new Date(d) });
+    const dj = (n, d) => ({ ...j(n, '83 Test Ave', 'Example Homes', 100), jobDate: new Date(d) });
+    const later = pairQuotesWithJobs([dq(2, '2025-10-24')], [dj(20, '2024-08-27')]);
+    assert.equal(later.pairs.length, 0);
+    assert.equal(later.quotes.length, 1);
+    assert.equal(later.jobs.length, 1);
+    assert.equal(pairQuotesWithJobs([dq(1, '2024-07-23')], [dj(20, '2024-08-27')]).pairs.length, 1);
+    assert.equal(pairQuotesWithJobs([dq(1, '2024-08-27')], [dj(20, '2024-08-27')]).pairs.length, 1, 'same day is fine');
+    assert.equal(pairQuotesWithJobs([q(1, '83 Test Ave', 'Example Homes', 100)], [dj(20, '2024-08-27')]).pairs.length, 1, 'no quote date: not ruled out');
+    const sameSite = suggestPairs([{ ...dq(3, '2025-10-24'), value: null }], [dj(21, '2024-08-27')]);
+    assert.equal(sameSite.length, 0, 'not even offered');
+  });
+
   it('never pairs on a missing value', () => {
     assert.equal(pairQuotesWithJobs([q(1, 'A', 'C', null)], [j(20, 'A', 'C', null)]).pairs.length, 0);
   });
@@ -731,7 +745,7 @@ describe('Import pages', () => {
     assert.doesNotMatch(html, /<script/);
   });
 
-  it('draws the Job Reg check page with the suggested pairs ticked', async () => {
+  it('draws the Job Reg check page with the suggested pairs offered, none ticked', async () => {
     const p = parseJobRegWorkbook([
       { name: 'Quotes 26', rows: [quoteRow(50010, '1 Test St', 'Example Homes', 1000)] },
       { name: 'Job Reg 26', rows: [jobRow(41010, '1 Test St', 'Example Homes', 1100)] },
@@ -745,7 +759,8 @@ describe('Import pages', () => {
     });
     assert.match(html, /name="client_0"/);
     assert.match(html, /<option value="EX1" selected>Example Homes Ltd \(EX1\)/);
-    assert.match(html, /name="pair" value="50010:41010"[^>]*checked/);
+    assert.match(html, /name="pair" value="50010:41010"/);
+    assert.doesNotMatch(html, /name="pair" value="50010:41010"[^>]*checked/);
     assert.match(html, /action="\/job-register\/import\/u1"/);
     assert.match(html, /formaction="\/job-register\/import\/u1\/save"/);
     assert.match(html, /action="\/job-register\/import\/u1\/delete"/);
@@ -900,9 +915,9 @@ describe('Saved choices', () => {
     assert.deepEqual(c, { person: { 0: `e:${id}`, 1: '' }, place: { 3: `job:${id}`, 4: `loc:${id}`, 5: '' } });
   });
 
-  it('Job Reg: ticks the saved pairs instead of the likely ones', () => {
+  it('Job Reg: ticks only the saved pairs; none to begin with, as an address can have more than one job', () => {
     const parsed = { suggestions: [{ quoteNumber: 1, projectNumber: 10, likely: true }, { quoteNumber: 2, projectNumber: 20, likely: false }] };
-    assert.deepEqual(jobImport.tickedPairs({ parsed }).map((s) => s.ticked), [true, false]);
+    assert.deepEqual(jobImport.tickedPairs({ parsed }).map((s) => s.ticked), [false, false]);
     assert.deepEqual(jobImport.tickedPairs({ parsed, saved: true, choices: { pairs: ['2:20'] } }).map((s) => s.ticked), [false, true]);
   });
 });

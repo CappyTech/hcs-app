@@ -262,7 +262,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
-          <% g.rows.forEach(({ entry: e, stage, match, values, awaitingInvoice }) => { const href = `/job-register/${e.uuid}`; const quotes = e.quotes || []; const invoices = e.invoices || []; %>
+          <% g.rows.forEach(({ entry: e, stage, match, values, awaitingInvoice, quotesAfterJob = [] }) => { const href = `/job-register/${e.uuid}`; const quotes = e.quotes || []; const invoices = e.invoices || []; %>
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition <%= stage === 'cancelled' ? 'opacity-60' : '' %>">
               <td class="<%= td %> whitespace-nowrap">
                 <a href="<%= href %>" class="font-mono text-xs text-green-700 dark:text-green-400 hover:underline"><%= e.projectNumber ?? 'Enquiry' %></a>
@@ -312,6 +312,9 @@
                   <% match.invoices.forEach((s) => { %><%- sideBadge(s, 'Invoice') %><% }) %>
                   <% if (awaitingInvoice) { %><span class="inline-flex items-center gap-1 text-gray-500 dark:text-gray-400" title="Won, and KashFlow has no invoice for this job yet"><i class="bi bi-receipt" aria-hidden="true"></i>No invoice yet</span><% } %>
                 </div>
+                <% quotesAfterJob.forEach((n) => { %>
+                  <p class="text-red-700 dark:text-red-400 whitespace-normal mt-0.5">Quote <%= n %> is dated after the job: another job at this address? Take it off here and add it as its own job.</p>
+                <% }) %>
                 <% [match.project, ...match.quotes, ...match.invoices].flatMap((s) => s.issues).forEach((issue) => { %>
                   <p class="text-red-700 dark:text-red-400 whitespace-normal mt-0.5"><%= issue %></p>
                 <% }) %>
