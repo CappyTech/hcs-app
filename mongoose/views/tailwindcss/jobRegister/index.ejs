@@ -74,6 +74,7 @@
                 <button type="submit" class="<%= menuItem %>" title="Gives every won job that isn't completed and has no site its site, as winning it does now. A site already on the job's KashFlow project is linked instead."><i class="bi bi-building-add text-gray-400" aria-hidden="true"></i> Make missing sites</button>
               </form>
             </li>
+            <li><a href="/job-register/split-later-quotes" class="<%= menuItem %>" title="Shows the won jobs with a quote dated after the job, and moves each such quote onto its own entry when you press Split"><i class="bi bi-scissors text-gray-400" aria-hidden="true"></i> Split later quotes</a></li>
             <% if (locals.oneDriveOn) { %>
               <li>
                 <form method="POST" action="/job-register/onedrive-folders">
@@ -313,7 +314,7 @@
                   <% if (awaitingInvoice) { %><span class="inline-flex items-center gap-1 text-gray-500 dark:text-gray-400" title="Won, and KashFlow has no invoice for this job yet"><i class="bi bi-receipt" aria-hidden="true"></i>No invoice yet</span><% } %>
                 </div>
                 <% quotesAfterJob.forEach((n) => { %>
-                  <p class="text-red-700 dark:text-red-400 whitespace-normal mt-0.5">Quote <%= n %> is dated after the job: another job at this address? Take it off here and add it as its own job.</p>
+                  <p class="text-red-700 dark:text-red-400 whitespace-normal mt-0.5">Quote <%= n %> is dated after the job: another job at this address? <% if (typeof isAdmin !== 'undefined' && isAdmin) { %><a href="/job-register/split-later-quotes" class="underline">Split later quotes</a> moves it to its own entry.<% } else { %>Take it off here and add it as its own job.<% } %></p>
                 <% }) %>
                 <% [match.project, ...match.quotes, ...match.invoices].flatMap((s) => s.issues).forEach((issue) => { %>
                   <p class="text-red-700 dark:text-red-400 whitespace-normal mt-0.5"><%= issue %></p>

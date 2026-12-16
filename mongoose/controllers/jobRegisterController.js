@@ -446,12 +446,43 @@ export const postMakeSites = async (req, res) => {
   res.redirect('/job-register');
 };
 
+/** GET /job-register/split-later-quotes: the quotes Split would move, before anything changes. */
+export const getSplitLaterQuotes = async (req, res, next) => {
+  try {
+    res.render(VIEW('split-later-quotes'), {
+      title: 'Split later quotes',
+      plan: await jobRegister.previewSplitLaterQuotes(),
+      crumbs: registerCrumbs(req),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/** POST /job-register/split-later-quotes: move each later quote onto its own entry. */
+export const postSplitLaterQuotes = async (req, res) => {
+  try {
+    const r = await jobRegister.splitLaterQuotes();
+    const s = (n) => (n === 1 ? '' : 's');
+    if (!r.split.length && !r.failed.length) req.flash('success', 'No won job has a quote dated after it. Nothing to split.');
+    else {
+      const done = r.split.length ? `Split ${r.split.length} quote${s(r.split.length)} onto ${r.split.length === 1 ? 'its own entry' : 'entries of their own'}.` : '';
+      const bad = r.failed.length ? ` ${r.failed.length} couldn't be split (quote ${r.failed.map((f) => f.quoteNumber).join(', ')}); see the log.` : '';
+      req.flash(r.failed.length ? 'error' : 'success', `${done}${bad}`.trim());
+    }
+  } catch (err) {
+    logger.warn(`[jobRegisterController] Split later quotes failed: ${err.message}`);
+    req.flash('error', `The quotes couldn't be split: ${err.message}`);
+  }
+  res.redirect('/job-register');
+};
+
 function flashCreated(req, label, r) {
   flashNotices(req, [kfCreate.createdNotice(label, r)]);
 }
 
 export default {
-  getKashflowQuote, postKashflowQuote, postKashflowProject, postSyncFolder, postLinkFolders, postMakeFolders, postMakeSites, getLinkClients, postLinkClients, postLinkFromKashflow,
+  getKashflowQuote, postKashflowQuote, postKashflowProject, postSyncFolder, postLinkFolders, postMakeFolders, postMakeSites, getSplitLaterQuotes, postSplitLaterQuotes, getLinkClients, postLinkClients, postLinkFromKashflow,
   getRegister, postFillNext, postFillNextEdit, postCreate, getShow, getEdit, postUpdate,
   postAddQuote, postUpdateQuote, postRemoveQuote, postAddInvoice, postUpdateInvoice, postRemoveInvoice, postAddFromKashflow, readFilters,
 };

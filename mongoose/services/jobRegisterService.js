@@ -1097,6 +1097,95 @@ const saveError = (err) => validationError(duplicateError(err));
 
 const drop = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== ''));
 
+// ── Split later quotes ───────────────────────────────────────────────────
+// An address can have several jobs. A quote dated after a won job can't be
+// the one it was won on (quotesAfterJob), so it was joined on by mistake
+// (the old workbook import did that by site). Splitting moves each such
+// quote off its job onto a new entry of its own, at the same site and client.
+// The job keeps everything else: its attendance, site, folder and invoices.
+// No KashFlow or OneDrive hook runs: nothing outside the register changes.
+
+const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ''));
+
+/**
+ * What a split would do, for the preview. `jobs` are register entries
+ * (lean). Returns [{ job: { uuid, projectNumber, site, client, jobDate },
+ * quote: { _id, number, date, value, status, description }, entry }] where
+ * entry is the new register entry's fields. Pure.
+ */
+export function planSplitLaterQuotes(jobs = []) {
+  const out = [];
+  for (const job of jobs) {
+    const later = new Set(quotesAfterJob(job).map(Number));
+    if (!later.size) continue;
+    for (const q of quotesOf(job)) {
+      if (q.number == null || !later.has(Number(q.number))) continue;
+      const quote = clean({
+        _id: q._id, number: q.number, date: q.date, value: q.value, status: q.status,
+        description: q.description, notes: q.notes, sentAt: q.sentAt,
+      });
+      out.push({
+        job: { uuid: job.uuid, projectNumber: job.projectNumber, site: job.site, client: job.client, jobDate: job.jobDate },
+        quote,
+        entry: clean({
+          site: job.site, client: job.client, customerCode: job.customerCode,
+          description: q.description || job.description,
+          notes: `Split from job ${job.projectNumber}: its quote ${q.number} is dated after that job, so it's another job at the same address.`,
+          quotes: [quote],
+        }),
+      });
+    }
+  }
+  return out.sort((a, b) => Number(a.quote.number) - Number(b.quote.number));
+}
+
+/** The jobs that have a quote dated after them, as entries the split reads. */
+async function jobsWithLaterQuotes() {
+  const jobs = await mdb.INTERNAL.jobRegister.find({ projectNumber: { $type: 'number' }, jobDate: { $type: 'date' }, 'quotes.0': { $exists: true } })
+    .select('uuid projectNumber jobDate site client customerCode description quotes').lean();
+  return jobs.filter((j) => quotesAfterJob(j).length);
+}
+
+/** GET /job-register/split-later-quotes: what Split would do. */
+export async function previewSplitLaterQuotes() {
+  return planSplitLaterQuotes(await jobsWithLaterQuotes());
+}
+
+/**
+ * POST /job-register/split-later-quotes: move each later quote onto its own
+ * entry. Each one is taken off its job first (a quote number belongs to one
+ * entry) and put back if the new entry can't be made. Planned from the
+ * register as it is now, so a second press finds nothing left to do.
+ * Returns { split: [{ quoteNumber, fromJob, uuid }], failed: [{ quoteNumber, fromJob, error }] }.
+ */
+export async function splitLaterQuotes() {
+  const plan = planSplitLaterQuotes(await jobsWithLaterQuotes());
+  const split = [];
+  const failed = [];
+  const now = new Date();
+  for (const p of plan) {
+    const from = { quoteNumber: p.quote.number, fromJob: p.job.projectNumber };
+    try {
+      const res = await mdb.INTERNAL.jobRegister.updateOne(
+        { uuid: p.job.uuid, 'quotes._id': p.quote._id },
+        { $pull: { quotes: { _id: p.quote._id } }, $set: { editedAt: now } },
+      );
+      if (!res || res.modifiedCount === 0) continue; // already moved
+      try {
+        const doc = await mdb.INTERNAL.jobRegister.create({ ...p.entry, editedAt: now });
+        split.push({ ...from, uuid: doc.uuid });
+      } catch (err) {
+        await mdb.INTERNAL.jobRegister.updateOne({ uuid: p.job.uuid }, { $push: { quotes: p.quote } });
+        throw err;
+      }
+    } catch (err) {
+      logger.warn(`[jobRegisterService] Split quote ${p.quote.number} off job ${p.job.projectNumber} failed: ${err.message}`);
+      failed.push({ ...from, error: err.message });
+    }
+  }
+  return { split, failed };
+}
+
 /** POST /job-register: a new job, with its first quote when a quote number is given. */
 export async function createEntry(body = {}, notices = []) {
   const job = parseJobForm(body);
@@ -1405,7 +1494,7 @@ export function jobTarget(job, { projectId = null, site = null } = {}) {
 export default {
   STAGES, STAGE_LABELS, STAGE_FILTERS, QUOTE_STATUSES, QUOTE_STATUS_LABELS,
   stageOf, jobValues, clientKey, entryDate, taxYearOf, jobNumber, jobTitle, quoteNumbersOf, invoiceNumbersOf,
-  matchJob, buildRegister, awaitingInvoice, quotesAfterJob, findUnregistered, nextNumber,
+  matchJob, buildRegister, awaitingInvoice, quotesAfterJob, planSplitLaterQuotes, previewSplitLaterQuotes, splitLaterQuotes, findUnregistered, nextNumber,
   parseJobForm, parseQuoteLine, parseInvoiceLine, lineUpdate,
   parseNextAvailable, suggestNext, kashflowNextNumbers, formEcho, fillNext, ukToday,
   loadRegister, loadJob, createEntry, updateEntry, findEntry, siteChoices, customerChoices, jobsForAllocation,
