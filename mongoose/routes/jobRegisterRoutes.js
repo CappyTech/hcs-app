@@ -32,6 +32,9 @@ router.post('/job-register/onedrive-folders/make', authService.ensureRole('admin
 // Give every open job without one its site, as winning it would. Admin
 // only (a bulk write). Before /:uuid.
 router.post('/job-register/sites', authService.ensureRole('admin'), ctrl.postMakeSites);
+// Split later quotes: a quote dated after its won job onto an entry of its own (admin)
+router.get('/job-register/split-later-quotes', authService.ensureRole('admin'), ctrl.getSplitLaterQuotes);
+router.post('/job-register/split-later-quotes', authService.ensureRole('admin'), ctrl.postSplitLaterQuotes);
 // Import the Job Reg workbook: upload, check, import. Admin only (a bulk
 // write). Before /:uuid, which would otherwise take "import" as an entry.
 router.get('/job-register/import', authService.ensureRole('admin'), importCtrl.getJobRegisterUpload);

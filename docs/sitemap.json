@@ -20215,6 +20215,24 @@
       "source": "jobRegisterRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/job-register/split-later-quotes",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "jobRegisterRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/job-register/split-later-quotes",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "jobRegisterRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/jobregister",
       "access": "signed-in",

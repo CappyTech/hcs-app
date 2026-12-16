@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.220.0] - 2026-12-16
+
+### Added
+- **Split later quotes** (Job Register → Tools, admin). It lists every won job with a quote dated after the job, and on **Split** moves each such quote off its job onto a new entry of its own: same site and client, the quote's own description, and a note saying which job it came from. The job keeps its project number, attendance, site, OneDrive folder and invoices, and nothing is sent to KashFlow or OneDrive. If a new entry can't be made, the quote goes back on its job. The red "dated after the job" note on the register links to it.
+
 ## [6.219.2] - 2026-12-16
 
 ### Fixed

@@ -1,0 +1,67 @@
+<%#
+  Split later quotes: the won jobs with a quote dated after the job, and the
+  new entry each such quote would move to. Nothing changes until Split.
+  Locals: crumbs, plan [{ job { uuid, projectNumber, site, client, jobDate }, quote { number, date, value, status, description } }]
+%>
+<%
+  const card = 'hcs-card';
+  const primaryBtn = 'hcs-btn hcs-btn-primary';
+  const secondaryBtn = 'hcs-btn hcs-btn-secondary';
+  const th = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 whitespace-nowrap';
+  const td = 'px-4 py-3 text-gray-900 dark:text-gray-100 align-top';
+  const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { timeZone: 'Europe/London' }) : '—');
+  const money = (v) => (v == null ? '—' : '£' + Number(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+%>
+<div class="hcs-page">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Split later quotes',
+    icon: 'bi-scissors',
+    intro: 'An address can have more than one job. A quote dated after a won job can\'t be the quote it was won on, so it was joined on by mistake. Split moves each one off its job onto a new entry of its own, at the same site and client.',
+    crumbs: (crumbs || []).filter((c) => c.href !== '/'),
+  } }) %>
+
+  <% if (!plan.length) { %>
+    <div class="<%= card %> p-6 text-sm text-gray-600 dark:text-gray-300">
+      <i class="bi bi-check-circle-fill text-green-600" aria-hidden="true"></i>
+      No won job has a quote dated after it. Nothing to split.
+    </div>
+  <% } else { %>
+    <div class="<%= card %> p-4 mb-6 text-sm text-gray-700 dark:text-gray-300">
+      <p class="mb-1"><strong><%= plan.length %> quote<%= plan.length === 1 ? '' : 's' %></strong> would move to <%= plan.length === 1 ? 'a new entry' : 'new entries' %>. Each new entry gets the quote, the job's site and client, and a note saying where it came from.</p>
+      <p>The jobs keep everything else: their project number, attendance, site, OneDrive folder and invoices. Nothing is sent to KashFlow or OneDrive.</p>
+    </div>
+
+    <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm mb-6">
+      <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+        <thead class="bg-gray-50 dark:bg-gray-800">
+          <tr>
+            <th class="<%= th %>">Quote</th>
+            <th class="<%= th %>">Quote date</th>
+            <th class="<%= th %>">Quote value</th>
+            <th class="<%= th %>">Now on job</th>
+            <th class="<%= th %>">Job date</th>
+            <th class="<%= th %>">Site / client</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
+          <% plan.forEach((p) => { %>
+            <tr>
+              <td class="<%= td %> font-mono text-xs"><%= p.quote.number %></td>
+              <td class="<%= td %> whitespace-nowrap"><%= fmt(p.quote.date) %></td>
+              <td class="<%= td %> whitespace-nowrap"><%= money(p.quote.value) %></td>
+              <td class="<%= td %>"><a href="/job-register/<%= p.job.uuid %>" class="font-mono text-xs text-green-700 dark:text-green-400 hover:underline"><%= p.job.projectNumber %></a></td>
+              <td class="<%= td %> whitespace-nowrap"><%= fmt(p.job.jobDate) %></td>
+              <td class="<%= td %>"><%= p.job.site %><p class="text-xs text-gray-500 dark:text-gray-400"><%= p.job.client %></p></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <form method="POST" action="/job-register/split-later-quotes" class="flex flex-wrap gap-2">
+      <%- include('../partials/csrfHidden') %>
+      <button type="submit" class="<%= primaryBtn %>"><i class="bi bi-scissors" aria-hidden="true"></i> Split <%= plan.length %> quote<%= plan.length === 1 ? '' : 's' %></button>
+      <a href="/job-register" class="<%= secondaryBtn %>">Cancel</a>
+    </form>
+  <% } %>
+</div>

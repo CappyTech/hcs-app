@@ -1078,3 +1078,64 @@ describe('Quotes dated after the job', () => {
     assert.match(src, /quotesAfterJob\.forEach[\s\S]{0,200}is dated after the job/);
   });
 });
+
+describe('Split later quotes', () => {
+  const D = (s) => new Date(`${s}T12:00:00Z`);
+  const job = () => ({
+    uuid: 'job-1', projectNumber: 99001, jobDate: D('2024-08-27'), site: '83 Test Ave', client: 'Example Homes', customerCode: 'EX1', description: 'Paving',
+    quotes: [{ _id: 'q0', number: 99500, date: D('2024-07-23'), value: 100, status: 'won' }, { _id: 'q1', number: 99501, date: D('2025-10-24'), status: 'quoted', description: 'Fencing' }],
+  });
+
+  it('plans each later quote onto a new entry at the same site and client, with a note', () => {
+    const plan = jr.planSplitLaterQuotes([job(), { ...job(), uuid: 'job-2', projectNumber: 99002, quotes: [{ number: 99600, date: D('2024-01-01') }] }]);
+    assert.equal(plan.length, 1);
+    assert.equal(plan[0].job.projectNumber, 99001);
+    assert.equal(plan[0].quote.number, 99501);
+    assert.deepEqual(plan[0].entry.quotes.map((q) => q.number), [99501]);
+    assert.equal(plan[0].entry.site, '83 Test Ave');
+    assert.equal(plan[0].entry.customerCode, 'EX1');
+    assert.equal(plan[0].entry.description, 'Fencing');
+    assert.equal(plan[0].entry.projectNumber, undefined, 'the new entry is an enquiry');
+    assert.match(plan[0].entry.notes, /Split from job 99001/);
+  });
+
+  describe('splitting', () => {
+    let saved;
+    before(() => { saved = { INTERNAL: mdb.INTERNAL }; });
+    after(() => { mdb.INTERNAL = saved.INTERNAL; });
+    const fake = ({ createFails = false } = {}) => {
+      const calls = { updates: [], created: [] };
+      const lean = (v) => ({ select: () => ({ lean: async () => v }) });
+      mdb.INTERNAL = { jobRegister: {
+        find: () => lean([job()]),
+        updateOne: async (filter, update) => { calls.updates.push([filter, update]); return { matchedCount: 1, modifiedCount: 1 }; },
+        create: async (f) => { if (createFails) throw new Error('db down'); calls.created.push(f); return { uuid: 'new-1', ...f }; },
+      } };
+      return calls;
+    };
+
+    it('takes the quote off its job, then makes its entry; no KashFlow or OneDrive hooks', async () => {
+      const calls = fake();
+      const r = await jr.splitLaterQuotes();
+      assert.deepEqual(r, { split: [{ quoteNumber: 99501, fromJob: 99001, uuid: 'new-1' }], failed: [] });
+      assert.deepEqual(calls.updates[0][1].$pull, { quotes: { _id: 'q1' } });
+      assert.ok(calls.updates[0][1].$set.editedAt instanceof Date);
+      assert.deepEqual(calls.created[0].quotes.map((q) => q.number), [99501]);
+    });
+
+    it('puts the quote back on its job when the new entry can\'t be made', async () => {
+      const calls = fake({ createFails: true });
+      const r = await jr.splitLaterQuotes();
+      assert.equal(r.split.length, 0);
+      assert.deepEqual(r.failed, [{ quoteNumber: 99501, fromJob: 99001, error: 'db down' }]);
+      assert.equal(calls.updates[1][1].$push.quotes.number, 99501);
+    });
+  });
+
+  it('the Tools menu and the red note link to it, for admins', () => {
+    const src = readFileSync(path.join(root, 'mongoose/views/tailwindcss/jobRegister/index.ejs'), 'utf8');
+    assert.match(src, /href="\/job-register\/split-later-quotes"[^>]*>.*Split later quotes/);
+    const page = readFileSync(path.join(root, 'mongoose/views/tailwindcss/jobRegister/split-later-quotes.ejs'), 'utf8');
+    assert.match(page, /method="POST" action="\/job-register\/split-later-quotes"/);
+  });
+});
