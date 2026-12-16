@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import config from '../mongoose/config/learningConfig.js';
 import accessGroups from '../mongoose/config/accessGroupsConfig.js';
+import learning from '../mongoose/services/learningService.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sitemap = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'sitemap.json'), 'utf8'));
@@ -126,6 +127,12 @@ describe('learning config: ways in', () => {
         const key = `${job.id}/${step.id}`;
         if (step.offApp) return;
         assert.ok((step.targets || []).length, `${key}: no targets, so the guide highlights nothing`);
+        // A link that lands on another page (a list, for a record's page) needs a way in there.
+        if (step.open && step.route?.path && !learning.patternToRegExp(step.route.path).test(step.open.split('?')[0])) {
+          assert.ok(step.wayIn?.targets?.length, `${key}: its link opens ${step.open}, not the step's page, and nothing there is highlighted`);
+          assert.ok(learning.patternToRegExp(step.wayIn.route.path).test(step.open.split('?')[0]), `${key}: way in is not on ${step.open}`);
+          return;
+        }
         if (step.open) return;
         const prev = job.steps[i - 1];
         if (prev && prev.route?.path === step.route?.path) return; // already on its page

@@ -167,11 +167,12 @@ export const JOBS = [
       {
         id: 'open-job',
         title: 'Open the job',
-        text: 'Open the job from the list. Add its quotes and invoices on the job page.',
+        text: 'Open the job from the list: its number (or Enquiry) in the Job column. Add its quotes and invoices on the job page.',
         route: JOB_PAGE,
         open: '/job-register',
         access: COMMERCIAL_EDIT,
         targets: ['jr-quotes'],
+        wayIn: { route: { method: 'GET', path: '/job-register' }, targets: ['jr-open-job'] },
       },
       {
         id: 'kashflow',

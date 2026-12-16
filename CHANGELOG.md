@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.220.2] - 2026-12-16
+
+### Fixed
+- **Learning: "Open the job" shows which link to press.** Its "Go to this step" link opens the Job Register list, which highlighted nothing, so pressing it seemed to do nothing. On the list, each job's number (or Enquiry) in the Job column is now highlighted, and the step says to open the job from there. The config test now fails when a step's link opens a different page from the step itself and nothing there is highlighted.
+
 ## [6.220.1] - 2026-12-16
 
 ### Fixed
