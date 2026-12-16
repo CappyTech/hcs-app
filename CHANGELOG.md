@@ -2,6 +2,16 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.219.1] - 2026-12-16
+
+### Fixed
+- **A Site Manager can approve, reject and mark days not attended on their sites again.** The buttons on the daily page posted to `/attendance/<id>/approve`, `/reject` and `/not-attended`, but the app-wide route check matched those to the Attendance dashboard's entry, which lists only employees and subcontractors, so someone who held only the Site Manager job role was refused before the approval rules ran. "Approve selected" and "Approve all" on the attendance list had the same problem. Each action now has its own entry, reached through Site Ops approve (for a Site Manager, on their own sites only, as the approval service already checks). The two-stage approval (Site Manager for the site, then a Contracts Manager) works for them as designed.
+- **The route check understands `:id` segments.** An entry such as `/attendance/:uuid/approve` now covers `/attendance/<id>/approve`. Before, the 31 entries written this way never matched anything. All but one already matched what applied by prefix; the Staffology payslip page now also joins the Payroll group's pages, so directors and Payroll/HR keep the access its own guard gives them.
+
+### Changed
+- **Learning: weekly attendance has a "Approve the days on your sites" step** on the daily page, for Site Managers (and anyone who approves attendance), covering approving and marking days not attended. Confirming a day is now only about your own day, and the weekly-flow approval says it is the final one.
+- The permission tests now also check every job role with no primary role, which is how this was missed: with `employee` as the primary role, the dashboard entry let the test users through.
+
 ## [6.219.0] - 2026-12-15
 
 ### Added

@@ -70,14 +70,15 @@ export const PROJECT_SCOPE_MAX_LEVEL = 'view';
 
 // Routes a project-scoped grant reaches, at whatever level it holds. Only
 // routes that check scope per record: /daily filters its records and its
-// record form takes only the viewer's sites; bulk approve moves only
-// what attendanceApprovalService lets the viewer move. The weekly views,
-// overviews and department dashboards show whole-set figures, so they're
-// left out. (/attendance/:uuid/approve, /reject, /inline and PATCH match no
-// routeAccess key, so their ensureGroup guard decides alone.)
+// record form takes only the viewer's sites; the approval actions (one day,
+// selected, all, bulk) move only what attendanceApprovalService lets the
+// viewer move. The weekly views, overviews and department dashboards show
+// whole-set figures, so they're left out. (/attendance/inline and PATCH
+// /attendance/:uuid fall under the '/attendance' dashboard entry; only the
+// /weekly grid, which project scope doesn't open, calls them.)
 // /inductions/record, /rams/brief, /site-day and /inspect offer and accept only the
 // viewer's sites.
-export const PROJECT_SCOPE_ROUTES = new Set(['/daily', '/attendance/person', '/attendance/bulk-approve', '/inductions/record', '/rams/brief', '/rams/build', '/site-day', '/site-day/brief', '/inspect', '/cards', '/toolbox-talks']);
+export const PROJECT_SCOPE_ROUTES = new Set(['/daily', '/attendance/person', '/attendance/bulk-approve', '/attendance/approve-selected', '/attendance/approve-all', '/attendance/:uuid/approve', '/attendance/:uuid/reject', '/attendance/:uuid/not-attended', '/inductions/record', '/rams/brief', '/rams/build', '/site-day', '/site-day/brief', '/inspect', '/cards', '/toolbox-talks']);
 
 // Models no group may write through the generic CRUD routes, whatever the
 // level: the REST namespace is written by the sync adapter alone, and the
@@ -103,7 +104,10 @@ export const groups = {
     routes: {
       view:    ['/daily', '/attendance/person', '/weekly', '/overview/attendance', '/overview/assignment'],
       edit:    ['/weekly-flow', '/weekly-sheet'],
-      approve: ['/attendance/approve', '/attendance/reject', '/attendance/bulk-approve'],
+      approve: [
+        '/attendance/:uuid/approve', '/attendance/:uuid/reject', '/attendance/:uuid/not-attended',
+        '/attendance/bulk-approve', '/attendance/approve-selected', '/attendance/approve-all',
+      ],
     },
   },
   commercial: {
@@ -160,7 +164,7 @@ export const groups = {
     routes: {
       view: [
         '/payroll/dashboard', '/payroll/runs', '/payroll/submissions', '/overview/payroll',
-        '/payroll/staffology', '/payroll/staffology/employees',
+        '/payroll/staffology', '/payroll/staffology/employees', '/payroll/staffology/payslip/:entryUuid',
         '/overview/payrollRun', '/overview/payrollSubmission', '/weekly-flow', '/weekly-sheet', '/overview/weekly',
       ],
     },

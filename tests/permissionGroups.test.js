@@ -112,7 +112,9 @@ describe('compiled job roles', () => {
     // Routes: /daily only
     assert.ok(rbac.routeAccess['/daily'].includes('siteManager'));
     assert.ok(!rbac.routeAccess['/weekly'].includes('siteManager'));
-    assert.ok(!rbac.routeAccess['/attendance/approve'].includes('siteManager'));
+    // Approval actions: the per-record ones, at project scope.
+    assert.ok(rbac.routeAccess['/attendance/:uuid/approve'].includes('siteManager'));
+    assert.ok(!rbac.routeAccess['/attendance/:uuid/approve'].includes('supervisor'));
   });
 
   it('canAccess: project scope is limited; an unscoped grant still wins', () => {
@@ -437,6 +439,38 @@ describe('ensureGroup guards agree with the global route check', async () => {
         assert.equal(globalErr, undefined, `${slug} passes the guard on ${r.path} but ensureRouteAccess refuses it`);
       }
     }
+  });
+
+  // The same, for someone whose only roles are job roles (primary role
+  // 'none', as the Site Manager usually is). With 'employee' as the primary
+  // role a department dashboard's prefix entry ('/attendance' lists
+  // employee) hid that its own job roles were refused.
+  it('every job role a guard lets in passes ensureRouteAccess with no primary role', async () => {
+    const refused = [];
+    for (const r of routes) {
+      const mw = authService.ensureGroup(...r.args);
+      for (const slug of rbac.JOB_ROLES) {
+        const user = { role: 'none', roles: [slug] };
+        if (await run(mw, user, concrete(r.path))) continue;
+        if (await run(authService.ensureRouteAccess, user, concrete(r.path))) refused.push(`${slug} ${r.method.toUpperCase()} ${r.path}`);
+      }
+    }
+    // inline and PATCH come only from the /weekly grid, which project scope
+    // doesn't open (accessGroupsConfig PROJECT_SCOPE_ROUTES).
+    const weeklyGridOnly = /^(siteManager|supervisor) (POST \/attendance\/inline|PATCH \/attendance\/:uuid)$/;
+    assert.deepEqual(refused.filter((r) => !weeklyGridOnly.test(r)), []);
+  });
+
+  it('a Site Manager approves, rejects and marks not attended on their sites', async () => {
+    const sm = { role: 'none', roles: ['siteManager'] };
+    for (const p of [
+      '/attendance/:uuid/approve', '/attendance/:uuid/reject', '/attendance/:uuid/not-attended',
+      '/attendance/bulk-approve', '/attendance/approve-selected', '/attendance/approve-all',
+    ]) assert.equal(await allowed(p, sm), true, `site manager can't reach ${p}`);
+    // Not the weekly views: they show whole-set figures.
+    assert.equal((await run(authService.ensureRouteAccess, sm, '/weekly-flow'))?.statusCode, 403);
+    // A Supervisor edits but doesn't approve.
+    assert.equal(await allowed('/attendance/:uuid/approve', { role: 'none', roles: ['supervisor'] }), false);
   });
 
   it('a Contracts Manager can approve attendance; an Office Manager cannot', async () => {

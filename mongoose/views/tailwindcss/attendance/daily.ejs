@@ -106,7 +106,7 @@
                   <% } %>
                   <% const act = actions[record.uuid]; %>
                   <% if (act && act.approve) { %>
-                    <form method="POST" action="/attendance/<%= record.uuid %>/approve" class="inline">
+                    <form data-learn="daily-approve" method="POST" action="/attendance/<%= record.uuid %>/approve" class="inline">
                       <%- include('../partials/csrfHidden.ejs') %>
                       <%- include('../partials/_returnTo') %>
                       <button type="submit" class="hcs-btn hcs-btn-primary hcs-btn-sm" title="<%= act.approveLabel %>" aria-label="<%= act.approveLabel %>">
