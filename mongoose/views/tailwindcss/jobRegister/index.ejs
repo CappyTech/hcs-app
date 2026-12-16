@@ -266,7 +266,7 @@
           <% g.rows.forEach(({ entry: e, stage, match, values, awaitingInvoice, quotesAfterJob = [] }) => { const href = `/job-register/${e.uuid}`; const quotes = e.quotes || []; const invoices = e.invoices || []; %>
             <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition <%= stage === 'cancelled' ? 'opacity-60' : '' %>">
               <td class="<%= td %> whitespace-nowrap">
-                <a href="<%= href %>" class="font-mono text-xs text-green-700 dark:text-green-400 hover:underline"><%= e.projectNumber ?? 'Enquiry' %></a>
+                <a href="<%= href %>" data-learn="jr-open-job" class="font-mono text-xs text-green-700 dark:text-green-400 hover:underline"><%= e.projectNumber ?? 'Enquiry' %></a>
                 <p class="text-xs text-gray-500 dark:text-gray-400"><%= fmt(e.jobDate || (quotes[0] && quotes[0].date)) %></p>
               </td>
               <td class="<%= td %> font-mono text-xs">
