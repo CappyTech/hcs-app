@@ -1056,3 +1056,25 @@ describe('No invoice yet', () => {
     assert.match(src, /if \(awaitingInvoice\) \{ %>.*No invoice yet/);
   });
 });
+
+describe('Quotes dated after the job', () => {
+  const job = { projectNumber: 99001, jobDate: new Date('2024-08-27T12:00:00Z'), quotes: [
+    { number: 99500, date: new Date('2024-07-23T12:00:00Z') },
+    { number: 99501, date: new Date('2025-10-24T12:00:00Z') },
+    { number: 99502, date: new Date('2024-08-27T12:00:00Z') },
+    { number: 99503 },
+  ] };
+  it('lists a won job\'s quotes dated after it, not ones on or before it or undated', () => {
+    assert.deepEqual(jr.quotesAfterJob(job), [99501]);
+  });
+  it('nothing for an enquiry or a job with no date', () => {
+    assert.deepEqual(jr.quotesAfterJob({ ...job, projectNumber: null }), []);
+    assert.deepEqual(jr.quotesAfterJob({ ...job, jobDate: null }), []);
+  });
+  it('the register row carries it and the KashFlow column says so', () => {
+    const reg = jr.buildRegister({ entries: [{ uuid: 'u1', ...job }], quotesByNumber: new Map(), projectsByNumber: new Map(), invoicesByNumber: new Map() });
+    assert.deepEqual(reg.rows[0].quotesAfterJob, [99501]);
+    const src = readFileSync(path.join(root, 'mongoose/views/tailwindcss/jobRegister/index.ejs'), 'utf8');
+    assert.match(src, /quotesAfterJob\.forEach[\s\S]{0,200}is dated after the job/);
+  });
+});

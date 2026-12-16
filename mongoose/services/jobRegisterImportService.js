@@ -10,7 +10,10 @@
 //
 // A job is copied over from its quote, so a quote and a job with the same
 // site, client and value are one register job (its quote + its project
-// number). Pairs that can't be told apart are left as separate jobs. The
+// number). Pairs that can't be told apart are left as separate jobs. Each
+// row is its own quote or job: the same address is used again for other
+// jobs, so a quote dated after a job is never its quote, and a same-site
+// match at another value is only offered, never ticked. The
 // sheet holds one quote and one invoice per row, so parsing keeps the
 // sheet's shape (quoteNumber, invoiceNumber...); planning turns each entry
 // into a job with one quote and maybe one invoice, or into what to add to a
@@ -217,6 +220,24 @@ function parseSheet(sheet, kind) {
   return out;
 }
 
+/** Calendar day of a date, for comparing (null when there's none). */
+const dayOf = (d) => {
+  if (!d) return null;
+  const t = new Date(d);
+  return Number.isNaN(t.getTime()) ? null : t.toISOString().slice(0, 10);
+};
+
+/**
+ * Could this job have been copied from this quote? Not if the quote is
+ * dated after the job: that's a later quote, likely another job at the same
+ * address. Unknown dates don't rule it out. Pure.
+ */
+export function quoteCanBeJobs(quote, job) {
+  const q = dayOf(quote.quoteDate);
+  const j = dayOf(job.jobDate);
+  return !q || !j || q <= j;
+}
+
 /** Quote ↔ job match key: site, client and value, all present. */
 export function matchKey(e) {
   if (e.value == null || !siteKey(e.site) || !clientKey(e.client)) return null;
@@ -251,6 +272,7 @@ export function pairQuotesWithJobs(quotes, jobs) {
     const num = (field) => (a, b) => a[field] - b[field];
     const qsSorted = [...qs].sort(num('quoteNumber'));
     [...js].sort(num('projectNumber')).forEach((job, i) => {
+      if (!quoteCanBeJobs(qsSorted[i], job)) return;
       pairs.push({ quote: qsSorted[i], job });
       paired.add(qsSorted[i]).add(job);
     });
@@ -291,13 +313,14 @@ const siteWords = (site) => new Set(siteKey(site).split(' ').filter((w) => w.len
  * Possible pairs among the quotes and jobs left unpaired: the same site and
  * client at a different value (the price changed between quote and job), or
  * the same client and value at a site spelled differently (sharing a word).
- * Only where the job has exactly one such quote, and each quote is offered
- * once. `likely` marks the same-site kind, which the preview ticks.
+ * Only where the job has exactly one such quote dated on or before it, and
+ * each quote is offered once. `likely` marks the same-site kind. None is
+ * ticked to begin with: the same address is used for other jobs too.
  */
 export function suggestPairs(quotes, jobs) {
   const used = new Set();
   const out = [];
-  const candidates = (job, test) => quotes.filter((q) => !used.has(q) && clientKey(q.client) === clientKey(job.client) && test(q));
+  const candidates = (job, test) => quotes.filter((q) => !used.has(q) && clientKey(q.client) === clientKey(job.client) && quoteCanBeJobs(q, job) && test(q));
   for (const likely of [true, false]) {
     for (const job of jobs) {
       if (out.some((s) => s.job === job)) continue;
@@ -735,16 +758,16 @@ const findStaged = (uuid) => store.findUpload(uuid, 'jobRegister');
 
 const pairValue = (s) => `${s.quoteNumber}:${s.projectNumber}`;
 
-/** The ticked pairs: as saved, else the likely suggestions. Pure. */
+/** The ticked pairs: as saved, else none (each row is its own job until someone says otherwise). Pure. */
 export function tickedPairs(staged) {
   const offered = (staged.parsed.suggestions || []).map((s) => ({ ...s, value: pairValue(s) }));
   const saved = staged.saved && Array.isArray(staged.choices?.pairs) ? new Set(staged.choices.pairs.map(String)) : null;
-  return offered.map((s) => ({ ...s, ticked: saved ? saved.has(s.value) : s.likely }));
+  return offered.map((s) => ({ ...s, ticked: saved ? saved.has(s.value) : false }));
 }
 
 /**
  * The preview: the parsed workbook planned against the register as it is
- * now, with the suggested pairs ticked as saved (or the likely ones); the
+ * now, with the suggested pairs ticked as saved (none to begin with); the
  * counts assume those.
  */
 export async function loadPreview(uuid) {

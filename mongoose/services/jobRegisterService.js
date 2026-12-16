@@ -84,6 +84,17 @@ export function awaitingInvoice(stage, job, match = {}) {
   return true;
 }
 
+/**
+ * The numbers of a won job's quotes dated after the job itself. A job comes
+ * from a quote on or before its date, so a later one is most likely another
+ * job at the same address, joined on by mistake. Pure.
+ */
+export function quotesAfterJob(job) {
+  const jobDay = job?.projectNumber != null ? londonDay(job.jobDate) : null;
+  if (!jobDay) return [];
+  return quotesOf(job).filter((q) => q.number != null && londonDay(q.date) && londonDay(q.date) > jobDay).map((q) => q.number);
+}
+
 const sumOf = (list) => list.reduce((t, x) => t + (Number(x?.value) || 0), 0);
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
@@ -511,7 +522,7 @@ export function buildRegister({ entries, quotesByNumber, projectsByNumber, invoi
         : customerInvoices,
     });
     const stage = stageOf(e);
-    return { entry: e, stage, match, awaitingInvoice: awaitingInvoice(stage, e, match), values: jobValues(e), clientKey: clientKey(e.client), taxYear: taxYearOf(entryDate(e)) };
+    return { entry: e, stage, match, awaitingInvoice: awaitingInvoice(stage, e, match), quotesAfterJob: quotesAfterJob(e), values: jobValues(e), clientKey: clientKey(e.client), taxYear: taxYearOf(entryDate(e)) };
   });
 
   // Clients by key, shown with the spelling used most often
@@ -1394,7 +1405,7 @@ export function jobTarget(job, { projectId = null, site = null } = {}) {
 export default {
   STAGES, STAGE_LABELS, STAGE_FILTERS, QUOTE_STATUSES, QUOTE_STATUS_LABELS,
   stageOf, jobValues, clientKey, entryDate, taxYearOf, jobNumber, jobTitle, quoteNumbersOf, invoiceNumbersOf,
-  matchJob, buildRegister, awaitingInvoice, findUnregistered, nextNumber,
+  matchJob, buildRegister, awaitingInvoice, quotesAfterJob, findUnregistered, nextNumber,
   parseJobForm, parseQuoteLine, parseInvoiceLine, lineUpdate,
   parseNextAvailable, suggestNext, kashflowNextNumbers, formEcho, fillNext, ukToday,
   loadRegister, loadJob, createEntry, updateEntry, findEntry, siteChoices, customerChoices, jobsForAllocation,

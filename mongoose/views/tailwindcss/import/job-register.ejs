@@ -48,7 +48,7 @@
     introHtml: `<span class="font-mono text-xs">${_esc(staged.fileName)}</span> · `
       + `${_esc(parsed.counts.quotes)} quotes${parsed.sheets.quotes ? ` from “${_esc(parsed.sheets.quotes)}”` : ''}, `
       + `${_esc(parsed.counts.jobs)} jobs${parsed.sheets.jobs ? ` from “${_esc(parsed.sheets.jobs)}”` : ''}; `
-      + `${_esc(parsed.counts.pairs)} jobs matched to their quote by site, client and value.`,
+      + `${_esc(parsed.counts.pairs)} jobs matched to their quote by site, client and value (the quote dated on or before the job).`,
     crumbs: (crumbs || []).filter((c) => c.href !== '/'),
     actions: [{ href: '/job-register/import', label: 'Upload a different file', icon: 'bi-arrow-left' }],
   } }) %>
@@ -121,7 +121,7 @@
       <div class="<%= card %> p-4 mb-6">
         <h2 class="<%= h2 %> mb-1">Possible matches</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
-          These jobs didn't match a quote exactly. Tick the ones that are the same job so they import as one row; unticked ones import as a separate quote and job.
+          These jobs didn't match a quote exactly. An address can have more than one job, so none is ticked: tick only the ones you know are the same job, to import them as one row. Unticked ones import as a separate quote and job. A quote dated after a job is never offered for it.
           The counts above assume the ticked ones<%= staged.saved ? ' (as you saved them)' : '' %>.
         </p>
         <div class="overflow-x-auto">

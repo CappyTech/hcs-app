@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.219.2] - 2026-12-16
+
+### Fixed
+- **Job Register import no longer joins a quote to a job just because they share an address.** An address can have several jobs and quotes, and each workbook row is its own. A quote is matched to a job only if it's dated on or before the job; a later quote at the same address is never matched or even offered. The "same site, different value" suggestions are still offered on the check page but none is ticked to begin with.
+- **The register points out quotes already joined by mistake.** A won job with a quote dated after the job shows a red note in the KashFlow column ("Quote N is dated after the job: another job at this address?") so it can be taken off and added as its own job. Nothing is changed automatically.
+
 ## [6.219.1] - 2026-12-16
 
 ### Fixed
