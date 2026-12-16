@@ -119,13 +119,31 @@ describe('learning config: routes and roles', () => {
   });
 });
 
+describe('learning config: ways in', () => {
+  it('every in-app step has targets, and one with no open link has a way in from a sitemap page', () => {
+    for (const job of config.JOBS) {
+      job.steps.forEach((step, i) => {
+        const key = `${job.id}/${step.id}`;
+        if (step.offApp) return;
+        assert.ok((step.targets || []).length, `${key}: no targets, so the guide highlights nothing`);
+        if (step.open) return;
+        const prev = job.steps[i - 1];
+        if (prev && prev.route?.path === step.route?.path) return; // already on its page
+        assert.ok(step.wayIn?.targets?.length, `${key}: no open link and no way in, so nothing shows how to get there`);
+        assert.ok(findRoute('GET', step.wayIn.route.path), `${key}: way in ${step.wayIn.route.path} not in sitemap`);
+      });
+    }
+  });
+});
+
 describe('learning config: view markers', () => {
   it('every target and tip target appears as data-learn in a view', () => {
     const views = readViews(viewsDir);
     const names = new Set();
-    for (const { step } of allSteps) for (const t of step.targets || []) names.add(t);
+    for (const { step } of allSteps) for (const t of [...(step.targets || []), ...(step.wayIn?.targets || [])]) names.add(t);
     for (const tip of config.TIPS) names.add(tip.target);
-    const missing = [...names].filter((n) => !views.includes(`data-learn="${n}"`));
+    // Set on the tag itself, or through a page-header action's `learn` option.
+    const missing = [...names].filter((n) => !views.includes(`data-learn="${n}"`) && !views.includes(`learn: '${n}'`));
     assert.deepEqual(missing, []);
   });
 });

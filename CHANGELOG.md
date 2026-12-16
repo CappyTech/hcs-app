@@ -2,6 +2,12 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.220.1] - 2026-12-16
+
+### Fixed
+- **Learning: every step now highlights something.** A step whose page needs a particular record (mark the job won, use the job folder, read a statement's comparison) had no link to it and highlighted nothing on the page before. Now, on the page it's reached from, the guide highlights the way in (Edit job or Files on the job page, the statements list on the queue) and says to start there. The job folder step highlights the upload and new-folder bar, and both workbook import steps highlight the upload form. A test fails if a step has no targets, or has no link and no way in.
+- **Learning tips no longer land inside a table or list.** A tip whose target sits in a table cell (the weekly sheet's copy-day button) was put in the cell, stretching the whole row and column. Those tips now show in the guide box.
+
 ## [6.220.0] - 2026-12-16
 
 ### Added

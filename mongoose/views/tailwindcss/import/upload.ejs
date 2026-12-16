@@ -20,7 +20,7 @@
   } }) %>
 
   <div class="grid lg:grid-cols-5 gap-6">
-    <form method="POST" action="<%= action %>" enctype="multipart/form-data" class="<%= card %> p-6 lg:col-span-2 space-y-4">
+    <form data-learn="workbook-upload" method="POST" action="<%= action %>" enctype="multipart/form-data" class="<%= card %> p-6 lg:col-span-2 space-y-4">
       <%- include('../partials/csrfHidden') %>
       <div>
         <label for="workbook" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Workbook (.xlsx)</label>

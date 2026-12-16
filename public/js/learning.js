@@ -112,7 +112,7 @@
   // ── the step's targets ───────────────────────────────────────────────
   function highlight(step) {
     clearHighlights();
-    if (!step || !step.here) return;
+    if (!step || !(step.here || step.way)) return;
     var first = null;
     (step.targets || []).forEach(function (t) {
       find(t).forEach(function (node) {
@@ -129,7 +129,10 @@
   // ── tips: one at a time, beside their target ─────────────────────────
   // A tip goes just after its target, unless that would break a table or a
   // list (or the target is missing); then it shows in the guide box instead.
+  // That's anywhere inside one too: a button in a table cell would push the
+  // card into the cell and stretch the whole row and column.
   var NO_SIBLING = /^(TR|TD|TH|THEAD|TBODY|TFOOT|LI|OPTION|SELECT|DT|DD)$/;
+  var NO_TIP_INSIDE = 'table, ul, ol, dl, select';
   var tipNode = null;
 
   function tipCard(tip) {
@@ -163,6 +166,7 @@
     if (!tip) return null;
     var target = tip.target ? find(tip.target)[0] : null;
     if (!target || NO_SIBLING.test(target.tagName) || !target.parentNode) return tip;
+    if (target.parentNode.closest && target.parentNode.closest(NO_TIP_INSIDE)) return tip;
     tipNode = tipCard(tip);
     target.parentNode.insertBefore(tipNode, target.nextSibling);
     return null;
@@ -236,7 +240,8 @@
       card.appendChild(el('h2', 'mt-1 font-semibold text-gray-900 dark:text-gray-100', step.title));
       if (step.text) card.appendChild(el('p', 'mt-1 leading-relaxed', step.text));
       if (step.handoff) card.appendChild(withIcon(el('p', 'mt-2 flex gap-1.5 text-xs text-gray-500 dark:text-gray-400', ' ' + step.handoff), 'bi-people'));
-      if (!step.here && step.open) {
+      if (step.way) card.appendChild(withIcon(el('p', 'mt-2 flex gap-1.5 text-xs text-gray-500 dark:text-gray-400', ' Start it with the highlighted button on this page.'), 'bi-hand-index'));
+      if (!step.here && !step.way && step.open) {
         var link = el('a', 'hcs-btn hcs-btn-sm hcs-btn-primary mt-3', 'Go to this step ');
         link.href = step.open;
         var arrow = el('i', 'bi bi-arrow-right');

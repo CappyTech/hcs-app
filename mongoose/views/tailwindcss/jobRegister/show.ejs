@@ -72,7 +72,7 @@
     titleHtml: `<span class="text-[11px] px-2 py-0.5 rounded-full border ${stagePill[stage]}">${stageLabels[stage]}</span>`,
     intro: job.client + (job.inKashflow ? ' · Entered in KashFlow' : ''),
     crumbs: (crumbs || []).filter((c) => c.href !== '/' && c.href !== `/job-register/${job.uuid}`),
-    actions: [canEdit ? { href: `/job-register/${job.uuid}/edit`, label: 'Edit job', icon: 'bi-pencil' } : null],
+    actions: [canEdit ? { href: `/job-register/${job.uuid}/edit`, label: 'Edit job', icon: 'bi-pencil', learn: 'jr-edit-job' } : null],
   } }) %>
 
   <div class="grid lg:grid-cols-3 gap-4 mb-6">
@@ -92,7 +92,7 @@
           <dt class="<%= label %>">OneDrive folder</dt>
           <dd class="flex flex-wrap items-center gap-2">
             <% if (job.oneDriveFolderId && locals.oneDriveOn) { %>
-              <a href="/job-register/<%= job.uuid %>/files" class="hcs-btn hcs-btn-primary hcs-btn-sm" title="<%= job.oneDriveFolderPath || '' %>"><i class="bi bi-folder2-open" aria-hidden="true"></i> Files</a>
+              <a href="/job-register/<%= job.uuid %>/files" data-learn="jr-files-open" class="hcs-btn hcs-btn-primary hcs-btn-sm" title="<%= job.oneDriveFolderPath || '' %>"><i class="bi bi-folder2-open" aria-hidden="true"></i> Files</a>
             <% } else if (job.oneDriveFolderUrl) { %>
               <a href="<%= job.oneDriveFolderUrl %>" target="_blank" rel="noopener" class="text-green-700 dark:text-green-400 hover:underline" title="<%= job.oneDriveFolderPath || '' %>"><i class="bi bi-folder2-open" aria-hidden="true"></i> OneDrive folder</a>
             <% } else if (job.oneDriveFolderId) { %>

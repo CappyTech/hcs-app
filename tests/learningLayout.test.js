@@ -111,6 +111,16 @@ describe('learning.js', () => {
     assert.doesNotMatch(built, /border-radius/);
   });
 
+  it('never puts a tip inside a table or list: a target in a cell gets its tip in the guide box', () => {
+    assert.match(src, /NO_TIP_INSIDE = 'table, ul, ol, dl, select'/);
+    assert.match(src, /target\.parentNode\.closest\(NO_TIP_INSIDE\)\) return tip;/);
+  });
+
+  it('highlights a step\'s way in on the page it is reached from', () => {
+    assert.match(src, /step\.here \|\| step\.way/);
+    assert.match(src, /highlighted button on this page/);
+  });
+
   it('locks the whole button row on the first step click (no Next then Skip)', () => {
     assert.match(src, /function lockRow\(\)/);
     assert.match(src, /row\.querySelectorAll\('button'\)/);
