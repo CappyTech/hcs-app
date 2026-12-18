@@ -34,7 +34,9 @@ const alertSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-alertSchema.index({ typeKey: 1, groupKey: 1, open: 1 });
+// One open group per (type, subject): two raises at the same moment can't both
+// open one (alertService catches the duplicate and folds instead).
+alertSchema.index({ typeKey: 1, groupKey: 1 }, { unique: true, partialFilterExpression: { open: true } });
 alertSchema.index({ open: 1, windowEndsAt: 1 });
 alertSchema.index({ createdAt: -1 });
 

@@ -18,24 +18,46 @@ function matches(doc, q) {
     const d = get(doc, k);
     if (v && typeof v === 'object' && !(v instanceof Date)) {
       if ('$in' in v) return v.$in.map(String).includes(String(d));
-      if ('$lte' in v) return d <= v.$lte;
-      if ('$gte' in v) return d >= v.$gte;
-      if ('$ne' in v) return d !== v.$ne;
+      let ok = true;
+      if ('$lte' in v) ok = ok && d <= v.$lte;
+      if ('$gte' in v) ok = ok && d >= v.$gte;
+      if ('$gt' in v) ok = ok && d > v.$gt;
+      if ('$ne' in v) ok = ok && d !== v.$ne;
+      return ok;
     }
     if (v === null) return d == null;
     return String(d) === String(v);
   });
 }
-function coll(initial = []) {
+// Each call yields to the event loop first, so Promise.all interleaves like a
+// real database would. `uniqueOpen` mimics the partial unique index on open
+// alert groups.
+const tick = () => new Promise((r) => setImmediate(r));
+function coll(initial = [], { uniqueOpen = false } = {}) {
   const rows = initial.map((r) => ({ ...r }));
   const wrap = (r) => (r ? Object.assign(r, { save: async () => r }) : r);
-  const c = (v) => ({ select: () => c(v), sort: () => c(v), limit: () => c(v), lean: async () => v, then: (a, b) => Promise.resolve(v).then(a, b) });
+  const c = (v) => ({ select: () => c(v), sort: () => c(v), limit: () => c(v), lean: async () => { await tick(); return v; }, then: (a, b) => tick().then(() => v).then(a, b) });
   return {
     rows,
     find: (q = {}) => c(rows.filter((r) => matches(r, q)).map(wrap)),
     findOne: (q = {}) => c(wrap(rows.find((r) => matches(r, q)) || null)),
-    create: async (d) => { const r = wrap({ uuid: `a${rows.length + 1}`, createdAt: new Date(), ...d }); rows.push(r); return r; },
-    updateOne: async (q, p) => { const r = rows.find((x) => matches(x, q)); if (r) Object.assign(r, p.$set || p); return {}; },
+    create: async (d) => {
+      await tick();
+      if (uniqueOpen && d.open && rows.some((r) => r.open && r.typeKey === d.typeKey && r.groupKey === d.groupKey)) {
+        const e = new Error('E11000 duplicate key'); e.code = 11000; throw e;
+      }
+      const r = wrap({ _id: `id${rows.length + 1}`, uuid: `a${rows.length + 1}`, createdAt: new Date(), ...d }); rows.push(r); return r;
+    },
+    findOneAndUpdate: async (q, u, opts = {}) => {
+      await tick();
+      const r = rows.find((x) => matches(x, q));
+      if (!r) return null;
+      const before = { ...r };
+      for (const [k, n] of Object.entries(u.$inc || {})) r[k] = (r[k] || 0) + n;
+      Object.assign(r, u.$set || {});
+      return opts.returnDocument === 'before' ? before : { ...r };
+    },
+    updateOne: async (q, p) => { await tick(); const r = rows.find((x) => matches(x, q)); if (r) { for (const [k, n] of Object.entries(p.$inc || {})) r[k] = (r[k] || 0) + n; Object.assign(r, p.$set || (p.$inc ? {} : p)); } return {}; },
   };
 }
 
@@ -43,7 +65,7 @@ const T0 = new Date('2026-12-18T10:00:00Z');
 let alerts; let dests; let routes; let types; let enqueued; let sms; let people;
 
 beforeEach(() => {
-  alerts = coll();
+  alerts = coll([], { uniqueOpen: true });
   dests = coll([
     { uuid: 'disc', name: 'Ops Discord', kind: 'discord', enabled: true, minSeverity: 'warning', digest: 'off' },
     { uuid: 'mail', name: 'IT inbox', kind: 'email', target: 'it@example.test', enabled: true, minSeverity: 'critical', digest: 'daily', lastDigestAt: null },
@@ -170,5 +192,52 @@ describe('alertService.digest', () => {
   it('sends nothing when there were no alerts', async () => {
     await alertService.digest(new Date('2026-12-19T07:10:00Z'));
     assert.equal(enqueued.length, 0);
+  });
+});
+
+describe('alertService under concurrency', () => {
+  it('parallel raises for one group send once and count every one', async () => {
+    await Promise.all(Array.from({ length: 12 }, (_, i) =>
+      alertService._raise('alert-login-burst', { title: 'Burst', groupKey: '203.0.113.9', slide: true }, at(i * 0.01))));
+    assert.equal(alerts.rows.length, 1, 'one group');
+    assert.equal(alerts.rows[0].count, 12);
+    assert.equal(alerts.rows[0].foldedSince, 11);
+    assert.equal(enqueued.filter((e) => e.channel === 'discord').length, 1);
+  });
+
+  it('a repeat racing the sweep is never lost', async () => {
+    await alertService._raise('alert-account-locked', { title: 'Locked', groupKey: 'sam' }, at(0));
+    await alertService._raise('alert-account-locked', { title: 'Locked', groupKey: 'sam' }, at(1));
+    enqueued.length = 0;
+    await Promise.all([
+      alertService.sweep(at(16)),
+      alertService._raise('alert-account-locked', { title: 'Locked', groupKey: 'sam' }, at(16)),
+    ]);
+    const reported = enqueued.reduce((n, e) => n + (/(\d+) more/.exec(e.subject)?.[1] | 0) + (/^Locked$/.test(e.subject) ? 1 : 0), 0);
+    assert.equal(reported, 2, `the folded repeat and the new one are both reported: ${enqueued.map((e) => e.subject).join(' | ')}`);
+  });
+});
+
+describe('what leaves the building', () => {
+  it('hides email addresses and phone numbers from shared destinations', async () => {
+    await alertService._raise('alert-account-locked', { title: 'Locked: a.person@example.test', text: 'call +44 7700 900123', fields: [{ name: 'Error', value: 'mail to x@y.test failed' }], groupKey: 'g' }, at(0));
+    const body = JSON.stringify(enqueued[0].payload);
+    assert.ok(!/example\.test|y\.test|7700/.test(body), body);
+    assert.match(body, /email hidden/);
+  });
+});
+
+describe('alertService.sendTest', () => {
+  it('says so when text messages are not set up, instead of claiming it worked', async () => {
+    const keep = [process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN];
+    delete process.env.TWILIO_ACCOUNT_SID; delete process.env.TWILIO_AUTH_TOKEN;
+    dests.rows.push({ uuid: 'ph', name: 'Phone', kind: 'sms', target: '+447700900001', enabled: true, minSeverity: 'warning' });
+    const r = await alertService.sendTest('ph');
+    assert.equal(r.ok, false);
+    assert.match(r.error, /not set up/);
+    assert.match(dests.rows.find((d) => d.uuid === 'ph').lastTestResult, /not set up/);
+    [process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN] = keep;
+    if (keep[0] === undefined) delete process.env.TWILIO_ACCOUNT_SID;
+    if (keep[1] === undefined) delete process.env.TWILIO_AUTH_TOKEN;
   });
 });

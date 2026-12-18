@@ -131,7 +131,8 @@ const DEFAULT_TYPES = [
   // ── Alerts (alertService) ───────────────────────────────────────────
   // Security and system alerts. Shared destinations are set on Settings →
   // System → Alerts; a person gets one only by turning it on for themselves.
-  ...ALERT_TYPES.map((t) => ({
+  // The test message only goes to destinations, never to a person.
+  ...ALERT_TYPES.filter((t) => t.key !== 'alert-test').map((t) => ({
     key: t.key, label: t.label, senderType: 'system', subscribable: true, defaultOn: false,
     channels: ['email', 'sms', 'inApp'], smsDefaultOn: false, inAppDefaultOn: false,
     description: t.description, heading: t.label.replace(/^Alert: /, ''), intro: t.description,

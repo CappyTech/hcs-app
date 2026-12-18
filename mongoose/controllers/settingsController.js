@@ -668,7 +668,7 @@ import __authService from '../../services/authService.js';
 export const getNotificationsPage = async (req, res, next) => {
   try {
     const userId = req.session.user.id;
-    const user = await mdb.INTERNAL.user.findById(userId).select("email phoneNumber allowAdminEmails").lean();
+    const user = await mdb.INTERNAL.user.findById(userId).select("email phoneNumber allowAdminEmails role roles canSeeValues").lean();
     const preferences = await emailPreferenceService.getPreferencesForUser(userId, user);
     // Group by senderType for display.
     const groups = {
