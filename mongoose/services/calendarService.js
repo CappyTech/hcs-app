@@ -17,6 +17,7 @@ import rbac from '../config/rolePermissionsConfig.js';
 import { linkTo } from '../../services/linkService.js';
 import SOURCES from '../config/calendarSourcesConfig.js';
 import { clip, addDays, keyToDate, dateToKey } from './calendarDates.js';
+import { withAway } from './calendarAwayService.js';
 import logger from '../../services/loggerService.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -173,7 +174,18 @@ export async function fullEntries(req, { range, kinds }) {
  */
 export async function entriesFor(req, { range, kinds }) {
   const { entries } = await fullEntries(req, { range, kinds });
-  return entries;
+  if (!kinds.includes('people')) return entries;
+  const out = await withAway(req, range, entries, { dateQuery, endOf, peopleOf });
+  // Away bars for people with nothing else on screen still need a name.
+  const unnamed = out.filter((e) => e.away && !e.personName);
+  if (unnamed.length) {
+    const names = await namesFor(unnamed.map((e) => ({
+      source: { person: { [e.personKind]: 'id' } },
+      rec: { id: e.personId },
+    })));
+    for (const e of unnamed) e.personName = names[e.personKind]?.get(e.personId) || null;
+  }
+  return out;
 }
 
 export { dateQuery, endOf, addDays, keyToDate, dateToKey };
