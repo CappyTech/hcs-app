@@ -1,0 +1,180 @@
+/**
+ * calendarService — the entries on the company calendar for one viewer.
+ *
+ * Every source in calendarSourcesConfig is read through scopeQuery, so the
+ * calendar shows nothing the viewer couldn't already open. Company holidays
+ * are the one public source. calendarAwayService then adds "Away" for people
+ * the viewer may see but whose leave they may not read.
+ *
+ * No Express here: a later .ics feed can call entriesFor too.
+ *
+ * Entry = { key, kind, fromKey, toKey, label, tone, href, personId,
+ *           personKind, personName, pending, away, attendanceType }
+ */
+import mdb from './mongooseDatabaseService.js';
+import { scopeQuery } from '../../services/dataScopingService.js';
+import rbac from '../config/rolePermissionsConfig.js';
+import { linkTo } from '../../services/linkService.js';
+import SOURCES from '../config/calendarSourcesConfig.js';
+import { clip, addDays, keyToDate, dateToKey } from './calendarDates.js';
+import logger from '../../services/loggerService.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const get = (rec, p) => (p ? p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), rec) : undefined);
+const idOf = (v) => (v == null ? null : String(v && typeof v === 'object' && v._id !== undefined ? v._id : v));
+
+// Who does not work the days: no company holidays for them.
+const NOT_WORKING = new Set(['client', 'hmrc', 'accountant', 'auditor', 'none']);
+
+/** Does this user see company holidays? Everyone who works the days. */
+export function canSeeCompanyHolidays(user) {
+  if (!user) return false;
+  if (rbac.jobRolesOf(user).length) return true;
+  return !NOT_WORKING.has(user.role || 'none');
+}
+
+/** The date part of a source's query for the range. */
+function dateQuery(source, range) {
+  const { start, end } = source;
+  if (source.span) {
+    return { [start]: { $gte: new Date(range.from.getTime() - (source.span - 1) * DAY_MS), $lt: range.to } };
+  }
+  if (!end) return { [start]: { $gte: range.from, $lt: range.to } };
+  const endOk = source.openEnd
+    ? { $or: [{ [end]: { $gte: range.from } }, { [end]: null }] }
+    : { $or: [{ [end]: { $gte: range.from } }, { [end]: null, [start]: { $gte: range.from } }] };
+  return { $and: [{ [start]: { $lt: range.to } }, endOk] };
+}
+
+/** The end date of a record, as the source reads it. */
+function endOf(source, rec) {
+  const start = get(rec, source.start);
+  if (source.span) return new Date(new Date(start).getTime() + (source.span - 1) * DAY_MS);
+  if (!source.end) return start;
+  const end = get(rec, source.end);
+  if (end) return end;
+  if (source.openEnd === 'expectedReturnDate' && rec.expectedReturnDate) {
+    return new Date(new Date(rec.expectedReturnDate).getTime() - DAY_MS); // back on that day
+  }
+  if (source.openEnd) return null; // still going: to the end of the range
+  return start;
+}
+
+/** The people a record is about: [{ id, kind }]. */
+export function peopleOf(source, rec) {
+  const out = [];
+  if (source.person) {
+    const e = idOf(get(rec, source.person.employee));
+    const s = idOf(get(rec, source.person.subcontractor));
+    if (e) out.push({ id: e, kind: 'employee' });
+    if (s) out.push({ id: s, kind: 'subcontractor' });
+  }
+  if (source.people) {
+    for (const v of get(rec, source.people.employees) || []) out.push({ id: idOf(v), kind: 'employee' });
+    for (const v of get(rec, source.people.subcontractors) || []) out.push({ id: idOf(v), kind: 'subcontractor' });
+  }
+  return out;
+}
+
+/** The sources this viewer may read, with their scope filters (never null). */
+export async function readableSources(req, kinds) {
+  const picked = SOURCES.filter((s) => kinds.includes(s.kind));
+  const out = await Promise.all(picked.map(async (source) => {
+    if (source.public) {
+      if (!canSeeCompanyHolidays(req.user)) return null;
+      return { source, filter: {}, canOpen: (await scopeQuery(req, source.model, 'r')) !== null };
+    }
+    const filter = await scopeQuery(req, source.model, 'r');
+    return filter === null ? null : { source, filter, canOpen: true };
+  }));
+  return out.filter(Boolean);
+}
+
+/** Look up display names for the people, sites and vehicles in `records`. */
+async function namesFor(rows) {
+  const ids = { employee: new Set(), subcontractor: new Set(), site: new Set(), vehicle: new Set() };
+  for (const { source, rec } of rows) {
+    for (const p of peopleOf(source, rec)) ids[p.kind].add(p.id);
+    if (rec.siteId) ids.site.add(idOf(rec.siteId));
+    if (rec.vehicleId) ids.vehicle.add(idOf(rec.vehicleId));
+  }
+  const load = async (model, set, field) => {
+    if (!model || !set.size) return new Map();
+    const docs = await model.find({ _id: { $in: [...set] } }).select(field).lean();
+    return new Map(docs.map((x) => [String(x._id), x[field]]));
+  };
+  const [employee, subcontractor, site, vehicle] = await Promise.all([
+    load(mdb.INTERNAL?.employee, ids.employee, 'name'),
+    load(mdb.REST?.supplier, ids.subcontractor, 'Name'),
+    load(mdb.INTERNAL?.site, ids.site, 'title'),
+    load(mdb.INTERNAL?.vehicle, ids.vehicle, 'registrationNumber'),
+  ]);
+  return { employee, subcontractor, site, vehicle };
+}
+
+/** Turn one record into its entries (one per person for `people` sources). */
+function toEntries({ source, rec, canOpen }, names, range) {
+  const span = clip(get(rec, source.start), endOf(source, rec), range);
+  if (!span) return [];
+  const persons = source.people ? peopleOf(source, rec) : [peopleOf(source, rec)[0] || null];
+  return persons.map((p) => {
+    const personName = p ? (names[p.kind].get(p.id) || null) : null;
+    const ctx = {
+      person: () => personName,
+      site: (id) => (id ? names.site.get(idOf(id)) || null : null),
+      vehicle: (id) => (id ? names.vehicle.get(idOf(id)) || null : null),
+    };
+    return {
+      key: source.key,
+      kind: source.kind,
+      fromKey: span.fromKey,
+      toKey: span.toKey,
+      label: source.label(rec, ctx),
+      tone: source.tone,
+      href: canOpen && rec.uuid ? linkTo(source.model, rec.uuid) : null,
+      personId: p ? p.id : null,
+      personKind: p ? p.kind : null,
+      personName,
+      pending: rec.status === 'pending' || rec.status === 'planned',
+      away: false,
+      attendanceType: source.model === 'attendance' ? rec.type || null : null,
+      recordId: String(rec._id),
+    };
+  });
+}
+
+/**
+ * Everything this viewer may see in full, for the range.
+ * @param {Object} req  Express request with req.user
+ * @param {{ range: {from: Date, to: Date, days: string[]}, kinds: string[] }} opts
+ * @returns {Promise<Object[]>} entries
+ */
+export async function fullEntries(req, { range, kinds }) {
+  const readable = await readableSources(req, kinds);
+  const rows = (await Promise.all(readable.map(async ({ source, filter, canOpen }) => {
+    const Model = mdb.INTERNAL?.[source.model];
+    if (!Model) return [];
+    const parts = [filter, dateQuery(source, range), source.extraFilter].filter((p) => p && Object.keys(p).length);
+    try {
+      const recs = await Model.find(parts.length > 1 ? { $and: parts } : parts[0] || {}).lean();
+      return recs.map((rec) => ({ source, rec, canOpen, filter }));
+    } catch (err) {
+      logger.warn(`calendar: ${source.key} could not be read: ${err.message}`);
+      return [];
+    }
+  }))).flat();
+  const names = await namesFor(rows);
+  return { entries: rows.flatMap((row) => toEntries(row, names, range)), readable, names };
+}
+
+/**
+ * The calendar's entries for this viewer: what they may read in full, plus
+ * "Away" for people they may see but whose leave they may not read.
+ */
+export async function entriesFor(req, { range, kinds }) {
+  const { entries } = await fullEntries(req, { range, kinds });
+  return entries;
+}
+
+export { dateQuery, endOf, addDays, keyToDate, dateToKey };
+export default { entriesFor, fullEntries, readableSources, canSeeCompanyHolidays, peopleOf };
