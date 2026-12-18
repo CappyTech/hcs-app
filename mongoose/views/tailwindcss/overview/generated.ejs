@@ -102,6 +102,21 @@
       </div>
     <% } %>
 
+    <% if ((page.childLinks || []).length) { %>
+      <%# Every list or overview filed under this one, so none is reachable only by search %>
+      <nav class="mb-8" aria-labelledby="overview-children">
+        <h2 id="overview-children" class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">Lists in <%= page.title %></h2>
+        <div class="flex flex-wrap gap-2">
+          <% page.childLinks.forEach((c) => { %>
+            <a href="<%= c.href %>" class="hcs-btn hcs-btn-secondary">
+              <% if (c.icon) { %><i class="bi <%= c.icon %>" aria-hidden="true"></i><% } %>
+              <%= c.label %>
+            </a>
+          <% }) %>
+        </div>
+      </nav>
+    <% } %>
+
     <% if (page.breakdowns.length) { %>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         <% page.breakdowns.forEach((b) => { %>
@@ -152,7 +167,7 @@
       </section>
     <% } %>
 
-    <% if (!page.figures.length && !page.lists.length) { %>
+    <% if (!page.figures.length && !page.lists.length && !(page.childLinks || []).length) { %>
       <p class="text-sm text-gray-500 dark:text-gray-400 italic">Nothing to show here yet.</p>
     <% } %>
   <% } %>
