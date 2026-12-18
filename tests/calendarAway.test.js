@@ -170,3 +170,34 @@ describe('Away layer — partly readable leave', () => {
     assert.deepEqual(daysOf(a[0]), ['2026-12-16', '2026-12-17'], 'Away starts after the readable holiday');
   });
 });
+
+describe('Away layer — summer dates and accountants', () => {
+  const siteManagerId = 'user-sm2';
+  const siteManager = () => ({ user: { _id: siteManagerId, role: 'employee', employeeId: 'emp-sm2', roles: ['siteManager'], customPermissions: {} } });
+
+  it('a Site Manager\'s Away matches a summer assignment week exactly', async () => {
+    seed({ INTERNAL: {
+      site: [{ _id: SITE_A, title: 'Example Road', siteManagers: [siteManagerId], status: 'In Progress' }],
+      // week of Monday 15 June, stored at UK local midnight (BST)
+      assignment: [{ _id: 'as1', uuid: 'u-as1', siteId: SITE_A, weekStart: new Date('2026-06-14T23:00:00Z'), assignedEmployees: [WORKER], assignedSubcontractors: [] }],
+      holidayRequest: [holiday('h1', WORKER, '2026-06-08', '2026-06-30')],
+    } });
+    const a = away(await entriesFor(siteManager(), { range: rangeFor('month', '2026-06-15'), kinds: KINDS }));
+    assert.equal(a.length, 1);
+    assert.deepEqual(daysOf(a[0]), ['2026-06-15', '2026-06-21']);
+  });
+
+  it('summer attendance on the first day of a week is not dropped', async () => {
+    seed({ INTERNAL: { attendance: [{ _id: 'a1', uuid: 'u-a1', employeeId: WORKER, date: new Date('2026-06-14T23:00:00Z'), type: 'work', status: 'approved' }] } });
+    const out = await entriesFor(req(contractsManager), { range: rangeFor('week', '2026-06-15'), kinds: KINDS });
+    const a = out.find((e) => e.key === 'attendance');
+    assert.ok(a, 'Monday 15 June attendance is shown');
+    assert.equal(a.fromKey, '2026-06-15');
+  });
+
+  it('accountants get no Away, even from attendance marked sick', async () => {
+    seed({ INTERNAL: { attendance: [{ _id: 'a1', uuid: 'u-a1', employeeId: WORKER, date: d('2026-12-15'), type: 'sick', status: 'approved' }] } });
+    const out = await entriesFor(req(accountant), { range: DEC, kinds: KINDS });
+    assert.equal(away(out).length, 0);
+  });
+});

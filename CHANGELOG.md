@@ -9,6 +9,9 @@ All notable changes to hcs-app will be documented here. Format follows [Keep a C
 - "Away" on the calendar: where someone may see a person but not their leave, the leave shows as a grey Away bar with no reason, type or link. Roles that see attendance for everyone see everyone; Site Managers and Supervisors see people assigned to their sites, only in those weeks; employees, subcontractors, accountants and auditors see no Away for others. Attendance marked holiday, sick, leave or off shows as Away unless the viewer may read that leave.
 - Company holidays show on the calendar to everyone who works the days (not clients, HMRC, accountants or auditors).
 
+### Security
+- The calendar refuses dates outside 1970–2100 and never builds more than six weeks of days, so a crafted `?date=` cannot hang the server.
+
 ## [6.222.0] - 2026-12-18
 
 ### Added

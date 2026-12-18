@@ -17,13 +17,34 @@ export const keyToDate = (key) => new Date(`${key}T00:00:00Z`);
 export const dateToKey = (d) => new Date(d).toISOString().slice(0, 10);
 export const addDays = (key, n) => dateToKey(keyToDate(key).getTime() + n * DAY_MS);
 
+// Years outside this window are refused: far-off years make toISOString()
+// write signed six-digit years, and the day loops below never end.
+export const MIN_YEAR = 1970;
+export const MAX_YEAR = 2100;
+const MAX_DAYS = 42; // six weeks: the most any view shows
+
 export const isDayKey = (s) => KEY.test(String(s || ''))
+  && Number(String(s).slice(0, 4)) >= MIN_YEAR
+  && Number(String(s).slice(0, 4)) <= MAX_YEAR
   && !Number.isNaN(Date.parse(`${s}T00:00:00Z`))
   && dateToKey(keyToDate(s)) === s;
 
+const LONDON = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
+
 /** Today as a day key, in UK time. */
 export function todayKey(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return LONDON.format(now);
+}
+
+/**
+ * The UK day a stored date falls on. Records are saved either at UTC midnight
+ * (date inputs) or at UK midnight (the weekly flow and sheet imports, which
+ * in summer is 23:00 UTC the day before); both read as the right UK day.
+ * A day key passed in is returned as it is.
+ */
+export function keyOf(d) {
+  if (typeof d === 'string' && KEY.test(d)) return d;
+  return LONDON.format(new Date(d));
 }
 
 /** The Monday on or before `key`. */
@@ -38,6 +59,7 @@ export function mondayOf(key) {
  * @returns {{ from: Date, to: Date, days: string[] }}
  */
 export function rangeFor(view, dayKey) {
+  if (!isDayKey(dayKey)) dayKey = todayKey();
   let first;
   let last;
   if (view === 'day') {
@@ -54,8 +76,12 @@ export function rangeFor(view, dayKey) {
     last = addDays(mondayOf(monthEnd), 6);
   }
   const days = [];
-  for (let k = first; k <= last; k = addDays(k, 1)) days.push(k);
-  return { from: keyToDate(first), to: keyToDate(addDays(last, 1)), days };
+  for (let k = first; k <= last && days.length < MAX_DAYS; k = addDays(k, 1)) days.push(k);
+  const from = keyToDate(first);
+  const to = keyToDate(addDays(last, 1));
+  // Query bounds a day wider each side: UK-midnight dates sit an hour before
+  // UTC midnight in summer. clip() trims to the days shown.
+  return { from, to, queryFrom: keyToDate(addDays(first, -1)), queryTo: keyToDate(addDays(last, 2)), days };
 }
 
 export const parseView = (q = {}) => (VIEWS.includes(q.view) ? q.view : 'month');
@@ -72,10 +98,10 @@ export function parseKinds(q = {}) {
 export function clip(from, to, range) {
   const first = range.days[0];
   const last = range.days.at(-1);
-  const a = dateToKey(from);
-  const b = to ? dateToKey(to) : last;
+  const a = keyOf(from);
+  const b = to ? keyOf(to) : last;
   if (b < first || a > last || b < a) return null;
   return { fromKey: a < first ? first : a, toKey: b > last ? last : b };
 }
 
-export default { KINDS, VIEWS, rangeFor, parseView, parseDay, parseKinds, clip, todayKey, mondayOf, addDays, keyToDate, dateToKey, isDayKey };
+export default { KINDS, VIEWS, MIN_YEAR, MAX_YEAR, keyOf, rangeFor, parseView, parseDay, parseKinds, clip, todayKey, mondayOf, addDays, keyToDate, dateToKey, isDayKey };

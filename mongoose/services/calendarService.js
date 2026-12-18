@@ -16,7 +16,7 @@ import { scopeQuery } from '../../services/dataScopingService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import { linkTo } from '../../services/linkService.js';
 import SOURCES from '../config/calendarSourcesConfig.js';
-import { clip, addDays, keyToDate, dateToKey } from './calendarDates.js';
+import { clip, addDays, keyToDate, dateToKey, keyOf } from './calendarDates.js';
 import { withAway } from './calendarAwayService.js';
 import logger from '../../services/loggerService.js';
 
@@ -35,27 +35,31 @@ export function canSeeCompanyHolidays(user) {
 }
 
 /** The date part of a source's query for the range. */
+// Bounds are a day wider than the range each side (see rangeFor); clip()
+// then keeps only the days shown, by UK day.
 function dateQuery(source, range) {
   const { start, end } = source;
+  const from = range.queryFrom || range.from;
+  const to = range.queryTo || range.to;
   if (source.span) {
-    return { [start]: { $gte: new Date(range.from.getTime() - (source.span - 1) * DAY_MS), $lt: range.to } };
+    return { [start]: { $gte: new Date(from.getTime() - (source.span - 1) * DAY_MS), $lt: to } };
   }
-  if (!end) return { [start]: { $gte: range.from, $lt: range.to } };
+  if (!end) return { [start]: { $gte: from, $lt: to } };
   const endOk = source.openEnd
-    ? { $or: [{ [end]: { $gte: range.from } }, { [end]: null }] }
-    : { $or: [{ [end]: { $gte: range.from } }, { [end]: null, [start]: { $gte: range.from } }] };
-  return { $and: [{ [start]: { $lt: range.to } }, endOk] };
+    ? { $or: [{ [end]: { $gte: from } }, { [end]: null }] }
+    : { $or: [{ [end]: { $gte: from } }, { [end]: null, [start]: { $gte: from } }] };
+  return { $and: [{ [start]: { $lt: to } }, endOk] };
 }
 
 /** The end date of a record, as the source reads it. */
 function endOf(source, rec) {
   const start = get(rec, source.start);
-  if (source.span) return new Date(new Date(start).getTime() + (source.span - 1) * DAY_MS);
+  if (source.span) return addDays(keyOf(start), source.span - 1); // a UK day key
   if (!source.end) return start;
   const end = get(rec, source.end);
   if (end) return end;
   if (source.openEnd === 'expectedReturnDate' && rec.expectedReturnDate) {
-    return new Date(new Date(rec.expectedReturnDate).getTime() - DAY_MS); // back on that day
+    return addDays(keyOf(rec.expectedReturnDate), -1); // back on that day
   }
   if (source.openEnd) return null; // still going: to the end of the range
   return start;
