@@ -2,6 +2,14 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.220.5] - 2026-12-18
+
+### Changed
+- Company holidays now come only from the Company Holidays list (`INTERNAL.holidayCustom`). `holidayService` no longer keeps its own hard-coded copy (the 2024 Christmas shutdown, now entered in the list as one record per day). The holiday notice (`isDateHoliday`) and the home page's next holiday (`getNextHoliday`) read the list, and join next-door days with the same title into one run, so a shutdown entered day by day shows as "21st December to 5th January" and one dismissal covers all of it.
+
+### Removed
+- `holidayService.addCustomHoliday`, `removeCustomHoliday`, `getCustomHolidays` and `isTodayHoliday`: unused, and only worked on the in-memory copy.
+
 ## [6.220.4] - 2026-12-18
 
 ### Fixed

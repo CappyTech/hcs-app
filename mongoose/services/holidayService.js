@@ -5,10 +5,34 @@ import logger from '../../services/loggerService.js';
 import crypto from 'crypto';
 const HOLIDAY_API_URL = 'https://www.gov.uk/bank-holidays.json';
 
-// Custom holidays are still in memory for now
-const customHolidays = [
-  { startDate: '2024-12-21 08:00:00', endDate: '2025-01-05 18:00:00', title: 'Company Holiday' }
-];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Company holidays (INTERNAL.holidayCustom) are one date per record, saved
+// from a date input as UTC midnight. Compare them by UTC calendar day.
+const utcDay = (d) => {
+  const x = new Date(d);
+  return Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate());
+};
+
+/**
+ * A company holiday and the days next to it with the same title, joined into
+ * one run (a two-week shutdown is entered as one record per day). The run's
+ * first record stands for the whole run, so one dismissal covers all of it.
+ */
+async function companyHolidayRun(entry) {
+  const day = utcDay(entry.date);
+  const near = await mdb.INTERNAL.holidayCustom
+    .find({ title: entry.title, date: { $gte: new Date(day - 62 * DAY_MS), $lte: new Date(day + 62 * DAY_MS) } })
+    .select('_id date')
+    .lean();
+  const byDay = new Map(near.map((h) => [utcDay(h.date), h]));
+  byDay.set(day, byDay.get(day) || entry);
+  let start = day;
+  let end = day;
+  while (byDay.has(start - DAY_MS)) start -= DAY_MS;
+  while (byDay.has(end + DAY_MS)) end += DAY_MS;
+  return { _id: byDay.get(start)._id, start: new Date(start), end: new Date(end) };
+}
 
 // Display format for holiday dates, tolerant of Date objects and strings
 const displayDate = (d) => {
@@ -43,21 +67,23 @@ const holidayService = {
         }
       }
 
-      // Check custom holidays (inclusive range; NaN comparisons are false,
-      // matching moment's invalid-date behaviour)
-      const dateMs = new Date(date).getTime();
-      const customHoliday = customHolidays.find(h =>
-        dateMs >= new Date(h.startDate).getTime() && dateMs <= new Date(h.endDate).getTime()
-      );
-
-      if (customHoliday) {
-        return {
-          isHoliday: true,
-          reason: customHoliday.title,
-          startDate: displayDate(customHoliday.startDate),
-          endDate: displayDate(customHoliday.endDate),
-          type: 'Company Holiday'
-        };
+      // Check company holidays (Company Holidays list)
+      const day = utcDay(date);
+      if (!isNaN(day)) {
+        const customHoliday = await mdb.INTERNAL.holidayCustom
+          .findOne({ date: { $gte: new Date(day), $lt: new Date(day + DAY_MS) } })
+          .lean();
+        if (customHoliday) {
+          const run = await companyHolidayRun(customHoliday);
+          return {
+            isHoliday: true,
+            reason: customHoliday.title,
+            startDate: displayDate(run.start),
+            endDate: displayDate(run.end),
+            type: 'Company Holiday',
+            _id: run._id
+          };
+        }
       }
 
       return {
@@ -79,26 +105,6 @@ const holidayService = {
     }
   },
 
-
-  isTodayHoliday: async () => {
-    const today = format(new Date(), 'do MMMM yyyy');
-    return await holidayService.isDateHoliday(today);
-  },
-
-  addCustomHoliday: (startDate, endDate, title) => {
-    if (!customHolidays.some(h => h.startDate === startDate && h.endDate === endDate)) {
-      customHolidays.push({ startDate, endDate, title });
-    }
-  },
-
-  removeCustomHoliday: (title) => {
-    const index = customHolidays.findIndex(h => h.title === title);
-    if (index !== -1) customHolidays.splice(index, 1);
-  },
-
-  getCustomHolidays: () => {
-    return customHolidays;
-  },
 
   getNextHoliday: async (division) => {
     const today = new Date();
@@ -122,8 +128,23 @@ const holidayService = {
         division: h.division
       }));
 
-      // Filter custom holidays on or after today (by startDate)
-      const futureCustomHolidays = customHolidays.filter(h => new Date(h.startDate).getTime() >= todayMs);
+      // The next company holiday on or after today, as its whole run
+      const futureCustomHolidays = [];
+      const nextCustom = await mdb.INTERNAL.holidayCustom
+        .findOne({ date: { $gte: new Date(utcDay(today)) } })
+        .sort({ date: 1 })
+        .lean();
+      if (nextCustom) {
+        const run = await companyHolidayRun(nextCustom);
+        futureCustomHolidays.push({
+          reason: nextCustom.title,
+          // YYYY-MM-DD, like bank holidays, so the home page can compare them
+          startDate: run.start.toISOString().slice(0, 10),
+          endDate: run.end.toISOString().slice(0, 10),
+          type: 'Company Holiday',
+          _id: run._id
+        });
+      }
 
       // Merge all holidays
       const combined = [...bankHolidayObjs, ...futureCustomHolidays];
