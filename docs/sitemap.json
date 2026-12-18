@@ -1740,6 +1740,193 @@
     },
     {
       "method": "GET",
+      "path": "/admin/alerts",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        {
+          "group": "system",
+          "level": "manage"
+        }
+      ],
+      "source": "alertRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/alerts",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/alerts"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/admin/alerts/destinations",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        {
+          "group": "system",
+          "level": "manage"
+        }
+      ],
+      "source": "alertRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/alerts/destinations/:uuid",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        {
+          "group": "system",
+          "level": "manage"
+        }
+      ],
+      "source": "alertRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/alerts/destinations/:uuid/delete",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        {
+          "group": "system",
+          "level": "manage"
+        }
+      ],
+      "source": "alertRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/alerts/destinations/:uuid/edit",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        {
+          "group": "system",
+          "level": "manage"
+        }
+      ],
+      "source": "alertRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/alerts/destinations/:uuid/edit",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/alerts/destinations/:uuid/edit"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/admin/alerts/destinations/:uuid/test",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        {
+          "group": "system",
+          "level": "manage"
+        }
+      ],
+      "source": "alertRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/alerts/destinations/new",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        {
+          "group": "system",
+          "level": "manage"
+        }
+      ],
+      "source": "alertRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/alerts/destinations/new",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/alerts/destinations/new"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/admin/alerts/history",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        {
+          "group": "system",
+          "level": "manage"
+        }
+      ],
+      "source": "alertRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/alerts/history",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/alerts/history"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/admin/alerts/rules",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "groups": [
+        {
+          "group": "system",
+          "level": "manage"
+        }
+      ],
+      "source": "alertRoutes.js"
+    },
+    {
+      "method": "GET",
       "path": "/admin/branding",
       "access": "roles",
       "roles": [
@@ -1835,6 +2022,19 @@
         "admin"
       ],
       "source": "settingsRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/config/alerts",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/settings/system/alert-thresholds"
+      }
     },
     {
       "method": "GET",
@@ -2996,6 +3196,33 @@
         "admin"
       ],
       "source": "adminRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/alertdestinations",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "listRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/alertroutes",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "listRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/alerts",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "listRoutes.js"
     },
     {
       "method": "POST",
@@ -33700,6 +33927,89 @@
         }
       ],
       "source": "settingsAreaRoutes.js"
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/alert-thresholds",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/config/alerts"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/alerts",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/alerts"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/alerts/destinations/:uuid/edit",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/alerts/destinations/:uuid/edit"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/alerts/destinations/new",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/alerts/destinations/new"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/settings/system/alerts/history",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsAreaRoutes.js",
+      "address": {
+        "kind": "rewrite",
+        "to": "/admin/alerts/history"
+      }
     },
     {
       "method": "GET",

@@ -80,6 +80,7 @@ import __attendanceRoutes from './mongoose/routes/attendanceRoutes.js';
 import __cisRoutes from './mongoose/routes/cisRoutes.js';
 import __indexRoutes from './mongoose/routes/indexRoutes.js';
 import __adminRoutes from './mongoose/routes/adminRoutes.js';
+import __alertRoutes from './mongoose/routes/alertRoutes.js';
 import __loggerRoutes from './mongoose/routes/loggerRoutes.js';
 import __returnsRoutes from './mongoose/routes/returnsRoutes.js';
 import __settingsRoutes from './mongoose/routes/settingsRoutes.js';
@@ -968,6 +969,7 @@ const main = async () => {
     appRouter.use('/', __indexRoutes);
     appRouter.use('/', __listRoutes);
     appRouter.use('/', __adminRoutes);
+    appRouter.use('/', __alertRoutes);
     appRouter.use('/', __loggerRoutes);
     appRouter.use('/', __returnsRoutes);
     appRouter.use('/', __settingsRoutes);

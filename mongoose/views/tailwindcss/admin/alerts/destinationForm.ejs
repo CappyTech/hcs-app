@@ -1,0 +1,87 @@
+<%
+  const kindsList = typeof kinds !== 'undefined' ? kinds : ['discord', 'email', 'sms', 'webhook'];
+  const labels = typeof kindLabels !== 'undefined' ? kindLabels : { discord: 'Discord channel', email: 'Email inbox', sms: 'Text message', webhook: 'Webhook' };
+  const sevs = typeof severities !== 'undefined' ? severities : ['info', 'warning', 'critical'];
+  const sevWords = { info: 'Everything', warning: 'Warnings and critical', critical: 'Critical only' };
+  const inputCls = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent';
+  const action = editing ? `/admin/alerts/destinations/${encodeURIComponent(form.uuid)}` : '/admin/alerts/destinations';
+  const secretKind = form.kind === 'discord' || form.kind === 'webhook';
+%>
+<div class="hcs-page hcs-page-form">
+  <%- include('../../partials/_page-header', { pageHeader: {
+    title: editing ? 'Edit alert destination' : 'Add an alert destination',
+    icon: 'bi-bell-fill',
+    intro: 'A shared place alerts are sent to.',
+    actions: [{ href: '/settings/system/alerts', label: 'Back', icon: 'bi-arrow-left' }],
+  } }) %>
+
+  <% if (errors && errors.length) { %>
+    <div class="rounded-xl border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 p-4 mb-4 text-sm text-red-700 dark:text-red-400" role="alert">
+      <ul class="list-disc pl-5"><% errors.forEach((e) => { %><li><%= e %></li><% }) %></ul>
+    </div>
+  <% } %>
+
+  <form method="POST" action="<%= action %>" class="hcs-card p-4 space-y-4" x-data="{ kind: '<%= form.kind || 'discord' %>' }">
+    <%- include('../../partials/csrfHidden') %>
+
+    <div>
+      <label for="name" class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Name</label>
+      <input id="name" name="name" value="<%= form.name || '' %>" maxlength="80" required placeholder="e.g. Ops channel" class="<%= inputCls %>">
+    </div>
+
+    <div>
+      <label for="kind" class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Kind</label>
+      <select id="kind" name="kind" x-model="kind" class="<%= inputCls %>">
+        <% kindsList.forEach((k) => { %><option value="<%= k %>" <%= form.kind === k ? 'selected' : '' %>><%= labels[k] %></option><% }) %>
+      </select>
+    </div>
+
+    <div>
+      <label for="target" class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+        <span x-show="kind === 'discord'">Discord webhook address</span>
+        <span x-show="kind === 'webhook'">Webhook address (https)</span>
+        <span x-show="kind === 'email'">Email address</span>
+        <span x-show="kind === 'sms'">Phone number (+44…)</span>
+      </label>
+      <input id="target" name="target" value="<%= form.target || '' %>" autocomplete="off" spellcheck="false" class="<%= inputCls %> font-mono">
+      <% if (editing && secretKind) { %>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">The address is saved and kept hidden: enter a new one to replace it, or leave this empty to keep it.</p>
+      <% } %>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-1" x-show="kind === 'discord'">In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL.</p>
+    </div>
+
+    <div x-show="kind === 'webhook'">
+      <label for="secret" class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Signing secret (optional)</label>
+      <input id="secret" name="secret" type="password" value="" autocomplete="new-password" class="<%= inputCls %>">
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Signs each message in an X-HCS-Signature header (sha256 HMAC of the body).<%= form.hasSecret ? ' A secret is saved: enter a new one to replace it.' : '' %></p>
+      <% if (form.hasSecret) { %>
+        <label class="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 mt-1"><input type="checkbox" name="clearSecret"> Remove the saved secret</label>
+      <% } %>
+    </div>
+
+    <div>
+      <label for="minSeverity" class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Send it</label>
+      <select id="minSeverity" name="minSeverity" class="<%= inputCls %>">
+        <% sevs.forEach((s) => { %><option value="<%= s %>" <%= form.minSeverity === s ? 'selected' : '' %>><%= sevWords[s] %></option><% }) %>
+      </select>
+      <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Applies to alerts left on “Usual places”. An alert set to “Only these” goes wherever it is pointed.</p>
+    </div>
+
+    <div>
+      <label for="digest" class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Daily summary</label>
+      <select id="digest" name="digest" class="<%= inputCls %>">
+        <option value="off" <%= form.digest !== 'daily' ? 'selected' : '' %>>No</option>
+        <option value="daily" <%= form.digest === 'daily' ? 'selected' : '' %>>Yes, at 07:00 — a count of every alert in the last 24 hours</option>
+      </select>
+    </div>
+
+    <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+      <input type="checkbox" name="enabled" <%= form.enabled !== false ? 'checked' : '' %> class="rounded border-gray-300 dark:border-gray-600 text-green-600 focus:ring-green-500"> On
+    </label>
+
+    <div class="flex justify-end gap-2">
+      <a href="/settings/system/alerts" class="hcs-btn hcs-btn-secondary">Cancel</a>
+      <button type="submit" class="hcs-btn hcs-btn-primary"><%= editing ? 'Save' : 'Add destination' %></button>
+    </div>
+  </form>
+</div>
