@@ -1,7 +1,7 @@
 # Company calendar — design
 
 Date: 2026-12-18
-Status: draft, awaiting Jack's approval
+Status: draft, open questions answered; awaiting Jack's approval
 
 ## Why
 
@@ -134,7 +134,7 @@ First set of sources:
 | People | holidayRequest | start–end | approved + pending (pending shown hatched) |
 | People | absenceRecord | start–end (open = to today) | leave; label "Off sick" only for full readers |
 | People | familyLeave | start–end | leave |
-| People | holidayCustom (company holidays) | date | **public source**: skips `scopeQuery` (it is HR-only in RBAC, `accessGroupsConfig.js` HR group), shown as a plain day label with no link for viewers without read. The guard test allows sources marked `public: true`. *[QUESTION FOR JACK: subcontractors too, or employees only?]* |
+| People | holidayCustom (company holidays) | date | **public source**: skips `scopeQuery` (it is HR-only in RBAC, `accessGroupsConfig.js` HR group), shown as a plain day label with no link for viewers without read. The guard test allows sources marked `public: true`. Shown to everyone who would need to know (Jack, 2026-12-18): staff and job roles, employees and subcontractors. Not shown to `client`, `hmrc`, `accountant` or `none` (they don't work the days). |
 | People | attendance | date | where someone is/was; `type` holiday/sick/leave/off are leave |
 | People | assignment | weekStart (7 days) | who is planned on which site; feeds week-view rows and the Site Manager Away list |
 | Sites | site | startDate–endDate | plus F10 date |
@@ -163,8 +163,8 @@ Who may see a person as Away: anyone who can already see where that person
 works. Concretely:
 
 - **Unscoped siteOps readers** (Contracts Manager, Director, Office Manager,
-  Payroll/HR, H&S Advisor): everyone. *[QUESTION FOR JACK: the `accountant`
-  role also has unscoped attendance read — include or exclude?]*
+  Payroll/HR, H&S Advisor): everyone. The `accountant` role also has unscoped attendance read but
+  is **excluded** from the Away layer (*my call*: they don't plan work).
 - **Site Manager / Supervisor** (project-scoped): *my call* — people assigned
   (INTERNAL.assignment) to one of the viewer's sites in a week that overlaps
   the visible range, and Away is shown **only in those assignment weeks**.
