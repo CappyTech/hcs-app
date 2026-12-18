@@ -75,7 +75,9 @@ export const JOB_GROUPS = [
     label: 'System',
     icon: 'bi-hdd-stack',
     jobs: {
-      'notification-outbox': 'Send queued emails',
+      'notification-outbox': 'Send queued emails, texts and alerts',
+      'alert-sweep': 'Send grouped alert repeats',
+      'alert-digest': 'Daily alert summary',
       'session-cleanup': 'Clear expired sign-ins',
       'unsubscribe-token-rotation': 'Rotate unsubscribe links',
       'deleted-items-purge': 'Purge old deleted items',

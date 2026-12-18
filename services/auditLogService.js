@@ -48,9 +48,17 @@ function record(type, req, data = {}) {
 
   const SecurityEvent = mdb.INTERNAL?.securityEvent;
   if (!SecurityEvent) return;
-  SecurityEvent.create(doc).catch((err) => {
-    logger.error('[auditLogService] Failed to write security event: ' + err.message);
-  });
+  SecurityEvent.create(doc)
+    .then((created) => {
+      // Alerts (services/alertRules.js): imported lazily so this module stays
+      // light for its many importers. onSecurityEvent never rejects.
+      import('./alertRules.js')
+        .then(({ default: rules }) => rules.onSecurityEvent(created && created.toObject ? created.toObject() : created))
+        .catch((err) => logger.error('[auditLogService] alert rules failed: ' + err.message));
+    })
+    .catch((err) => {
+      logger.error('[auditLogService] Failed to write security event: ' + err.message);
+    });
 }
 
 export default { record };
