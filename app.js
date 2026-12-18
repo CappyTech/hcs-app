@@ -980,6 +980,9 @@ const main = async () => {
     appRouter.use('/', __subcontractorRoutes);
     appRouter.use('/', __submissionRoutes);
     appRouter.use('/', __holidayRoutes);
+    // Company holidays' own add pages: the From–To form (customRoutes 'create',
+    // opened as /holidaycustoms/new) and the calendar.
+    appRouter.use('/', (await import('./mongoose/routes/companyHolidayRoutes.js')).default);
     appRouter.use('/', __fileRoutes);
     appRouter.use('/', __paperlessRoutes);
     appRouter.use('/', __bankRoutes);

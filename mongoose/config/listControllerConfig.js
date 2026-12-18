@@ -1965,9 +1965,14 @@ const listControllerConfig = {
     },
     hideFields: ['_id', 'createdAt', 'updatedAt', 'uuid'],
     linkField: 'title',
-    sortField: 'title',
+    // One record per day, so newest day first (title order mixed a shutdown's days)
+    sortField: 'date',
     sortOrder: -1,
     department: ['human-resources'],
+    // New opens the From–To form (companyHolidayRoutes); the calendar ticks days
+    headerActions: [
+      { label: 'Calendar', href: '/holidaycustoms/calendar', icon: 'bi bi-calendar3' },
+    ],
   },
   OcrDocument: {
     title: 'OCR Documents',

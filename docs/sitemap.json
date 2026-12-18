@@ -15067,7 +15067,7 @@
         "healthSafetyAdvisor",
         "fleetManager"
       ],
-      "source": "CRUDRoutes.js"
+      "source": "companyHolidayRoutes.js"
     },
     {
       "method": "POST",
@@ -15364,7 +15364,11 @@
         "healthSafetyAdvisor",
         "fleetManager"
       ],
-      "source": "CRUDRoutes.js"
+      "source": "addressRoutes.js",
+      "address": {
+        "kind": "redirect",
+        "to": "/holidaycustoms/new"
+      }
     },
     {
       "method": "GET",
@@ -15391,11 +15395,7 @@
         "healthSafetyAdvisor",
         "fleetManager"
       ],
-      "source": "addressRoutes.js",
-      "address": {
-        "kind": "redirect",
-        "to": "/holidaycustoms/new"
-      }
+      "source": "companyHolidayRoutes.js"
     },
     {
       "method": "GET",
@@ -15644,6 +15644,60 @@
         "kind": "rewrite",
         "to": "/holidaycustom/:uuid/section/:section"
       }
+    },
+    {
+      "method": "GET",
+      "path": "/holidaycustoms/calendar",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "companyHolidayRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/holidaycustoms/calendar",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "companyHolidayRoutes.js"
     },
     {
       "method": "GET",

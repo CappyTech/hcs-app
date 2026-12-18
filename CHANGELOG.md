@@ -2,6 +2,17 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.221.0] - 2026-12-18
+
+### Added
+- Company holiday calendar (`/holidaycustoms/calendar`): two months at a time, a tick box per day. Tick the days the company is closed, untick any that are not, give new days a title, and save. Bank holidays (England and Wales) show on their days. Unticking archives the day, so it can be restored from the list's Archived view.
+- Add company holidays as a From–To run: `/holidaycustoms/new` (the list's New button) now takes a title, a first and last day, and an option to leave out weekends, and saves one company holiday per day. Days that already have one are left as they are; at most 62 days at a time. Editing one day still uses the record's own edit page.
+- `companyHolidayService` (runs of days, month layout, saving the calendar) and its tests.
+
+### Changed
+- The Company Holidays list has a Calendar button and lists the newest day first (it was sorted by title, which mixed a shutdown's days).
+- holidayCustom's CRUD config hands `create` to `companyHolidayRoutes` (`customRoutes: ['create']`).
+
 ## [6.220.5] - 2026-12-18
 
 ### Changed
