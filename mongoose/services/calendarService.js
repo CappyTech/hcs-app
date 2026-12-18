@@ -188,5 +188,33 @@ export async function entriesFor(req, { range, kinds }) {
   return out;
 }
 
+/**
+ * Week view: one row per person, each day holding that person's entries.
+ * Rows are the people on screen; viewers who may read every employee
+ * (Payroll / HR) also get employees with nothing on, so nobody looks absent
+ * from the plan.
+ * @returns {Promise<Array<{ personId, name, kind, days: Object<string, Object[]> }>>}
+ */
+export async function peopleRows(req, range, entries) {
+  const rows = new Map();
+  const ensure = (personId, kind, name) => {
+    if (!rows.has(personId)) {
+      rows.set(personId, { personId, name: name || 'Unnamed', kind, days: Object.fromEntries(range.days.map((k) => [k, []])) });
+    }
+    return rows.get(personId);
+  };
+  for (const e of entries) {
+    if (!e.personId || e.kind !== 'people') continue;
+    const row = ensure(e.personId, e.personKind, e.personName);
+    for (const day of range.days) if (day >= e.fromKey && day <= e.toKey) row.days[day].push(e);
+  }
+  const employees = await scopeQuery(req, 'employee', 'r');
+  if (employees && Object.keys(employees).length === 0 && mdb.INTERNAL?.employee) {
+    const all = await mdb.INTERNAL.employee.find({ status: { $ne: 'inactive' } }).select('name').lean();
+    for (const emp of all) ensure(String(emp._id), 'employee', emp.name);
+  }
+  return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export { dateQuery, endOf, addDays, keyToDate, dateToKey };
-export default { entriesFor, fullEntries, readableSources, canSeeCompanyHolidays, peopleOf };
+export default { entriesFor, fullEntries, readableSources, canSeeCompanyHolidays, peopleOf, peopleRows };
