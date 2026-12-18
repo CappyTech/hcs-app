@@ -42,7 +42,8 @@ describe('pageSearchService', () => {
 
     it('files every in-app dashboard tile under an area or a department section', () => {
       const pages = listPages(asRole('admin'));
-      assert.deepEqual(pages.filter((p) => !p.area && p.href !== '/sitemap').map((p) => p.href), []);
+      // The site map and the calendar span every area, so have none of their own.
+      assert.deepEqual(pages.filter((p) => !p.area && !['/sitemap', '/calendar'].includes(p.href)).map((p) => p.href), []);
     });
 
     it('maps departments only to areas that exist', () => {
@@ -81,7 +82,7 @@ describe('pageSearchService', () => {
 
     it('uses plural labels, skips hidden and overview-less nodes, and gates actions', () => {
       const pages = createPageList({ hierarchy, tileConfig: {}, access, canOpen })(req);
-      assert.deepEqual(hrefs(pages), ['/overview/a', '/overview/n', '/sitemap']);
+      assert.deepEqual(hrefs(pages), ['/overview/a', '/overview/n', '/calendar', '/sitemap']);
       assert.equal(pages[1].title, 'Nodes');
     });
 
@@ -94,7 +95,7 @@ describe('pageSearchService', () => {
         none: { title: 'None', link: '', department: ['ok'] },
       };
       const none = { listAreas: () => [], listNodes: () => [] };
-      assert.deepEqual(hrefs(createPageList({ hierarchy: none, tileConfig, access, canOpen })(req)), ['/dept', '/sitemap']);
+      assert.deepEqual(hrefs(createPageList({ hierarchy: none, tileConfig, access, canOpen })(req)), ['/dept', '/calendar', '/sitemap']);
     });
   });
 

@@ -1,0 +1,30 @@
+<%# Month view: a grid on wider screens, an agenda list on phones. %>
+<div class="hidden md:block">
+  <div class="grid grid-cols-7 gap-px bg-gray-200 dark:bg-gray-700 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+    <% calendar.weekdays.forEach((w) => { %>
+      <div class="bg-gray-50 dark:bg-gray-800 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"><%= w %></div>
+    <% }) %>
+    <% calendar.days.forEach((c) => { %>
+      <div class="min-h-24 p-1.5 space-y-1 <%= c.inMonth ? 'bg-white dark:bg-gray-900' : 'bg-gray-50 dark:bg-gray-800/60' %>">
+        <a href="<%= c.dayHref %>" class="inline-block text-xs font-medium rounded-full px-1.5 <%= c.isToday ? 'bg-green-600 text-white' : (c.inMonth ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400 dark:text-gray-500') %>" <% if (c.isToday) { %>aria-current="date"<% } %>><%= c.label %></a>
+        <% c.entries.forEach((e) => { %><%- include('_entry', { e, compact: false }) %><% }) %>
+        <% if (c.more) { %>
+          <a href="<%= c.dayHref %>" class="inline-block py-1 -my-1 text-xs text-green-700 dark:text-green-400 hover:underline">+<%= c.more %> more</a>
+        <% } %>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<div class="md:hidden divide-y divide-gray-100 dark:divide-gray-700">
+  <% calendar.days.filter((c) => c.inMonth && c.all.length).forEach((c) => { %>
+    <div class="py-2 space-y-1">
+      <a href="<%= c.dayHref %>" class="text-sm font-medium text-gray-700 dark:text-gray-300"><%= c.longLabel %></a>
+      <% c.all.forEach((e) => { %><%- include('_entry', { e, compact: false }) %><% }) %>
+    </div>
+  <% }) %>
+</div>
+
+<% if (calendar.empty) { %>
+  <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">Nothing on in this month that you can see.</div>
+<% } %>

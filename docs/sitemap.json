@@ -8478,6 +8478,33 @@
       }
     },
     {
+      "method": "GET",
+      "path": "/calendar",
+      "access": "signed-in",
+      "roles": [
+        "none",
+        "admin",
+        "accountant",
+        "employee",
+        "subcontractor",
+        "client",
+        "hmrc",
+        "auditor",
+        "director",
+        "contractsManager",
+        "quantitySurveyor",
+        "siteManager",
+        "siteManager+values",
+        "supervisor",
+        "supervisor+values",
+        "officeManager",
+        "payrollHr",
+        "healthSafetyAdvisor",
+        "fleetManager"
+      ],
+      "source": "calendarRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/cards/:uuid/checked",
       "access": "roles",
