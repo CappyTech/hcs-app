@@ -52,6 +52,22 @@ function register(name, { description, intervalMs = null, initialDelayMs = 10_00
   });
 }
 
+// Told about every finished run (not skipped ones): { name, ok, error }.
+// jobRegistry points it at alertRules.onJobRun. A throwing listener is
+// logged and never affects the job.
+let runListener = null;
+function setRunListener(fn) {
+  runListener = typeof fn === 'function' ? fn : null;
+}
+function report(name, ok, error = null) {
+  if (!runListener) return;
+  try {
+    runListener({ name, ok, error });
+  } catch (err) {
+    logger.error(`[jobScheduler] run listener failed for ${name}: ${err.message}`);
+  }
+}
+
 async function execute(job, trigger = 'interval') {
   // A job belonging to a module the company has switched off does nothing.
   if (!modules.isJobEnabled(job.name)) {
@@ -79,6 +95,7 @@ async function execute(job, trigger = 'interval') {
     job.lastError = null;
     job.lastResult = summarise(result);
     job.runCount++;
+    report(job.name, true);
     return { ok: true, result };
   } catch (err) {
     job.lastDurationMs = Date.now() - startedAt;
@@ -86,6 +103,7 @@ async function execute(job, trigger = 'interval') {
     job.lastError = err.message || String(err);
     job.failCount++;
     logger.error(`[jobScheduler] ${job.name} failed: ${job.lastError}`, { stack: err.stack });
+    report(job.name, false, job.lastError);
     return { ok: false, error: job.lastError };
   } finally {
     job.running = false;
@@ -167,4 +185,4 @@ function _reset() {
   jobs.clear();
 }
 
-export default { register, start, stop, runNow, getStatus, _reset };
+export default { register, start, stop, runNow, getStatus, setRunListener, _reset };

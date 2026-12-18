@@ -37,6 +37,8 @@ import __staffologyRateSyncService from './staffologyRateSyncService.js';
 import __attendanceRateService from './attendanceRateService.js';
 import __licenceCheckInService from './licenceCheckInService.js';
 import __companyReminderService from './companyReminderService.js';
+import __alertService from '../../services/alertService.js';
+import __alertRules from '../../services/alertRules.js';
 
 /**
  * Single place where all background jobs are registered.
@@ -61,6 +63,23 @@ function registerAll() {
     intervalMs: MINUTE,
     initialDelayMs: 15_000,
     run: () => __notificationService.processOutbox(),
+  });
+
+  // Alerts (services/alertService.js): close grouped repeats each minute, and
+  // the 07:00 London daily digest (checked hourly). Every job's outcome feeds
+  // alertRules.onJobRun so a failing job raises an alert.
+  scheduler.setRunListener(__alertRules.onJobRun);
+  scheduler.register('alert-sweep', {
+    description: 'Send the "N more" message for alerts whose grouping window has closed.',
+    intervalMs: MINUTE,
+    initialDelayMs: 30_000,
+    run: () => __alertService.sweep(),
+  });
+  scheduler.register('alert-digest', {
+    description: 'At 07:00 London, send the daily alert summary to destinations that asked for one.',
+    intervalMs: HOUR,
+    initialDelayMs: 60_000,
+    run: () => __alertService.digest(),
   });
 
   scheduler.register('bank-link-resolve', {
