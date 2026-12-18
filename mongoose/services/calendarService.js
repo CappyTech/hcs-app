@@ -45,11 +45,21 @@ function dateQuery(source, range) {
     return { [start]: { $gte: new Date(from.getTime() - (source.span - 1) * DAY_MS), $lt: to } };
   }
   if (!end) return { [start]: { $gte: from, $lt: to } };
-  const endOk = source.openEnd
-    ? { $or: [{ [end]: { $gte: from } }, { [end]: null }] }
-    : { $or: [{ [end]: { $gte: from } }, { [end]: null, [start]: { $gte: from } }] };
+  const closedNoEnd = { [end]: null, [start]: { $gte: from } };
+  const endOk = !source.openEnd
+    ? { $or: [{ [end]: { $gte: from } }, closedNoEnd] }
+    : !source.openWhile
+      ? { $or: [{ [end]: { $gte: from } }, { [end]: null }] }
+      : { $or: [{ [end]: { $gte: from } }, closedNoEnd, { [end]: null, ...openWhileQuery(source) }] };
   return { $and: [{ [start]: { $lt: to } }, endOk] };
 }
+
+// openWhile { status: ['Completed'] } → { status: { $nin: ['Completed'] } }
+function openWhileQuery(source) {
+  return Object.fromEntries(Object.entries(source.openWhile).map(([f, vals]) => [f, { $nin: vals }]));
+}
+const stillOpen = (source, rec) => !source.openWhile
+  || Object.entries(source.openWhile).every(([f, vals]) => !vals.includes(get(rec, f)));
 
 /** The end date of a record, as the source reads it. */
 function endOf(source, rec) {
@@ -61,7 +71,7 @@ function endOf(source, rec) {
   if (source.openEnd === 'expectedReturnDate' && rec.expectedReturnDate) {
     return addDays(keyOf(rec.expectedReturnDate), -1); // back on that day
   }
-  if (source.openEnd) return null; // still going: to the end of the range
+  if (source.openEnd && stillOpen(source, rec)) return null; // still going: to the end of the range
   return start;
 }
 

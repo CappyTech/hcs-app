@@ -14,6 +14,8 @@
  *   people       { employees, subcontractors } array paths: one entry per person
  *   leave        { attendanceType } — leave that may be shown as "Away"
  *   openEnd      'range' | 'expectedReturnDate' — what a missing end means
+ *   openWhile    { field: valuesThatEnd } — with openEnd 'range', a missing end
+ *                only means "still going" while field is not one of these
  *   label(rec, ctx)  the entry's text; ctx.person(rec), ctx.site(id), ctx.vehicle(id)
  *   tone         colour token for the view
  *   adminOnly    no role is granted the model; only admins will see it
@@ -84,7 +86,7 @@ const SOURCES = [
   // ── Sites ───────────────────────────────────────────────────────────
   {
     key: 'site', kind: 'sites', model: 'site',
-    start: 'startDate', end: 'endDate',
+    start: 'startDate', end: 'endDate', openEnd: 'range', openWhile: { status: ['Completed'] },
     label: (r) => `${r.title || 'Site'}`,
     tone: 'teal',
   },

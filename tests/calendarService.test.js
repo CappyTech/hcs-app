@@ -152,3 +152,25 @@ describe('calendarService.peopleRows — week view', () => {
     assert.equal(me.kind, 'employee');
   });
 });
+
+describe('sites with no end date', () => {
+  const admin = { role: 'admin' };
+  const sites = (entries) => entries.filter((e) => e.key === 'site');
+
+  it('a running site with no end date shows on every day of later months', async () => {
+    seed({ site: [{ _id: 's1', uuid: 'u-s1', title: 'Example Road', startDate: d('2026-10-05'), endDate: null, status: 'In Progress' }] });
+    const s = sites(await entriesFor(req(admin), { range: DEC, kinds: ['sites'] }));
+    assert.equal(s.length, 1);
+    assert.equal(s[0].fromKey, DEC.days[0]);
+    assert.equal(s[0].toKey, DEC.days.at(-1));
+  });
+
+  it('a completed site with no end date shows on its start day only', async () => {
+    seed({ site: [
+      { _id: 's1', uuid: 'u-s1', title: 'Done Lane', startDate: d('2026-10-05'), endDate: null, status: 'Completed' },
+      { _id: 's2', uuid: 'u-s2', title: 'Done Close', startDate: d('2026-12-09'), endDate: null, status: 'Completed' },
+    ] });
+    const s = sites(await entriesFor(req(admin), { range: DEC, kinds: ['sites'] }));
+    assert.deepEqual(s.map((e) => [e.label, e.fromKey, e.toKey]), [['Done Close', '2026-12-09', '2026-12-09']]);
+  });
+});
