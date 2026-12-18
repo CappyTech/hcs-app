@@ -4,7 +4,9 @@
 %>
 <%# In a person's own row (compact) the name is already there: show the rest. %>
 <% const _prefix = e.personName ? `${e.personName} – ` : null; %>
-<% const _text = compact && _prefix && String(e.label).startsWith(_prefix) ? String(e.label).slice(_prefix.length) : e.label; %>
+<% let _text = compact && _prefix && String(e.label).startsWith(_prefix) ? String(e.label).slice(_prefix.length) : e.label; %>
+<%# A workday with no site is labelled with the name alone: in the person's own row say Work. %>
+<% if (compact && e.personName && String(_text).startsWith(e.personName)) _text = 'Work' + String(_text).slice(e.personName.length); %>
 <% const _cls = `block truncate text-xs px-1.5 py-0.5 rounded-md border ${e.toneClass}${e.pending ? ' border-dashed' : ''}`; %>
 <% if (e.away) { %>
   <span data-calendar-away class="<%= _cls %>"><% if (!compact && e.personName) { %><%= e.personName %> – <% } %>Away</span>

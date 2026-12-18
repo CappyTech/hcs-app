@@ -131,4 +131,21 @@ describe('week view rows', () => {
     assert.ok(cell, 'the holiday is linked in the row');
     assert.equal(cell[1].trim(), 'Holiday');
   });
+
+  it('a workday with no site says Work in the person\'s own row, not their name', async () => {
+    const work = (id, label) => ({
+      key: 'attendance', kind: 'people', fromKey: '2026-12-15', toKey: '2026-12-15', label, tone: 'blue',
+      href: `/attendance/read/${id}`, personId: 'p1', personKind: 'employee', personName: 'Wren Worker', pending: false, away: false, attendanceType: 'work',
+    });
+    const a = work('a1', 'Wren Worker');
+    const b = work('a2', 'Wren Worker (planned)');
+    const calendar = viewModel({
+      view: 'week', day: '2026-12-15', kinds: ['people'], entries: [a, b],
+      rows: [{ personId: 'p1', name: 'Wren Worker', kind: 'employee', days: { '2026-12-15': [a, b] } }], chips: ['people'],
+    });
+    const html = await ejs.renderFile(path.join(VIEWS, 'tailwindcss/calendar/index.ejs'), { calendar, title: 'Calendar' }, { views: [VIEWS] });
+    const text = (id) => html.match(new RegExp(`<a href="/attendance/read/${id}"[^>]*>([^<]*)</a>`))?.[1].trim();
+    assert.equal(text('a1'), 'Work');
+    assert.equal(text('a2'), 'Work (planned)');
+  });
 });
