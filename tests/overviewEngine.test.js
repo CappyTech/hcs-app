@@ -413,6 +413,17 @@ describe('holiday (a group node with its own overview)', () => {
     assert.deepStrictEqual(up.rows.map((r) => r.cells[1]), ['Office closed', 'Christmas Day']);
     assert.equal(calls.find((c) => c.name === 'holiday').filter.division, 'england-and-wales');
   });
+
+  it('links every list filed under Holiday, company holidays included', async () => {
+    const page = await engine.buildNodeOverview(admin, 'leave');
+    assert.deepStrictEqual(page.childLinks.map((c) => c.label), ['Holiday requests', 'Holiday records', 'Bank holidays', 'Company holidays']);
+    assert.equal(page.childLinks.find((c) => c.id === 'holidayCustom').href, '/holidayCustoms');
+  });
+
+  it('leaves out lists the user may not open', async () => {
+    const page = await engine.buildNodeOverview(employeeUser, 'leave');
+    assert.ok(!(page?.childLinks || []).some((c) => c.id === 'holidayCustom'));
+  });
 });
 
 describe('payroll, policies and admin', () => {

@@ -709,8 +709,25 @@ async function buildNodeOverview(req, nodeId, now = new Date()) {
     related,
     listHref: node.listPath && canSeeNode(req, node) ? node.listPath : null,
     listLabel: `All ${node.label.many.toLowerCase()}`,
+    childLinks: childLinks(req, node),
     actions: actionsFor(req, node),
   };
+}
+
+// Links to every node filed under this one (e.g. Holiday → requests, records,
+// bank holidays, company holidays). Without them a list with no figure or
+// panel of its own can only be reached by search or the site map.
+function childLinks(req, node) {
+  return registry.listNodes()
+    .filter((c) => c.id !== node.id && !c.hidden && (c.parents || []).includes(node.id))
+    .map((c) => {
+      let href = nodeHref(req, c);
+      if (!href) return null; // nothing there the user may open
+      // Reached through a secondary parent: carry it so the breadcrumb leads back here
+      if (href === c.overviewPath && c.parents?.[0] !== node.id) href += `?from=${encodeURIComponent(node.id)}`;
+      return { id: c.id, label: c.label.many, icon: c.icon || null, href };
+    })
+    .filter(Boolean);
 }
 
 /**

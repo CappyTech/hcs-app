@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.220.4] - 2026-12-18
+
+### Fixed
+- The Holiday overview (`/overview/holiday`) links to every list filed under it again: Holiday requests, Holiday records, Bank holidays and Company holidays. Since the page became generated (6.64.0), Company holidays had no link anywhere on it and could only be reached by search or the site map. Generated overviews now show a "Lists in …" row of links to the nodes filed under them, each shown only to people who may open it (`overviewEngine.childLinks`).
+
 ## [6.220.3] - 2026-12-18
 
 ### Added
