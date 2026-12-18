@@ -15,7 +15,10 @@ import crypto from 'crypto';
  * inAppNotification store.
  */
 
-const CHANNELS = ['email', 'sms'];
+// 'discord' and 'webhook' carry alerts to a shared destination
+// (services/alertService.js): `to` is the alertDestination uuid, never the
+// URL, and `text` is the JSON body.
+const CHANNELS = ['email', 'sms', 'discord', 'webhook'];
 
 const STATUSES = ['pending', 'sent', 'failed', 'cancelled'];
 

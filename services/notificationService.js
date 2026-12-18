@@ -1,6 +1,7 @@
 import mdb from '../mongoose/services/mongooseDatabaseService.js';
 import emailService from './emailService.js';
 import smsService from './smsService.js';
+import alertSenders from './alertSenders.js';
 import logger from './loggerService.js';
 import emailTypeService from '../mongoose/services/emailTypeService.js';
 import emailPreferenceService from '../mongoose/services/emailPreferenceService.js';
@@ -330,8 +331,60 @@ async function enqueueSms({
   });
 }
 
+/**
+ * Queue an alert for a shared destination. `channel` 'discord' | 'webhook':
+ * `payload` is the JSON body and `to` the destination uuid (the URL is looked
+ * up and decrypted only at send time). 'email': a shared inbox, sent as a
+ * plain system message with no per-person unsubscribe gating or footer, since
+ * the inbox is not a person; `payload` is { html, text }. Returns the doc, or
+ * null when skipped (no model, used dedupeKey).
+ */
+async function enqueueAlert({ channel, destinationId, to = null, subject, payload, typeKey = null, dedupeKey = null, refType = null, refId = null }) {
+  const Notification = mdb.INTERNAL?.notification;
+  if (!Notification) {
+    logger.warn('[notificationService] Notification model unavailable — dropping alert: ' + subject);
+    return null;
+  }
+  if (dedupeKey) {
+    const existing = await Notification.findOne({ dedupeKey }).select('_id').lean();
+    if (existing) return null;
+  }
+  const isEmail = channel === 'email';
+  return Notification.create({
+    channel,
+    to: isEmail ? to : String(destinationId),
+    subject: String(subject).slice(0, 300),
+    html: isEmail ? emailLayout.renderDocument({ title: subject, preheader: '', contentHtml: payload.html, afterHtml: automatedNoticeHtml() }) : undefined,
+    text: isEmail ? `${payload.text}${automatedNoticeText()}` : JSON.stringify(payload),
+    category: typeKey || 'security',
+    typeKey,
+    senderType: 'system',
+    unsubscribable: false,
+    refType,
+    refId: refId != null ? String(refId) : null,
+    dedupeKey,
+  });
+}
+
+/** The live destination for a discord/webhook row, with its secrets decrypted. */
+async function loadDestination(uuid) {
+  const dest = await mdb.INTERNAL?.alertDestination?.findOne({ uuid }).lean();
+  if (!dest || dest.enabled === false) throw new Error('alert destination missing or turned off');
+  // Lazy: encryptionService throws at import when ENCRYPTION_KEY is unset,
+  // and this module is imported far and wide (see configStoreService).
+  const { default: encryption } = await import('./encryptionService.js');
+  return {
+    url: encryption.decrypt(dest.target),
+    secret: dest.secret ? encryption.decrypt(dest.secret) : null,
+  };
+}
+
 /** Hand one outbox doc to its channel's sender. Throws on failure (→ retry). */
 async function deliver(doc) {
+  if (doc.channel === 'discord' || doc.channel === 'webhook') {
+    const { url, secret } = await loadDestination(doc.to);
+    return alertSenders.post(url, JSON.parse(doc.text || '{}'), { secret: doc.channel === 'webhook' ? secret : null });
+  }
   if (doc.channel === 'sms') {
     return smsService.sendSms({ to: doc.to, body: doc.text });
   }
@@ -391,6 +444,14 @@ async function processOutbox({ batchSize = 20 } = {}) {
       doc.lastError = null;
       stats.sent++;
     } catch (err) {
+      if (err && err.name === 'RetryAfterError') {
+        // Rate limited: wait as long as asked, without using up an attempt.
+        doc.lastError = err.message;
+        doc.nextAttemptAt = new Date(Date.now() + err.retryAfterMs);
+        stats.retried++;
+        await doc.save();
+        continue;
+      }
       doc.attempts += 1;
       doc.lastError = (err.message || String(err)).slice(0, 500);
       if (doc.attempts >= doc.maxAttempts) {
@@ -450,6 +511,7 @@ function renderPreviewDocument(type, branding = null) {
 export default {
   enqueue,
   enqueueSms,
+  enqueueAlert,
   enqueueForRoles,
   processOutbox,
   wrapTemplate,
@@ -460,4 +522,4 @@ export default {
   PREVIEW_CSP,
 };
 
-export { enqueue, enqueueSms, enqueueForRoles, processOutbox, wrapTemplate, buildFooter, resolveBranding, baseUrl, renderPreviewDocument, PREVIEW_CSP };
+export { enqueue, enqueueSms, enqueueAlert, enqueueForRoles, processOutbox, wrapTemplate, buildFooter, resolveBranding, baseUrl, renderPreviewDocument, PREVIEW_CSP };
