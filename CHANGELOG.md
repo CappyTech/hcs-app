@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.223.3] - 2026-12-18
+
+### Fixed
+- Calendar month view: sites running through a day are shown as one "N sites running" line (opening that day's sites) instead of filling the day; a site still shows by name on the day it starts and the day it ends. People are listed above sites, fleet and due dates. Week and day views still list every running site.
+
 ## [6.223.2] - 2026-12-18
 
 ### Fixed

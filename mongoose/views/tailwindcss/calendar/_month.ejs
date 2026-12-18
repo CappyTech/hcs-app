@@ -17,10 +17,10 @@
 </div>
 
 <div class="md:hidden divide-y divide-gray-100 dark:divide-gray-700">
-  <% calendar.days.filter((c) => c.inMonth && c.all.length).forEach((c) => { %>
+  <% calendar.days.filter((c) => c.inMonth && c.listed.length).forEach((c) => { %>
     <div class="py-2 space-y-1">
       <a href="<%= c.dayHref %>" class="text-sm font-medium text-gray-700 dark:text-gray-300"><%= c.longLabel %></a>
-      <% c.all.forEach((e) => { %><%- include('_entry', { e, compact: false }) %><% }) %>
+      <% c.listed.forEach((e) => { %><%- include('_entry', { e, compact: false }) %><% }) %>
     </div>
   <% }) %>
 </div>
