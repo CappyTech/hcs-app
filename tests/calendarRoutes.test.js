@@ -7,7 +7,7 @@ import ejs from 'ejs';
 
 import mdb from '../mongoose/services/mongooseDatabaseService.js';
 import { useFakeDb } from './helpers/fakeCalendarDb.js';
-import { getCalendar, viewModel } from '../mongoose/controllers/calendarController.js';
+import { getCalendar, viewModel, canOpenCalendar } from '../mongoose/controllers/calendarController.js';
 import { listPages, matchPages } from '../mongoose/services/pageSearchService.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,6 +93,18 @@ describe('page search', () => {
       for (const term of ['calendar', 'holidays']) {
         assert.ok(matchPages(listPages(req), term).some((p) => p.href === '/calendar'), `${role}: ${term}`);
       }
+    }
+  });
+
+  it('search and the page agree on who may open it', () => {
+    const users = [
+      { role: 'none', roles: ['notARealJobRole'] },
+      { role: 'none', roles: ['siteManager'] },
+      { role: 'hmrc' }, { role: 'client' }, { role: 'employee' }, { role: 'none' },
+    ];
+    for (const u of users) {
+      const user = { customPermissions: {}, ...u };
+      assert.equal(listPages({ user }).some((p) => p.href === '/calendar'), canOpenCalendar(user), JSON.stringify(u));
     }
   });
 

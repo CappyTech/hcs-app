@@ -6,25 +6,20 @@
  * the day and the kinds shown, so every control is a plain link.
  */
 import path from 'path';
-import rbac from '../config/rolePermissionsConfig.js';
 import { TONE_CLASSES, KIND_LABELS } from '../config/calendarSourcesConfig.js';
 import { entriesFor, peopleRows, readableSources } from '../services/calendarService.js';
+import { canOpenCalendar } from '../services/calendarAccess.js';
 import {
   KINDS, rangeFor, parseView, parseDay, parseKinds, addDays, keyToDate, todayKey, mondayOf,
 } from '../services/calendarDates.js';
 
 const VIEW = path.join('tailwindcss', 'calendar', 'index');
-const NO_CALENDAR = new Set(['none', 'hmrc']);
 export const MONTH_CELL_LIMIT = 3;
 
 const fmt = (key, opts) => keyToDate(key).toLocaleDateString('en-GB', { timeZone: 'UTC', ...opts });
 
-/** May this user open the calendar at all? */
-export function canOpenCalendar(user) {
-  if (!user) return false;
-  if (rbac.jobRolesOf(user).length) return true;
-  return !NO_CALENDAR.has(user.role || 'none');
-}
+/** May this user open the calendar at all? (shared with page search) */
+export { canOpenCalendar };
 
 function href({ view, day, kinds }) {
   const q = new URLSearchParams({ view, date: day });
