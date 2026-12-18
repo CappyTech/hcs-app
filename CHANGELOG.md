@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.223.1] - 2026-12-18
+
+### Fixed
+- Calendar week view: a workday with no site now says "Work" in the person's own row instead of repeating their name.
+
 ## [6.223.0] - 2026-12-18
 
 ### Added
