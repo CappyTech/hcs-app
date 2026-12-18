@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import mdb from '../mongoose/services/mongooseDatabaseService.js';
 import { useFakeDb } from './helpers/fakeCalendarDb.js';
-import { entriesFor, canSeeCompanyHolidays } from '../mongoose/services/calendarService.js';
+import { entriesFor, canSeeCompanyHolidays, peopleRows } from '../mongoose/services/calendarService.js';
 import { rangeFor, KINDS } from '../mongoose/services/calendarDates.js';
 
 // Made-up people. Ids are plain strings; the fake db compares by String().
@@ -118,5 +118,37 @@ describe('company holidays', () => {
     assert.equal(own.href, null);
     const hr = (await entriesFor(req(payrollHr), { range: DEC, kinds: KINDS })).find((e) => e.key === 'holidayCustom');
     assert.ok(hr.href);
+  });
+});
+
+describe('calendarService.peopleRows — week view', () => {
+  const WEEK = rangeFor('week', '2026-12-18');
+  const contractsManager = { role: 'employee', employeeId: 'emp-cm', roles: ['contractsManager'] };
+
+  it('Payroll / HR gets a row for an employee with no records', async () => {
+    seed();
+    const r = req(payrollHr);
+    const rows = await peopleRows(r, WEEK, await entriesFor(r, { range: WEEK, kinds: KINDS }));
+    assert.ok(rows.some((row) => row.personId === COLLEAGUE && row.name === 'Casey Sample'));
+  });
+
+  it('a Contracts Manager gets rows only for people with entries', async () => {
+    seed({ attendance: [{ _id: 'a1', uuid: 'u-a1', subcontractorId: SUB, date: d('2026-12-15'), type: 'work', status: 'approved' }] });
+    const r = req(contractsManager);
+    const rows = await peopleRows(r, WEEK, await entriesFor(r, { range: WEEK, kinds: KINDS }));
+    assert.deepEqual(rows.map((row) => row.personId), [SUB], 'nobody else has anything this week');
+  });
+
+  it('rows are sorted by name and each day holds that person\'s entries', async () => {
+    seed();
+    const r = req(payrollHr);
+    const rows = await peopleRows(r, WEEK, await entriesFor(r, { range: WEEK, kinds: KINDS }));
+    const names = rows.map((row) => row.name);
+    assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
+    const me = rows.find((row) => row.personId === ME);
+    assert.deepEqual(Object.keys(me.days), WEEK.days);
+    assert.equal(me.days['2026-12-14'].length, 0);
+    assert.equal(me.days['2026-12-20'].length, 0);
+    assert.equal(me.kind, 'employee');
   });
 });
