@@ -1,0 +1,64 @@
+<%
+  const sevBadge = {
+    info: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700',
+    warning: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700',
+    critical: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700',
+  };
+  const sevs = typeof severities !== 'undefined' ? severities : ['info', 'warning', 'critical'];
+  const selectCls = 'text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500';
+%>
+<div class="hcs-page">
+  <%- include('../../partials/_page-header', { pageHeader: {
+    title: 'Alert history',
+    icon: 'bi-clock-history',
+    intro: 'The last 200 alerts, newest first. Repeats within the grouping time are counted on one row.',
+    actions: [{ href: '/settings/system/alerts', label: 'Back to alerts', icon: 'bi-arrow-left' }],
+  } }) %>
+
+  <form method="GET" class="flex gap-2 flex-wrap mb-4">
+    <select name="type" class="<%= selectCls %>" aria-label="Alert">
+      <option value="">Every alert</option>
+      <% types.forEach((t) => { %><option value="<%= t.key %>" <%= filterType === t.key ? 'selected' : '' %>><%= t.label %></option><% }) %>
+    </select>
+    <select name="severity" class="<%= selectCls %>" aria-label="How serious">
+      <option value="">Any seriousness</option>
+      <% sevs.forEach((s) => { %><option value="<%= s %>" <%= filterSeverity === s ? 'selected' : '' %>><%= s %></option><% }) %>
+    </select>
+    <button type="submit" class="hcs-btn hcs-btn-secondary">Filter</button>
+  </form>
+
+  <% if (!alerts.length) { %>
+    <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">No alerts.</div>
+  <% } else { %>
+    <div class="hcs-card overflow-hidden">
+      <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+        <thead class="bg-gray-50 dark:bg-gray-800">
+          <tr>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">When</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Alert</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">How serious</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Times</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Sent to</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-900">
+          <% alerts.forEach((a) => { %>
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 transition align-top">
+              <td class="px-4 py-3 text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                <%= new Date(a.firstAt).toLocaleString('en-GB') %>
+                <% if (a.count > 1) { %><div class="text-xs text-gray-500">to <%= new Date(a.lastAt).toLocaleString('en-GB') %></div><% } %>
+              </td>
+              <td class="px-4 py-3">
+                <div class="font-medium text-gray-900 dark:text-white"><%= a.title %></div>
+                <div class="text-xs text-gray-500 dark:text-gray-400"><%= a.label %></div>
+              </td>
+              <td class="px-4 py-3"><span class="text-[11px] px-2 py-0.5 rounded-full border <%= sevBadge[a.severity] || '' %>"><%= a.severity %></span></td>
+              <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= a.count %></td>
+              <td class="px-4 py-3 text-xs text-gray-700 dark:text-gray-300"><%= (a.deliveredTo || []).join(', ') || '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
