@@ -94,7 +94,12 @@ Jack picked **A** on 2026-12-18.
 ```
 
 - **Month view:** day cells, multi-day entries as bars, "+n more" opens the day.
-- **Week view:** one row per person the viewer can see, columns Mon–Sun; each
+- **Week view:** one row per person the viewer can see (*my call*: people
+  with attendance, assignment or a visible leave record in the range; viewers
+  with employee read — Payroll/HR — also get every active employee, so nobody
+  with no records looks absent from the plan). Names come from the records'
+  populated person, not from an employee list the viewer may not be allowed to
+  read. Columns Mon–Sun; each
   cell shows where they are (site from attendance/assignment) or Holiday /
   Away / Off. Below the people rows, a strip for sites, fleet and due dates.
   This is the planning view.
@@ -129,8 +134,9 @@ First set of sources:
 | People | holidayRequest | start–end | approved + pending (pending shown hatched) |
 | People | absenceRecord | start–end (open = to today) | leave; label "Off sick" only for full readers |
 | People | familyLeave | start–end | leave |
-| People | holidayCustom (company holidays) | date | everyone sees these |
+| People | holidayCustom (company holidays) | date | **public source**: skips `scopeQuery` (it is HR-only in RBAC, `accessGroupsConfig.js` HR group), shown as a plain day label with no link for viewers without read. The guard test allows sources marked `public: true`. *[QUESTION FOR JACK: subcontractors too, or employees only?]* |
 | People | attendance | date | where someone is/was; `type` holiday/sick/leave/off are leave |
+| People | assignment | weekStart (7 days) | who is planned on which site; feeds week-view rows and the Site Manager Away list |
 | Sites | site | startDate–endDate | plus F10 date |
 | Fleet | vehicleDeployment | date | vehicle + driver |
 | Due | vehicle | MOT / insurance / road tax / service due | |
@@ -153,14 +159,20 @@ For each source in the visible range:
 
 ### The Away layer
 
-Who may see a person as Away: anyone whose `scopeQuery(req, 'attendance')`
-covers that person — i.e. anyone who can already see where that person works.
-That gives:
+Who may see a person as Away: anyone who can already see where that person
+works. Concretely:
 
-- Contracts Manager, Director, Office Manager, Payroll/HR, H&S Advisor
-  (siteOps view or above, unscoped): everyone.
-- Site Manager / Supervisor: people on their sites (the existing
-  `projectScopeService` people window).
+- **Unscoped siteOps readers** (Contracts Manager, Director, Office Manager,
+  Payroll/HR, H&S Advisor): everyone. *[QUESTION FOR JACK: the `accountant`
+  role also has unscoped attendance read — include or exclude?]*
+- **Site Manager / Supervisor** (project-scoped): *my call* — people assigned
+  (INTERNAL.assignment) to one of the viewer's sites in a week that overlaps
+  the visible range, and Away is shown **only in those assignment weeks**.
+  This is computed for the range being viewed, not the "now" people window in
+  `projectScopeService` (that window is relative to today and would leak
+  leave outside the weeks the person was on the manager's site). Attendance
+  scope itself is by site (`accessGroupsConfig.js` `PROJECT_SCOPE_FIELDS`), so
+  the person list has to come from assignments.
 - Employees and subcontractors: only themselves (already full detail), so no
   Away for colleagues — employees never see other employees, subcontractors
   never see employees.
@@ -173,9 +185,21 @@ viewer could already read in full are not doubled up.
 Masking rules:
 
 - Away is whole days only. Half-day holidays show as a whole Away day.
-- Attendance rows of type holiday / sick / leave / off render as **Away** for
-  viewers without read on the matching leave model (today a Site Manager can
-  see `type: 'sick'` on attendance — the calendar must not repeat that).
+- Attendance rows of a non-working type render as **Away** unless the viewer
+  can read the matching leave model (today a Site Manager can see
+  `type: 'sick'` on attendance — the calendar must not repeat that). Mapping,
+  *my call*:
+  - `holiday` → `holidayRequest`
+  - `sick` → `absenceRecord`
+  - `leave` → `familyLeave`
+  - `off` → no model: always shown as **Away** to anyone but the person and
+    full HR readers (keeps every non-working day looking the same, so the type
+    can't be inferred). The week-view state "Off" in the sketch is therefore
+    only seen by the person and HR.
+- Open-ended leave (*my call*, from the "looks free when away" anti-goal):
+  `absenceRecord` with no `endDate` runs to the end of the visible range;
+  `familyLeave` with no `endDate` runs to `expectedReturnDate`, else to the
+  end of the visible range.
 - Pending holiday requests do not show as Away (not certain yet); approved do.
 - No link, no tooltip, no colour by type.
 
@@ -202,7 +226,8 @@ Masking rules:
   - subcontractor sees no employee entries at all;
   - Contracts Manager sees subcontractor attendance and employees as Away
     (no reason, no link);
-  - Site Manager sees Away only for people on their sites;
+  - Site Manager sees Away only for people assigned to their sites, only in those weeks;
+  - an open-ended absence runs to the end of the range (person never looks free);
   - attendance `type: 'sick'` renders as Away for a Site Manager;
   - pending holiday is not Away;
   - a source whose model the viewer can't read contributes nothing.
