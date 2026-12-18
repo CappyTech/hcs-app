@@ -3170,6 +3170,9 @@ const listControllerConfig = {
   // and a record they made had no uuid, so it could never be opened, edited
   // or deleted again. Their lists stay for admins; each row opens the page
   // that edits it. NO_UUID_SETTINGS_MODELS below is checked by a test.
+  ...settingsOnly('alertDestination', 'Alert destinations', settingsPageHref('/admin/alerts'), { linkField: 'name', hideFields: ['target', 'secret'] }),
+  ...settingsOnly('alertRoute', 'Alert routes', settingsPageHref('/admin/alerts'), { linkField: 'typeKey' }),
+  ...settingsOnly('alert', 'Alerts', settingsPageHref('/admin/alerts/history'), { linkField: 'createdAt' }),
   ...settingsOnly('appIcon', 'App Icon', settingsPageHref('/admin/branding'), { linkField: 'mime', hideFields: ['data', 'singleton'] }),
   ...settingsOnly('emailBranding', 'Email Branding', settingsPageHref('/admin/emails/branding'), {
     linkField: 'headerEnabled',

@@ -16,7 +16,7 @@ import { CUSTOM_PATH } from '../config/customiseConfig.js';
 const CUSTOM_EXCLUDE = new Set([
   'auditLog', 'session', 'appConfig', 'appIcon', 'companyConfigVersion', 'overviewConfig', 'jobRoleConfig',
   'inAppNotification', 'notification', 'securityEvent', 'kashflowApiLog', 'paperlessApiLog', 'staffologyApiLog',
-  'meta', 'workbookImport', 'navPreference', 'learningPreference', 'layoutPreference', 'homeLayout', 'emailPreference', 'payrollTaxRates',
+  'alert', 'alertDestination', 'alertRoute', 'meta', 'workbookImport', 'navPreference', 'learningPreference', 'layoutPreference', 'homeLayout', 'emailPreference', 'payrollTaxRates',
 ]);
 import __dotenv from 'dotenv';
 import { fileURLToPath, pathToFileURL } from 'node:url';

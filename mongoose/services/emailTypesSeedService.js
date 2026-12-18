@@ -15,6 +15,7 @@
  */
 
 import logger from '../../services/loggerService.js';
+import { ALERT_TYPES } from '../config/alertTypesConfig.js';
 
 // senderType: 'system' | 'admin'
 // subscribable: recipients may unsubscribe
@@ -126,6 +127,15 @@ const DEFAULT_TYPES = [
     heading: 'Policy document updated',
     intro: 'A company policy document has been published or updated.',
   },
+
+  // ── Alerts (alertService) ───────────────────────────────────────────
+  // Security and system alerts. Shared destinations are set on Settings →
+  // System → Alerts; a person gets one only by turning it on for themselves.
+  ...ALERT_TYPES.map((t) => ({
+    key: t.key, label: t.label, senderType: 'system', subscribable: true, defaultOn: false,
+    channels: ['email', 'sms', 'inApp'], smsDefaultOn: false, inAppDefaultOn: false,
+    description: t.description, heading: t.label.replace(/^Alert: /, ''), intro: t.description,
+  })),
 
   // ── Admin-originated ────────────────────────────────────────────────
   {
