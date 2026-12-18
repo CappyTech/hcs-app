@@ -2,6 +2,17 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.223.2] - 2026-12-18
+
+### Fixed
+- Calendar: a site with no end date shows on every day until it is marked Completed, instead of only on its start day.
+- Calendar: Away bars come first in a month-view day, so a busy day never hides them under "+n more".
+- Calendar: a pending holiday request no longer hides the Away bar for days the person is already off.
+- Page search offers the Calendar only to people the page lets in (one shared rule), so a leftover job role no longer shows a link that refuses.
+
+### Changed
+- Calendar: each permission check runs once per page instead of several times.
+
 ## [6.223.1] - 2026-12-18
 
 ### Fixed
