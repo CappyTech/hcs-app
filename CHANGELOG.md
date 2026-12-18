@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.220.3] - 2026-12-18
+
+### Added
+- `docs/CIS300-HMRC-SUBMISSION.md`: how hcs-app could file the CIS300 monthly return to HMRC itself. Covers the one route open to in-house software (XML through the Transaction Engine), what to ask HMRC for first, what the return and its IRmark contain, the submit, poll and delete steps, testing, what the app already has and lacks, and a build in steps. Research and proposal only; no behaviour changes.
+
 ## [6.220.2] - 2026-12-16
 
 ### Fixed
