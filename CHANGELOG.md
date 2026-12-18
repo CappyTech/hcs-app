@@ -2,6 +2,24 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.222.0] - 2026-12-18
+
+### Added
+- Alerts: Settings → System → Alerts (`/settings/system/alerts`). Security and system events become alerts, sent to shared destinations (a Discord channel webhook, an email inbox, a phone number by text, or a generic https webhook) and to admins who turn them on for themselves on their notifications page. Each destination has a "Send test" button, a minimum seriousness and an optional 07:00 daily summary; each alert type can be switched off or sent only to chosen destinations. History at `/settings/system/alerts/history`.
+- First alerts: account locked, many failed sign-ins from one internet address (default 10 in 10 minutes), sign-in from an address the account hasn't used in 90 days, two-factor sign-in removed, admin role given, sync dashboard sign-in refused, and a background job failing (once per failing streak, a reminder every 6 hours, and "recovered").
+- Repeats of an alert within 15 minutes are counted on one alert and reported as one "N more" message when the time is up, so a password-guessing run doesn't flood Discord or cost a text per attempt.
+- Alert thresholds (`/settings/system/alert-thresholds`): `ALERT_COOLDOWN_MINUTES`, `ALERT_BURST_COUNT`, `ALERT_BURST_MINUTES`, `ALERT_NEW_IP_DAYS`, `ALERT_JOB_REMINDER_HOURS`, all optional with the defaults above.
+- Background jobs `alert-sweep` (every minute) and `alert-digest` (hourly, sends at 07:00 London).
+
+### Changed
+- The notification outbox also delivers `discord` and `webhook` rows, with the same retry and backoff; a Discord rate limit waits as long as Discord asks without using up an attempt.
+- Security events gain two indexes (failed sign-ins per address; a person's sign-ins per address).
+
+### Security
+- Webhook addresses and signing secrets are stored encrypted, never shown again on the page, and never logged; outbox rows hold the destination's id, not its address.
+- Nothing sent to a shared destination carries an email address or phone number, and an unknown account is never named by what was typed. Discord markdown in alert text is escaped.
+- Sign-ins from a private or hidden address skip the failed sign-in and new address checks, with a daily warning in the log, so a proxy that hides client addresses can't make everyone look like one attacker.
+
 ## [6.221.0] - 2026-12-18
 
 ### Added
