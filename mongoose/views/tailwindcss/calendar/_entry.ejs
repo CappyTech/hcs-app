@@ -2,11 +2,14 @@
   One calendar entry as a small bar. Locals: e (entry), compact (bool).
   An Away bar is plain text: no link, no tooltip, nothing about why.
 %>
+<%# In a person's own row (compact) the name is already there: show the rest. %>
+<% const _prefix = e.personName ? `${e.personName} – ` : null; %>
+<% const _text = compact && _prefix && String(e.label).startsWith(_prefix) ? String(e.label).slice(_prefix.length) : e.label; %>
 <% const _cls = `block truncate text-xs px-1.5 py-0.5 rounded-md border ${e.toneClass}${e.pending ? ' border-dashed' : ''}`; %>
 <% if (e.away) { %>
   <span data-calendar-away class="<%= _cls %>"><% if (!compact && e.personName) { %><%= e.personName %> – <% } %>Away</span>
 <% } else if (e.href) { %>
-  <a href="<%= e.href %>" title="<%= e.label %>" class="<%= _cls %> hover:underline focus-visible:ring-2 focus-visible:ring-green-500"><%= e.label %></a>
+  <a href="<%= e.href %>" title="<%= e.label %>" class="<%= _cls %> hover:underline focus-visible:ring-2 focus-visible:ring-green-500"><%= _text %></a>
 <% } else { %>
-  <span title="<%= e.label %>" class="<%= _cls %>"><%= e.label %></span>
+  <span title="<%= e.label %>" class="<%= _cls %>"><%= _text %></span>
 <% } %>

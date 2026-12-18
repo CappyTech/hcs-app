@@ -99,6 +99,11 @@
         </div>
       </details>
       <% } %>
+      <% if (locals.canOpenCalendar) { const _calActive = typeof locals.navActive === 'function' && locals.navActive('/calendar'); %>
+      <a href="/calendar" class="<%= _link(_calActive) %> border-t border-gray-100 dark:border-gray-700 rounded-t-none pt-3" <%- _calActive ? 'aria-current="page"' : '' %>>
+        <i class="bi bi-calendar3 text-base w-5 text-center" aria-hidden="true"></i><span>Calendar</span>
+      </a>
+      <% } %>
       <% const _viewsActive = typeof locals.navActive === 'function' && locals.navActive('/views'); %>
       <a href="/views" class="<%= _link(_viewsActive) %> border-t border-gray-100 dark:border-gray-700 rounded-t-none pt-3" <%- _viewsActive ? 'aria-current="page"' : '' %>>
         <i class="bi bi-bookmark-star text-base w-5 text-center" aria-hidden="true"></i><span>Saved views</span>
