@@ -102,3 +102,33 @@ describe('page search', () => {
     }
   });
 });
+
+describe('header link', () => {
+  it('every header style offers the calendar to people who can open it', () => {
+    for (const style of ['tabs', 'grouped', 'two-tier', 'command', 'sidebar']) {
+      const src = read(`mongoose/views/tailwindcss/partials/nav/${style}.ejs`);
+      const viaShared = /part: 'utility'/.test(src);
+      const own = /href="\/calendar"/.test(src) && /canOpenCalendar/.test(src);
+      assert.ok(viaShared || own, `${style} has no Calendar link`);
+    }
+    const shared = read('mongoose/views/tailwindcss/partials/nav/_shared.ejs');
+    assert.match(shared, /locals\.canOpenCalendar[\s\S]{0,80}\n\s*<a href="\/calendar"/);
+  });
+});
+
+describe('week view rows', () => {
+  it('does not repeat the person\'s name in each cell of their own row', async () => {
+    const e = {
+      key: 'holidayRequest', kind: 'people', fromKey: '2026-12-15', toKey: '2026-12-15', label: 'Wren Worker – Holiday', tone: 'green',
+      href: '/holidayrequest/read/u1', personId: 'p1', personKind: 'employee', personName: 'Wren Worker', pending: false, away: false, attendanceType: null,
+    };
+    const calendar = viewModel({
+      view: 'week', day: '2026-12-15', kinds: ['people'], entries: [e],
+      rows: [{ personId: 'p1', name: 'Wren Worker', kind: 'employee', days: { '2026-12-15': [e] } }], chips: ['people'],
+    });
+    const html = await ejs.renderFile(path.join(VIEWS, 'tailwindcss/calendar/index.ejs'), { calendar, title: 'Calendar' }, { views: [VIEWS] });
+    const cell = html.match(/<a href="\/holidayrequest\/read\/u1"[^>]*>([^<]*)<\/a>/);
+    assert.ok(cell, 'the holiday is linked in the row');
+    assert.equal(cell[1].trim(), 'Holiday');
+  });
+});

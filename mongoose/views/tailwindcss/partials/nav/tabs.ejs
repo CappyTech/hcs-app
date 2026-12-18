@@ -36,6 +36,12 @@
       <span><%= item.label %></span>
     </a>
     <% }) %>
+    <% if (locals.canOpenCalendar) { const _calActive = typeof locals.navActive === 'function' && locals.navActive('/calendar'); %>
+    <a href="/calendar" class="<%= _navItem %> <%= _navCls(_calActive) %>" <%- _calActive ? 'aria-current="page"' : '' %> title="Calendar">
+      <i class="bi bi-calendar3 text-base" aria-hidden="true"></i>
+      <span>Calendar</span>
+    </a>
+    <% } %>
     <% const _viewsActive = typeof locals.navActive === 'function' && locals.navActive('/views'); %>
     <a href="/views" class="<%= _navItem %> <%= _navCls(_viewsActive) %>" <%- _viewsActive ? 'aria-current="page"' : '' %> title="Saved views">
       <i class="bi bi-bookmark-star text-base" aria-hidden="true"></i>
