@@ -46,7 +46,8 @@ function titleFor(view, day) {
 }
 
 const onDay = (entries, key) => entries.filter((e) => key >= e.fromKey && key <= e.toKey);
-const byPerson = (a, b) => Number(a.away) - Number(b.away) || String(a.label).localeCompare(String(b.label));
+// Away first: in a busy month cell it must never fall under "+n more".
+const byPerson = (a, b) => Number(b.away) - Number(a.away) || String(a.label).localeCompare(String(b.label));
 
 /**
  * Everything the view draws. Pure, so tests can render the view without a db.
