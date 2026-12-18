@@ -2,6 +2,13 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.223.0] - 2026-12-18
+
+### Added
+- Company calendar at `/calendar` (Calendar icon in the header, and in page search): month, week and day views of holidays, absences, family leave, company holidays, attendance, site assignments, site dates, vehicle bookings and due dates (MOT, insurance, road tax, service, training and induction expiry, reviews, health checks, RAMS and policy reviews, GDPR deadlines, tasks). One page for everyone; each record is read through `scopeQuery`, so a person only sees what they could already open. Sources are listed in `mongoose/config/calendarSourcesConfig.js`.
+- "Away" on the calendar: where someone may see a person but not their leave, the leave shows as a grey Away bar with no reason, type or link. Roles that see attendance for everyone see everyone; Site Managers and Supervisors see people assigned to their sites, only in those weeks; employees, subcontractors, accountants and auditors see no Away for others. Attendance marked holiday, sick, leave or off shows as Away unless the viewer may read that leave.
+- Company holidays show on the calendar to everyone who works the days (not clients, HMRC, accountants or auditors).
+
 ## [6.222.0] - 2026-12-18
 
 ### Added
