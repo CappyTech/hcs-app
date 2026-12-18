@@ -201,3 +201,17 @@ describe('Away layer — summer dates and accountants', () => {
     assert.equal(away(out).length, 0);
   });
 });
+
+describe('Away layer — pending holidays', () => {
+  it('a pending holiday shown in full does not hide Away from an absence on the same days', async () => {
+    seed({ INTERNAL: {
+      holidayRequest: [holiday('h1', WORKER, '2026-12-15', '2026-12-16', 'pending')],
+      absenceRecord: [{ _id: 'ab1', uuid: 'u-ab1', employeeId: WORKER, startDate: d('2026-12-15'), endDate: d('2026-12-17'), reason: 'Other' }],
+    } });
+    const out = (await entriesFor(req(officeManager), { range: DEC, kinds: KINDS })).filter((e) => e.personId === WORKER);
+    assert.ok(out.some((e) => e.key === 'holidayRequest' && e.pending), 'the pending holiday is still shown');
+    const a = away(out);
+    assert.equal(a.length, 1);
+    assert.deepEqual(daysOf(a[0]), ['2026-12-15', '2026-12-17'], 'Away covers every absence day');
+  });
+});

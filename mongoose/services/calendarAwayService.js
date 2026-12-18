@@ -154,11 +154,12 @@ export async function withAway(req, range, entries, { dateQuery, endOf, peopleOf
     }
   }
 
-  // 3. A day with leave shown in full is not also Away.
+  // 3. A day with leave shown in full is not also Away. A pending request
+  //    does not count: it would make a day that is definitely off look maybe.
   const fullLeaveKeys = new Set(LEAVE_SOURCES.map((s) => s.key));
   for (const e of kept) {
     const isLeave = fullLeaveKeys.has(e.key) || (e.key === 'attendance' && LEAVE_TYPES.includes(e.attendanceType));
-    if (!isLeave || !awayDays.has(e.personId)) continue;
+    if (!isLeave || e.pending || !awayDays.has(e.personId)) continue;
     for (const day of spanDays(e.fromKey, e.toKey)) awayDays.get(e.personId).days.delete(day);
   }
 
