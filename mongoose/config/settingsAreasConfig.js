@@ -204,6 +204,15 @@ export const AREAS = [
         pages: [
           { key: 'security-events', label: 'Security events', icon: 'bi-shield-exclamation', from: '/admin/security-events', href: '/settings/system/security-events',
             description: 'Failed sign-ins, locked accounts and changes to roles and two-factor sign-in.' },
+          { key: 'alerts', label: 'Alerts', icon: 'bi-bell-fill', from: '/admin/alerts', href: '/settings/system/alerts',
+            description: 'Where security and system alerts go: Discord, an inbox, a phone or a webhook.',
+            extra: [
+              { from: '/admin/alerts/history', href: '/settings/system/alerts/history' },
+              { from: '/admin/alerts/destinations/new', href: '/settings/system/alerts/destinations/new' },
+              { from: '/admin/alerts/destinations/:uuid/edit', href: '/settings/system/alerts/destinations/:uuid/edit' },
+            ] },
+          { key: 'alert-settings', label: 'Alert thresholds', icon: 'bi-sliders', from: cfg('alerts'), href: '/settings/system/alert-thresholds',
+            description: 'How many failed sign-ins raise an alert, and how long repeats are grouped.' },
           { key: 'audit', label: 'Audit log', icon: 'bi-journal-check', from: '/audit', href: '/settings/system/audit',
             description: 'Every change to a record and every sensitive read, and who made it.' },
           { key: 'security', label: 'Sign-in protection', icon: 'bi-shield-lock-fill', from: cfg('security'), href: '/settings/system/sign-in-protection',

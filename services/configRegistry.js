@@ -367,6 +367,19 @@ export const GROUPS = [
     ],
   },
   {
+    id: 'alerts',
+    label: 'Alert thresholds',
+    icon: 'bi-bell-fill',
+    description: 'When security alerts fire and how repeats are grouped. Where alerts go is set on Settings → System → Alerts.',
+    keys: [
+      { key: 'ALERT_COOLDOWN_MINUTES', label: 'Group repeats for (minutes)', type: 'number', help: 'Repeats of the same alert within this time are sent as one "×N more" message. Default 15.' },
+      { key: 'ALERT_BURST_COUNT', label: 'Failed sign-ins from one address', type: 'number', help: 'How many failed sign-ins from one internet address raise an alert. Default 10.' },
+      { key: 'ALERT_BURST_MINUTES', label: '…within (minutes)', type: 'number', help: 'The time those failed sign-ins are counted over. Default 10.' },
+      { key: 'ALERT_NEW_IP_DAYS', label: 'New address look-back (days)', type: 'number', help: 'A sign-in counts as from a new address when that account has not used it in this many days. Default 90.' },
+      { key: 'ALERT_JOB_REMINDER_HOURS', label: 'Failing job reminder (hours)', type: 'number', help: 'While a background job keeps failing, remind this often. Default 6.' },
+    ],
+  },
+  {
     id: 'microsoft-sso',
     label: 'Microsoft Sign-in (SSO)',
     icon: 'bi-microsoft',
