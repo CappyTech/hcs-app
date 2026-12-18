@@ -19,7 +19,7 @@ import mdb from './mongooseDatabaseService.js';
 import { scopeQuery, matchesFilter } from '../../services/dataScopingService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import SOURCES from '../config/calendarSourcesConfig.js';
-import { clip, addDays } from './calendarDates.js';
+import { clip, addDays, keyOf } from './calendarDates.js';
 
 const NO_AWAY_ROLES = new Set(['accountant', 'auditor', 'client', 'hmrc', 'none']);
 const LEAVE_SOURCES = SOURCES.filter((s) => s.leave);
@@ -30,7 +30,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const isEmpty = (f) => f && typeof f === 'object' && Object.keys(f).length === 0;
 const spanDays = (fromKey, toKey) => {
   const out = [];
-  for (let k = fromKey; k <= toKey; k = addDays(k, 1)) out.push(k);
+  for (let k = fromKey; k <= toKey && out.length < 62; k = addDays(k, 1)) out.push(k); // ranges are at most six weeks
   return out;
 };
 
@@ -43,11 +43,17 @@ function selfIds(user) {
  * Whose leave this viewer may see as Away, and on which days.
  * @returns {Promise<{ all: boolean, people: Map<string, Set<string>> }>} day keys per person
  */
+/** Roles that never get the Away layer (spec: accountants are excluded). */
+function noAwayLayer(user) {
+  if (!user) return true;
+  if (NO_AWAY_ROLES.has(user.role) && !rbac.jobRolesOf(user).length) return true;
+  return rbac.rolesOf(user).some((r) => r === 'accountant' || r === 'auditor');
+}
+
 export async function awayCoverage(req, range) {
   const none = { all: false, people: new Map() };
   const user = req.user;
-  if (!user || (NO_AWAY_ROLES.has(user.role) && !rbac.jobRolesOf(user).length)) return none;
-  if (rbac.rolesOf(user).some((r) => r === 'accountant' || r === 'auditor')) return none;
+  if (noAwayLayer(user)) return none;
 
   const attendance = await scopeQuery(req, 'attendance', 'r');
   if (attendance === null) return none;
@@ -60,11 +66,11 @@ export async function awayCoverage(req, range) {
   const Assignment = mdb.INTERNAL?.assignment;
   if (!scope || isEmpty(scope) || !Assignment) return none;
   const rows = await Assignment.find({
-    $and: [scope, { weekStart: { $gte: new Date(range.from.getTime() - 6 * DAY_MS), $lt: range.to } }],
+    $and: [scope, { weekStart: { $gte: new Date((range.queryFrom || range.from).getTime() - 6 * DAY_MS), $lt: range.queryTo || range.to } }],
   }).lean();
   const people = new Map();
   for (const a of rows) {
-    const span = clip(a.weekStart, new Date(new Date(a.weekStart).getTime() + 6 * DAY_MS), range);
+    const span = clip(a.weekStart, addDays(keyOf(a.weekStart), 6), range);
     if (!span) continue;
     for (const id of [...(a.assignedEmployees || []), ...(a.assignedSubcontractors || [])]) {
       const key = String(id);
@@ -103,6 +109,10 @@ export async function withAway(req, range, entries, { dateQuery, endOf, peopleOf
     if (!awayDays.has(personId)) awayDays.set(personId, { kind, days: new Set() });
     for (const day of days) awayDays.get(personId).days.add(day);
   };
+
+  // Accountants, auditors and the like have no Away layer: their attendance
+  // shows as the attendance lists already show it to them.
+  if (noAwayLayer(req.user)) return entries;
 
   // 1. Attendance marked as leave the viewer may not read becomes Away.
   const kept = [];

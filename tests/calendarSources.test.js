@@ -97,3 +97,27 @@ describe('calendar sources list', () => {
     assert.deepEqual(leave, { holidayRequest: 'holiday', absenceRecord: 'sick', familyLeave: 'leave' });
   });
 });
+
+describe('calendar dates — hostile and summer dates', () => {
+  it('dates far outside a sane window fall back to today, in every view', () => {
+    for (const date of ['0000-01-01', '0001-01-01', '9999-12-31', '1969-12-31', '2101-01-01']) {
+      assert.equal(parseDay({ date }, NOW), '2026-12-18', date);
+    }
+  });
+
+  it('rangeFor never returns more than six weeks of days, whatever it is given', () => {
+    for (const view of ['month', 'week', 'day']) {
+      for (const day of ['0000-01-01', '0001-01-01', '9999-12-31']) {
+        assert.ok(rangeFor(view, day).days.length <= 42, `${view} ${day}`);
+      }
+    }
+  });
+
+  it('a date stored at UK midnight in summer keys to its own day', () => {
+    const r = rangeFor('week', '2026-06-15');
+    // 15 June, stored as local midnight in British Summer Time
+    assert.deepEqual(clip(new Date('2026-06-14T23:00:00Z'), new Date('2026-06-14T23:00:00Z'), r), { fromKey: '2026-06-15', toKey: '2026-06-15' });
+    // and a winter date stored at UTC midnight is unchanged
+    assert.deepEqual(clip(new Date('2026-12-15T00:00:00Z'), null, rangeFor('week', '2026-12-15')).fromKey, '2026-12-15');
+  });
+});
