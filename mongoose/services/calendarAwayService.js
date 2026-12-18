@@ -16,7 +16,8 @@
  * See docs/superpowers/specs/2026-12-18-company-calendar-design.md.
  */
 import mdb from './mongooseDatabaseService.js';
-import { scopeQuery, matchesFilter } from '../../services/dataScopingService.js';
+import { matchesFilter } from '../../services/dataScopingService.js';
+import { scopeFor } from './calendarScope.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import SOURCES from '../config/calendarSourcesConfig.js';
 import { clip, addDays, keyOf } from './calendarDates.js';
@@ -55,14 +56,14 @@ export async function awayCoverage(req, range) {
   const user = req.user;
   if (noAwayLayer(user)) return none;
 
-  const attendance = await scopeQuery(req, 'attendance', 'r');
+  const attendance = await scopeFor(req, 'attendance');
   if (attendance === null) return none;
   if (isEmpty(attendance)) return { all: true, people: new Map() };
 
   const access = rbac.canAccess(rbac.rolesOf(user), 'attendance', 'r', user.customPermissions || {});
   if (!access.projectScoped) return none;
 
-  const scope = await scopeQuery(req, 'assignment', 'r');
+  const scope = await scopeFor(req, 'assignment');
   const Assignment = mdb.INTERNAL?.assignment;
   if (!scope || isEmpty(scope) || !Assignment) return none;
   const rows = await Assignment.find({
@@ -100,7 +101,7 @@ function canReadLeave(type, personId, { filters, self }) {
 export async function withAway(req, range, entries, { dateQuery, endOf, peopleOf }) {
   const self = selfIds(req.user);
   const filters = {};
-  for (const s of LEAVE_SOURCES) filters[s.model] = await scopeQuery(req, s.model, 'r');
+  for (const s of LEAVE_SOURCES) filters[s.model] = await scopeFor(req, s.model);
   const ctx = { filters, self };
 
   // Away days per person.

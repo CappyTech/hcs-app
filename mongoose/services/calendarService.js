@@ -12,7 +12,7 @@
  *           personKind, personName, pending, away, attendanceType }
  */
 import mdb from './mongooseDatabaseService.js';
-import { scopeQuery } from '../../services/dataScopingService.js';
+import { scopeFor } from './calendarScope.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import { linkTo } from '../../services/linkService.js';
 import SOURCES from '../config/calendarSourcesConfig.js';
@@ -97,9 +97,9 @@ export async function readableSources(req, kinds) {
   const out = await Promise.all(picked.map(async (source) => {
     if (source.public) {
       if (!canSeeCompanyHolidays(req.user)) return null;
-      return { source, filter: {}, canOpen: (await scopeQuery(req, source.model, 'r')) !== null };
+      return { source, filter: {}, canOpen: (await scopeFor(req, source.model)) !== null };
     }
-    const filter = await scopeQuery(req, source.model, 'r');
+    const filter = await scopeFor(req, source.model);
     return filter === null ? null : { source, filter, canOpen: true };
   }));
   return out.filter(Boolean);
@@ -222,7 +222,7 @@ export async function peopleRows(req, range, entries) {
     const row = ensure(e.personId, e.personKind, e.personName);
     for (const day of range.days) if (day >= e.fromKey && day <= e.toKey) row.days[day].push(e);
   }
-  const employees = await scopeQuery(req, 'employee', 'r');
+  const employees = await scopeFor(req, 'employee');
   if (employees && Object.keys(employees).length === 0 && mdb.INTERNAL?.employee) {
     const all = await mdb.INTERNAL.employee.find({ status: { $ne: 'inactive' } }).select('name').lean();
     for (const emp of all) ensure(String(emp._id), 'employee', emp.name);
