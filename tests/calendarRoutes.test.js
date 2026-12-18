@@ -1,0 +1,104 @@
+import { describe, it, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ejs from 'ejs';
+
+import mdb from '../mongoose/services/mongooseDatabaseService.js';
+import { useFakeDb } from './helpers/fakeCalendarDb.js';
+import { getCalendar, viewModel } from '../mongoose/controllers/calendarController.js';
+import { listPages, matchPages } from '../mongoose/services/pageSearchService.js';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const VIEWS = path.join(ROOT, 'mongoose/views');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+function fakeRes() {
+  const res = { statusCode: 200, view: null, locals: {} };
+  res.status = (c) => { res.statusCode = c; return res; };
+  res.render = (view, locals) => { res.view = view; res.locals = locals; return res; };
+  return res;
+}
+const call = async (user, query = {}) => {
+  const res = fakeRes();
+  let err = null;
+  await getCalendar({ user: { _id: 'u1', customPermissions: {}, ...user }, query }, res, (e) => { err = e; });
+  if (err) throw err;
+  return res;
+};
+
+describe('/calendar route', () => {
+  beforeEach(() => useFakeDb(mdb, {}));
+
+  it('is mounted in app.js and needs a signed-in user', () => {
+    const app = read('app.js');
+    assert.match(app, /import __calendarRoutes from '\.\/mongoose\/routes\/calendarRoutes\.js'/);
+    assert.match(app, /appRouter\.use\('\/', __calendarRoutes\)/);
+    assert.match(read('mongoose/routes/calendarRoutes.js'), /router\.get\('\/calendar', authService\.ensureAuthenticated, /);
+  });
+
+  it('refuses role none and HMRC', async () => {
+    for (const role of ['none', 'hmrc']) {
+      const res = await call({ role });
+      assert.equal(res.statusCode, 403, role);
+    }
+  });
+
+  it('a bad address falls back to this month with everything shown', async () => {
+    const res = await call({ role: 'admin' }, { date: '2026-13-40', view: 'year', show: 'hack' });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.locals.calendar.view, 'month');
+    assert.deepEqual(res.locals.calendar.kinds, ['people', 'sites', 'fleet', 'due']);
+    assert.equal(res.locals.calendar.days.length % 7, 0);
+  });
+
+  it('only offers chips for kinds the viewer can read', async () => {
+    const res = await call({ role: 'subcontractor', subcontractorId: 'sup-1' });
+    const chips = res.locals.calendar.chips.map((c) => c.kind);
+    assert.ok(chips.includes('people'));
+    assert.ok(!chips.includes('sites'), 'subcontractors cannot read sites');
+  });
+});
+
+describe('/calendar view', () => {
+  const awayEntry = {
+    key: 'away', kind: 'people', fromKey: '2026-12-15', toKey: '2026-12-16', label: 'Away', tone: 'away', href: null,
+    personId: 'p1', personKind: 'employee', personName: 'Wren Worker', pending: false, away: true, attendanceType: null,
+  };
+
+  for (const view of ['month', 'week', 'day']) {
+    it(`${view} view draws an Away bar with no link and no reason`, async () => {
+      const calendar = viewModel({
+        view, day: '2026-12-15', kinds: ['people', 'sites', 'fleet', 'due'],
+        entries: [awayEntry], rows: [{ personId: 'p1', name: 'Wren Worker', kind: 'employee', days: { '2026-12-15': [awayEntry] } }],
+        chips: ['people'], now: new Date('2026-12-15T09:00:00Z'),
+      });
+      const html = await ejs.renderFile(path.join(VIEWS, 'tailwindcss/calendar/index.ejs'), { calendar, title: 'Calendar' }, { views: [VIEWS] });
+      const bars = html.match(/<[^>]*data-calendar-away[^>]*>[\s\S]*?<\/(span|div)>/g) || [];
+      assert.ok(bars.length >= 1, 'an Away bar is drawn');
+      for (const bar of bars) {
+        assert.ok(!bar.includes('<a'), 'no link inside an Away bar');
+        assert.ok(!/title=/.test(bar), 'no tooltip on an Away bar');
+        assert.match(bar, /Away/);
+      }
+    });
+  }
+});
+
+describe('page search', () => {
+  it('finds the calendar for "calendar" and "holidays"', () => {
+    for (const role of ['admin', 'employee', 'subcontractor']) {
+      const req = { user: { role, customPermissions: {} } };
+      for (const term of ['calendar', 'holidays']) {
+        assert.ok(matchPages(listPages(req), term).some((p) => p.href === '/calendar'), `${role}: ${term}`);
+      }
+    }
+  });
+
+  it('does not offer it to HMRC or role none', () => {
+    for (const role of ['hmrc', 'none']) {
+      assert.ok(!listPages({ user: { role, customPermissions: {} } }).some((p) => p.href === '/calendar'), role);
+    }
+  });
+});

@@ -65,6 +65,11 @@
   </a>
 
 <% } else if (_part === 'utility') { %>
+  <% if (typeof locals.canOpenCalendar !== 'undefined' && locals.canOpenCalendar) { %>
+  <a href="/calendar" class="<%= _iconBtn %> <%= typeof locals.navActive === 'function' && locals.navActive('/calendar') ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30' : '' %>" aria-label="Calendar" title="Calendar" data-nav-item data-nav-label="calendar">
+    <i class="bi bi-calendar3 text-lg" aria-hidden="true"></i>
+  </a>
+  <% } %>
   <a href="/views" class="<%= _iconBtn %> <%= typeof locals.navActive === 'function' && locals.navActive('/views') ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30' : '' %>" aria-label="Saved views" title="Saved views" data-nav-item data-nav-label="saved views">
     <i class="bi bi-bookmark-star text-lg" aria-hidden="true"></i>
   </a>

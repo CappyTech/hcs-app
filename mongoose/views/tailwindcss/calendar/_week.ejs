@@ -1,0 +1,41 @@
+<%# Week view: one row per person, then a strip for sites, fleet and due dates. %>
+<div class="overflow-x-auto">
+  <table class="min-w-full text-sm border-collapse">
+    <thead>
+      <tr>
+        <th class="px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 w-40">Person</th>
+        <% calendar.days.forEach((c) => { %>
+          <th class="px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide <%= c.isToday ? 'text-green-700 dark:text-green-400' : 'text-gray-500 dark:text-gray-400' %>">
+            <a href="<%= c.dayHref %>" class="hover:underline" <% if (c.isToday) { %>aria-current="date"<% } %>><%= c.longLabel %></a>
+          </th>
+        <% }) %>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+      <% calendar.rows.forEach((row) => { %>
+        <tr class="align-top">
+          <th scope="row" class="px-2 py-1.5 text-left font-medium text-gray-900 dark:text-white whitespace-nowrap">
+            <%= row.name %>
+            <% if (row.kind === 'subcontractor') { %><span class="ml-1 text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700">Sub</span><% } %>
+          </th>
+          <% calendar.days.forEach((c) => { %>
+            <td class="px-1 py-1 min-w-28 space-y-1">
+              <% (row.days[c.key] || []).forEach((e) => { %><%- include('_entry', { e, compact: true }) %><% }) %>
+            </td>
+          <% }) %>
+        </tr>
+      <% }) %>
+      <% if (calendar.strip.some((s) => s.entries.length)) { %>
+        <tr class="align-top bg-gray-50 dark:bg-gray-800/60">
+          <th scope="row" class="px-2 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Sites, fleet &amp; due</th>
+          <% calendar.strip.forEach((s) => { %>
+            <td class="px-1 py-1 space-y-1"><% s.entries.forEach((e) => { %><%- include('_entry', { e, compact: false }) %><% }) %></td>
+          <% }) %>
+        </tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+<% if (!calendar.rows.length && !calendar.strip.some((s) => s.entries.length)) { %>
+  <div class="text-sm text-gray-400 dark:text-gray-500 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 text-center">Nothing on this week that you can see.</div>
+<% } %>

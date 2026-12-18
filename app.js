@@ -129,6 +129,8 @@ import __microsoftSsoRoutes from './mongoose/routes/microsoftSsoRoutes.js';
 import __helpRoutes from './mongoose/routes/helpRoutes.js';
 import __learningRoutes from './mongoose/routes/learningRoutes.js';
 import __searchRoutes from './mongoose/routes/searchRoutes.js';
+import __calendarRoutes from './mongoose/routes/calendarRoutes.js';
+import { canOpenCalendar as __canOpenCalendar } from './mongoose/controllers/calendarController.js';
 import __savedViewRoutes from './mongoose/routes/savedViewRoutes.js';
 import __payrollRoutes from './mongoose/routes/payrollRoutes.js';
 import __myPayRoutes from './mongoose/routes/myPayRoutes.js';
@@ -753,6 +755,8 @@ const main = async () => {
       res.locals.outboxUser = req.user ? String(req.user._id) : '';
       res.locals.role = req.user && req.user.role || null;
       res.locals.isAdmin = req.user && req.user.role === 'admin';
+      // The header's Calendar link (role none and HMRC have no calendar).
+      res.locals.canOpenCalendar = __canOpenCalendar(req.user);
       // Lets list views tell the viewer's own rows apart (e.g. the Tasks list
       // shows Mark done only on tasks assigned to the viewer).
       res.locals.currentUsername = req.user?.username || null;
@@ -1012,6 +1016,7 @@ const main = async () => {
     appRouter.use('/', __helpRoutes);
     appRouter.use('/', __learningRoutes);
     appRouter.use('/', __searchRoutes);
+    appRouter.use('/', __calendarRoutes);
     appRouter.use('/', __savedViewRoutes);
     appRouter.use('/', __payrollRoutes);
     appRouter.use('/', __myPayRoutes);

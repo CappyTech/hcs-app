@@ -1,0 +1,44 @@
+<%#
+  The company calendar (/calendar). calendar = calendarController.viewModel().
+  Every control is a link: the query string holds view, date and kinds shown.
+%>
+<div class="hcs-page hcs-page-wide">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Calendar',
+    icon: 'bi-calendar3',
+    intro: "Who's away, who's where and what's due — what you can see depends on your role.",
+  } }) %>
+
+  <div class="hcs-card p-4 space-y-4">
+    <div class="flex flex-wrap items-center gap-2 justify-between">
+      <div class="flex items-center gap-2">
+        <a href="<%= calendar.prevHref %>" class="hcs-btn hcs-btn-sm hcs-btn-secondary" aria-label="Previous"><i class="bi bi-chevron-left"></i></a>
+        <a href="<%= calendar.todayHref %>" class="hcs-btn hcs-btn-sm hcs-btn-secondary">Today</a>
+        <a href="<%= calendar.nextHref %>" class="hcs-btn hcs-btn-sm hcs-btn-secondary" aria-label="Next"><i class="bi bi-chevron-right"></i></a>
+        <h2 class="ml-2 text-lg font-semibold text-gray-900 dark:text-white"><%= calendar.title %></h2>
+      </div>
+      <nav class="flex gap-1" aria-label="Calendar view">
+        <% calendar.viewLinks.forEach((v) => { %>
+          <a href="<%= v.href %>" class="hcs-btn hcs-btn-sm <%= v.on ? 'hcs-btn-primary' : 'hcs-btn-secondary' %>" <% if (v.on) { %>aria-current="page"<% } %>><%= v.label %></a>
+        <% }) %>
+      </nav>
+    </div>
+
+    <% if (calendar.chips.length > 1) { %>
+      <div class="flex flex-wrap items-center gap-2" aria-label="Show">
+        <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Show</span>
+        <% calendar.chips.forEach((c) => { %>
+          <a href="<%= c.href %>" class="inline-block text-xs px-3 py-1 rounded-full border <%= c.on ? 'bg-green-100 text-green-800 border-green-300 dark:bg-green-900/40 dark:text-green-300 dark:border-green-700' : 'bg-white text-gray-600 border-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700' %>" <% if (c.on) { %>aria-current="true"<% } %>><%= c.label %></a>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <% if (calendar.view === 'month') { %>
+      <%- include('_month', { calendar }) %>
+    <% } else if (calendar.view === 'week') { %>
+      <%- include('_week', { calendar }) %>
+    <% } else { %>
+      <%- include('_day', { calendar }) %>
+    <% } %>
+  </div>
+</div>

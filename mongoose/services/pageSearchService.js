@@ -33,6 +33,17 @@ export const SITE_MAP_PAGE = Object.freeze({
   area: null,
 });
 
+// The company calendar: every signed-in person but role none and HMRC. Like
+// the site map it spans every area, so it has none of its own.
+export const CALENDAR_PAGE = Object.freeze({
+  title: 'Calendar',
+  subtitle: "Who's away, who's where and what's due.",
+  href: '/calendar',
+  keywords: 'calendar diary holidays away schedule due dates',
+  area: null,
+});
+const NO_CALENDAR = new Set(['none', 'hmrc']);
+
 // Where a page with no area of its own is listed on the site map
 export const OTHER_PAGES = 'More pages';
 
@@ -133,6 +144,9 @@ export function createPageList({ hierarchy = registry, tileConfig = tiles, acces
       if (typeof tile.link !== 'string' || !tile.link.startsWith('/')) continue;
       if (canUseTile(req, tile, access)) add(tile.title, tile.description, tile.link, areaOfTile(tile));
     }
+    if (!NO_CALENDAR.has(req.user.role || 'none') || (Array.isArray(req.user.roles) && req.user.roles.length)) {
+      add(CALENDAR_PAGE.title, CALENDAR_PAGE.subtitle, CALENDAR_PAGE.href, null, CALENDAR_PAGE.keywords);
+    }
     add(SITE_MAP_PAGE.title, SITE_MAP_PAGE.subtitle, SITE_MAP_PAGE.href, null, SITE_MAP_PAGE.keywords);
     return pages;
   };
@@ -178,4 +192,4 @@ export function matchPages(pages, term, limit = PAGE_LIMIT) {
 
 export const listPages = createPageList();
 
-export default { createPageList, listPages, matchPages, groupPages, PAGE_LIMIT, SITE_MAP_PAGE, OTHER_PAGES, DEPARTMENT_AREAS, DEPARTMENT_SECTIONS };
+export default { createPageList, listPages, matchPages, groupPages, PAGE_LIMIT, SITE_MAP_PAGE, CALENDAR_PAGE, OTHER_PAGES, DEPARTMENT_AREAS, DEPARTMENT_SECTIONS };

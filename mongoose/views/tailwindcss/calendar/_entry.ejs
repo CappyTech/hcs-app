@@ -1,0 +1,12 @@
+<%#
+  One calendar entry as a small bar. Locals: e (entry), compact (bool).
+  An Away bar is plain text: no link, no tooltip, nothing about why.
+%>
+<% const _cls = `block truncate text-xs px-1.5 py-0.5 rounded-md border ${e.toneClass}${e.pending ? ' border-dashed' : ''}`; %>
+<% if (e.away) { %>
+  <span data-calendar-away class="<%= _cls %>"><% if (!compact && e.personName) { %><%= e.personName %> – <% } %>Away</span>
+<% } else if (e.href) { %>
+  <a href="<%= e.href %>" title="<%= e.label %>" class="<%= _cls %> hover:underline focus-visible:ring-2 focus-visible:ring-green-500"><%= e.label %></a>
+<% } else { %>
+  <span title="<%= e.label %>" class="<%= _cls %>"><%= e.label %></span>
+<% } %>
