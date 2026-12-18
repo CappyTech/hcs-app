@@ -1102,6 +1102,12 @@ export default {
     // decides: Health & Safety at view reads the library).
     customRoutes: ['create', 'update', 'delete'],
   },
+  holidayCustom: {
+    // companyHolidayRoutes handles create: a From–To form that saves one record
+    // per day (opened as /holidaycustoms/new), beside the calendar. Read, edit
+    // and archive of one day stay generic.
+    customRoutes: ['create'],
+  },
   ramsBriefing: {
     // The worker's own confirmation (ramsSignService) is theirs to give.
     readOnly: ['uuid', 'createdAt', 'confirmedAt', 'confirmedVia', 'confirmedBy', 'confirmedName'],

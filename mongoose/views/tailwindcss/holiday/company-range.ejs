@@ -1,0 +1,53 @@
+<%
+  const _input = 'w-full text-sm border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent';
+  const _label = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1';
+%>
+<div class="hcs-page hcs-page-form">
+  <%- include('../partials/_page-header', { pageHeader: {
+    title: 'Add company holidays',
+    icon: 'bi-calendar-event',
+    intro: 'One day, or a run of days such as a Christmas shutdown. Each day is saved as its own company holiday.',
+    crumbs: [{ label: 'Company Holidays', href: '/holidaycustoms' }],
+    actions: [{ href: '/holidaycustoms/calendar' + (form.from ? '?from=' + form.from.slice(0, 7) : ''), label: 'Calendar', icon: 'bi-calendar3' }],
+  } }) %>
+
+  <div class="hcs-card p-6 sm:p-8">
+    <% if (errors.length) { %>
+      <div id="form-error-summary" role="alert" tabindex="-1" data-error-summary
+           class="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 p-4 rounded-xl mb-6 text-sm border border-red-200 dark:border-red-800">
+        <p class="font-semibold mb-1"><%= errors.length === 1 ? 'There is a problem' : `There are ${errors.length} problems` %></p>
+        <ul class="list-disc pl-5 space-y-0.5"><% errors.forEach((e) => { %><li><%= e %></li><% }) %></ul>
+      </div>
+    <% } %>
+
+    <form method="POST" action="/holidaycustom" class="space-y-5" novalidate>
+      <%- include('../partials/csrfHidden') %>
+      <div>
+        <label for="title" class="<%= _label %>">Title <span class="text-red-600">*</span></label>
+        <input id="title" name="title" type="text" required value="<%= form.title %>" placeholder="Christmas shutdown" class="<%= _input %>">
+        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Use the same title for every day of one shutdown, so it shows as one holiday.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="from" class="<%= _label %>">From <span class="text-red-600">*</span></label>
+          <input id="from" name="from" type="date" required value="<%= form.from %>" class="<%= _input %>">
+        </div>
+        <div>
+          <label for="to" class="<%= _label %>">To</label>
+          <input id="to" name="to" type="date" value="<%= form.to %>" class="<%= _input %>">
+          <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Leave empty, or the same as From, for one day.</p>
+        </div>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <input type="checkbox" name="skipWeekends" class="rounded border-gray-300 text-green-600 focus:ring-green-500" <%= form.skipWeekends ? 'checked' : '' %>>
+        Leave out Saturdays and Sundays
+      </label>
+      <div>
+        <label for="notes" class="<%= _label %>">Notes</label>
+        <input id="notes" name="notes" type="text" value="<%= form.notes %>" class="<%= _input %>">
+      </div>
+      <p class="text-xs text-gray-500 dark:text-gray-400">Days that already have a company holiday are left as they are. Up to <%= maxDays %> days at a time.</p>
+      <button type="submit" class="hcs-btn hcs-btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add</button>
+    </form>
+  </div>
+</div>

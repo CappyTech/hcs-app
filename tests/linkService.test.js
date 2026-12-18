@@ -116,6 +116,7 @@ const ALLOW = [
   ['mongoose/routes/fileRoutes.js', '/:model/delete/:uuid/:filename', 'route definition (file delete)'],
   ['mongoose/routes/ramsTaskRoutes.js', '/ramstask/update/:uuid', 'route definition'],
   ['mongoose/routes/ramsTaskRoutes.js', "router.get('/ramstask/create'", 'route definition'],
+  ['mongoose/routes/companyHolidayRoutes.js', "router.get('/holidaycustom/create'", 'route definition'],
   ['mongoose/routes/addressRoutes.js', '/read/:uuid', 'old-address redirect route'],
   ['mongoose/routes/addressRoutes.js', '/update/:uuid', 'old-address redirect route'],
   ['mongoose/routes/addressRoutes.js', '/create`, mark((req, res) => permanent', 'old-address redirect route'],
