@@ -18,6 +18,7 @@ import rbac from '../config/rolePermissionsConfig.js';
 import registry from '../config/overviews/index.js';
 import tiles from '../config/dashboardTilesConfig.js';
 import { canOpenPath } from './overviewEngine.js';
+import { canOpenCalendar } from './calendarAccess.js';
 import modules from '../../services/moduleService.js';
 import { canUseTile as sharedCanUseTile } from './tileAccessService.js';
 
@@ -42,7 +43,6 @@ export const CALENDAR_PAGE = Object.freeze({
   keywords: 'calendar diary holidays away schedule due dates',
   area: null,
 });
-const NO_CALENDAR = new Set(['none', 'hmrc']);
 
 // Where a page with no area of its own is listed on the site map
 export const OTHER_PAGES = 'More pages';
@@ -144,7 +144,7 @@ export function createPageList({ hierarchy = registry, tileConfig = tiles, acces
       if (typeof tile.link !== 'string' || !tile.link.startsWith('/')) continue;
       if (canUseTile(req, tile, access)) add(tile.title, tile.description, tile.link, areaOfTile(tile));
     }
-    if (!NO_CALENDAR.has(req.user.role || 'none') || (Array.isArray(req.user.roles) && req.user.roles.length)) {
+    if (canOpenCalendar(req.user)) {
       add(CALENDAR_PAGE.title, CALENDAR_PAGE.subtitle, CALENDAR_PAGE.href, null, CALENDAR_PAGE.keywords);
     }
     add(SITE_MAP_PAGE.title, SITE_MAP_PAGE.subtitle, SITE_MAP_PAGE.href, null, SITE_MAP_PAGE.keywords);
