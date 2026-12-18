@@ -149,3 +149,16 @@ describe('week view rows', () => {
     assert.equal(text('a2'), 'Work (planned)');
   });
 });
+
+describe('month view cells', () => {
+  it('Away comes first, so a busy day never hides it under "+n more"', () => {
+    const entry = (i, label, away = false) => ({
+      key: away ? 'away' : 'attendance', kind: 'people', fromKey: '2026-12-15', toKey: '2026-12-15', label, tone: away ? 'away' : 'blue',
+      href: away ? null : `/attendance/read/a${i}`, personId: `p${i}`, personKind: 'employee', personName: label, pending: false, away, attendanceType: null,
+    });
+    const entries = [entry(1, 'Alex'), entry(2, 'Blake'), entry(3, 'Casey'), entry(4, 'Drew'), entry(5, 'Zed – Away', true)];
+    const calendar = viewModel({ view: 'month', day: '2026-12-15', kinds: ['people'], entries });
+    const cell = calendar.weeks.flatMap((w) => w.days || w).find((c) => c.key === '2026-12-15');
+    assert.equal(cell.entries[0].away, true);
+  });
+});
