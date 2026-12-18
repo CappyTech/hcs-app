@@ -42,7 +42,14 @@ function titleFor(view, day) {
 
 const onDay = (entries, key) => entries.filter((e) => key >= e.fromKey && key <= e.toKey);
 // Away first: in a busy month cell it must never fall under "+n more".
-const byPerson = (a, b) => Number(b.away) - Number(a.away) || String(a.label).localeCompare(String(b.label));
+// Then people, sites, fleet, due — so people are never buried under sites.
+const byPerson = (a, b) => Number(b.away) - Number(a.away)
+  || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind)
+  || String(a.label).localeCompare(String(b.label));
+
+// A site running through a day (not starting or ending on it) is folded into
+// one "N sites running" line in the month view; week and day list them all.
+const runsThrough = (e, key) => e.key === 'site' && key !== e.startKey && key !== e.endKey;
 
 /**
  * Everything the view draws. Pure, so tests can render the view without a db.
@@ -56,14 +63,26 @@ export function viewModel({ view, day, kinds, entries, rows = [], chips = KINDS,
   const shown = entries.filter((e) => kinds.includes(e.kind)).map(dress).sort(byPerson);
   const dayCell = (key) => {
     const all = onDay(shown, key);
+    const running = all.filter((e) => runsThrough(e, key));
+    const listed = all.filter((e) => !runsThrough(e, key));
+    if (running.length) {
+      listed.push({
+        key: 'site-summary', kind: 'sites', fromKey: key, toKey: key,
+        label: `${running.length} ${running.length === 1 ? 'site' : 'sites'} running`,
+        tone: 'teal', toneClass: TONE_CLASSES.teal || TONE_CLASSES.slate,
+        href: href({ view: 'day', day: key, kinds: ['sites'] }),
+        personId: null, personName: null, pending: false, away: false, attendanceType: null,
+      });
+    }
     return {
       key,
       label: fmt(key, { day: 'numeric' }),
       longLabel: fmt(key, { weekday: 'short', day: 'numeric', month: 'short' }),
       isToday: key === today,
       inMonth: key.slice(0, 7) === month,
-      entries: all.slice(0, MONTH_CELL_LIMIT),
-      more: Math.max(0, all.length - MONTH_CELL_LIMIT),
+      entries: listed.slice(0, MONTH_CELL_LIMIT),
+      more: Math.max(0, listed.length - MONTH_CELL_LIMIT),
+      listed,
       all,
       dayHref: href({ view: 'day', day: key, kinds }),
     };

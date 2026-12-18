@@ -8,6 +8,7 @@ import ejs from 'ejs';
 import mdb from '../mongoose/services/mongooseDatabaseService.js';
 import { useFakeDb } from './helpers/fakeCalendarDb.js';
 import { getCalendar, viewModel, canOpenCalendar } from '../mongoose/controllers/calendarController.js';
+import { KINDS } from '../mongoose/services/calendarDates.js';
 import { listPages, matchPages } from '../mongoose/services/pageSearchService.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -172,5 +173,40 @@ describe('month view cells', () => {
     const calendar = viewModel({ view: 'month', day: '2026-12-15', kinds: ['people'], entries });
     const cell = calendar.weeks.flatMap((w) => w.days || w).find((c) => c.key === '2026-12-15');
     assert.equal(cell.entries[0].away, true);
+  });
+});
+
+describe('month view — running sites', () => {
+  const DAY = '2026-12-15';
+  const site = (i, startKey, endKey = null) => ({
+    key: 'site', kind: 'sites', fromKey: '2026-11-30', toKey: '2027-01-03', startKey, endKey, label: `Site ${i}`, tone: 'teal',
+    href: `/sites/s${i}`, personId: null, personKind: null, personName: null, pending: false, away: false, attendanceType: null,
+  });
+  const person = {
+    key: 'attendance', kind: 'people', fromKey: DAY, toKey: DAY, label: 'Zara Zed', tone: 'blue',
+    href: '/attendance/read/a1', personId: 'p1', personKind: 'employee', personName: 'Zara Zed', pending: false, away: false, attendanceType: 'work',
+  };
+  const cellFor = (entries) => viewModel({ view: 'month', day: DAY, kinds: KINDS, entries }).days.find((c) => c.key === DAY);
+  const running = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05'].map((s, i) => site(i + 1, s));
+
+  it('sites running through a day become one line, with people above it', () => {
+    const cell = cellFor([...running, person]);
+    assert.deepEqual(cell.entries.map((e) => e.label), ['Zara Zed', '5 sites running']);
+    assert.equal(cell.more, 0);
+    const summary = cell.entries[1];
+    assert.match(summary.href, /view=day/);
+    assert.match(summary.href, /date=2026-12-15/);
+    assert.match(summary.href, /show=sites/);
+  });
+
+  it('a site still shows by name on the day it starts and the day it ends', () => {
+    const cell = cellFor([...running, site(8, DAY), site(9, '2026-09-01', DAY)]);
+    assert.deepEqual(cell.entries.map((e) => e.label), ['Site 8', 'Site 9', '5 sites running']);
+  });
+
+  it('one running site says "1 site running", and the phone list is collapsed too', () => {
+    const cell = cellFor([running[0], person]);
+    assert.deepEqual(cell.entries.map((e) => e.label), ['Zara Zed', '1 site running']);
+    assert.deepEqual(cellFor([...running, person]).listed.map((e) => e.label), ['Zara Zed', '5 sites running']);
   });
 });

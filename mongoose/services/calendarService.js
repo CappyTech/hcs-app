@@ -144,6 +144,9 @@ function toEntries({ source, rec, canOpen }, names, range) {
       kind: source.kind,
       fromKey: span.fromKey,
       toKey: span.toKey,
+      // The record's own first and last day, before clipping (null: still going).
+      startKey: keyOf(get(rec, source.start)),
+      endKey: (() => { const end = endOf(source, rec); return end ? keyOf(end) : null; })(),
       label: source.label(rec, ctx),
       tone: source.tone,
       href: canOpen && rec.uuid ? linkTo(source.model, rec.uuid) : null,
