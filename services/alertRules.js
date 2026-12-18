@@ -36,7 +36,10 @@ function isPublicIp(ip) {
   return !blocked.check(v, kind === 4 ? 'ipv4' : 'ipv6');
 }
 
-const who = (doc) => doc.username || (doc.userId ? String(doc.userId) : 'unknown');
+// Only a known account is named. For an unknown one the stored username is
+// whatever was typed (an email address, sometimes a mistyped password), and
+// that never leaves the app.
+const who = (doc) => (doc.userId ? (doc.username || String(doc.userId)) : 'unknown account');
 
 function baseFields(doc) {
   const fields = [{ name: 'Account', value: who(doc) }];
@@ -91,6 +94,17 @@ async function newAddress(doc, now) {
   });
 }
 
+// Sign-ins from a private or unknown address mean the proxy chain hid the
+// client, which turns the burst and new-address checks off. Say so once a day
+// (London date) instead of failing silently.
+let warnedDay = null;
+function warnHiddenAddress(ip, now) {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date(now));
+  if (warnedDay === day) return;
+  warnedDay = day;
+  logger.warn(`[alertRules] sign-in from ${ip || 'an unknown address'}: the real client address is hidden, so failed sign-in and new address alerts are off for it. Check TRUST_PROXY and the proxy's X-Forwarded-For.`);
+}
+
 /** Called with each stored securityEvent. Never rejects. */
 async function onSecurityEvent(doc) {
   try {
@@ -109,8 +123,11 @@ async function onSecurityEvent(doc) {
       });
       return;
     }
-    if (doc.type === 'login_failed') return await loginBurst(doc, now);
-    if (doc.type === 'login_success') return await newAddress(doc, now);
+    if (doc.type === 'login_failed' || doc.type === 'login_success') {
+      if (!isPublicIp(doc.ip)) return warnHiddenAddress(doc.ip, now);
+      if (doc.type === 'login_failed') return await loginBurst(doc, now);
+      return await newAddress(doc, now);
+    }
   } catch (err) {
     logger.error(`[alertRules] ${doc?.type}: ${err.message}`);
   }
@@ -163,7 +180,7 @@ function onJobRun({ name, ok, error = null, skipped = false, now = new Date() } 
   }
 }
 
-function _resetJobs() { streaks.clear(); }
+function _resetJobs() { streaks.clear(); warnedDay = null; }
 
 export default { onSecurityEvent, onJobRun, isPublicIp, grantsAdmin, _resetJobs };
 export { onSecurityEvent, onJobRun, isPublicIp };

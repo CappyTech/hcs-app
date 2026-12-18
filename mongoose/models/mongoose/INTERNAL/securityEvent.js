@@ -94,5 +94,9 @@ const securityEventSchema = new mongoose.Schema(
 // Auto-expire after ~13 months
 securityEventSchema.index({ createdAt: 1 }, { expireAfterSeconds: 400 * 24 * 60 * 60 });
 securityEventSchema.index({ type: 1, createdAt: -1 });
+// Alerts (services/alertRules.js): failed sign-ins per address, and a
+// person's sign-ins per address.
+securityEventSchema.index({ type: 1, ip: 1, createdAt: -1 });
+securityEventSchema.index({ userId: 1, type: 1, ip: 1, createdAt: -1 });
 
 export default { modelName: 'securityEvent', schema: securityEventSchema };

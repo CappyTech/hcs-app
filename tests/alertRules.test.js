@@ -61,20 +61,20 @@ describe('isPublicIp', () => {
 
 describe('single security events', () => {
   it('maps lockout, 2FA removal and SSO refusal', async () => {
-    await event({ type: 'account_locked', username: 'sam', ip: PUBLIC });
-    await event({ type: 'totp_disabled', username: 'sam', actorName: 'admin', ip: PUBLIC });
-    await event({ type: 'sso_token_denied', username: 'kim', ip: PUBLIC });
+    await event({ type: 'account_locked', userId: 'id-sam', username: 'sam', ip: PUBLIC });
+    await event({ type: 'totp_disabled', userId: 'id-sam', username: 'sam', actorName: 'admin', ip: PUBLIC });
+    await event({ type: 'sso_token_denied', userId: 'id-kim', username: 'kim', ip: PUBLIC });
     assert.deepEqual(raised.map((r) => r.type), ['alert-account-locked', 'alert-2fa-removed', 'alert-sso-denied']);
     assert.equal(raised[0].groupKey, 'sam');
     assert.ok(raised[0].fields.some((f) => f.value === PUBLIC));
   });
 
   it('spots admin being granted from both role change shapes', async () => {
-    await event({ type: 'role_changed', username: 'a', meta: { from: 'employee', to: 'admin' } });
-    await event({ type: 'role_changed', username: 'b', meta: { field: 'roles', from: ['employee'], to: ['employee', 'admin'] } });
-    await event({ type: 'role_changed', username: 'c', meta: { field: 'roles', from: ['admin'], to: ['admin', 'employee'] } });
-    await event({ type: 'role_changed', username: 'd', meta: { from: 'admin', to: 'employee' } });
-    await event({ type: 'role_changed', username: 'e', meta: { field: 'canSeeValues', from: false, to: true } });
+    await event({ type: 'role_changed', userId: 'id-a', username: 'a', meta: { from: 'employee', to: 'admin' } });
+    await event({ type: 'role_changed', userId: 'id-b', username: 'b', meta: { field: 'roles', from: ['employee'], to: ['employee', 'admin'] } });
+    await event({ type: 'role_changed', userId: 'id-c', username: 'c', meta: { field: 'roles', from: ['admin'], to: ['admin', 'employee'] } });
+    await event({ type: 'role_changed', userId: 'id-d', username: 'd', meta: { from: 'admin', to: 'employee' } });
+    await event({ type: 'role_changed', userId: 'id-e', username: 'e', meta: { field: 'canSeeValues', from: false, to: true } });
     assert.deepEqual(raised.map((r) => r.groupKey), ['a', 'b']);
     assert.ok(raised.every((r) => r.type === 'alert-admin-granted'));
   });
@@ -83,6 +83,26 @@ describe('single security events', () => {
     await event({ type: 'bank_rule_created', username: 'sam' });
     await event({ type: 'logout', username: 'sam' });
     assert.equal(raised.length, 0);
+  });
+});
+
+describe('unknown accounts', () => {
+  it('never passes on what was typed for an unknown account', async () => {
+    for (let i = 0; i < 10; i++) await event({ type: 'login_failed', ip: PUBLIC, username: 'someone@example.test', userId: null, createdAt: at(i * 0.1) });
+    assert.equal(raised.length, 1);
+    assert.ok(!JSON.stringify(raised[0]).includes('someone@example.test'));
+  });
+});
+
+describe('addresses hidden by the proxy', () => {
+  it('warns once a day that detection is blind', async () => {
+    const { default: logger } = await import('../services/loggerService.js');
+    const warn = mock.method(logger, 'warn', () => {});
+    alertRules._resetJobs();
+    await event({ type: 'login_failed', ip: '172.18.0.5', createdAt: at(0) });
+    await event({ type: 'login_failed', ip: '172.18.0.5', createdAt: at(1) });
+    const hits = warn.mock.calls.filter((c) => /TRUST_PROXY/.test(c.arguments[0]));
+    assert.equal(hits.length, 1);
   });
 });
 

@@ -12,6 +12,7 @@
  * emailPreference row, falling back to the type's smsDefaultOn / inAppDefaultOn.
  */
 
+import rbac from '../config/rolePermissionsConfig.js';
 import crypto from 'crypto';
 import mdb from './mongooseDatabaseService.js';
 import emailTypeService from './emailTypeService.js';
@@ -128,7 +129,10 @@ function resolveChannels({ type, pref = null, user = null }) {
  */
 async function getPreferencesForUser(userId, user = null) {
   const EmailPreference = prefModel();
-  const types = (await emailTypeService.list()).filter((t) => t.enabled);
+  // Alert types (alert-*) are sent only to people with System at manage
+  // (services/alertService.js), so nobody else is offered them.
+  const seesAlerts = !!user && (() => { try { return rbac.hasGroup(user, 'system', 'manage'); } catch { return false; } })();
+  const types = (await emailTypeService.list()).filter((t) => t.enabled && (seesAlerts || !String(t.key).startsWith('alert-')));
   const rows = EmailPreference && userId
     ? await EmailPreference.find({ userId: String(userId) }).select('typeKey subscribed sms inApp').lean()
     : [];

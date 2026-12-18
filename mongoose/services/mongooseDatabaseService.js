@@ -30,7 +30,8 @@ const __dirname = _esmDirname(__filename);
 // In-app notifications are excluded too: one is written per person per notice
 // and every "mark as read" is an update, which would swamp the trail.
 // The uploaded app icon is binary; its upload is logged by the controller.
-export const AUDIT_EXCLUDE_MODELS = (process.env.AUDIT_EXCLUDE_MODELS || 'auditLog,session,workbookImport,inAppNotification,appIcon')
+// Alert groups are excluded: every repeat of an alert updates its group.
+export const AUDIT_EXCLUDE_MODELS = (process.env.AUDIT_EXCLUDE_MODELS || 'auditLog,session,workbookImport,inAppNotification,appIcon,alert')
   .split(',').map((s) => s.trim()).filter(Boolean);
 
 const mdb = { REST: {}, INTERNAL: {}, PAPERLESS: {}, WEB: {}, STAFFOLOGY: {} };

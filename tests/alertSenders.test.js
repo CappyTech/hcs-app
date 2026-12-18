@@ -40,6 +40,14 @@ describe('alertSenders payloads', () => {
   });
 });
 
+describe('Discord markdown', () => {
+  it('escapes markdown so typed text cannot become a link', () => {
+    const p = alertSenders.discordPayload({ ...ALERT, title: '[Reset here](https://evil.test)', fields: [{ name: 'Account', value: '**x**' }] });
+    assert.ok(!p.embeds[0].title.includes('[Reset here](https'), p.embeds[0].title);
+    assert.equal(p.embeds[0].fields[0].value, '\\*\\*x\\*\\*');
+  });
+});
+
 describe('alertSenders.post', () => {
   afterEach(() => mock.restoreAll());
 

@@ -72,7 +72,7 @@ async function resolveDestinations(typeKey, severity) {
 async function adminUserIds() {
   const User = mdb.INTERNAL?.user;
   if (!User) return [];
-  const users = (await User.find({}).select('_id role roles jobRoles customPermissions').lean()) || [];
+  const users = (await User.find({}).select('_id role roles canSeeValues').lean()) || [];
   return users.filter((u) => {
     try { return rbac.hasGroup(u, 'system', 'manage'); } catch { return false; }
   }).map((u) => u._id);
@@ -82,7 +82,10 @@ async function adminUserIds() {
  * Queue `msg` for one destination. msg: { typeKey, severity, title, text,
  * fields, link, count, at }. Returns a promise of the queued row (or null).
  */
-function toDestination(dest, msg, dedupeKey) {
+function toDestination(dest, raw, dedupeKey) {
+  // Shared destinations are third parties: never pass on an email address or
+  // phone number that reached the alert text (typed usernames, job errors).
+  const msg = alertSenders.redactMessage(raw);
   const subject = msg.count > 1 ? `${msg.title} (×${msg.count})` : msg.title;
   const link = absolute(msg.link);
   switch (dest.kind) {
@@ -138,21 +141,30 @@ const asMsg = (alert, extra = {}) => ({
   fields: alert.fields || [], link: alert.link, count: 1, at: alert.lastAt, ...extra,
 });
 
-/** Close a group whose window has ended, reporting folded repeats. */
+/**
+ * Close a group whose window has ended, reporting folded repeats. Atomic: the
+ * close and the read of `foldedSince` are one findOneAndUpdate, so a sweep and
+ * a raise closing the same group report its repeats exactly once, and a
+ * repeat folded just before the close is counted in it.
+ */
 async function closeGroup(alert, now) {
-  if (alert.foldedSince > 0) {
-    const n = alert.foldedSince;
-    const msg = asMsg(alert, {
-      title: `${alert.title}: ${n} more since ${londonTime(alert.firstAt)}`,
-      text: `${alert.count} in all between ${londonTime(alert.firstAt)} and ${londonTime(alert.lastAt)}.`,
-      count: 1, at: now,
-    });
-    const reached = await dispatch(msg, `alert:${alert.uuid}:more:${alert.count}`);
-    alert.deliveredTo = [...new Set([...(alert.deliveredTo || []), ...reached])];
+  const Alert = mdb.INTERNAL.alert;
+  const before = await Alert.findOneAndUpdate(
+    { _id: alert._id, open: true },
+    { $set: { open: false, foldedSince: 0 } },
+    { returnDocument: 'before' },
+  );
+  if (!before || !(before.foldedSince > 0)) return;
+  const n = before.foldedSince;
+  const msg = asMsg(before, {
+    title: `${before.title}: ${n} more since ${londonTime(before.firstAt)}`,
+    text: `${before.count} in all between ${londonTime(before.firstAt)} and ${londonTime(before.lastAt)}.`,
+    count: 1, at: now,
+  });
+  const reached = await dispatch(msg, `alert:${before.uuid}:more:${before.count}`);
+  if (reached.length) {
+    await Alert.updateOne({ _id: before._id }, { $set: { deliveredTo: [...new Set([...(before.deliveredTo || []), ...reached])] } });
   }
-  alert.open = false;
-  alert.foldedSince = 0;
-  await alert.save();
 }
 
 /** The awaitable body of raise(); exported for tests. Never rejects. */
@@ -165,26 +177,37 @@ async function _raise(typeKey, { title, text = '', fields = [], link = null, gro
 
     const group = String(groupKey || typeKey).slice(0, 200);
     const cooldownMs = setting('ALERT_COOLDOWN_MINUTES') * MINUTE;
-    const open = await Alert.findOne({ typeKey, groupKey: group, open: true });
-    if (open && now < open.windowEndsAt) {
-      open.count += 1;
-      open.foldedSince += 1;
-      open.lastAt = now;
-      if (slide) open.windowEndsAt = new Date(now.getTime() + cooldownMs);
-      await open.save();
-      return open;
-    }
-    if (open) await closeGroup(open, now);
+    // Fold into the open group atomically ($inc), so parallel repeats are all
+    // counted and none of them sends.
+    const fold = () => Alert.findOneAndUpdate(
+      { typeKey, groupKey: group, open: true, windowEndsAt: { $gt: now } },
+      { $inc: { count: 1, foldedSince: 1 }, $set: { lastAt: now, ...(slide ? { windowEndsAt: new Date(now.getTime() + cooldownMs) } : {}) } },
+      { returnDocument: 'after' },
+    );
+    const folded = await fold();
+    if (folded) return folded;
 
-    const alert = await Alert.create({
-      typeKey, severity: type.severity, groupKey: group, title: String(title).slice(0, 300), text: String(text || '').slice(0, 2000),
-      fields: (fields || []).map((f) => ({ name: String(f.name), value: String(f.value ?? '') })),
-      link, count: 1, foldedSince: 0, firstAt: now, lastAt: now,
-      windowEndsAt: new Date(now.getTime() + cooldownMs), open: true,
-      refType, refId: refId != null ? String(refId) : null,
-    });
-    alert.deliveredTo = await dispatch(asMsg(alert, { at: now }), `alert:${alert.uuid}`);
-    await alert.save();
+    // An open group whose window ended but the sweep hasn't closed yet.
+    const stale = await Alert.findOne({ typeKey, groupKey: group, open: true }).lean();
+    if (stale) await closeGroup(stale, now);
+
+    let alert;
+    try {
+      alert = await Alert.create({
+        typeKey, severity: type.severity, groupKey: group, title: String(title).slice(0, 300), text: String(text || '').slice(0, 2000),
+        fields: (fields || []).map((f) => ({ name: String(f.name), value: String(f.value ?? '') })),
+        link, count: 1, foldedSince: 0, firstAt: now, lastAt: now,
+        windowEndsAt: new Date(now.getTime() + cooldownMs), open: true,
+        refType, refId: refId != null ? String(refId) : null,
+      });
+    } catch (err) {
+      // Another raise opened the group a moment ago (unique index on open
+      // groups): count this one in it instead.
+      if (err && err.code === 11000) return await fold();
+      throw err;
+    }
+    const reached = await dispatch(asMsg(alert, { at: now }), `alert:${alert.uuid}`);
+    if (reached.length) await Alert.updateOne({ _id: alert._id }, { $set: { deliveredTo: reached } });
     return alert;
   } catch (err) {
     logger.error(`[alertService] raising ${typeKey} failed: ${err.message}`);
@@ -203,7 +226,7 @@ function raise(typeKey, details = {}) {
 async function sweep(now = new Date()) {
   const Alert = mdb.INTERNAL?.alert;
   if (!Alert) return { closed: 0 };
-  const due = (await Alert.find({ open: true, windowEndsAt: { $lte: now } }).limit(200)) || [];
+  const due = (await Alert.find({ open: true, windowEndsAt: { $lte: now } }).limit(200).lean()) || [];
   let closed = 0;
   for (const alert of due) {
     try { await closeGroup(alert, now); closed++; } catch (err) { logger.error(`[alertService] sweep: ${err.message}`); }
@@ -258,16 +281,19 @@ async function sendTest(destinationUuid, { now = new Date() } = {}) {
     fields: [], link: absolute('/settings/system/alerts'), count: 1, at: now };
   let result = { ok: true, error: null };
   try {
-    const { default: encryption } = await import('./encryptionService.js');
+    const decrypt = async (v) => (await import('./encryptionService.js')).default.decrypt(v);
     if (dest.kind === 'discord') {
-      await alertSenders.post(encryption.decrypt(dest.target), alertSenders.discordPayload(msg));
+      await alertSenders.post(await decrypt(dest.target), alertSenders.discordPayload(msg));
     } else if (dest.kind === 'webhook') {
-      await alertSenders.post(encryption.decrypt(dest.target), alertSenders.webhookBody(msg), { secret: dest.secret ? encryption.decrypt(dest.secret) : null });
+      await alertSenders.post(await decrypt(dest.target), alertSenders.webhookBody(msg), { secret: dest.secret ? await decrypt(dest.secret) : null });
     } else if (dest.kind === 'email') {
       const { default: emailService } = await import('./emailService.js');
       await emailService.sendMail({ to: dest.target, subject: msg.title, text: msg.text,
         html: notificationService.wrapTemplate({ heading: msg.title, bodyLines: [msg.text] }) });
     } else if (dest.kind === 'sms') {
+      if (!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN) {
+        throw new Error('text messages are not set up (Settings → Your company → Connections → SMS), so nothing was sent');
+      }
       const { default: smsService } = await import('./smsService.js');
       await smsService.sendSms({ to: dest.target, body: `${msg.title}: ${msg.text}` });
     }

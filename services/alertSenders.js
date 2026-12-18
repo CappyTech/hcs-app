@@ -32,13 +32,34 @@ function titleWithCount(title, count) {
   return count > 1 ? `${title} (×${count})` : String(title);
 }
 
+// Email addresses and phone numbers (starting + or 0) never go to a shared
+// destination. Dates and internet addresses are left alone.
+const EMAIL_RE = /[^\s@<>()[\]"',;:]+@[^\s@<>()[\]"',;:]+\.[a-z]{2,}/gi;
+const PHONE_RE = /(?:\+|\b0)\d[\d ]{8,}\d\b/g;
+function redact(v) {
+  return String(v ?? '').replace(EMAIL_RE, '[email hidden]').replace(PHONE_RE, '[number hidden]');
+}
+
+/** A copy of an alert message with emails and phone numbers hidden. */
+function redactMessage(msg) {
+  return {
+    ...msg,
+    title: redact(msg.title),
+    text: redact(msg.text),
+    fields: (msg.fields || []).map((f) => ({ name: redact(f.name), value: redact(f.value) })),
+  };
+}
+
+// Discord renders markdown in embeds, so typed text could become a link.
+const mdEscape = (v) => String(v ?? '').replace(/([\\`*_~|>[\]()#])/g, '\\$1');
+
 /** Discord webhook body: one embed, coloured by severity, no @mentions. */
 function discordPayload({ title, text, severity = 'info', fields = [], link = null, count = 1, at = new Date() }) {
   const embed = {
-    title: clip(titleWithCount(title, count), 250),
-    description: clip(text, MAX_TEXT),
+    title: clip(mdEscape(titleWithCount(title, count)), 250),
+    description: clip(mdEscape(text), MAX_TEXT),
     color: COLOURS[severity] ?? COLOURS.info,
-    fields: (fields || []).slice(0, 10).map((f) => ({ name: clip(f.name, 250), value: clip(f.value || '-', 1000), inline: true })),
+    fields: (fields || []).slice(0, 10).map((f) => ({ name: clip(mdEscape(f.name), 250), value: clip(mdEscape(f.value || '-'), 1000), inline: true })),
     timestamp: new Date(at).toISOString(),
   };
   if (link && /^https?:\/\//.test(link)) embed.url = link;
@@ -84,5 +105,5 @@ async function post(url, body, { secret = null } = {}) {
   throw new Error(`webhook answered ${res.status}${text ? `: ${clip(text, 200)}` : ''}`);
 }
 
-export default { discordPayload, webhookBody, post, RetryAfterError, COLOURS };
+export default { discordPayload, webhookBody, post, RetryAfterError, COLOURS, redact, redactMessage };
 export { discordPayload, webhookBody, post, RetryAfterError };
