@@ -628,13 +628,19 @@ describe('each PB notification fires exactly once', () => {
     assert.deepEqual(tagCalls, []);
     assert.ok(!mockPaperlessState().calls.some((c) => c.method !== 'GET'), 'nothing written to Paperless');
     assert.equal(entrySvc.resendApprovalRequest, entrySvc.resendInvoice);
-    const si = harness([invoice({ documentType: SI })]);
+    const si = harness([invoice({ documentType: SI, approval: { status: 'pending' } })]);
     assert.equal((await entrySvc.resendInvoice(si.OcrDocument, 1131, user, { notify: wire(si) })).ok, true, 'subcontractor invoices too');
-    const stmt = harness([invoice({ documentType: STATEMENT })]);
+    const stmt = harness([invoice({ documentType: STATEMENT, approval: { status: 'rejected', reason: 'x' } })]);
     await entrySvc.resendInvoice(stmt.OcrDocument, 1131, user, { notify: wire(stmt) });
     assert.equal(stmt.sent.emails[0].to, 'bev@example.test', 'statements go to the statement recipient');
     const bank = harness([invoice({ documentType: BANK })]);
     assert.equal((await entrySvc.resendInvoice(bank.OcrDocument, 1131, user, { notify: wire(bank) })).reason, 'not-applicable');
+    // Already approved: nothing to ask for
+    const done = harness([invoice()]);
+    const r = await entrySvc.resendInvoice(done.OcrDocument, 1131, user, { notify: wire(done) });
+    assert.equal(r.ok, false);
+    assert.equal(r.reason, 'already-approved');
+    assert.equal(done.NotificationLog.rows.length, 0);
   });
 });
 

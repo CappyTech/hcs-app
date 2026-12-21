@@ -26,7 +26,7 @@
 
 import { transition, isInvoiceDocument, markStatementReviewed, notForEntryMessage, setExcludedReason } from './documentStateService.js';
 import { notifySafely } from './documentNotifyService.js';
-import { approvalBlock, isApprovable } from './approvalService.js';
+import { approvalBlock, isApprovable, LINKABLE_APPROVAL_QUERY } from './approvalService.js';
 import { classifyDocument } from './documentIngestService.js';
 import { isDocumentType } from '../../config/paperlessTypesConfig.js';
 import __paperlessUpdateService from './paperlessUpdateService.js';
@@ -870,10 +870,13 @@ export async function reopenEntry(OcrDocument, paperlessId, actor, deps = {}) {
  */
 export async function resendInvoice(OcrDocument, paperlessId, actor, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
-  const doc = await OcrDocument.findOne({ paperlessId }).select('documentType').lean();
+  const doc = await OcrDocument.findOne({ paperlessId }).select('documentType approval').lean();
   if (!doc) return { ok: false, reason: 'not-found', message: 'Document not found.' };
   if (!isApprovable(doc)) {
     return { ok: false, reason: 'not-applicable', message: 'Only invoices and supplier statements are sent for approval.' };
+  }
+  if (doc.approval?.status === 'approved') {
+    return { ok: false, reason: 'already-approved', message: "It's already approved, so there's nothing to ask for." };
   }
   const notification = await d.notify('approval_request_resend', paperlessId, { actor });
   return { ok: true, paperlessWarning: null, notification };
@@ -931,6 +934,8 @@ export async function repairUnmarkedSends(OcrDocument, { paperlessIds = null } =
     ...__kfSendClaim.LINKED_QUERY,
     processingState: { $in: ['awaiting_entry', 'entered'] },
     deletedInPaperlessAt: null,
+    // Never moved on to sent while waiting for approval or rejected
+    ...LINKABLE_APPROVAL_QUERY,
     ...(paperlessIds ? { paperlessId: { $in: paperlessIds } } : {}),
   }).select('paperlessId processingState kashflowPurchaseId').lean();
   const repaired = [];

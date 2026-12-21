@@ -53,6 +53,14 @@ export function canDecide(user, doc) {
   return !!email && recipientEmailsFor(doc).includes(email);
 }
 
+/**
+ * Mongo filter for documents that may be linked to a KashFlow purchase in
+ * bulk (Resolve numbers, Match references, repairing unmarked sends): not
+ * waiting for approval and not rejected. Documents from before approval
+ * (null) and approved ones match.
+ */
+export const LINKABLE_APPROVAL_QUERY = Object.freeze({ 'approval.status': { $nin: ['pending', 'rejected'] } });
+
 /** Why entry is blocked, or null when it may go ahead. */
 export function approvalBlock(doc) {
   if (!isApprovable(doc)) return null;
@@ -127,6 +135,6 @@ export async function decide(OcrDocument, paperlessId, action, actor, { reason =
 }
 
 export default {
-  APPROVAL_TRANSITIONS, isApprovable, approvalKindFor, recipientEmailsFor,
+  APPROVAL_TRANSITIONS, LINKABLE_APPROVAL_QUERY, isApprovable, approvalKindFor, recipientEmailsFor,
   canDecide, approvalBlock, decide,
 };

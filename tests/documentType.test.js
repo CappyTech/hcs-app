@@ -213,17 +213,16 @@ describe('changing the type', () => {
     assert.equal(mockPaperlessState().documents.find((x) => x.id === 9001).document_type, 2);
   });
 
-  it('records the statement email Paperless sent when its tag is already there after the change', async () => {
+  it('sends no statement email when its Paperless tag is already there after the change', async () => {
     const sent = [];
     const notify = async (kind, id, opts) => { sent.push([kind, id, opts.source]); };
     const tagged = model([{ paperlessId: 9001, documentType: PI, processingState: 'awaiting_entry', classifiedAt: NOW, tags: [{ id: 21, name: 'notified/admin-statement' }] }]);
     await typeSvc.changeDocumentType(tagged, 9001, 2, JACK, { ...deps(), notify }, { now: NOW });
     assert.equal(tagged.docs[0].statementReviewed, true);
-    assert.deepEqual(sent, [['statement', 9001, 'paperless']]);
-    // Without the tag it waits for review (or the tag-following job) instead
+    assert.deepEqual(sent.filter(([k]) => k === 'statement'), [], 'the statement kind is no longer fired');
     const plain = model([{ paperlessId: 9002, documentType: PI, processingState: 'awaiting_entry', classifiedAt: NOW, tags: [] }]);
     await typeSvc.changeDocumentType(plain, 9002, 2, JACK, { ...deps(), notify }, { now: NOW });
-    assert.deepEqual(sent.filter(([k]) => k === 'statement').length, 1);
+    assert.deepEqual(sent.filter(([k]) => k === 'statement'), []);
   });
 
   describe('approval', () => {

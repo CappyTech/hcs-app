@@ -53,7 +53,7 @@ import cisCheckSvc from '../services/paperless/cisCheckService.js';
 import readingSvc from '../services/paperless/documentReadingService.js';
 import { actorFromUser, isInvoiceDocument, notForEntryMessage } from '../services/paperless/documentStateService.js';
 import { documentTypeOptions } from '../services/paperless/documentTypeService.js';
-import { approvalBlock } from '../services/paperless/approvalService.js';
+import { approvalBlock, LINKABLE_APPROVAL_QUERY } from '../services/paperless/approvalService.js';
 import { paperlessUiBase } from '../services/paperless/documentQueueService.js';
 import { purchaseHeldElsewhere } from '../services/grabServicePaperless.js';
 import { parseCorrespondentName } from '../services/paperless/correspondentName.js';
@@ -2091,6 +2091,12 @@ export const reassignPaperlessDocument = async (req, res, next) => {
       req.flash('error', `Replacement document #${newId} is itself deleted in Paperless.`);
       return res.redirect(`/paperless/ocr/${oldId}/match`);
     }
+    // The replacement takes over a KashFlow purchase: it must be approved first
+    const notApproved = approvalBlock(newDoc);
+    if (notApproved) {
+      req.flash('error', notApproved);
+      return res.redirect(`/paperless/ocr/${oldId}/match`);
+    }
 
     // Carry the KashFlow linkage + send history from the old record onto the new one.
     const linkage = {
@@ -2213,7 +2219,7 @@ export const resolveNumbers = async (req, res) => {
       }
 
       const unlinkedWithNumber = await OcrDocument
-        .find({ kashflowPurchaseId: null, kashflowPurchaseNumber: { $ne: null }, deletedInPaperlessAt: null })
+        .find({ kashflowPurchaseId: null, kashflowPurchaseNumber: { $ne: null }, deletedInPaperlessAt: null, ...LINKABLE_APPROVAL_QUERY })
         .select('paperlessId kashflowPurchaseNumber customFields lastSendStatus')
         .lean();
 
@@ -2324,6 +2330,8 @@ export const matchReferences = async (req, res) => {
           title: { $not: /credit/i },
           ...lacksAllTagsQuery(['originalMultiInvoice', 'creditRefund']),
           deletedInPaperlessAt: null,
+          // Not matched to a purchase until approved
+          ...LINKABLE_APPROVAL_QUERY,
         })
         .select('paperlessId title correspondent customFields created lastSendStatus')
         .lean();

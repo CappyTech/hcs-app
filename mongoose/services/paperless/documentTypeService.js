@@ -108,14 +108,8 @@ export async function changeDocumentType(OcrDocument, paperlessId, typeId, actor
   }
   await OcrDocument.findOneAndUpdate({ paperlessId }, { $set, $push: { processingHistory: { $each: history } } }).lean();
   const classified = keepsState ? null : await classifyDocument(OcrDocument, paperlessId, { now });
-  // Setting the type in Paperless fires WF2 for a statement without tag 21,
-  // and WF2 can add tag 21 before the refresh above reads the tags.
-  // Classifying then takes it as reviewed with no send recorded, so the
-  // shadow report showed Paperless's statement email as "hcs-app recorded
-  // nothing". Record it as Paperless's send, as following a tag does.
-  if (classified?.classified && classified.state?.statementReviewed) {
-    await d.notify('statement', paperlessId, { source: 'paperless' });
-  }
+  // No statement email, even when Paperless's tag 21 makes it reviewed:
+  // the `statement` kind is not fired since document approval (6.225.0).
   if (classified?.classified && classified.state?.approvalKind) {
     await d.notify(`approval_request_${classified.state.approvalKind}`, paperlessId, { source: 'app' });
   }
