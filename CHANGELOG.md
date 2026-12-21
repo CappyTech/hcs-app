@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.227.1] - 2026-12-21
+
+### Removed
+- The registered office and "Registered in" wording added to the website footer in 6.226.0. The footer is back to VAT and company number only. Every email still ends with the company's legal details.
+
 ## [6.227.0] - 2026-12-21
 
 ### Added
