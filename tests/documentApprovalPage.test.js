@@ -123,7 +123,8 @@ describe('approval page', () => {
   it('POST approve by a user who can neither approve nor match the recipient is refused', async () => {
     const { ctrl, notified, OcrDocument } = setup([row()]);
     const out = await call(ctrl.postApprove, { user: officer });
-    assert.equal(out.status, 403);
+    assert.equal(out.status, 200);
+    assert.equal(out.redirect, '/paperless/ocr/7/approve');
     assert.equal(OcrDocument.rows[0].approval.status, 'pending');
     assert.equal(notified.length, 0);
     assert.equal(out.flashes[0][0], 'error');
@@ -151,7 +152,7 @@ describe('approval page', () => {
   it('POST reject by a view-only user is refused', async () => {
     const { ctrl, OcrDocument } = setup([row()]);
     const out = await call(ctrl.postReject, { user: officer, body: { reason: 'no' } });
-    assert.equal(out.status, 403);
+    assert.equal(out.redirect, '/paperless/ocr/7/approve');
     assert.equal(OcrDocument.rows[0].approval.status, 'pending');
   });
 
@@ -169,8 +170,10 @@ describe('approval page', () => {
   });
 
   it('approve moves on to the next waiting document, else the queue', async () => {
-    let s = setup([row()], { next: [{ paperlessId: 7 }, { paperlessId: 12 }] });
+    let s = setup([row()], { next: [{ paperlessId: 7 }, { paperlessId: 12, approval: { status: 'pending' } }] });
     assert.equal((await call(s.ctrl.postApprove, { user: director })).redirect, '/paperless/ocr/12/approve');
+    s = setup([row()], { next: [{ paperlessId: 3, approval: { status: 'rejected' } }, { paperlessId: 7 }, { paperlessId: 9, approval: { status: 'pending' } }] });
+    assert.equal((await call(s.ctrl.postApprove, { user: director })).redirect, '/paperless/ocr/9/approve');
     s = setup([row()], { next: [{ paperlessId: 7 }] });
     assert.equal((await call(s.ctrl.postApprove, { user: director })).redirect, '/paperless/queues/needs-approval');
   });
@@ -190,5 +193,18 @@ describe('approval page', () => {
     assert.match(src, /router\.post\("\/paperless\/ocr\/:paperlessId\/approve", \.\.\.docs\("view"\), approvalCtrl\.postApprove\)/);
     assert.match(src, /router\.post\("\/paperless\/ocr\/:paperlessId\/reject", \.\.\.docs\("view"\), approvalCtrl\.postReject\)/);
     assert.match(src, /router\.post\("\/paperless\/ocr\/:paperlessId\/unapprove", \.\.\.docs\("approve"\), approvalCtrl\.postUnapprove\)/);
+  });
+});
+
+describe('data entry screen shows the approval state', () => {
+  const render = (approval, by) => {
+    const src = fs.readFileSync(path.resolve('mongoose/views/tailwindcss/paperless/entry.ejs'), 'utf8');
+    return /data-approval-badge/.test(src) && /Approval page/.test(src);
+  };
+  it('has a badge and a link to the approval page', () => {
+    assert.ok(render());
+    const src = fs.readFileSync(path.resolve('mongoose/views/tailwindcss/paperless/entry.ejs'), 'utf8');
+    assert.match(src, /\/approve`, label: 'Approval page'/);
+    assert.match(src, /_esc\(doc\.approval\.by\.name\)/);
   });
 });

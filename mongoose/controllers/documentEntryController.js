@@ -27,6 +27,7 @@ import readingSvc from '../services/paperless/documentReadingService.js';
 import statementSvc from '../services/paperless/statementReadingService.js';
 import { documentTypeOptions } from '../services/paperless/documentTypeService.js';
 import supplierSvc from '../services/paperless/documentSupplierService.js';
+import { supplierVatNumbers, companyForChecks } from '../services/paperless/documentCheckContext.js';
 import cisCheckSvc from '../services/paperless/cisCheckService.js';
 import rbac from '../config/rolePermissionsConfig.js';
 import __paperlessClient from '../services/paperless/paperlessClient.js';
@@ -66,20 +67,6 @@ async function kashflowSupplier(doc) {
  * For a subcontractor invoice: the CIS deduction at the KashFlow supplier's
  * rate, and which VAT case it is (vatCase). Null for other documents.
  */
-/** VAT numbers on the document (PDF text layer and OCR text), leaving out our own (printed as the customer's). */
-function supplierVatNumbers(doc) {
-  return entry.documentVatNumbers(doc, organisation.companyVatNumber());
-}
-
-/** Us, as an invoice should name us: from Admin → Configuration → Organisation. */
-function companyForChecks() {
-  const configured = organisation.companyName() !== 'This company';
-  return {
-    names: configured ? [...new Set([organisation.companyName(), organisation.companyShortName()])] : [],
-    address: organisation.companyAddress(),
-  };
-}
-
 async function subcontractorChecks(doc, values) {
   if (!entry.isSubcontractorEntry(doc)) return { cis: null, vat: null };
   const s = await kashflowSupplier(doc);

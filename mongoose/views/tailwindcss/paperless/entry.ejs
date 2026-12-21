@@ -126,6 +126,8 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
     if (doc.documentType?.name) _meta.push(_esc(doc.documentType.name));
     if (doc.created) _meta.push(_esc(day(doc.created)));
     let _badges = `<span class="${badge(stateColour)} font-medium" data-state-badge>${_esc(stateLabel)}</span>`;
+    const _ap = doc.approval?.status || null;
+    if (_ap) _badges += ` <span class="${badge(_ap === 'approved' ? 'green' : _ap === 'rejected' ? 'red' : 'amber')} font-medium" data-approval-badge>${_ap === 'approved' ? 'Approved' : _ap === 'rejected' ? 'Rejected' : 'Waiting for approval'}${doc.approval?.by?.name && _ap !== 'pending' ? ` by ${_esc(doc.approval.by.name)}` : ''}</span>`;
     if (doc.kashflowPurchaseNumber) _badges += ` <span class="${badge('green')} font-medium">Purchase #${_esc(doc.kashflowPurchaseNumber)}</span>`;
   %>
   <%- include('../partials/_page-header', { pageHeader: {
@@ -134,6 +136,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
     introHtml: _meta.join(' <span aria-hidden="true">·</span> '),
     crumbs: [{ label: 'Queues', href: '/paperless/queues' }].concat(QUEUE_LABELS[queueBack] ? [{ label: QUEUE_LABELS[queueBack], href: `/paperless/queues/${queueBack}` }] : []),
     actions: [
+      _ap ? { href: `/paperless/ocr/${doc.paperlessId}/approve`, label: 'Approval page', icon: 'bi-check2-square' } : null,
       state === 'entered' && !locals.excluded ? { href: `/paperless/ocr/${doc.paperlessId}/draft`, label: 'KashFlow draft', icon: 'bi-send', kind: 'primary' } : null,
       { href: '/paperless/ocr', label: 'All documents', icon: 'bi-files' },
       { href: `/paperless/ocr/${doc.paperlessId}`, label: 'Details', icon: 'bi-info-circle' },
