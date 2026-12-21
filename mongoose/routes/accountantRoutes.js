@@ -26,10 +26,12 @@ const router = express.Router();
 
 // Read guard. 'accountant' and 'admin' are included so the internal team can
 // see exactly what the external accountant sees — a portal nobody in-house can
-// open is a portal nobody in-house can support.
+// open is a portal nobody in-house can support. The department check alone
+// decides: its roles (departmentsConfig) are admin, accountant and auditor,
+// job roles reach it through their groups, and a person given the department
+// on their own gets in too, as their navigation link promises.
 const readGuard = [
   authService.ensureAuthenticated,
-  authService.ensureRoles('admin', 'accountant', 'auditor'),
   authService.ensureDepartment('accountant-portal'),
 ];
 

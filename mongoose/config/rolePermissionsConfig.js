@@ -865,7 +865,26 @@ function canAccessRoute(role, routePattern, customPerms) {
   if (allowed === '*') return true;
   if (Array.isArray(allowed) && roles.some((r) => allowed.includes(r))) return true;
   if (customPerms?.routes?.includes(routePattern)) return true;
+  if (departmentGrantOpens(routePattern, customPerms)) return true;
   return false;
+}
+
+/**
+ * A department given to one person (customPermissions.departments) opens the
+ * page its navigation link goes to: the department's dashboard, or its `path`
+ * for one served elsewhere. The navigation shows that link on the same grant
+ * (canAccessDepartment), so the page agrees with the link.
+ * @param {string} routePattern  a routeAccess key
+ * @param {Object} [customPerms]  user.customPermissions
+ * @returns {boolean}
+ */
+function departmentGrantOpens(routePattern, customPerms) {
+  const granted = customPerms?.departments;
+  if (!Array.isArray(granted) || !granted.length) return false;
+  return granted.some((slug) => {
+    const dept = departmentsConfig[slug];
+    return !!dept && (dept.path || `/${slug}`) === routePattern && modules.isDepartmentEnabled(slug);
+  });
 }
 
 /**

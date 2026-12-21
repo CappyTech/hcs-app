@@ -137,10 +137,12 @@ export default [
     icon: 'bi-shield-check',
     description: 'Users, security, background jobs, the outbox, the audit log and GDPR requests.',
     children: ['user', 'securityEvent', 'jobState', 'notification', 'auditLog', 'gdprRequest'],
-    // The cards carry the tools; the header keeps the dashboard and settings. Shown only to those who can open the route (rolePermissionsConfig)
+    // The cards carry the tools; the header keeps the dashboard and settings.
+    // Each is shown only to those its page lets in: /admin by its route rule,
+    // /settings by System view (settingsAreaRoutes), as the navigation's Settings item.
     actions: [
       { label: 'Admin dashboard', href: '/admin', route: '/admin', icon: 'bi-shield-lock' },
-      { label: 'Settings', href: '/settings', route: '/admin/config', icon: 'bi-gear' },
+      { label: 'Settings', href: '/settings', permission: { group: 'system', level: 'view' }, icon: 'bi-gear' },
     ],
   },
 ];

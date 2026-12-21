@@ -266,6 +266,10 @@ function ensureRolesOrGrant(roles, grant) {
       if (matched && customRoutes.includes(matched)) return next();
     }
 
+    // 2b. A department given to this person opens that department's
+    // dashboard, as its navigation link already promises.
+    if (grant && grant.department && rbac.canAccessDepartment([], grant.department, req.user.customPermissions || {})) return next();
+
     return next({
       statusCode: 403,
       name: "ForbiddenError",
