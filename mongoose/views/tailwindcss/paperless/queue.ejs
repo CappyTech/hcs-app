@@ -108,6 +108,10 @@ const waitClass = (days) => days == null ? 'text-gray-400'
                 <td class="px-4 py-3">
                   <a href="/paperless/ocr/<%= d.paperlessId %>" class="text-green-700 dark:text-green-400 hover:underline"><%= d.title || '(untitled)' %></a>
                   <div class="font-mono text-xs text-gray-400">#<%= d.paperlessId %></div>
+                  <% if (d.approval?.status === 'rejected') { %>
+                    <div class="mt-1"><span class="text-[11px] px-2 py-0.5 rounded-full border <%= PILL.red %>">Rejected</span></div>
+                    <% if (d.approval.reason) { %><div class="text-xs text-red-700 dark:text-red-400 mt-1"><%= d.approval.reason %></div><% } %>
+                  <% } %>
                 </td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= d.correspondent?.name || '—' %></td>
                 <td class="px-4 py-3 text-gray-700 dark:text-gray-300"><%= d.documentType?.name || '—' %></td>
@@ -148,7 +152,10 @@ const waitClass = (days) => days == null ? 'text-gray-400'
                   </td>
                 <% } %>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                  <% if (key === 'check-type') { %>
+                  <% if (key === 'needs-approval') { %>
+                    <a href="/paperless/ocr/<%= d.paperlessId %>/approve"
+                       class="hcs-btn hcs-btn-primary hcs-btn-sm">Review</a>
+                  <% } else if (key === 'check-type') { %>
                     <a href="/paperless/ocr/<%= d.paperlessId %><%= isInvoiceType(d.documentType) ? '/entry' : '' %>"
                        class="hcs-btn hcs-btn-primary hcs-btn-sm">Check</a>
                   <% } else if (key === 'needs-entry') { %>

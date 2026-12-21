@@ -38,13 +38,19 @@ function fixtureRecords() {
     };
     const base = { ...record, processingState: null, creditNote: false, excludedReason: null, statementReviewed: false, classifiedAt: null };
     const built = ingest.buildClassifyUpdate(base, { now: new Date('2026-10-01T12:00:00Z') });
-    return built ? { ...base, ...built.update.$set } : base;
+    const out = { ...base };
+    // the update sets dotted fields ('approval.status'); store them nested, as Mongo does
+    for (const [k, v] of Object.entries(built ? built.update.$set : {})) {
+      const [head, ...rest] = k.split('.');
+      if (rest.length) out[head] = { ...out[head], [rest.join('.')]: v }; else out[head] = v;
+    }
+    return out;
   });
 }
 
 const doc = (paperlessId, documentType, extra = {}) => ({
   paperlessId, title: `doc ${paperlessId}`, documentType, added: new Date(`2026-09-${String(paperlessId % 28 + 1).padStart(2, '0')}`),
-  processingState: null, excludedReason: null, statementReviewed: false, creditNote: false, classifiedAt: null, deletedInPaperlessAt: null, ...extra,
+  processingState: null, excludedReason: null, statementReviewed: false, creditNote: false, classifiedAt: null, deletedInPaperlessAt: null, approval: { status: 'approved', by: null, at: null, reason: null }, ...extra,
 });
 const CLASSIFIED = { classifiedAt: new Date('2026-10-01') };
 
@@ -53,17 +59,26 @@ const idsIn = (key, rows) => rows.filter(sift(queueFilter(key))).map((r) => r.pa
 describe('queues on the mock Paperless fixtures', () => {
   const rows = fixtureRecords();
 
-  it('Needs Data Entry holds the fresh invoices (view 12)', () => {
+  // approving what is waiting, as someone would
+  const approvedRows = rows.map((r) => (r.approval?.status === 'pending' ? { ...r, approval: { ...r.approval, status: 'approved' } } : r));
+
+  it('fresh invoices and the unreviewed statement wait for approval first', () => {
+    assert.deepEqual(idsIn('needs-approval', rows), [9001, 9003, 9005]);
+    assert.deepEqual(idsIn('needs-entry', rows), []);
+    assert.deepEqual(idsIn('statements', rows), []);
+  });
+
+  it('Needs Data Entry holds the fresh invoices once approved (view 12)', () => {
     // 9001 and 9003 are new; 9002 is entered; 9004 is a credit note
-    assert.deepEqual(idsIn('needs-entry', rows), [9001, 9003]);
+    assert.deepEqual(idsIn('needs-entry', approvedRows), [9001, 9003]);
   });
 
   it('Ready for KashFlow holds the entered invoice (view 4)', () => {
     assert.deepEqual(idsIn('ready', rows), [9002]);
   });
 
-  it('Statements to Review holds the unreviewed statement (view 13)', () => {
-    assert.deepEqual(idsIn('statements', rows), [9005]);
+  it('Statements to Review holds the unreviewed statement once approved (view 13)', () => {
+    assert.deepEqual(idsIn('statements', approvedRows), [9005]);
   });
 
   it('keeps the credit note and the bank statement out of every queue (PB-12)', () => {
@@ -170,6 +185,71 @@ describe('queue rules', () => {
   });
 });
 
+describe('approval gate', () => {
+  const pending = { approval: { status: 'pending', by: null, at: null, reason: null } };
+  const rejected = { approval: { status: 'rejected', by: 'x', at: new Date(), reason: 'wrong' } };
+  const nulled = { approval: { status: null, by: null, at: null, reason: null } };
+
+  it('Needs Approval holds pending and rejected invoices and statements', () => {
+    const rows = [
+      doc(1, PI, { processingState: 'awaiting_entry', ...pending }),
+      doc(2, SI, { processingState: 'awaiting_entry', ...rejected }),
+      doc(3, STATEMENT, { ...CLASSIFIED, ...pending }),
+      doc(4, STATEMENT, { ...CLASSIFIED, ...rejected }),
+      doc(5, PI, { processingState: 'awaiting_entry' }),
+      doc(6, BANK, pending),
+      doc(7, PI, { processingState: 'awaiting_entry', ...nulled }),
+    ];
+    assert.deepEqual(idsIn('needs-approval', rows), [1, 2, 3, 4]);
+  });
+
+  it('Needs Data Entry only holds approved invoices', () => {
+    const rows = [
+      doc(1, PI, { processingState: 'awaiting_entry' }),
+      doc(2, PI, { processingState: 'awaiting_entry', ...pending }),
+      doc(3, PI, { processingState: 'awaiting_entry', ...rejected }),
+      doc(4, PI, { processingState: 'awaiting_entry', ...nulled }),
+    ];
+    assert.deepEqual(idsIn('needs-entry', rows), [1]);
+  });
+
+  it('Statements to Review only holds approved statements', () => {
+    const rows = [
+      doc(1, STATEMENT, CLASSIFIED),
+      doc(2, STATEMENT, { ...CLASSIFIED, ...pending }),
+      doc(3, STATEMENT, { ...CLASSIFIED, ...rejected }),
+    ];
+    assert.deepEqual(idsIn('statements', rows), [1]);
+  });
+
+  it('a deleted rejected document is in no queue', () => {
+    const rows = [doc(1, PI, { processingState: 'awaiting_entry', deletedInPaperlessAt: new Date(), ...rejected })];
+    for (const key of QUEUE_KEYS) assert.deepEqual(idsIn(key, rows), [], key);
+  });
+
+  it('Needs Approval leaves out documents with an exclusion reason', () => {
+    const rows = [
+      doc(1, PI, { processingState: 'awaiting_entry', excludedReason: 'original_multiple', ...pending }),
+      doc(2, PI, { processingState: 'awaiting_entry', ...pending }),
+    ];
+    assert.deepEqual(idsIn('needs-approval', rows), [2]);
+  });
+
+  it('Needs Approval lists pending before rejected', async () => {
+    assert.deepEqual(QUEUES['needs-approval'].sort, { 'approval.status': 1, added: 1, paperlessId: 1 });
+    const rows = [
+      doc(1, PI, { processingState: 'awaiting_entry', added: new Date('2026-09-01'), ...rejected }),
+      doc(2, PI, { processingState: 'awaiting_entry', added: new Date('2026-09-10'), ...pending }),
+    ];
+    const res = await loadQueue(siftModel(rows), 'needs-approval');
+    assert.deepEqual(res.docs.map((d) => d.paperlessId), [2, 1]);
+  });
+
+  it('Needs Approval is the first queue', () => {
+    assert.equal(QUEUE_KEYS[0], 'needs-approval');
+  });
+});
+
 describe('daysWaiting', () => {
   const now = new Date('2026-10-03T12:00:00Z');
   it('counts whole days and never goes negative', () => {
@@ -189,8 +269,9 @@ function siftModel(rows) {
         const keys = Object.entries(spec);
         out = [...out].sort((a, b) => {
           for (const [k, dir] of keys) {
-            const av = a[k] instanceof Date ? a[k].getTime() : a[k];
-            const bv = b[k] instanceof Date ? b[k].getTime() : b[k];
+            const get = (o) => { const v = k.split('.').reduce((x, p) => x?.[p], o); return v instanceof Date ? v.getTime() : v; };
+            const av = get(a);
+            const bv = get(b);
             if (av < bv) return -dir;
             if (av > bv) return dir;
           }
@@ -221,7 +302,7 @@ describe('loadQueue', () => {
     ];
     const res = await loadQueue(siftModel(rows), 'needs-entry', { now: new Date('2026-09-21T00:00:00Z') });
     assert.deepEqual(res.docs.map((d) => d.paperlessId), [1, 2, 3], 'oldest first, id breaks ties');
-    assert.deepEqual(res.counts, { 'needs-entry': 3, ready: 1, statements: 1, 'check-type': 0, 'cis-check': 0 });
+    assert.deepEqual(res.counts, { 'needs-approval': 0, 'needs-entry': 3, ready: 1, statements: 1, 'check-type': 0, 'cis-check': 0 });
     assert.deepEqual(res.unclassified, { invoices: 1, statements: 1 });
     assert.equal(res.docs[0].daysWaiting, 20);
     assert.deepEqual([res.total, res.page, res.pages], [3, 1, 1]);
@@ -239,7 +320,7 @@ describe('queue view', () => {
   const view = path.resolve('mongoose/views/tailwindcss/paperless/queue.ejs');
   const render = (locals) => ejs.renderFile(view, {
     key: 'ready', queue: QUEUES.ready, queues: QUEUES, docs: [], total: 0, page: 1, pages: 1,
-    counts: { 'needs-entry': 2, ready: 1, statements: 0, 'check-type': 0, 'cis-check': 0 }, unclassified: { invoices: 0, statements: 0 }, paperlessUiBase: 'https://docs.example.test', ...locals,
+    counts: { 'needs-approval': 0, 'needs-entry': 2, ready: 1, statements: 0, 'check-type': 0, 'cis-check': 0 }, unclassified: { invoices: 0, statements: 0 }, paperlessUiBase: 'https://docs.example.test', ...locals,
   });
 
   it('renders rows with the document, Paperless and draft links', async () => {

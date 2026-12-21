@@ -231,6 +231,11 @@ describe('runBackfill', () => {
       // View 13: Supplier Statement lacking tag 21
       statements: (d) => isDocumentType(d.documentType, 'supplierStatement') && !hasTag(d.tags, 'notifiedAdminStatement'),
     };
+    // Paperless has no approval step: approve what is waiting so the gated queues are comparable
+    for (const r of M.rows) {
+      const status = r['approval.status'] ?? r.approval?.status; // the fake stores dotted $set keys flat
+      if (status === 'pending' || status === 'approved') r.approval = { status: 'approved' };
+    }
     // Check the type has no Paperless view: it's hcs-app's own
     for (const key of queues.QUEUE_KEYS.filter((k) => paperlessView[k])) {
       const ours = M.rows.filter(sift(queues.queueFilter(key))).map((r) => r.paperlessId).sort((a, b) => a - b);
