@@ -229,7 +229,7 @@ const FORWARD = ['awaiting_entry', 'entered', 'sent'];
 
 /**
  * Which notification each followed step fires. Completing entry and marking a
- * statement reviewed send nothing since document approval (6.226.0): the
+ * statement reviewed send nothing since document approval (6.227.0): the
  * approval request goes out when the document is classified instead.
  */
 export const STEP_NOTIFICATION = {

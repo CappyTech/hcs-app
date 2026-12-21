@@ -21,7 +21,7 @@
  * retryFailed() (the paperless-notification-retry job) resends only the
  * channels that failed, a few times, with backoff.
  *
- * Document approval (6.226.0): purchase invoices, subcontractor invoices and
+ * Document approval (6.227.0): purchase invoices, subcontractor invoices and
  * supplier statements are emailed for approval when they are classified
  * (`approval_request_*`), and approvals and rejections are posted to Discord.
  * Every link points at hcs-app (BASE_URL), never the Paperless UI. Completing

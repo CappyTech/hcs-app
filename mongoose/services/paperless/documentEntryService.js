@@ -19,7 +19,7 @@
  * be updated, the action still succeeds and returns a `paperlessWarning`
  * saying what to do by hand.
  *
- * Document approval (6.226.0): Complete entry, Credit note on, Not for
+ * Document approval (6.227.0): Complete entry, Credit note on, Not for
  * KashFlow on and Mark reviewed are refused (`not-approved`) until the
  * document is approved, and none of them sends an email any more.
  */
@@ -864,7 +864,7 @@ export async function reopenEntry(OcrDocument, paperlessId, actor, deps = {}) {
 }
 
 /**
- * Re-send the approval request (PB-6, since 6.226.0): for any purchase
+ * Re-send the approval request (PB-6, since 6.227.0): for any purchase
  * invoice, subcontractor invoice or supplier statement, to the invoice or
  * statement recipient. Logged every time. Paperless is not touched.
  * Exported under its old name too, which the route handler still uses.
@@ -887,7 +887,7 @@ export const resendApprovalRequest = resendInvoice;
 /**
  * Mark a supplier statement reviewed (PB-10), once it is approved. The first
  * mark takes `inbox` off in Paperless, as Complete entry does. No email is
- * sent: since 6.226.0 the approval request replaces the statement email.
+ * sent: since 6.227.0 the approval request replaces the statement email.
  */
 export async function markReviewed(OcrDocument, paperlessId, actor, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
