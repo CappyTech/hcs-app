@@ -273,6 +273,21 @@ describe('line items', () => {
     ]);
   });
 
+  it('two headings printed as one piece of text ("Price/Rate VAT %"), and a description repeating its quantity and price', () => {
+    const lines = findLines(page([
+      ['Description', 32, 400, 50, 9], ['Qty/Hrs', 404, 400, 33, 9], ['Price/Rate VAT %', 451, 400, 77, 9], ['Net', 549, 400, 15, 9],
+      ['Sample sand 0.5 £30.00', 32, 385, 110, 9], ['0.50', 419, 385, 18, 9], ['30.00', 473, 385, 23, 9], ['20.00', 506, 385, 23, 9], ['15.00', 541, 385, 23, 9],
+      ['Sample fee 2 £5.00', 32, 370, 90, 9], ['2.00', 419, 370, 18, 9], ['5.00', 478, 370, 18, 9], ['0.00', 511, 370, 18, 9], ['10.00', 541, 370, 23, 9],
+      ['Sample stone 4 £40.00', 32, 355, 100, 9], ['2.25', 419, 355, 18, 9], ['40.00', 473, 355, 23, 9], ['20.00', 506, 355, 23, 9], ['90.00', 541, 355, 28, 9],
+    ]));
+    assert.deepEqual(brief(lines), [
+      ['Sample sand', 0.5, 30, 15, 20],
+      ['Sample fee', 2, 5, 10, 0],
+      // The figures at the end don't match the quantity, so they stay
+      ['Sample stone 4 £40.00', 2.25, 40, 90, 20],
+    ]);
+  });
+
   it('a VAT summary table is not a line table', () => {
     const lines = findLines(page([
       ['Vat code', 38, 209, 42, 10], ['Vat rate', 92, 210, 37, 10], ['Value', 155, 210, 27, 10], ['Vat', 218, 210, 15, 10],

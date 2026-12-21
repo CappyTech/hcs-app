@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.223.7] - 2026-12-21
+
+### Fixed
+- **Invoice lines with two column headings printed as one piece of text.** A heading like "Price/Rate VAT %" spanning the price and VAT columns left every line without a price or VAT rate. The reader now splits it into the two columns. A description that ends with its own quantity and price again ("… 2 £12.50") loses that repeat. Reader version 18, so documents already read are read again.
+
 ## [6.223.6] - 2026-12-21
 
 ### Changed

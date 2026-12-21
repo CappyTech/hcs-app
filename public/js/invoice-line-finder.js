@@ -61,10 +61,35 @@ export const parseQty = (text) => parseNumber(String(text || '').trim().replace(
 
 const cleanText = (s) => s.replace(/\.{3,}/g, ' ').replace(/\s+/g, ' ').trim();
 
+/**
+ * Two headings printed as one piece of text ("Price/Rate VAT %" over two
+ * columns): split where both halves are headings of different kinds and the
+ * whole isn't one, sharing the width out by characters. Anything else is
+ * returned as it is.
+ */
+function splitHeadings(it) {
+  if (columnType(it.str)) return [it];
+  const words = it.str.trim().split(/\s+/);
+  for (let k = 1; k < words.length; k++) {
+    const left = words.slice(0, k).join(' ');
+    const right = words.slice(k).join(' ');
+    const lt = columnType(left);
+    const rt = columnType(right);
+    if (!lt || !rt || lt === rt) continue;
+    const at = it.str.indexOf(right, left.length);
+    const perChar = it.w / it.str.length;
+    return [
+      { ...it, str: left, w: left.length * perChar },
+      { ...it, str: right, x: it.x + at * perChar, w: right.length * perChar },
+    ];
+  }
+  return [it];
+}
+
 /** Words of a row, merged into phrases where they sit close together. */
 function phrases(row) {
   const out = [];
-  for (const it of row.items) {
+  for (const it of row.items.flatMap(splitHeadings)) {
     const last = out.at(-1);
     // Close words join ("Unit" "Price"), unless each is a heading of its own and
     // together they aren't one ("Quantity" "Description" set 7pt apart)
@@ -344,7 +369,7 @@ function readTable(rows, start, head) {
       if (incVat) price = Math.round((net / quantity) * 10000) / 10000;
       const before = pending;
       pending = null;
-      const description = p.text || before?.text || p.code || before?.code || '';
+      const description = withoutEcho(p.text || before?.text || p.code || before?.code || '', quantity, quoted);
       lines.push({
         description,
         code: p.code || before?.code || null,
@@ -374,6 +399,18 @@ function readTable(rows, start, head) {
     }
   });
   return { lines: lines.filter((l) => l.description || l.quantity != null), end: r };
+}
+
+/**
+ * A description that ends with the line's own quantity and price again
+ * ("… Sand 2 £12.50" beside Qty 2.00 and Price 12.50): those figures
+ * already have their boxes, so they come off. Only when both match.
+ */
+function withoutEcho(description, quantity, price) {
+  if (!(quantity > 0) || !(price > 0)) return description;
+  const m = description.match(/^(.*\S)\s+(\d+(?:\.\d+)?)\s*(?:@|x|×)?\s*£\s?(\d[\d,]*(?:\.\d+)?)$/i);
+  if (!m || Number(m[2]) !== quantity || !sameMoney(Number(m[3].replace(/,/g, '')), price)) return description;
+  return m[1];
 }
 
 // "-15.00%", "ea -15%": a percentage taken off, at the end of a cell
