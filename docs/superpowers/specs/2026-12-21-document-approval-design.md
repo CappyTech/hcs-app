@@ -80,12 +80,13 @@ Every decision is also appended to `processingHistory` (who, when, from → to, 
 - Right: what is known before data entry — supplier (correspondent), document type, document date, and what hcs-app has read from the PDF (invoice number, totals, for statements the statement-vs-KashFlow summary), plus the existing checks shown on the entry screen (e.g. "may not be a valid invoice", possible duplicate, type check). The status: Pending / Approved by … at … / Rejected by … at … with reason.
 - Buttons: **Approve** (primary) and **Reject** (danger) with a required reason box.
   - Approve: `pending|rejected → approved`. Redirects to the next document in Needs Approval, or to the queue when it is empty.
-  - Reject: `pending → rejected` (and `rejected → rejected` to change the reason). Stays in Needs Approval.
+  - Reject: `pending → rejected` (and `rejected → rejected` to change the reason). Stays in Needs Approval, flagged Rejected, until it is approved or **deleted in Paperless by hand** (*owner*: "They're deleted manually in Paperless"). Deletion is already picked up (`deletedInPaperlessAt`) and every queue leaves deleted documents out, so no new action is needed. The preview page says so under a rejected document: "Delete it in Paperless once it's dealt with."
+  - Not for KashFlow does **not** close a rejected document (it stays blocked until approved, like the other entry actions).
   - An approved document can be sent back to pending by an admin or Documents approve ("Undo approval"), only while it has not been entered (invoice `awaiting_entry`, statement not reviewed). Builder's call, so a mis-click is recoverable.
 - Every write is compare-and-set on `approval.status`, so two people pressing at once can't both win.
 - Routes: `POST /paperless/ocr/:paperlessId/approve`, `/reject`, `/unapprove`. CSRF as usual. Run `npm run sitemap`.
 - The entry screen and the details page show the approval status and link to this page.
-- **Blocked until approved** (*builder's call*): Complete entry, Mark as credit note, match to a KashFlow purchase, the KashFlow send, and Mark reviewed for statements — each refused with "Approve it first" in the service, not just hidden. **Still allowed before approval:** change type (a wrongly typed document must be fixed before the right person can approve it), and Not for KashFlow (see the rejected-document rule below).
+- **Blocked until approved** (*builder's call*): Complete entry, Mark as credit note, match to a KashFlow purchase, the KashFlow send, and Mark reviewed for statements — each refused with "Approve it first" in the service, not just hidden. **Still allowed before approval:** change type only (a wrongly typed document must be fixed before the right person can approve it). Not for KashFlow is blocked too.
 
 ### 2. Which emails go out, and when
 
