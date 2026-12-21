@@ -27,6 +27,18 @@
 import publicFeatures from '../mongoose/config/publicFeaturesConfig.js';
 import MODULES from '../mongoose/config/modulesConfig.js';
 import { configKey as moduleKey } from './moduleService.js';
+import { WORDING } from '../mongoose/services/paperless/documentWordingService.js';
+
+const FIELD_LABELS = { subject: 'subject', heading: 'heading', body: 'message', discord: 'Discord post' };
+/** The document notice wording keys, drawn by the settings page as its Wording card. */
+const wordingConfigKeys = () => Object.entries(WORDING).flatMap(([id, notice]) => Object.entries(notice.fields).map(([name, f]) => ({
+  key: f.key,
+  label: `${notice.label.replace(/ \(Discord\)$/, '')}: ${FIELD_LABELS[name]}`,
+  type: name === 'body' ? 'textarea' : 'text',
+  wording: id,
+  field: name,
+  help: 'Blank uses the standard wording. To go back to it after saving, use Go back to the standard wording.',
+})));
 
 const PUBLIC_FEATURE_IDS = publicFeatures.flatMap((g) => g.items.map((i) => i.id)).join(', ');
 
@@ -235,7 +247,7 @@ export const GROUPS = [
     id: 'document-notifications',
     label: 'Document notifications',
     icon: 'bi-bell-fill',
-    description: 'The emails and Discord posts for Paperless documents (migration H6). Shadow mode records what would be sent without sending.',
+    description: 'The emails and Discord posts for documents: who gets them and what they say. Shadow mode records what would be sent without sending.',
     keys: [
       {
         key: 'NOTIFY_MODE', label: 'Mode', type: 'select',
@@ -245,14 +257,15 @@ export const GROUPS = [
         ],
         help: 'Shadow (the default when unset) records what would be sent while Paperless keeps sending. Switch to Live at cutover (H8), the same hour Paperless WF2, 3, 4, 5, 8 and 9 are disabled.',
       },
-      { key: 'NOTIFY_INVOICE_EMAIL', label: 'Purchase invoice email', type: 'email', help: 'Gets each purchase invoice, PDF attached, once its data entry is complete, and again on every Resend.' },
-      { key: 'NOTIFY_STATEMENT_EMAIL', label: 'Supplier statement email', type: 'email', help: 'Gets each supplier statement, PDF attached, the first time it is marked reviewed.' },
+      { key: 'NOTIFY_INVOICE_EMAIL', label: 'Purchase invoice email', type: 'email', help: 'Gets each purchase and subcontractor invoice to approve, PDF attached, when it arrives, and again on Resend.' },
+      { key: 'NOTIFY_STATEMENT_EMAIL', label: 'Supplier statement email', type: 'email', help: 'Gets each supplier statement to approve, PDF attached, when it arrives, and again on Resend.' },
       { key: 'NOTIFY_CREDIT_NOTE_EMAIL', label: 'Credit note email', type: 'email', help: 'Gets each credit note, PDF attached, the first time an invoice is marked as a credit note.' },
       { key: 'DISCORD_WEBHOOK_URL', label: 'Discord webhook URL', type: 'secret', help: 'Where document posts go. Unset: posts are skipped and logged.' },
       { key: 'NOTIFY_SENDER_NAME', label: 'Sender name', type: 'text', help: 'Display name on the document emails and the Discord posts. Blank uses "<short company name> | Documents".' },
-      { key: 'NOTIFY_INVOICE_RECIPIENT_NAME', label: 'Invoice recipient name', type: 'text', help: 'How the Discord post names who got the invoice: "Emailed invoice to <name>". Blank uses the invoice email address.' },
-      { key: 'NOTIFY_STATEMENT_RECIPIENT_NAME', label: 'Statement recipient name', type: 'text', help: 'As above, for "Emailed statement to <name>".' },
+      { key: 'NOTIFY_INVOICE_RECIPIENT_NAME', label: 'Invoice recipient name', type: 'text', help: 'How the Discord posts name who gets the invoices to approve: "Sent … to <name> for approval". Blank uses the invoice email address.' },
+      { key: 'NOTIFY_STATEMENT_RECIPIENT_NAME', label: 'Statement recipient name', type: 'text', help: 'As above, for the statements to approve.' },
       { key: 'NOTIFY_CREDIT_NOTE_RECIPIENT_NAME', label: 'Credit note recipient name', type: 'text', help: 'As above, for "Emailed credit note to <name>".' },
+      ...wordingConfigKeys(),
     ],
   },
   {
