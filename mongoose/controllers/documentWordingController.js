@@ -97,7 +97,9 @@ export const postPreview = async (req, res, next) => {
     let branding = null;
     try { branding = await emailBrandingService.get(); } catch (err) { logger.warn(`[documentWording] branding unavailable: ${err.message}`); }
     res.setHeader('Content-Security-Policy', notificationService.PREVIEW_CSP);
-    res.type('html').send(notifySvc.previewHtml({ noticeId, doc, wording, branding }));
+    const { box, emailHtml } = notifySvc.previewHtml({ noticeId, doc, wording, branding });
+    // A Discord-only notice has no email to show: just the box, on a bare page
+    res.type('html').send(emailHtml || `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Preview</title></head><body style="margin:0;background:#ffffff;">${box}</body></html>`);
   } catch (err) {
     next(err);
   }
