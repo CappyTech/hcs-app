@@ -133,7 +133,9 @@ describe('planDocument / sentNotifications (the H7 table)', () => {
   it('classifies statements, reviewed or not, and leaves bank statements alone', () => {
     assert.deepEqual(sentNotifications(byId(8)), ['statement']);
     assert.equal(planDocument(byId(8), { now }).classify.update.$set.statementReviewed, true);
-    assert.deepEqual(planDocument(byId(9), { now }).classify.update.$set, { classifiedAt: now });
+    const unreviewed = planDocument(byId(9), { now }).classify.update.$set;
+    assert.equal(unreviewed.classifiedAt, now);
+    assert.equal(unreviewed.statementReviewed, undefined);
     const bank = planDocument(byId(10), { now });
     assert.deepEqual([bank.classify, bank.stampClassifiedAt, bank.notifications], [null, false, []]);
   });

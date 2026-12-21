@@ -70,7 +70,7 @@ export function clearTypeCache() {
 export async function changeDocumentType(OcrDocument, paperlessId, typeId, actor, deps = {}, { now = new Date() } = {}) {
   const d = { ...defaultDeps(), ...deps };
   const doc = await OcrDocument.findOne({ paperlessId })
-    .select('paperlessId documentType processingState kashflowPurchaseId kashflowPurchaseNumber deletedInPaperlessAt')
+    .select('paperlessId documentType processingState approval kashflowPurchaseId kashflowPurchaseNumber deletedInPaperlessAt')
     .lean();
   if (!doc) return { ok: false, reason: 'not-found', message: 'Document not found.' };
   if (doc.deletedInPaperlessAt) return { ok: false, reason: 'deleted', message: 'It has been deleted in Paperless.' };
@@ -99,6 +99,12 @@ export async function changeDocumentType(OcrDocument, paperlessId, typeId, actor
       history.push({ field: 'processingState', from: doc.processingState, to: null, action: 'change_type', at: now, by, note: `Type changed to ${target.name}` });
     }
     Object.assign($set, { processingState: null, processingStateChanged: { at: now, by }, classifiedAt: null });
+    // Reclassifying sets the approval afresh. Cleared field by field so the
+    // dotted $set that classification does next never meets a null parent.
+    if (doc.approval?.status) {
+      history.push({ field: 'approval', from: doc.approval.status, to: null, action: 'change_type', at: now, by, note: `Type changed to ${target.name}` });
+    }
+    Object.assign($set, { 'approval.status': null, 'approval.by': null, 'approval.at': null, 'approval.reason': null });
   }
   await OcrDocument.findOneAndUpdate({ paperlessId }, { $set, $push: { processingHistory: { $each: history } } }).lean();
   const classified = keepsState ? null : await classifyDocument(OcrDocument, paperlessId, { now });
@@ -109,6 +115,9 @@ export async function changeDocumentType(OcrDocument, paperlessId, typeId, actor
   // nothing". Record it as Paperless's send, as following a tag does.
   if (classified?.classified && classified.state?.statementReviewed) {
     await d.notify('statement', paperlessId, { source: 'paperless' });
+  }
+  if (classified?.classified && classified.state?.approvalKind) {
+    await d.notify(`approval_request_${classified.state.approvalKind}`, paperlessId, { source: 'app' });
   }
   await refreshTypeCheck(OcrDocument, paperlessId, { now });
 

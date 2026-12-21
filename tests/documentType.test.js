@@ -205,6 +205,7 @@ describe('changing the type', () => {
     assert.deepEqual(d.processingHistory.map((h) => [h.field, h.from, h.to, h.action, h.by?.name]), [
       ['documentType', 'Purchase Invoice', 'Supplier Statement', 'change_type', 'test.admin'],
       ['processingState', 'awaiting_entry', null, 'change_type', 'test.admin'],
+      ['approval', null, 'pending', 'classify', 'system'],
     ]);
     assert.deepEqual(patches().map((c) => c.body), [{ document_type: 2 }]);
     assert.equal(mockPaperlessState().documents.find((x) => x.id === 9001).document_type, 2);
@@ -220,7 +221,47 @@ describe('changing the type', () => {
     // Without the tag it waits for review (or the tag-following job) instead
     const plain = model([{ paperlessId: 9002, documentType: PI, processingState: 'awaiting_entry', classifiedAt: NOW, tags: [] }]);
     await typeSvc.changeDocumentType(plain, 9002, 2, JACK, { ...deps(), notify }, { now: NOW });
-    assert.deepEqual(sent.length, 1);
+    assert.deepEqual(sent.filter(([k]) => k === 'statement').length, 1);
+  });
+
+  describe('approval', () => {
+    const spy = () => { const calls = []; return { calls, notify: async (kind, id, opts) => { calls.push([kind, id, opts.source]); } }; };
+
+    it('typing an untyped upload as an invoice makes it pending and requests approval', async () => {
+      const { calls, notify } = spy();
+      const M = model([{ paperlessId: 9001, documentType: null }]);
+      await typeSvc.changeDocumentType(M, 9001, 1, JACK, { ...deps(), notify }, { now: NOW });
+      assert.equal(M.docs[0].approval.status, 'pending');
+      assert.deepEqual(calls, [['approval_request_invoice', 9001, 'app']]);
+    });
+
+    it('changing PI to SI keeps the approval', async () => {
+      const { calls, notify } = spy();
+      const approval = { status: 'approved', by: { userId: null, name: 'someone' }, at: NOW, reason: null };
+      const M = model([{ paperlessId: 9001, documentType: PI, processingState: 'entered', approval }]);
+      await typeSvc.changeDocumentType(M, 9001, 3, JACK, { ...deps(), notify }, { now: NOW });
+      assert.equal(M.docs[0].approval.status, 'approved');
+      assert.deepEqual(calls, []);
+    });
+
+    it('changing an approved invoice to a statement resets to pending and requests the statement approval', async () => {
+      const { calls, notify } = spy();
+      const approval = { status: 'approved', by: { userId: null, name: 'someone' }, at: NOW, reason: null };
+      const M = model([{ paperlessId: 9001, documentType: PI, processingState: 'awaiting_entry', classifiedAt: NOW, approval }]);
+      await typeSvc.changeDocumentType(M, 9001, 2, JACK, { ...deps(), notify }, { now: NOW });
+      assert.equal(M.docs[0].approval.status, 'pending');
+      assert.deepEqual(calls, [['approval_request_statement', 9001, 'app']]);
+      assert.deepEqual(M.docs[0].processingHistory.filter((h) => h.field === 'approval').map((h) => [h.from, h.to, h.action]),
+        [['approved', null, 'change_type'], [null, 'pending', 'classify']]);
+    });
+
+    it('changing a statement to a bank statement clears approval to null', async () => {
+      const { calls, notify } = spy();
+      const M = model([{ paperlessId: 9001, documentType: STATEMENT, classifiedAt: NOW, approval: { status: 'pending' } }]);
+      await typeSvc.changeDocumentType(M, 9001, 4, JACK, { ...deps(), notify }, { now: NOW });
+      assert.equal(M.docs[0].approval.status, null);
+      assert.deepEqual(calls, []);
+    });
   });
 
   it('an untyped upload typed as an invoice joins Needs Data Entry and gets read', async () => {
