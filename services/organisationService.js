@@ -36,6 +36,55 @@ export function companyNumber() {
   return str('COMPANY_NUMBER');
 }
 
+const REGISTERED_IN = {
+  'england-wales': 'England and Wales',
+  scotland: 'Scotland',
+  'northern-ireland': 'Northern Ireland',
+};
+
+/**
+ * The part of the UK the company is registered in. The setting wins; unset,
+ * it is read from the company number's prefix (Companies House gives Scottish
+ * companies SC/SO/SL/SP/SG and Northern Irish ones NI/R/NC/NL); with no number
+ * at all it is empty rather than a guess.
+ */
+export function registeredIn() {
+  const set = REGISTERED_IN[str('COMPANY_REGISTERED_IN')];
+  if (set) return set;
+  const number = companyNumber().toUpperCase().replace(/\s+/g, '');
+  if (!number) return '';
+  if (/^S[COLPG]/.test(number)) return 'Scotland';
+  if (/^(NI|NC|NL|R\d)/.test(number)) return 'Northern Ireland';
+  return 'England and Wales';
+}
+
+/** Registered office on one line. Falls back to the postal address. Empty when neither is set. */
+export function registeredOffice() {
+  return str('COMPANY_REGISTERED_OFFICE') || companyAddress();
+}
+
+/**
+ * The details UK company law (Companies Act 2006 s.82 and the Trading
+ * Disclosures Regulations 2015) requires on every business email and on the
+ * website: registered name, where it is registered, company number and
+ * registered office. Plain text, one sentence per fact; any fact that is not
+ * set is left out rather than printed blank. Empty when the company has no
+ * name set.
+ */
+export function legalDisclosure() {
+  const name = str('COMPANY_NAME');
+  if (!name) return '';
+  const where = registeredIn();
+  const number = companyNumber();
+  const office = registeredOffice();
+  let first = name;
+  if (where) first += ` is registered in ${where}`;
+  if (number) first += `${where ? ',' : ''} company number ${number}`;
+  const parts = [`${first}.`];
+  if (office) parts.push(`Registered office: ${office.replace(/\.$/, '')}.`);
+  return parts.join(' ');
+}
+
 /** VAT registration number. Empty when unset. */
 export function companyVatNumber() {
   return str('COMPANY_VAT_NUMBER');
@@ -89,6 +138,8 @@ export function viewLocals() {
     companyAddress: companyAddress(),
     companyNumber: companyNumber(),
     companyVatNumber: companyVatNumber(),
+    registeredIn: registeredIn(),
+    registeredOffice: registeredOffice(),
     contactEmail: supportEmail(),
     websiteUrl: websiteUrl(),
     websiteHost: websiteHost(),
@@ -97,5 +148,5 @@ export function viewLocals() {
 
 export default {
   companyName, companyShortName, companyAddress, companyNumber, companyVatNumber, supportEmail, websiteUrl, websiteHost,
-  documentsSenderName, notifyRecipientName, viewLocals,
+  registeredIn, registeredOffice, legalDisclosure, documentsSenderName, notifyRecipientName, viewLocals,
 };

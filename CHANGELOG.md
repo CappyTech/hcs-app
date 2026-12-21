@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.226.0] - 2026-12-21
+
+### Added
+- **Every email carries the company's legal details.** UK company law (Companies Act 2006 s.82 and the Trading Disclosures Regulations 2015) requires the registered name, where the company is registered, its company number and its registered office on every business email. The email shell (`emailLayout.renderDocument`) now ends every message with one line built from the Organisation settings, for example "Example LTD is registered in England and Wales, company number 01234567. Registered office: 1 Example Street, Town, AB1 2CD." It is part of the shell, not the admin-edited branded footer, so no notification type can opt out and no sender can miss it: alerts, password resets, email checks, document notices and project alerts, which skip the branded footer, get it too. The plain-text part gets the same line (`withLegalText`), once, so an outbox replay doesn't repeat it. A fresh install with no company name shows nothing.
+- **Registered office address** (`COMPANY_REGISTERED_OFFICE`) and **Registered in** (`COMPANY_REGISTERED_IN`: England and Wales, Scotland or Northern Ireland) on Settings → Your company → Company details. Unset, the registered office uses the postal address, and where the company is registered is worked out from the company number (SC… Scotland, NI… Northern Ireland, anything else England and Wales); with no number it is left out rather than guessed.
+
+### Changed
+- The website footer now says where the company is registered next to its company number, and shows the registered office, as the same law requires on a company's website.
+
 ## [6.225.0] - 2026-12-21
 
 ### Added

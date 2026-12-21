@@ -220,6 +220,18 @@ function preheaderBlock(preheader) {
 }
 
 /**
+ * The company's legal details (registered name, where it is registered,
+ * company number, registered office) that UK company law requires on every
+ * business email. It is part of the shell itself, not the admin-edited
+ * branded footer, so no email type can opt out of it and no caller can forget
+ * it. Empty when the company has no name set (a fresh install).
+ */
+function legalNote() {
+  const text = org.legalDisclosure();
+  return text ? note(escapeHtml(text)) : '';
+}
+
+/**
  * Wrap content in the responsive document.
  *
  * @param {object}  opts
@@ -260,6 +272,7 @@ ${contentHtml}
         <tr>
           <td style="padding:0 8px;">
 ${afterHtml}
+${legalNote()}
           </td>
         </tr>
       </table>

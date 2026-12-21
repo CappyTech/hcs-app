@@ -6,7 +6,7 @@ import org from '../services/organisationService.js';
 import registry from '../services/configRegistry.js';
 import configService from '../services/configService.js';
 
-const KEYS = ['COMPANY_NAME', 'COMPANY_SHORT_NAME', 'COMPANY_ADDRESS', 'SUPPORTEMAIL', 'COMPANY_WEBSITE_URL', 'NOTIFY_SENDER_NAME',
+const KEYS = ['COMPANY_NAME', 'COMPANY_SHORT_NAME', 'COMPANY_ADDRESS', 'COMPANY_NUMBER', 'COMPANY_REGISTERED_IN', 'COMPANY_REGISTERED_OFFICE', 'SUPPORTEMAIL', 'COMPANY_WEBSITE_URL', 'NOTIFY_SENDER_NAME',
   'NOTIFY_INVOICE_RECIPIENT_NAME', 'NOTIFY_INVOICE_EMAIL', 'NOTIFY_STATEMENT_RECIPIENT_NAME', 'NOTIFY_STATEMENT_EMAIL', 'NOTIFY_CREDIT_NOTE_RECIPIENT_NAME', 'NOTIFY_CREDIT_NOTE_EMAIL'];
 let saved;
 beforeEach(() => {
@@ -45,7 +45,7 @@ describe('organisationService', () => {
     assert.equal(org.documentsSenderName(), 'This company | Documents');
     assert.equal(org.notifyRecipientName('invoice'), 'recipient');
     assert.equal(org.notifyRecipientName('nonsense'), 'recipient');
-    assert.deepEqual(org.viewLocals(), { companyName: '', companyShortName: 'This company', companyAddress: '', companyNumber: '', companyVatNumber: '', contactEmail: '', websiteUrl: '', websiteHost: 'the public website' });
+    assert.deepEqual(org.viewLocals(), { companyName: '', companyShortName: 'This company', companyAddress: '', companyNumber: '', companyVatNumber: '', registeredIn: '', registeredOffice: '', contactEmail: '', websiteUrl: '', websiteHost: 'the public website' });
   });
 
   it('reads the configured values; the short name defaults to the full name', () => {
