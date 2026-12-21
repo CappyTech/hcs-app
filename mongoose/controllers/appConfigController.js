@@ -225,6 +225,9 @@ export const postGroup = async (req, res, next) => {
       // masked secret field would wipe the secret.
       if (value === '') continue;
       if (registry.isSecret(entry.key) && value === MASK) continue;
+      // A box drawn with its saved value (the document notice wording) comes
+      // back on every Save: unchanged, it is not a change
+      if (configStore.has(entry.key) && value === String(configService.get(entry.key, '') ?? '').trim()) continue;
       if (entry.type === 'email' && !EMAIL_RE.test(value)) {
         const msg = `${entry.label}: "${value}" isn't a valid email address, so it wasn't saved. Enter one address, like accounts@example.com.`;
         req.flash('error', msg);
