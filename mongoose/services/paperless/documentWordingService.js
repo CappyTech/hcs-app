@@ -98,7 +98,8 @@ const spec = (noticeId, name) => {
   if (!f) throw new Error(`No wording "${name}" for notice "${noticeId}"`);
   return f;
 };
-const nonBlank = (v) => (v === undefined || v === null ? '' : String(v).trim());
+// Browsers send a multi-line box's line breaks as \r\n; the wording uses \n
+const nonBlank = (v) => (v === undefined || v === null ? '' : String(v).replace(/\r\n?/g, '\n').trim());
 
 /** Every wording config key, in page order. */
 export function wordingKeys() {

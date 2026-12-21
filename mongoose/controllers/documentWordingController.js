@@ -8,6 +8,7 @@
  */
 
 import mdb from '../services/mongooseDatabaseService.js';
+import configStore from '../../services/configStoreService.js';
 import emailBrandingService from '../services/emailBrandingService.js';
 import notificationService from '../../services/notificationService.js';
 import logger from '../../services/loggerService.js';
@@ -63,7 +64,10 @@ export async function wordingView(OcrDocument = mdb.PAPERLESS?.OcrDocument) {
       type: name === 'body' ? 'textarea' : 'text',
       value: wordingSvc.stored(id, name),
       standard: f.standard,
-      stored: Boolean(wordingSvc.stored(id, name)),
+      // Go back only clears what was saved on this page; a value from the
+      // server's environment is shown as such instead
+      stored: configStore.has(f.key),
+      fromServer: !configStore.has(f.key) && Boolean(wordingSvc.stored(id, name)),
     })),
     documents: await docsFor(id),
   })));

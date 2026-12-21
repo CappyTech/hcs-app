@@ -305,7 +305,10 @@ export const postRevert = async (req, res, next) => {
     await configStore.unset(key);
     const now = configService.sourceOf(key);
     logger.info(`[appConfig] ${key} reverted by ${req.session?.user?.username || 'unknown'}; now sourced from ${now}`);
-    req.flash('success', `${key} reverted — it now comes from ${now === 'env' ? 'compose.env' : `its ${now} value`}.`);
+    const entry = group.keys.find((k) => k.key === key);
+    req.flash('success', entry.wording && now !== 'env'
+      ? `${entry.label} is back to the standard wording.`
+      : `${key} reverted — it now comes from ${now === 'env' ? 'compose.env' : `its ${now} value`}.`);
     await renameOneDriveFolders(req, namesBefore);
     res.redirect(`/admin/config/${group.id}`);
   } catch (err) {
