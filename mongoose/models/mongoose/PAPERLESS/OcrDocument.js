@@ -45,7 +45,7 @@ const ChangeStampSchema = new mongoose.Schema({
 
 const ProcessingHistorySchema = new mongoose.Schema({
   // 'entry' rows record a save on the entry screen, 'kashflow' rows a change made to the linked purchase: from/to are null and the note says what changed
-  field: { type: String, enum: ['processingState', 'statementReviewed', 'creditNote', 'excludedReason', 'documentType', 'entry', 'correspondent', 'kashflow'] },
+  field: { type: String, enum: ['processingState', 'statementReviewed', 'creditNote', 'excludedReason', 'documentType', 'entry', 'correspondent', 'kashflow', 'approval'] },
   from: mongoose.Schema.Types.Mixed,
   to: mongoose.Schema.Types.Mixed,
   action: String, // e.g. complete_entry, unlink, reopen_entry, backfill
@@ -126,6 +126,16 @@ const OcrDocumentSchema = new mongoose.Schema({
   deletedInPaperlessAt:   { type: Date, default: null, index: true },
   error: { type: String, default: null },
 
+  // ── Approval (before data entry) ──
+  // null = not approvable (bank statements, untyped). Changed only through
+  // services/paperless/approvalService.js.
+  approval: {
+    status: { type: String, enum: ['pending', 'approved', 'rejected', null], default: null },
+    by:     { type: ActorSchema, default: null },
+    at:     { type: Date, default: null },
+    reason: { type: String, default: null },
+  },
+
   // ── Processing state (H2) ──
   // null = not yet classified (H3 ingest or the H7 backfill sets it). Only
   // Purchase and Subcontractor Invoices ever get a state.
@@ -200,6 +210,7 @@ const OcrDocumentSchema = new mongoose.Schema({
 
 OcrDocumentSchema.index({ 'reading.score': -1 });
 OcrDocumentSchema.index({ 'typeCheck.open': 1 });
+OcrDocumentSchema.index({ 'approval.status': 1 });
 OcrDocumentSchema.index({ 'cisCheck.status': 1 });
 
 export default {
