@@ -4,6 +4,7 @@ import authService from '../../services/authService.js';
 import settings from '../controllers/settingsController.js';
 import connSettings from '../controllers/connectionSettingsController.js';
 import appConfig from '../controllers/appConfigController.js';
+import documentWording from '../controllers/documentWordingController.js';
 import navPreference from '../controllers/navPreferenceController.js';
 import layoutPreference from '../controllers/layoutPreferenceController.js';
 
@@ -12,6 +13,8 @@ import layoutPreference from '../controllers/layoutPreferenceController.js';
 // add when a setting is introduced.
 router.get('/admin/config', authService.ensureRoles('admin'), appConfig.getHub);
 router.get('/admin/config/:group', authService.ensureRoles('admin'), appConfig.getGroup);
+// Before /admin/config/:group, which would otherwise take it as a save
+router.post('/admin/config/document-notifications/preview', authService.ensureRoles('admin'), documentWording.postPreview);
 router.post('/admin/config/:group', authService.ensureRoles('admin'), appConfig.postGroup);
 router.post('/admin/config/:group/adopt', authService.ensureRoles('admin'), appConfig.postAdopt);
 router.post('/admin/config/:group/revert', authService.ensureRoles('admin'), appConfig.postRevert);

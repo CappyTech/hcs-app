@@ -135,4 +135,26 @@ export function unknownFillIns(text) {
   return out;
 }
 
-export default { WORDING, FILL_INS, DISCORD_MAX, wordingKeys, stored, resolve, isEdited, unknownFillIns };
+/** True when a notice has an email (subject, heading, body), not only a Discord post. */
+export const hasEmail = (noticeId) => Boolean(WORDING[noticeId]?.fields?.body);
+
+/** The kind a preview of a notice is built as. */
+export const previewKind = (noticeId) => WORDING[noticeId].kinds[0];
+
+/** A made-up document for previewing a notice when none is chosen. */
+export function sampleDocument(noticeId) {
+  const statement = noticeId === 'statement_approval';
+  return {
+    paperlessId: 0,
+    title: statement ? 'Example statement.pdf' : 'Example invoice.pdf',
+    originalFileName: statement ? 'Example statement.pdf' : 'Example invoice.pdf',
+    correspondent: { name: 'Example Supplier' },
+    documentType: { id: 0, name: statement ? 'Supplier Statement' : 'Purchase Invoice' },
+    created: new Date(),
+  };
+}
+
+/** Sample approver and reason, so the approved and rejected posts read sensibly. */
+export const PREVIEW_EXTRA = { approver: 'Example Approver', reason: 'Example reason' };
+
+export default { WORDING, FILL_INS, DISCORD_MAX, PREVIEW_EXTRA, wordingKeys, stored, resolve, isEdited, unknownFillIns, hasEmail, previewKind, sampleDocument };

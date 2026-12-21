@@ -48,7 +48,7 @@ import org from '../../../services/organisationService.js';
 import emailLayout from '../../../services/emailLayout.js';
 import notificationService from '../../../services/notificationService.js';
 import emailBrandingService from '../emailBrandingService.js';
-import { resolve as resolveWording, DISCORD_MAX } from './documentWordingService.js';
+import wordingSvc, { resolve as resolveWording, DISCORD_MAX } from './documentWordingService.js';
 
 /** Display name on emails and Discord posts (NOTIFY_SENDER_NAME, or "<short name> | Documents"). */
 export const senderName = () => org.documentsSenderName();
@@ -251,6 +251,49 @@ export function buildMessages(kind, doc, { extra = {}, wording = null } = {}) {
   };
 }
 
+/**
+ * The whole email document for a built message: company header and footer
+ * around it, and the automated-message line. The sent email and the settings
+ * preview both use this, so they cannot drift apart. Pure apart from
+ * configuration.
+ */
+export function emailDocumentHtml(messages, branding) {
+  const brand = notificationService.resolveBranding(branding, null);
+  return emailLayout.renderDocument({
+    title: messages.email.subject,
+    contentHtml: `${brand.header}${messages.email.html}${brand.footer}`,
+    afterHtml: notificationService.automatedNoticeHtml(),
+  });
+}
+
+const esc = (s) => emailLayout.escapeHtml(String(s ?? ''));
+
+/**
+ * A standalone preview page for one notice with unsaved wording: a box with
+ * who it goes to, the subject, the attachment, the Discord post and any
+ * {{names}} that are not fill-ins, then the email exactly as it would be sent.
+ * Sends and records nothing. Serve it with notificationService.PREVIEW_CSP.
+ */
+export function previewHtml({ noticeId, doc, wording = null, branding = null }) {
+  const m = buildMessages(wordingSvc.previewKind(noticeId), doc, { extra: wordingSvc.PREVIEW_EXTRA, wording });
+  const withEmail = wordingSvc.hasEmail(noticeId) && m.email;
+  const typed = Object.keys(wordingSvc.WORDING[noticeId].fields).map((f) => wordingSvc.resolve(noticeId, f, wording)).join('\n');
+  const unknown = wordingSvc.unknownFillIns(typed);
+  const row = (label, value) => `<tr><td style="padding:2px 12px 2px 0;color:#6b7280;vertical-align:top;white-space:nowrap;">${esc(label)}</td><td style="padding:2px 0;">${value}</td></tr>`;
+  const rows = [
+    withEmail ? row('To', esc(m.email.to || '(not set)')) : '',
+    withEmail ? row('Subject', esc(m.email.subject)) : '',
+    withEmail ? row('Attached', `PDF attached: ${esc(doc.originalFileName || `${doc.title || doc.paperlessId}.pdf`)}`) : '',
+    m.discord ? row('Discord', esc(m.discord.content)) : '',
+  ].join('');
+  const warnings = unknown.map((n) => `<p style="margin:6px 0 0;color:#b45309;">⚠ {{${esc(n)}}} isn't a fill-in, so it will be sent as written.</p>`).join('');
+  const box = `<div style="font-family:Arial,sans-serif;font-size:13px;line-height:18px;max-width:600px;margin:12px auto;padding:10px 14px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;color:#111827;"><table role="presentation" style="border-collapse:collapse;">${rows}</table>${warnings}</div>`;
+  if (!withEmail) {
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Preview</title></head><body style="margin:0;background:#ffffff;">${box}</body></html>`;
+  }
+  return emailDocumentHtml(m, branding).replace(/<body([^>]*)>/i, (tag) => `${tag}${box}`);
+}
+
 const defaultDeps = () => ({
   NotificationLog: mdb.PAPERLESS?.NotificationLog,
   OcrDocument: mdb.PAPERLESS?.OcrDocument,
@@ -291,14 +334,9 @@ async function deliver(messages, doc, d, { mode, only = null }) {
         const filename = doc.originalFileName || `${doc.title || doc.paperlessId}.pdf`;
         let branding = null;
         try { branding = await d.getBranding(); } catch (err) { logger.warn(`Document email branding unavailable, using defaults: ${err.message}`); }
-        const brand = notificationService.resolveBranding(branding, null);
         const btn = messages.email.button;
         const text = btn && btn.url ? `${messages.email.text}\n\n${btn.text}: ${btn.url}` : messages.email.text;
-        const html = emailLayout.renderDocument({
-          title: messages.email.subject,
-          contentHtml: `${brand.header}${messages.email.html}${brand.footer}`,
-          afterHtml: notificationService.automatedNoticeHtml(),
-        });
+        const html = emailDocumentHtml(messages, branding);
         const res = await d.sendMail({
           to,
           subject: messages.email.subject,
@@ -442,5 +480,5 @@ export async function historyFor(NotificationLog, paperlessId) {
 }
 
 export default {
-  senderName, bodyToParagraphsHtml, MAX_ATTEMPTS, KINDS, notifyMode, placeholders, fill, buildMessages, notify, notifySafely, retryFailed, historyFor,
+  senderName, bodyToParagraphsHtml, emailDocumentHtml, previewHtml, MAX_ATTEMPTS, KINDS, notifyMode, placeholders, fill, buildMessages, notify, notifySafely, retryFailed, historyFor,
 };

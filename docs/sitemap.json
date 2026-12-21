@@ -2076,6 +2076,15 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/admin/config/document-notifications/preview",
+      "access": "roles",
+      "roles": [
+        "admin"
+      ],
+      "source": "settingsRoutes.js"
+    },
+    {
       "method": "GET",
       "path": "/admin/config/graph",
       "access": "roles",
