@@ -5,6 +5,7 @@
  * so a document opened and saved without being completed stays where it is
  * (PB-11). Each mirrors a Paperless saved view:
  *
+ *   needs-approval  invoices + statements pending or rejected approval
  *   needs-entry  view 12  PI/SI, state awaiting_entry, no exclusion reason  (PB-3)
  *   ready        view 4   state entered, no exclusion reason                (PB-7)
  *   statements   view 13  Supplier Statement, not yet reviewed              (PB-10)
@@ -24,12 +25,27 @@ const invoiceTypes = () => ({
 });
 
 export const QUEUES = {
+  'needs-approval': {
+    label: 'Needs Approval',
+    icon: 'bi-check2-square',
+    description: 'Invoices and statements waiting for someone to approve them before data entry. Rejected ones stay here, flagged, until they are approved or deleted in Paperless.',
+    empty: 'Nothing is waiting for approval.',
+    // Keyed on approval.status, never on `approval` itself (it can be stored as an all-null object)
+    filter: () => ({
+      $or: [...invoiceTypes().$or, ...documentTypeQuery('supplierStatement').$or],
+      'approval.status': { $in: ['pending', 'rejected'] },
+      excludedReason: null,
+      ...NOT_DELETED,
+    }),
+    // 'pending' < 'rejected', so rejected ones sort last
+    sort: { 'approval.status': 1, added: 1, paperlessId: 1 },
+  },
   'needs-entry': {
     label: 'Needs Data Entry',
     icon: 'bi-pencil-square',
     description: 'Purchase and subcontractor invoices waiting for their details to be entered.',
     empty: 'Nothing is waiting for data entry.',
-    filter: () => ({ ...invoiceTypes(), processingState: 'awaiting_entry', excludedReason: null, ...NOT_DELETED }),
+    filter: () => ({ ...invoiceTypes(), processingState: 'awaiting_entry', 'approval.status': 'approved', excludedReason: null, ...NOT_DELETED }),
   },
   ready: {
     label: 'Ready for KashFlow',
@@ -44,7 +60,7 @@ export const QUEUES = {
     description: 'Supplier statements nobody has reviewed yet.',
     empty: 'No supplier statements are waiting for review.',
     // classifiedAt: a statement nobody has classified yet is not 'unreviewed'
-    filter: () => ({ ...documentTypeQuery('supplierStatement'), classifiedAt: { $ne: null }, statementReviewed: { $ne: true }, ...NOT_DELETED }),
+    filter: () => ({ ...documentTypeQuery('supplierStatement'), classifiedAt: { $ne: null }, 'approval.status': 'approved', statementReviewed: { $ne: true }, ...NOT_DELETED }),
   },
   'check-type': {
     label: 'Check the type',
@@ -91,7 +107,7 @@ const LIST_FIELDS = 'paperlessId title correspondent documentType added created 
   + ' reading.fields.invoiceNumber.value reading.fields.invoiceTotal.value reading.hasText reading.score reading.lineCount reading.linesAddUp reading.error'
   + ' typeCheck.concern typeCheck.open'
   // Our CIS deduction against KashFlow's (cisCheckService)
-  + ' cisAtSend cisCheck lastSentAt'
+  + ' cisAtSend cisCheck lastSentAt approval'
   // The statement set against KashFlow (statementReadingService)
   + ' statement.summaryText statement.error statement.reconciliation.summary.status';
 
@@ -117,7 +133,7 @@ export async function loadQueue(OcrDocument, key, { page = 1, pageSize = 50, now
   const order = QUEUE_SORTS[sort] ? sort : 'oldest';
   const [docs, countEntries, unclassified] = await Promise.all([
     OcrDocument.find(filter)
-      .sort(QUEUE_SORTS[order])
+      .sort(order === 'oldest' && QUEUES[key].sort ? QUEUES[key].sort : QUEUE_SORTS[order])
       .skip((page - 1) * pageSize)
       .limit(pageSize)
       .select(LIST_FIELDS)

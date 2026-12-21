@@ -200,7 +200,9 @@ describe('changing the type', () => {
     assert.deepEqual(d.documentType, STATEMENT);
     assert.equal(d.processingState, null);
     assert.ok(d.classifiedAt, 'classified again as a statement');
-    assert.deepEqual(M.docs.filter(sift(queues.queueFilter('statements'))).map((x) => x.paperlessId), [9001]);
+    // a statement waits for approval before it is in Statements to Review
+    assert.deepEqual(M.docs.filter(sift(queues.queueFilter('needs-approval'))).map((x) => x.paperlessId), [9001]);
+    assert.deepEqual(M.docs.filter(sift(queues.queueFilter('statements'))), []);
     assert.deepEqual(M.docs.filter(sift(queues.queueFilter('needs-entry'))), []);
     assert.deepEqual(d.processingHistory.map((h) => [h.field, h.from, h.to, h.action, h.by?.name]), [
       ['documentType', 'Purchase Invoice', 'Supplier Statement', 'change_type', 'test.admin'],
