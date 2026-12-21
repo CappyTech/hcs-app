@@ -13,6 +13,61 @@ import notificationService from '../../services/notificationService.js';
 import logger from '../../services/loggerService.js';
 import wordingSvc from '../services/paperless/documentWordingService.js';
 import notifySvc from '../services/paperless/documentNotifyService.js';
+import { documentTypeQuery } from '../config/paperlessTypesConfig.js';
+
+/** Which documents each notice is previewed with: their Paperless types. */
+const PREVIEW_TYPES = {
+  invoice_approval: ['purchaseInvoice', 'subcontractorInvoice'],
+  credit_note: ['purchaseInvoice', 'subcontractorInvoice'],
+  statement_approval: ['supplierStatement'],
+};
+const RECENT = 10;
+
+/** The last few documents of the given types (any type when none), newest first; [] on any failure. */
+async function recentDocuments(OcrDocument, typeKeys) {
+  if (!OcrDocument) return [];
+  try {
+    const filter = { deleted: { $ne: true } };
+    if (typeKeys) filter.$or = typeKeys.flatMap((k) => documentTypeQuery(k).$or);
+    const rows = await OcrDocument.find(filter).sort({ added: -1, paperlessId: -1 }).limit(RECENT).select('paperlessId title').lean();
+    return (rows || []).map((d) => ({ paperlessId: d.paperlessId, title: d.title || `Document ${d.paperlessId}` }));
+  } catch (err) {
+    logger.warn(`[documentWording] recent documents unavailable: ${err.message}`);
+    return [];
+  }
+}
+
+/**
+ * What the Wording card on the Document notifications page draws: each
+ * notice with its boxes (saved value, standard wording, whether saved), an
+ * Edited badge, and the recent documents it can be previewed with.
+ */
+export async function wordingView(OcrDocument = mdb.PAPERLESS?.OcrDocument) {
+  const anyType = recentDocuments(OcrDocument, null);
+  const byType = {};
+  const docsFor = (id) => {
+    const types = PREVIEW_TYPES[id];
+    if (!types) return anyType;
+    const k = types.join(',');
+    byType[k] ||= recentDocuments(OcrDocument, types);
+    return byType[k];
+  };
+  return Promise.all(Object.entries(wordingSvc.WORDING).map(async ([id, notice]) => ({
+    id,
+    label: notice.label,
+    edited: Object.keys(notice.fields).some((f) => wordingSvc.isEdited(id, f)),
+    fields: Object.entries(notice.fields).map(([name, f]) => ({
+      key: f.key,
+      field: name,
+      label: { subject: 'Subject', heading: 'Heading', body: 'Message', discord: 'Discord post' }[name],
+      type: name === 'body' ? 'textarea' : 'text',
+      value: wordingSvc.stored(id, name),
+      standard: f.standard,
+      stored: Boolean(wordingSvc.stored(id, name)),
+    })),
+    documents: await docsFor(id),
+  })));
+}
 
 /** The chosen document, or a made-up one when none is chosen or it can't be found. */
 async function previewDocument(noticeId, raw) {
@@ -48,4 +103,4 @@ export const postPreview = async (req, res, next) => {
   }
 };
 
-export default { postPreview };
+export default { postPreview, wordingView };
