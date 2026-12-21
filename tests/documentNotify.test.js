@@ -790,7 +790,7 @@ describe('branded document emails', () => {
   });
 });
 
-// ── Review fixes (6.226.0) ──────────────────────────────────────────
+// ── Review fixes (6.227.0) ──────────────────────────────────────────
 
 describe('approval notice safeguards', () => {
   const saved = { url: process.env.DISCORD_WEBHOOK_URL, inv: process.env.NOTIFY_INVOICE_EMAIL };

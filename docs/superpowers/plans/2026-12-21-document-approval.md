@@ -1,4 +1,4 @@
-# Document Approval (6.226.0) Implementation Plan
+# Document Approval (6.227.0) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Release: hcs-app **6.226.0** (MINOR), `package.json` + `CHANGELOG.md` entry in the final task.
+- Release: hcs-app **6.227.0** (MINOR), `package.json` + `CHANGELOG.md` entry in the final task.
 - Approvable types: Purchase Invoice, Subcontractor Invoice, Supplier Statement only. Bank statements, remittances, untyped: `approval` null.
 - `approval.status` ∈ `'pending' | 'approved' | 'rejected' | null`; `reason` required for rejected; every decision appended to `processingHistory` with `field: 'approval'`.
 - Who may decide: Documents `approve` (`rbac.hasGroup(user, 'documents', 'approve')`) or admin, or a user whose email equals (case-insensitive, comma lists split) `NOTIFY_INVOICE_EMAIL` (invoices) / `NOTIFY_STATEMENT_EMAIL` (statements).
@@ -218,12 +218,12 @@
 ### Task 8: Release
 
 **Files:**
-- Modify: `package.json` (`"version": "6.226.0"`), `package-lock.json` (version field), `CHANGELOG.md`
-- Modify: `PAPERLESS-MIGRATION.md` (§0a: add a short "Approval step (6.226.0)" decision note pointing at the spec)
+- Modify: `package.json` (`"version": "6.227.0"`), `package-lock.json` (version field), `CHANGELOG.md`
+- Modify: `PAPERLESS-MIGRATION.md` (§0a: add a short "Approval step (6.227.0)" decision note pointing at the spec)
 
 - [ ] **Step 1:** Add the CHANGELOG entry at the top:
   ```
-  ## [6.226.0] - 2026-12-21
+  ## [6.227.0] - 2026-12-21
 
   ### Added
   - Approval step for purchase invoices, subcontractor invoices and supplier statements: a Needs Approval queue and an approval page with Approve and Reject (with a reason). Rejected documents stay in Needs Approval, flagged, until approved or deleted in Paperless.
@@ -235,4 +235,4 @@
   - The invoice email after data entry and the statement email after review are replaced by the approval request; Resend re-sends the approval request.
   ```
 - [ ] **Step 2:** Run `npm test` — expect all tests to pass (fix any failures before continuing).
-- [ ] **Step 3:** Run `git status` — expect only the intended files; commit `chore: release 6.226.0`.
+- [ ] **Step 3:** Run `git status` — expect only the intended files; commit `chore: release 6.227.0`.
