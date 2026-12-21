@@ -128,7 +128,8 @@ describe('picking a value off the PDF', () => {
 });
 
 describe('entry screen hooks for lines, checks and picking', () => {
-  const view = read('mongoose/views/tailwindcss/paperless/entry.ejs');
+  // The PDF viewer (and its pick status bar) is a partial shared with the approval page
+  const view = read('mongoose/views/tailwindcss/paperless/entry.ejs') + read('mongoose/views/tailwindcss/partials/_pdfViewer.ejs');
   it('has the elements document-suggestions.js looks for', () => {
     for (const hook of ['data-lines', 'data-line="<%= i %>"', 'data-line-label', 'id="suggest-fill-lines"', 'data-suggest-checks', 'data-suggest-disagree', 'id="pdf-pick-status"', 'data-values-source=', 'data-clear-entry', 'data-remove-line']) {
       assert.ok(view.includes(hook), hook);

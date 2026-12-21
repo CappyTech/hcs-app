@@ -1,0 +1,100 @@
+<link rel="stylesheet" href="/resources/vendor/pdfjs/pdf_viewer.css">
+<div class="hcs-page">
+  <%
+    const _fmt = (d) => d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Europe/London' }) : '';
+    const _day = (d) => d ? new Date(d).toLocaleDateString('en-GB', { timeZone: 'Europe/London' }) : '—';
+    const _money = (n) => (n == null || n === '' || Number.isNaN(Number(n))) ? '—' : new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(Number(n));
+    const _status = doc.approval?.status || null;
+    const _by = doc.approval?.by?.name || 'someone';
+    const _row = 'flex justify-between gap-3 text-sm py-1 border-b border-gray-100 dark:border-gray-700 last:border-0';
+    const _label = 'text-gray-500 dark:text-gray-400';
+    const _head = 'font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400';
+    const _csrf = typeof csrfToken !== 'undefined' ? csrfToken : '';
+  %>
+  <%- include('../partials/_page-header', { pageHeader: {
+    title,
+    introHtml: `<span class="font-mono text-xs">#${doc.paperlessId}</span>`,
+    crumbs: [{ label: 'Queues', href: '/paperless/queues' }, { label: 'Needs Approval', href: '/paperless/queues/needs-approval' }],
+    actions: [
+      { href: `/paperless/ocr/${doc.paperlessId}`, label: 'Details', icon: 'bi-info-circle' },
+    ],
+  } }) %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-7 lg:sticky lg:top-20 self-start">
+      <%- include('../partials/_pdfViewer') %>
+    </div>
+
+    <div class="lg:col-span-5 space-y-4">
+      <section class="hcs-card p-4 space-y-2" data-approval-status>
+        <h2 class="<%= _head %>">Approval</h2>
+        <% if (_status === 'approved') { %>
+          <p class="text-sm text-green-700 dark:text-green-300"><i class="bi bi-check-circle-fill"></i> Approved by <%= _by %> at <%= _fmt(doc.approval.at) %></p>
+        <% } else if (_status === 'rejected') { %>
+          <p class="text-sm text-red-700 dark:text-red-300"><i class="bi bi-x-circle-fill"></i> Rejected by <%= _by %> at <%= _fmt(doc.approval.at) %>: <%= doc.approval.reason %></p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Delete it in Paperless once it's dealt with.</p>
+        <% } else { %>
+          <p class="text-sm text-amber-700 dark:text-amber-300"><i class="bi bi-hourglass-split"></i> Pending</p>
+        <% } %>
+      </section>
+
+      <section class="hcs-card p-4" data-approval-facts>
+        <h2 class="<%= _head %> mb-2">What it is</h2>
+        <div class="<%= _row %>"><span class="<%= _label %>">Supplier</span><span><%= doc.correspondent?.name || '—' %></span></div>
+        <div class="<%= _row %>"><span class="<%= _label %>">Type</span><span><%= doc.documentType?.name || '—' %></span></div>
+        <div class="<%= _row %>"><span class="<%= _label %>">Document date</span><span><%= _day(doc.created) %></span></div>
+        <% if (kind === 'invoice' && values) { %>
+          <div class="<%= _row %>"><span class="<%= _label %>">Invoice number</span><span><%= values.invoiceNumber || doc.reading?.fields?.invoiceNumber?.value || '—' %></span></div>
+          <div class="<%= _row %>"><span class="<%= _label %>">Goods</span><span><%= _money(values.totalGoods) %></span></div>
+          <div class="<%= _row %>"><span class="<%= _label %>">VAT</span><span><%= _money(values.totalVat) %></span></div>
+          <div class="<%= _row %>"><span class="<%= _label %>">Total</span><span><%= _money(values.invoiceTotal) %></span></div>
+        <% } else if (kind === 'statement') { %>
+          <div class="<%= _row %>"><span class="<%= _label %>">Statement</span><span><%= statement?.summaryText || 'Not read yet' %></span></div>
+        <% } %>
+      </section>
+
+      <% if (legal && legal.length) { %>
+        <section class="hcs-card p-4 space-y-2" data-checks>
+          <h2 class="<%= _head %>">Checks</h2>
+          <% legal.forEach((c) => { %>
+            <div class="border rounded-xl p-3 text-xs border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300">
+              <p class="font-medium"><i class="bi bi-exclamation-triangle-fill"></i> <%= c %></p>
+            </div>
+          <% }) %>
+        </section>
+      <% } %>
+
+      <% if (canDecide && _status !== 'approved') { %>
+        <section class="hcs-card p-4 space-y-3" data-approval-actions>
+          <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/approve">
+            <%- include('../partials/csrfHidden') %>
+            <button type="submit" class="hcs-btn hcs-btn-primary"><i class="bi bi-check-lg"></i> Approve</button>
+          </form>
+          <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/reject" class="space-y-2">
+            <%- include('../partials/csrfHidden') %>
+            <label for="reject-reason" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Why is it rejected?</label>
+            <textarea id="reject-reason" name="reason" rows="3" required class="w-full px-2 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"></textarea>
+            <button type="submit" class="hcs-btn hcs-btn-danger"><i class="bi bi-x-lg"></i> Reject</button>
+          </form>
+        </section>
+      <% } else if (!canDecide && _status !== 'approved') { %>
+        <p class="text-xs text-gray-500 dark:text-gray-400">You can look at this document, but only someone with Documents approve, or the person it was sent to, can approve or reject it.</p>
+      <% } %>
+
+      <% if (_status === 'approved' && canUndo) { %>
+        <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/unapprove">
+          <%- include('../partials/csrfHidden') %>
+          <button type="submit" class="hcs-btn hcs-btn-secondary"><i class="bi bi-arrow-counterclockwise"></i> Undo approval</button>
+        </form>
+      <% } %>
+
+      <% if (canManage && ['pending', 'rejected'].includes(_status)) { %>
+        <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/resend-invoice">
+          <%- include('../partials/csrfHidden') %>
+          <button type="submit" class="hcs-btn hcs-btn-secondary"><i class="bi bi-envelope"></i> Resend approval request</button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</div>
+<script type="module" src="/resources/js/document-viewer.js"></script>
