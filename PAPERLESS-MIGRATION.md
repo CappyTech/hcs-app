@@ -105,6 +105,8 @@ Agreed with Jack on 2 Oct 2026, filling gaps this document didn't cover.
    - Header: `Authorization` = `Bearer <the secret>`
 3. Check it: upload a test document and confirm it appears in hcs-app with a state, or that the request shows in the hcs-app log. The `paperless-ingest-reconcile` job (every 15 minutes, on `/admin/jobs`) picks up anything the webhook misses.
 
+- **Approval step (6.226.0).** Purchase invoices, subcontractor invoices and supplier statements are approved on a preview page before data entry or review; existing documents count as approved. The approval request email replaces the invoice email after data entry and the statement email after review, and notices link to hcs-app rather than the Paperless UI. See `docs/superpowers/specs/2026-12-21-document-approval-design.md`.
+
 ### 0c. Running the H7 backfill (⏸ Jack)
 
 Inside the hcs-app container on server2:
