@@ -199,3 +199,47 @@ describe('decide', () => {
     assert.equal(APPROVAL_TRANSITIONS.unapprove.to, 'pending');
   });
 });
+
+describe('approval backfill (one-off)', () => {
+  const makeDeps = (done) => {
+    const calls = { updates: [], records: [] };
+    return {
+      calls,
+      deps: {
+        OcrDocument: { updateMany: async (filter, update) => { calls.updates.push({ filter, update }); return { modifiedCount: 3 }; } },
+        jobState: {
+          get: async () => (done ? { lastOutcome: 'ok' } : null),
+          record: async (name, data) => { calls.records.push({ name, data }); },
+        },
+        now: new Date('2026-12-21T10:00:00Z'),
+      },
+    };
+  };
+
+  it('first run approves classified approvable documents with no approval, and records itself', async () => {
+    const { backfillApprovals, JOB_NAME } = await import('../mongoose/services/paperless/approvalBackfillMigration.js');
+    const { calls, deps } = makeDeps(false);
+    const r = await backfillApprovals(deps);
+    assert.deepEqual(r, { approved: 3 });
+    assert.equal(calls.updates.length, 1);
+    const { filter, update } = calls.updates[0];
+    const text = JSON.stringify(filter);
+    assert.ok(text.includes('"documentType.id":1') && text.includes('"documentType.id":2') && text.includes('"documentType.id":3'));
+    assert.ok(!text.includes('"documentType.id":4'));
+    assert.ok(text.includes('processingState') && text.includes('classifiedAt') && text.includes('approval'));
+    assert.equal(update.$set['approval.status'], 'approved');
+    assert.equal(update.$set['approval.reason'], 'Before approval existed');
+    assert.equal(update.$set['approval.by'].name, 'system');
+    assert.equal(update.$push.processingHistory.field, 'approval');
+    assert.equal(update.$push.processingHistory.to, 'approved');
+    assert.deepEqual(calls.records, [{ name: JOB_NAME, data: { outcome: 'ok', result: { approved: 3 } } }]);
+  });
+
+  it('a second run, once recorded ok, touches nothing', async () => {
+    const { backfillApprovals } = await import('../mongoose/services/paperless/approvalBackfillMigration.js');
+    const { calls, deps } = makeDeps(true);
+    assert.equal(await backfillApprovals(deps), null);
+    assert.equal(calls.updates.length, 0);
+    assert.equal(calls.records.length, 0);
+  });
+});
