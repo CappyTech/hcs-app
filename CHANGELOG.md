@@ -2,6 +2,16 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.228.0] - 2026-12-21
+
+### Added
+- Wording for the document emails and Discord posts on Settings → Document notifications. Each approval request, the credit note email and each Discord post has its own boxes (subject, heading, message, Discord post), with the standard wording shown in grey, buttons to add fill-ins like {{filename}}, an Edited badge and "Go back to the standard wording".
+- A preview beside the boxes that shows the unsaved wording on a recent document or a made-up one, as the email would arrive, with who it goes to, the attachment and the Discord post. A fill-in that doesn't exist is marked ⚠ there. Nothing is sent.
+
+### Changed
+- The help on the Document notifications page now describes the approval emails rather than the emails sent after data entry and review.
+- A Discord post longer than Discord allows is cut short instead of failing.
+
 ## [6.227.1] - 2026-12-21
 
 ### Removed
