@@ -8,6 +8,7 @@ import webhookCtrl from '../controllers/paperlessWebhookController.js';
 import queueCtrl from '../controllers/documentQueueController.js';
 import typeCtrl from '../controllers/documentTypeController.js';
 import entryCtrl from '../controllers/documentEntryController.js';
+import approvalCtrl from '../controllers/documentApprovalController.js';
 import readingCtrl from '../controllers/documentReadingController.js';
 import shadowCtrl from '../controllers/shadowReportController.js';
 import mailRuleCtrl from '../controllers/mailRuleController.js';
@@ -67,6 +68,12 @@ router.post("/paperless/ocr/:paperlessId/credit-note", ...docs("edit"), entryCtr
 router.post("/paperless/ocr/:paperlessId/not-for-kashflow", ...docs("edit"), entryCtrl.postNotForKashflow);
 router.post("/paperless/ocr/:paperlessId/reopen", ...docs("approve"), entryCtrl.postReopen);
 router.post("/paperless/ocr/:paperlessId/resend-invoice", ...docs("manage"), entryCtrl.postResendInvoice);
+// Approval: anyone with view sees the page; the controller lets only those who
+// may decide (Documents approve, admin, or the configured recipient) act.
+router.get("/paperless/ocr/:paperlessId/approve", ...docs("view"), approvalCtrl.getApprove);
+router.post("/paperless/ocr/:paperlessId/approve", ...docs("view"), approvalCtrl.postApprove);
+router.post("/paperless/ocr/:paperlessId/reject", ...docs("view"), approvalCtrl.postReject);
+router.post("/paperless/ocr/:paperlessId/unapprove", ...docs("approve"), approvalCtrl.postUnapprove);
 router.post("/paperless/ocr/:paperlessId/reviewed", ...docs("edit"), entryCtrl.postReviewed);
 router.post("/paperless/ocr/:paperlessId/statement-check", ...docs("edit"), entryCtrl.postStatementCheck);
 router.post("/paperless/ocr/:paperlessId/statement-layout", ...docs("edit"), entryCtrl.postStatementLayout);

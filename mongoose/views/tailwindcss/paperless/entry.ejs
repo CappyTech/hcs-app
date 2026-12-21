@@ -359,24 +359,7 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
 
     <%# ── Document ── %>
     <div class="<%= COLS.doc %> lg:sticky lg:top-20 space-y-3">
-      <div class="hcs-card">
-        <div class="flex items-center gap-2 px-4 py-2 border-b border-gray-100 dark:border-gray-700">
-          <h2 class="font-semibold text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400 mr-auto">Document</h2>
-          <button type="button" id="pdf-highlights-toggle" hidden aria-pressed="true" title="Boxes around what hcs-app read off the document" class="hcs-highlights-toggle text-xs px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 mr-2"><i class="bi bi-bounding-box"></i> Highlights</button>
-          <button type="button" id="pdf-zoom-out" class="text-xs px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800" aria-label="Zoom out"><i class="bi bi-zoom-out"></i></button>
-          <span id="pdf-zoom-label" class="text-xs text-gray-500 w-10 text-center">100%</span>
-          <button type="button" id="pdf-zoom-in" class="text-xs px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800" aria-label="Zoom in"><i class="bi bi-zoom-in"></i></button>
-          <button type="button" id="pdf-zoom-fit" class="text-xs px-2 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800">Fit</button>
-        </div>
-        <%# Floats over the top of the document, so the page doesn't move under the pointer %>
-        <div class="relative">
-          <div id="pdf-pick-status" hidden role="status" class="absolute inset-x-0 top-0 z-10 shadow-sm flex items-center gap-2 px-4 py-1.5 text-xs bg-blue-50 dark:bg-blue-950 text-blue-800 dark:text-blue-100 border-b border-blue-100 dark:border-blue-700"></div>
-          <div id="pdf-viewer" data-src="/paperless/ocr/<%= doc.paperlessId %>/file" class="bg-gray-100 dark:bg-gray-800 rounded-b-2xl p-3 h-[70vh] lg:h-[calc(100vh-9rem)] overflow-auto">
-            <p id="pdf-status" class="text-sm text-gray-500 dark:text-gray-400 p-4 text-center">Loading document…</p>
-            <div id="pdf-pages"></div>
-          </div>
-        </div>
-      </div>
+      <%- include('../partials/_pdfViewer') %>
 
       <details class="hcs-card">
         <summary class="cursor-pointer px-4 py-2 font-semibold text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">OCR text</summary>

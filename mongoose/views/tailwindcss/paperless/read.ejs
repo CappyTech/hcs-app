@@ -47,6 +47,8 @@
     const _badges = [];
     if (_state) _badges.push(`<span class="${_pill} ${_tone[_state.tone]}" data-state-badge>${_esc(_state.label)}</span>`);
     if (doc.kashflowPurchaseNumber) _badges.push(`<span class="${_pill} ${_tone.green}">Purchase #${_esc(doc.kashflowPurchaseNumber)}</span>`);
+    const _ap = doc.approval?.status || null;
+    if (_ap) _badges.push(`<span class="${_pill} ${_tone[_ap === 'approved' ? 'green' : _ap === 'rejected' ? 'red' : 'amber']}" data-approval-badge>${_ap === 'approved' ? 'Approved' : _ap === 'rejected' ? 'Rejected' : 'Waiting for approval'}${doc.approval?.by?.name && _ap !== 'pending' ? ` by ${_esc(doc.approval.by.name)}` : ''}</span>`);
     if (hasDrift) _badges.push(`<span class="${_pill} ${_tone.amber}">Paperless field out of sync</span>`);
   %>
   <%- include('../partials/_page-header', { pageHeader: {
@@ -57,6 +59,7 @@
       ? [{ label: 'Queues', href: '/paperless/queues' }, { label: _queue.label, href: `/paperless/queues/${_queue.key}` }]
       : [{ label: 'All documents', href: '/paperless/ocr' }],
     actions: [
+      _ap ? { href: `/paperless/ocr/${doc.paperlessId}/approve`, label: 'Approval page', icon: 'bi-check2-square' } : null,
       { href: `/paperless/ocr/${doc.paperlessId}/entry`, label: 'Data entry', icon: 'bi-pencil-square', kind: 'primary' },
       { href: `/paperless/ocr/${doc.paperlessId}/draft`, label: /subcontract/i.test(doc.documentType?.name || '') ? 'Subcontractor Invoice Draft' : 'Purchase Draft', icon: 'bi-receipt' },
       { href: `/paperless/ocr/${doc.paperlessId}/match`, label: 'Match Purchase', icon: 'bi-link-45deg' },

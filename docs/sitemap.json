@@ -23899,6 +23899,40 @@
       "source": "paperlessRoutes.js"
     },
     {
+      "method": "GET",
+      "path": "/paperless/ocr/:paperlessId/approve",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director",
+        "officeManager"
+      ],
+      "groups": [
+        {
+          "group": "documents",
+          "level": "view"
+        }
+      ],
+      "source": "paperlessRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/paperless/ocr/:paperlessId/approve",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director",
+        "officeManager"
+      ],
+      "groups": [
+        {
+          "group": "documents",
+          "level": "view"
+        }
+      ],
+      "source": "paperlessRoutes.js"
+    },
+    {
       "method": "POST",
       "path": "/paperless/ocr/:paperlessId/credit-note",
       "access": "roles",
@@ -24163,6 +24197,23 @@
     },
     {
       "method": "POST",
+      "path": "/paperless/ocr/:paperlessId/reject",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director",
+        "officeManager"
+      ],
+      "groups": [
+        {
+          "group": "documents",
+          "level": "view"
+        }
+      ],
+      "source": "paperlessRoutes.js"
+    },
+    {
+      "method": "POST",
       "path": "/paperless/ocr/:paperlessId/remove",
       "access": "roles",
       "roles": [
@@ -24373,6 +24424,22 @@
         {
           "group": "documents",
           "level": "edit"
+        }
+      ],
+      "source": "paperlessRoutes.js"
+    },
+    {
+      "method": "POST",
+      "path": "/paperless/ocr/:paperlessId/unapprove",
+      "access": "roles",
+      "roles": [
+        "admin",
+        "director"
+      ],
+      "groups": [
+        {
+          "group": "documents",
+          "level": "approve"
         }
       ],
       "source": "paperlessRoutes.js"
