@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.223.4] - 2026-12-21
+
+### Fixed
+- Holiday notice showed "Invalid date" for the period and return day: it re-read the holiday's dates, which already come as words ("21st December 2026"), as dates. It now prints them as they are, and the holiday service gives the day you're back as well.
+
 ## [6.223.3] - 2026-12-18
 
 ### Fixed

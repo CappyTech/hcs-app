@@ -34,7 +34,8 @@ async function companyHolidayRun(entry) {
   return { _id: byDay.get(start)._id, start: new Date(start), end: new Date(end) };
 }
 
-// Display format for holiday dates, tolerant of Date objects and strings
+// Display format for holiday dates, tolerant of Date objects and strings.
+// isDateHoliday gives its dates in these words, ready to print as they are.
 const displayDate = (d) => {
   const dt = d instanceof Date ? d : new Date(d);
   return isNaN(dt.getTime()) ? String(d) : format(dt, 'do MMMM yyyy');
@@ -52,6 +53,7 @@ const holidayService = {
             reason: holiday.title,
             startDate: displayDate(holiday.date),
             endDate: displayDate(holiday.date),
+            returnDate: displayDate(new Date(utcDay(`${holiday.date}T00:00:00Z`) + DAY_MS)),
             type: 'Government Holiday',
             division: holiday.division
           };
@@ -80,6 +82,7 @@ const holidayService = {
             reason: customHoliday.title,
             startDate: displayDate(run.start),
             endDate: displayDate(run.end),
+            returnDate: displayDate(new Date(run.end.getTime() + DAY_MS)),
             type: 'Company Holiday',
             _id: run._id
           };

@@ -61,6 +61,7 @@ describe('holidayService company holidays (Company Holidays list)', () => {
     assert.equal(h.reason, 'Company Holiday');
     assert.equal(h.startDate, '21st December 2099');
     assert.equal(h.endDate, '23rd December 2099');
+    assert.equal(h.returnDate, '24th December 2099');
     assert.equal(h._id, 'c0'); // the run's first day, so one dismissal covers the run
   });
 
@@ -69,6 +70,13 @@ describe('holidayService company holidays (Company Holidays list)', () => {
     assert.equal(h.reason, 'Office move');
     assert.equal(h.startDate, '24th December 2099');
     assert.equal(h.endDate, '24th December 2099');
+  });
+
+  it('gives a bank holiday its day and the day back', async () => {
+    const h = await holidayService.isDateHoliday('2099-12-25');
+    assert.equal(h.startDate, '25th December 2099');
+    assert.equal(h.endDate, '25th December 2099');
+    assert.equal(h.returnDate, '26th December 2099');
   });
 
   it('is not a holiday on a day with no entry', async () => {
