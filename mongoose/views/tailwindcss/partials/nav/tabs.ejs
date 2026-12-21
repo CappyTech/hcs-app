@@ -1,9 +1,10 @@
 <%#
-  Nav style 'tabs': the centred row of icon-over-label tabs. This is the header
-  everyone had before styles existed and it must stay pixel-identical to it:
-  same markup, same classes, same order (Home, departments, Help, Theme). It
-  draws from res.locals.nav (navigationService) instead of departmentsConfig
-  directly, which is the only change.
+  Nav style 'tabs': the centred row of icon-over-label tabs, the header
+  everyone had before styles existed (Home, areas, Calendar, Saved views,
+  Help, Theme). It draws from res.locals.nav (navigationService) like every
+  other style, and keeps what they all share: the search box (beside the row
+  on wide screens; a Search tab inside it below that), the same "Saved views"
+  name, and the person's own name on the account link.
 %>
 <% const _nav = locals.nav || { items: [], home: { href: '/', active: false }, help: { href: '/help', active: false } }; %>
 <nav class="fixed top-0 w-full bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700 shadow-sm z-50 print:hidden" aria-label="Main navigation" data-nav-style="tabs">
@@ -11,7 +12,10 @@
       row overflows, justify-center pushes Home off the left edge where scrolling
       can't reach it. Auto margins centre it when it fits and start it at the left
       when it doesn't. %>
-  <div class="max-w-7xl mx-auto flex items-center justify-start gap-1 sm:gap-2 px-2 py-2 overflow-x-auto">
+  <div class="max-w-7xl mx-auto flex items-center gap-2 px-2 py-2">
+  <%# The scrolling row is its own box so the search box beside it is not inside
+      the overflow, which would clip its suggestions list. %>
+  <div class="flex-1 min-w-0 flex items-center justify-start gap-1 sm:gap-2 overflow-x-auto">
     <% const _navCls = (active) => active
          ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30 font-medium'
          : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-green-600 dark:hover:text-green-400'; %>
@@ -31,10 +35,18 @@
                ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30'
                : 'text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/30')
            : _navCls(item.active); %>
+    <% if (item.slug === 'user') { %>
+    <%# The account link carries the person's name, as in every other style %>
+    <a href="<%= item.href %>" class="<%= _navItem %> <%= cls %>" <%- item.active ? 'aria-current="page"' : '' %> aria-label="<%= locals.firstName ? locals.firstName + ', your account' : 'Your account' %>" title="Your account">
+      <i class="bi <%= item.icon %> text-base" aria-hidden="true"></i>
+      <span class="max-w-[6rem] truncate"><%= locals.firstName || item.label %></span>
+    </a>
+    <% } else { %>
     <a href="<%= item.href %>" class="<%= _navItem %> <%= cls %>" <%- item.active ? 'aria-current="page"' : '' %>>
       <i class="bi <%= item.icon %> text-base" aria-hidden="true"></i>
       <span><%= item.label %></span>
     </a>
+    <% } %>
     <% }) %>
     <% if (locals.canOpenCalendar) { const _calActive = typeof locals.navActive === 'function' && locals.navActive('/calendar'); %>
     <a href="/calendar" class="<%= _navItem %> <%= _navCls(_calActive) %>" <%- _calActive ? 'aria-current="page"' : '' %> title="Calendar">
@@ -45,7 +57,13 @@
     <% const _viewsActive = typeof locals.navActive === 'function' && locals.navActive('/views'); %>
     <a href="/views" class="<%= _navItem %> <%= _navCls(_viewsActive) %>" <%- _viewsActive ? 'aria-current="page"' : '' %> title="Saved views">
       <i class="bi bi-bookmark-star text-base" aria-hidden="true"></i>
-      <span>Views</span>
+      <span>Saved views</span>
+    </a>
+    <%# Below lg the search box is hidden: this tab opens the search page instead %>
+    <% const _searchActive = typeof locals.navActive === 'function' && locals.navActive('/search'); %>
+    <a href="/search" class="<%= _navItem %> <%= _navCls(_searchActive) %> lg:hidden" <%- _searchActive ? 'aria-current="page"' : '' %> title="Search" data-nav-item data-nav-label="search">
+      <i class="bi bi-search text-base" aria-hidden="true"></i>
+      <span>Search</span>
     </a>
     <a href="/help" class="<%= _navItem %> <%= _navCls(_nav.help.active) %>" <%- _nav.help.active ? 'aria-current="page"' : '' %>>
       <i class="bi bi-question-circle text-base" aria-hidden="true"></i>
@@ -56,5 +74,9 @@
       <i id="theme-icon" class="bi bi-moon-stars text-base" aria-hidden="true"></i>
       <span>Theme</span>
     </button>
+  </div>
+  <div class="hidden lg:block w-56 xl:w-64 shrink-0">
+    <%- include('./_shared.ejs', { part: 'jump', jumpClass: 'w-full' }) %>
+  </div>
   </div>
 </nav>

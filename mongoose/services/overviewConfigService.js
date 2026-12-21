@@ -240,6 +240,7 @@ function checkNodeOverride(key, ov, { custom, base, customPanels }) {
       if (!PATH.test(a.href || '')) fail(`${key}.actions[${i}]: the link must be a path in this app.`);
       if (a.op !== undefined && !['c', 'r', 'u', 'l'].includes(a.op)) fail(`${key}.actions[${i}]: op must be c, r, u or l.`);
       if (a.route !== undefined && !PATH.test(a.route)) fail(`${key}.actions[${i}]: route must be a path.`);
+      if (a.permission !== undefined && !(isPlain(a.permission) && typeof a.permission.group === 'string' && typeof a.permission.level === 'string')) fail(`${key}.actions[${i}]: permission must be { group, level }.`);
       if (a.icon !== undefined && !ICON.test(a.icon)) fail(`${key}.actions[${i}]: bad icon.`);
     });
   }

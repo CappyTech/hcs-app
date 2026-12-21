@@ -621,8 +621,12 @@ customPanels.activeSessions = async (req, now) => {
 // ── Pages ────────────────────────────────────────────────────────────────
 function actionsFor(req, node) {
   const { role, custom } = perms(req);
-  // An action is shown only if its page would open: a controlled route's rule, or the model operation
+  // An action is shown only if its page would open: the permission group its
+  // page checks (as /settings does), a controlled route's rule, or the model operation
   return (node.actions || []).filter((a) => {
+    if (a.permission) {
+      try { return rbac.hasGroup(req.user, a.permission.group, a.permission.level); } catch { return false; }
+    }
     if (a.route) return canOpenPath(req, a.route);
     return !a.op || rbac.canAccess(role, a.model || node.model, a.op, custom).allowed;
   });

@@ -132,25 +132,23 @@ describe('every nav style', () => {
   });
 });
 
-describe('tabs is pixel-identical to the old inline header', () => {
-  it('renders the same markup as the legacy layout block for every role', async () => {
-    const legacy = fs.readFileSync(path.resolve('tests/fixtures/nav-tabs-legacy.ejs'), 'utf8');
-    const normalise = (s) => s.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').replace(/\s*>\s*/g, '>').replace(/\s*<\s*/g, '<').trim();
-    for (const role of ['admin', 'accountant', 'employee', 'subcontractor', 'hmrc', 'client', 'auditor']) {
-      for (const reqPath of ['/', '/finance/invoices', '/help', '/create', '/attendance']) {
-        const who = { _id: 'u', role, customPermissions: {} };
-        // The items now come from the overview areas as well as departments, so
-        // the legacy loop is fed the same items: this checks the markup, not the set.
-        const items = nav.build({ path: reqPath, user: who }).items;
-        const old = ejs.render(legacy, {
-          departmentsConfig: Object.fromEntries(items.map((i) => [i.slug, { navLabel: i.label, icon: i.icon, path: i.href, special: i.special || undefined }])),
-          canDept: () => true,
-          navActive: (href) => items.find((i) => i.href === href)?.active ?? nav.isActive(reqPath, href),
-        });
-        const now = await renderPartial('tabs', locals('tabs', reqPath, who));
-        assert.equal(normalise(now).replace(' data-nav-style="tabs"', ''), normalise(old), `${role} at ${reqPath}`);
-      }
+describe('tabs agrees with the other styles', () => {
+  it('has the search box, says "Saved views" and names the person, like every other style', async () => {
+    for (const style of STYLES) {
+      const html = await renderPartial(style, locals(style));
+      assert.match(html, /<form method="GET" action="\/search"/, `${style} has the search box`);
+      assert.match(html, /href="\/search"/, `${style} reaches /search on a narrow screen`);
+      assert.match(html, /aria-label="Saved views"|>\s*Saved views\s*</, `${style} calls it Saved views`);
+      assert.ok(!/<span>Views<\/span>/.test(html), `${style} never says just "Views"`);
+      assert.match(html, /aria-label="Test, your account"/, `${style} names the person on the account link`);
     }
+  });
+
+  it('keeps the search box outside the scrolling row, so its suggestions are not clipped', async () => {
+    const html = await renderPartial('tabs', locals('tabs'));
+    const row = html.match(/<div class="flex-1 min-w-0 flex items-center justify-start[^"]*overflow-x-auto">([\s\S]*?)<div class="hidden lg:block/);
+    assert.ok(row, 'the scrolling row is followed by the search box');
+    assert.ok(!/action="\/search"/.test(row[1]), 'no search form inside the scrolling row');
   });
 });
 
@@ -161,7 +159,8 @@ describe('phone and desktop markup', () => {
   it('tabs and two-tier scroll horizontally with labels visible', async () => {
     const tabs = await renderPartial('tabs', locals('tabs'));
     assert.match(tabs, /overflow-x-auto/);
-    assert.ok(!/hidden sm:inline/.test(tabs), 'labels are never hidden');
+    const tabsRow = tabs.match(/overflow-x-auto">([\s\S]*?)<div class="hidden lg:block/)[1];
+    assert.ok(!/hidden sm:inline/.test(tabsRow), 'labels are never hidden');
     const two = await renderPartial('two-tier', locals('two-tier'));
     assert.match(two, /overflow-x-auto/);
     const row = two.match(/aria-label="Areas"[\s\S]*$/)[0];

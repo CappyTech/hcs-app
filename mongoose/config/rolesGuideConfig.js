@@ -48,7 +48,7 @@ export const roles = [
       { title: 'Pays suppliers', text: 'Picks several purchase invoices and pays them in one bulk payment.' },
       { title: 'Runs payroll and CIS', text: 'Reads everyone\'s approved attendance for the period, runs payroll, and checks the monthly CIS dashboard and returns.' },
     ],
-    where: ['Finance', 'Payroll', 'CIS', 'Accountant'],
+    where: ['Finance', 'Payroll', 'CIS', 'Bank reconciliation'],
     notes: ['Two-factor authentication is required.'],
   },
   {
@@ -118,7 +118,7 @@ export const roles = [
     uses: [
       { title: 'Reviews the reconciliation', text: 'Opens the read-only accountant portal to see matches and signed-off periods. The pages that make changes are out of reach entirely, not just hidden.' },
     ],
-    where: ['Accountant'],
+    where: ['Bank reconciliation'],
     notes: ['Two-factor authentication is required.'],
   },
   {

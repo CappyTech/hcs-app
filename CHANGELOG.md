@@ -2,6 +2,21 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.224.0] - 2026-12-21
+
+### Added
+- The tabs header style has the same search box as the other styles (beside the tabs on wide screens, a Search tab below that), and the sidebar style gets the search icon on narrow screens like the rest.
+- An overview area button can be shown by permission group (`permission: { group, level }`), for pages such as Settings that are guarded by a group rather than a route rule.
+- Tests that render every header style for every primary role and job role and check each link against `docs/sitemap.json`. A header link with no page behind it, or one the person's own roles would be refused at, fails `npm test`. Further tests check that a department given to one person opens its link, that no two header items share an icon, and that each overview button is guarded by the page it opens.
+
+### Changed
+- The header's "Accountant" item is now "Bank reconciliation", the name of the page it opens, with the bank icon, so it no longer shares an icon with Projects.
+- The tabs style says "Saved views" and shows the person's name on the account link, as the other styles do.
+
+### Fixed
+- A department given to one person on their account now opens that department's page. Before, the header showed the link but the page answered 403. The accountant portal's guard is now the department check alone; it lets in the same roles as before.
+- The Admin overview's Settings button is shown to whoever can open Settings (System view), not only to those who can open the old `/admin/config` address.
+
 ## [6.223.7] - 2026-12-21
 
 ### Fixed

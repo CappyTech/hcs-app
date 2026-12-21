@@ -124,9 +124,11 @@ export default {
     // accountantRoutes.js serves the page — and keeps it out of the
     // auto-generated routeAccess block, so the entry in rolePermissionsConfig
     // is written by hand and reads as deliberate.
-    title: 'Accountant',
-    navLabel: 'Accountant',
-    icon: 'bi-clipboard-check',
+    // Named after the page it opens (accountantController: 'Bank
+    // reconciliation'); the bank icon is the one its tiles use.
+    title: 'Bank reconciliation',
+    navLabel: 'Bank reconciliation',
+    icon: 'bi-bank',
     group: 'money',
     path: '/accountant',
     hasDashboard: false,
