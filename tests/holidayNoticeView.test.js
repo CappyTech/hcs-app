@@ -32,4 +32,10 @@ describe('holiday notice view', () => {
     const html = await render({ reason: 'Christmas Day', startDate: '25th December 2099', endDate: '25th December 2099', returnDate: '26th December 2099' });
     assert.match(html, /'X-CSRF-Token': csrf/);
   });
+
+  it('shows a failed dismiss on the page, not in a browser pop-up', async () => {
+    const html = await render({ reason: 'Christmas Day', startDate: '25th December 2099', endDate: '25th December 2099', returnDate: '26th December 2099' });
+    assert.ok(!/\balert\(/.test(html));
+    assert.match(html, /id="dismissHolidayError"/);
+  });
 });
