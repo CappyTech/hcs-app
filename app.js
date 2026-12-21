@@ -49,6 +49,7 @@ import __attendanceFieldCleanup from './mongoose/services/attendanceFieldCleanup
 import __userPhoneCleanup from './mongoose/services/userPhoneCleanup.js';
 import __vehicleBlankIdCleanup from './mongoose/services/vehicleBlankIdCleanup.js';
 import __plainTextDecodeMigration from './mongoose/services/plainTextDecodeMigration.js';
+import __approvalBackfillMigration from './mongoose/services/paperless/approvalBackfillMigration.js';
 import __configValidatorService from './mongoose/services/configValidatorService.js';
 import cisMappings from './mongoose/config/cisMappings.js';
 import __socketService from './services/socketService.js';
@@ -627,6 +628,15 @@ const main = async () => {
       await __plainTextDecodeMigration.decodeStoredPlainText();
     } catch (migrationErr) {
       logger.error('[migration] Decoding stored plain text failed', { error: migrationErr.message });
+    }
+
+    // Documents that existed before approval count as approved. Once; recorded
+    // in jobState
+    try {
+      const r = await __approvalBackfillMigration.backfillApprovals();
+      if (r?.approved) logger.info(`[migration] Approval backfill: ${r.approved} existing document(s) marked approved`);
+    } catch (migrationErr) {
+      logger.error('[migration] Approval backfill failed', { error: migrationErr.message });
     }
 
     // Job Register rows (one quote + project + invoice each) → jobs holding
