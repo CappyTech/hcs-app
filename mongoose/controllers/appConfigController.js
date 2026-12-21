@@ -175,6 +175,10 @@ export const getGroup = async (req, res, next) => {
     const mailRules = group.id === 'paperless'
       ? await (await import('../services/paperless/mailRuleService.js')).default.getOverview().catch(() => null)
       : null;
+    // The Document notifications page also edits the notices' wording
+    const wording = group.id === 'document-notifications'
+      ? await (await import('./documentWordingController.js')).wordingView().catch(() => null)
+      : null;
     // A refused save flashes each problem keyed by its input id (field-<KEY>)
     const flashed = typeof req.flash === 'function' ? req.flash('configFieldErrors') : null;
     const fieldErrors = Array.isArray(flashed) && flashed[0] && typeof flashed[0] === 'object' ? flashed[0] : {};
@@ -184,6 +188,7 @@ export const getGroup = async (req, res, next) => {
       fieldErrors,
       userEmails: needsUsers ? await userEmailOptions().catch(() => []) : [],
       mailRules,
+      wording,
     });
   } catch (err) {
     logger.error(`[appConfig] group error: ${err.message}`);

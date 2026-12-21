@@ -1,0 +1,90 @@
+<%#
+  Wording card for Settings → Document notifications (6.228.0). Drawn inside
+  the page's settings form, so Save saves the boxes. Its other buttons are
+  submit buttons of that form with their own formaction: going back to the
+  standard wording posts to /revert, and Preview posts the unsaved boxes to
+  /preview into the sandboxed frame. public/js/document-wording.js adds the
+  fill-in buttons and the preview refresh after typing; without it the
+  Preview buttons still work.
+  Locals: wording (from documentWordingController.wordingView), csrf.
+%>
+<%
+const _attr = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]).replace(/\r?\n/g, '&#10;');
+const _fillIns = ['filename', 'correspondent', 'document_type', 'created', 'doc_url', 'approve_url', 'docs_url', 'sender', 'approver', 'reason', 'invoice_recipient', 'statement_recipient', 'credit_note_recipient'];
+const _box = 'w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm';
+%>
+<section id="wording" class="pt-2" data-document-wording>
+  <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2"><i class="bi bi-chat-square-text"></i> Wording</h2>
+  <p class="text-sm text-gray-600 dark:text-gray-400 mt-1 mb-4">
+    What the document emails and Discord posts say. A box left empty uses the standard wording, shown in grey.
+    Put fill-ins like <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded">{{filename}}</code> where the document's details go.
+    Emptying a saved box doesn't bring the standard wording back: use <strong>Go back to the standard wording</strong>.
+  </p>
+
+  <div class="grid gap-5 lg:grid-cols-2">
+    <div class="space-y-3">
+      <% wording.forEach(function (n, i) { %>
+        <details class="rounded-xl border border-gray-200 dark:border-gray-700" data-notice="<%= n.id %>"<%= i === 0 ? ' open' : '' %>>
+          <summary class="cursor-pointer select-none flex items-center justify-between gap-2 px-4 py-3 text-sm font-medium text-gray-800 dark:text-gray-200">
+            <span><%= n.label %></span>
+            <% if (n.edited) { %>
+              <span class="px-1.5 py-0.5 rounded text-xs font-medium bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">Edited</span>
+            <% } else { %>
+              <span class="px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">Standard wording</span>
+            <% } %>
+          </summary>
+          <div class="px-4 pb-4 space-y-3">
+            <% n.fields.forEach(function (f) { %>
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <label for="field-<%= f.key %>" class="text-xs font-medium text-gray-700 dark:text-gray-300"><%= f.label %></label>
+                  <% if (f.stored) { %>
+                    <button type="submit" formaction="/admin/config/document-notifications/revert" formnovalidate name="key" value="<%= f.key %>"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition">
+                      <i class="bi bi-arrow-counterclockwise"></i> Go back to the standard wording
+                    </button>
+                  <% } %>
+                </div>
+                <% if (f.type === 'textarea') { %>
+                  <textarea id="field-<%= f.key %>" name="<%= f.key %>" rows="6" placeholder="<%- _attr(f.standard) %>" data-wording-box class="<%= _box %>"><%= f.value %></textarea>
+                <% } else { %>
+                  <input id="field-<%= f.key %>" name="<%= f.key %>" type="text" autocomplete="off" value="<%= f.value %>" placeholder="<%- _attr(f.standard) %>" data-wording-box class="<%= _box %>">
+                <% } %>
+              </div>
+            <% }); %>
+
+            <div>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Fill-ins (click to add one where the cursor is):</p>
+              <div class="flex flex-wrap gap-1">
+                <% _fillIns.forEach(function (name) { %>
+                  <button type="button" data-fill-in="<%= name %>" class="px-1.5 py-0.5 rounded text-xs font-mono bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700">{{<%= name %>}}</button>
+                <% }); %>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-end gap-2 pt-1">
+              <div class="flex-1 min-w-[12rem]">
+                <label for="preview-doc-<%= n.id %>" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Preview with</label>
+                <select id="preview-doc-<%= n.id %>" name="paperlessId__<%= n.id %>" class="<%= _box %>">
+                  <option value="">A made-up example</option>
+                  <% n.documents.forEach(function (d) { %>
+                    <option value="<%= d.paperlessId %>"><%= d.title %></option>
+                  <% }); %>
+                </select>
+              </div>
+              <button type="submit" formaction="/admin/config/document-notifications/preview" formtarget="wording-preview" formnovalidate name="notice" value="<%= n.id %>" data-preview-button
+                class="hcs-btn hcs-btn-secondary">
+                <i class="bi bi-eye"></i> Preview
+              </button>
+            </div>
+          </div>
+        </details>
+      <% }); %>
+    </div>
+
+    <div class="lg:sticky lg:top-4 self-start">
+      <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Preview. Nothing is sent.</p>
+      <iframe name="wording-preview" sandbox title="Preview of the notice" class="w-full h-[36rem] rounded-xl border border-gray-200 dark:border-gray-700 bg-white"></iframe>
+    </div>
+  </div>
+</section>
