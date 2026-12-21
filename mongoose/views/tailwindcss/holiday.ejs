@@ -45,6 +45,7 @@
 
     <% if (isAuthenticated) { %>
       <button id="dismissHolidayBtn" class="hcs-btn hcs-btn-primary mt-4">Dismiss Holiday Notice</button>
+      <p id="dismissHolidayError" class="hidden mt-3 text-sm text-red-600 dark:text-red-400" role="alert"></p>
     <% } else { %>
       <a href="/user/login" class="hcs-btn hcs-btn-primary mt-4">
         Log In
@@ -56,6 +57,11 @@
 </div>
 
 <script nonce="<%= locals.cspNonce %>">
+  const showDismissError = (text) => {
+    const el = document.getElementById('dismissHolidayError');
+    el.textContent = text;
+    el.classList.remove('hidden');
+  };
   document.getElementById('dismissHolidayBtn')?.addEventListener('click', async () => {
     try {
       const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
@@ -67,10 +73,10 @@
       if (res.ok) {
         window.location.reload();
       } else {
-        alert('Could not dismiss the holiday notice (' + res.status + '). Please try again.');
+        showDismissError('Could not dismiss the holiday notice (' + res.status + '). Please try again.');
       }
     } catch (err) {
-      alert('Failed to dismiss holiday: ' + err.message);
+      showDismissError('Could not dismiss the holiday notice: ' + err.message);
     }
   });
 </script>

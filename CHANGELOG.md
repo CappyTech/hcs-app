@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.223.6] - 2026-12-21
+
+### Changed
+- Holiday notice: a failed dismiss is shown on the page under the button instead of in a browser pop-up.
+
 ## [6.223.5] - 2026-12-21
 
 ### Fixed
