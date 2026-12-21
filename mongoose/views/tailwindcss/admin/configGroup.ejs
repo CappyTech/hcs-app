@@ -78,6 +78,10 @@ function sourcePill(f) {
 
       <form method="POST" action="/admin/config/<%= group.id %>" class="space-y-5">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% if (locals.wording) { %>
+          <%# Enter in a box presses the form's first submit button: keep that Save, not the Wording card's revert or preview %>
+          <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Save changes</button>
+        <% } %>
 
         <% group.fields.filter(function (f) { return !f.wording; }).forEach(function (f) { %>
           <div class="border-b border-gray-100 dark:border-gray-800 pb-4">

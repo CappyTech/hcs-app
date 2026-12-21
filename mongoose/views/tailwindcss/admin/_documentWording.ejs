@@ -39,7 +39,7 @@ const _box = 'w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3
                 <div class="flex items-center justify-between gap-2 mb-1">
                   <label for="field-<%= f.key %>" class="text-xs font-medium text-gray-700 dark:text-gray-300"><%= f.label %></label>
                   <% if (f.stored) { %>
-                    <button type="submit" formaction="/admin/config/document-notifications/revert" formnovalidate name="key" value="<%= f.key %>"
+                    <button type="submit" formaction="/admin/config/document-notifications/revert" formnovalidate data-confirm="Go back to the standard wording? Any unsaved changes on this page will be lost." name="key" value="<%= f.key %>"
                       class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 transition">
                       <i class="bi bi-arrow-counterclockwise"></i> Go back to the standard wording
                     </button>

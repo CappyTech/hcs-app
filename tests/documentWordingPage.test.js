@@ -9,10 +9,11 @@ process.env.ENCRYPTION_KEY ||= 'test-key';
 /** 6.228.0: the Wording card on Settings → Document notifications. */
 
 const unset = [];
+const sets = [];
 const storedKeys = new Set();
 mock.module('../services/configStoreService.js', {
   defaultExport: {
-    set: async () => {},
+    set: async (key, value) => { sets.push([key, value]); },
     unset: async (key) => { unset.push(key); storedKeys.delete(key); delete process.env[key]; },
     has: (key) => storedKeys.has(key),
     pendingEnvKeys: () => [],
@@ -34,7 +35,7 @@ mock.module('../mongoose/services/mongooseDatabaseService.js', {
 });
 
 const registry = (await import('../services/configRegistry.js')).default;
-const { getGroup, postRevert } = await import('../mongoose/controllers/appConfigController.js');
+const { getGroup, postGroup, postRevert } = await import('../mongoose/controllers/appConfigController.js');
 const { wordingView } = await import('../mongoose/controllers/documentWordingController.js');
 const notifySvc = (await import('../mongoose/services/paperless/documentNotifyService.js')).default;
 const ejs = createRequire(import.meta.url)('ejs');
@@ -53,6 +54,7 @@ beforeEach(() => {
   recent = [];
   queries.length = 0;
   unset.length = 0;
+  sets.length = 0;
   storedKeys.clear();
   for (const k of Object.keys(process.env)) if (k.startsWith('NOTIFY_TPL_')) delete process.env[k];
 });
@@ -141,5 +143,31 @@ describe('Wording card', () => {
     const view = await wordingView(null);
     assert.equal(view.length, 8);
     assert.deepEqual(view[0].documents, []);
+  });
+
+  it('Enter in any box saves: the form’s first submit button is Save', async () => {
+    process.env[SUBJECT] = 'Saved';
+    storedKeys.add(SUBJECT);
+    const { html } = await renderGroup('document-notifications');
+    const form = html.match(/<form method="POST" action="\/admin\/config\/document-notifications" [\s\S]*?<\/form>/)?.[0];
+    const first = form.match(/<button[^>]*type="submit"[^>]*>/)?.[0];
+    assert.ok(first, 'a submit button');
+    assert.doesNotMatch(first, /formaction|formtarget|name=/, first);
+  });
+
+  it('a Save with the wording boxes unchanged saves nothing', async () => {
+    process.env[SUBJECT] = 'Saved';
+    storedKeys.add(SUBJECT);
+    const flashes = [];
+    await postGroup({ params: { group: 'document-notifications' }, body: { [SUBJECT]: ' Saved ', NOTIFY_TPL_INVOICE_APPROVAL_HEADING: 'New heading' }, session: { user: { username: 'admin' } }, flash: (t, m) => flashes.push([t, m]) }, { redirect: () => {} }, (e) => { throw e; });
+    assert.deepEqual(sets, [['NOTIFY_TPL_INVOICE_APPROVAL_HEADING', 'New heading']]);
+    assert.ok(flashes.some(([t, m]) => t === 'success' && /Saved 1 setting\b/.test(m)), JSON.stringify(flashes));
+  });
+
+  it('warns before going back loses unsaved changes', async () => {
+    process.env[SUBJECT] = 'Saved';
+    storedKeys.add(SUBJECT);
+    const { html } = await renderGroup('document-notifications');
+    assert.match(section(html, 'invoice_approval'), new RegExp(`<button[^>]*formaction="/admin/config/document-notifications/revert"[^>]*data-confirm="[^"]*unsaved[^"]*"[^>]*value="${SUBJECT}"|<button[^>]*formaction="/admin/config/document-notifications/revert"[^>]*value="${SUBJECT}"[^>]*data-confirm="[^"]*unsaved`));
   });
 });
