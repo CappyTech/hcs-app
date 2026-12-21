@@ -23,6 +23,7 @@ function fakeOcrDocument(docs) {
   const get = (r, path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), r) ?? null;
   const matches = (r, filter) => Object.entries(filter).every(([k, v]) => {
     const actual = get(r, k);
+    if (v && typeof v === 'object' && '$ne' in v) return actual !== v.$ne;
     if (v && typeof v === 'object' && '$in' in v) return v.$in.includes(actual);
     return actual === v;
   });
@@ -168,6 +169,30 @@ describe('decide', () => {
     const M = fakeOcrDocument([{ paperlessId: 9, documentType: BANK }]);
     assert.equal((await decide(M, 9, 'approve', approver)).reason, 'not-applicable');
     assert.equal((await decide(M, 99, 'approve', approver)).reason, 'not-found');
+  });
+
+  it('unapprove loses the race when entry completes between read and write', async () => {
+    const M = fakeOcrDocument([row({ approval: { status: 'approved' } })]);
+    const realFindOne = M.findOne.bind(M);
+    let reads = 0;
+    M.findOne = (f) => {
+      const q = realFindOne(f);
+      if (++reads === 1) { // entry completes right after the first read
+        const sel = q.select;
+        q.select = () => { const r = sel(); const lean = r.lean; r.lean = async () => { const d = await lean(); M.rows[0].processingState = 'entered'; return d; }; return r; };
+      }
+      return q;
+    };
+    const r = await decide(M, 7, 'unapprove', approver);
+    assert.equal(r.ok, false);
+    assert.equal(r.reason, 'already-entered');
+    assert.equal(M.rows[0].approval.status, 'approved');
+  });
+
+  it('a document never sent for approval is not-requested, not already-decided', async () => {
+    const M = fakeOcrDocument([row({ approval: undefined })]);
+    assert.equal((await decide(M, 7, 'approve', approver)).reason, 'not-requested');
+    assert.equal(isApprovable({ documentType: null }), false);
   });
 
   it('exposes the transition table', () => {
