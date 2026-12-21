@@ -70,7 +70,7 @@ export const postCheckIn = async (req, res) => {
     req.flash('error', 'This deployment is not connected to hcs-control.');
     return res.redirect('/admin/licence');
   }
-  const r = await checkIn.checkIn();
+  const r = await checkIn.checkIn({ throwOnFailure: false });
   if (r.ok) req.flash('success', r.renewed ? 'Checked in with hcs-control and installed a renewed licence.' : 'Checked in with hcs-control. The licence is up to date.');
   else req.flash('error', 'Check-in failed: ' + r.error);
   res.redirect('/admin/licence');

@@ -29,7 +29,9 @@ export const ALERT_TYPES = Object.freeze([
   { key: 'alert-sso-denied', severity: 'warning', label: 'Alert: sync dashboard sign-in refused',
     description: 'A sign-in to the sync dashboard was refused.' },
   { key: 'alert-job-failed', severity: 'warning', label: 'Alert: background job failing',
-    description: 'A background job failed, or recovered after failing.' },
+    description: 'A background job failed, got stuck, or recovered after failing.' },
+  { key: 'alert-licence', severity: 'warning', label: 'Alert: licence running out',
+    description: 'The licence runs out within 30 days, has run out and is in its grace period, or has lapsed and the system is read-only. Sent once at each stage.' },
   { key: 'alert-test', severity: 'info', label: 'Alert: test message',
     description: 'The test message sent from Settings → System → Alerts.' },
 ]);
@@ -53,6 +55,8 @@ export const ALERT_DEFAULTS = Object.freeze({
   ALERT_BURST_MINUTES: 10,
   ALERT_NEW_IP_DAYS: 90,
   ALERT_JOB_REMINDER_HOURS: 6,
+  ALERT_OUTBOX_LATE_MINUTES: 30,
+  ALERT_STAFFOLOGY_STALE_HOURS: 24,
 });
 
 export const setting = (name) => alertSetting(name, ALERT_DEFAULTS[name]);

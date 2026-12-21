@@ -319,9 +319,15 @@ export async function getOverview({ force = false } = {}) {
   return inflight;
 }
 
-/** The paperless-mail-rules job: read now, record any change, refresh the cache. */
-export async function runSnapshotJob() {
-  const value = await getOverview({ force: true });
+/**
+ * The paperless-mail-rules job: read now, record any change, refresh the cache.
+ * Skips quietly when no Paperless connection is set up; throws when one is set
+ * up but can't be read, so the job fails and alerts. (Page views still get the
+ * last saved snapshot from getOverview, which never throws.)
+ */
+export async function runSnapshotJob({ configured = __paperlessClient.isConfigured, load = getOverview } = {}) {
+  if (!configured()) return { skipped: true, reason: 'Paperless is not set up' };
+  const value = await load({ force: true });
   if (!value.live) throw new Error(`Paperless mail rules unavailable: ${value.error}`);
   return {
     rules: value.rules.length,

@@ -69,6 +69,17 @@ export function buildPaperlessBaseURL(env = process.env) {
   return url;
 }
 
+/**
+ * Is a Paperless connection set up at all? True for the mock, or when a token
+ * and an address (or the SSH tunnel) are set. Jobs use it to tell "not set
+ * up" (skip quietly) from "set up but unreachable" (fail and alert).
+ */
+export function isConfigured(env = process.env) {
+  if (isMockPaperless()) return true;
+  if (!String(env.PAPERLESS_TOKEN || '').trim()) return false;
+  return env.PAPERLESS_SSH_TUNNEL_ENABLED === 'true' || Boolean(buildPaperlessBaseURL(env));
+}
+
 function makeClient() {
   // PAPERLESS_URL=mock swaps in the in-memory fake (development and tests only)
   if (isMockPaperless()) return makeMockClient();
@@ -778,4 +789,4 @@ async function warmCfCache(OcrDocument = null) {
   logger.info(`[paperlessClient] CF cache warmed from MongoDB fallback: ${map.size} field definitions`);
 }
 
-export default { makeClient, buildPaperlessBaseURL, invalidateCfCache: _invalidateCfCache, warmCfCache };
+export default { makeClient, isConfigured, buildPaperlessBaseURL, invalidateCfCache: _invalidateCfCache, warmCfCache };

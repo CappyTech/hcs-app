@@ -579,7 +579,9 @@ export const postStatementGrab = async (req, res, next) => {
 
     auditLog.record('bank_statement_grab', req, { meta: r });
 
-    if (r.error) {
+    if (r.notConfigured) {
+      req.flash('error', 'Paperless is not set up, so there is nothing to grab.');
+    } else if (r.error) {
       req.flash('error', `Could not reach Paperless (${r.error}). Try again in a minute.`);
     } else if (!r.fetched) {
       req.flash('success', 'No documents tagged bank-statement in Paperless yet.');

@@ -32,6 +32,7 @@ import mongoose from 'mongoose';
 import mdb from './mongooseDatabaseService.js';
 import logger from '../../services/loggerService.js';
 import { isStaffologyMode } from '../../services/staffologyModeService.js';
+import { setting } from '../config/alertTypesConfig.js';
 
 export const RATE_SOURCE = 'staffology';
 /** Shown next to rate fields that come from Staffology. */
@@ -240,6 +241,30 @@ export async function syncRates({ employeeUuid = null } = {}) {
   return summary;
 }
 
+/**
+ * In Staffology mode, check the copy of Staffology hcs-sync keeps is there and
+ * fresh: its newest SyncedAt within ALERT_STAFFOLOGY_STALE_HOURS (default 24).
+ * Throws when it is missing, empty or stale, so the staffology-rate-sync job
+ * fails and alerts. Outside Staffology mode it does nothing and returns null.
+ *
+ * @returns {Promise<{latest: Date}|null>}
+ */
+export async function assertMirrorFresh({ db = mdb, now = new Date(), staffologyMode = isStaffologyMode } = {}) {
+  if (!staffologyMode()) return null;
+  const PayrollEmployee = db.STAFFOLOGY?.payrollemployee;
+  if (!PayrollEmployee) throw new Error('The copy of Staffology is not available (no Staffology database connection)');
+  const newest = await PayrollEmployee.findOne({}).sort({ SyncedAt: -1, updatedAt: -1 }).select('SyncedAt updatedAt').lean();
+  if (!newest) throw new Error('The copy of Staffology is empty: hcs-sync has not copied any employees from Staffology');
+  const latest = newest.SyncedAt || newest.updatedAt || null;
+  const limitHours = setting('ALERT_STAFFOLOGY_STALE_HOURS');
+  const ageHours = latest ? (now.getTime() - new Date(latest).getTime()) / 3_600_000 : Infinity;
+  if (!(ageHours <= limitHours)) {
+    const age = Number.isFinite(ageHours) ? `${Math.floor(ageHours)} hours ago` : 'at an unknown time';
+    throw new Error(`The copy of Staffology is stale: last refreshed by hcs-sync ${age} (limit ${limitHours} hours)`);
+  }
+  return { latest: new Date(latest) };
+}
+
 /** Plain words for a summary, for a flash message (pure). */
 export function describeSummary(s) {
   if (s?.reason) return `Rates not updated: ${s.reason.toLowerCase()}.`;
@@ -250,6 +275,7 @@ export function describeSummary(s) {
 }
 
 export default {
+  assertMirrorFresh,
   RATE_SOURCE,
   RATE_FIELDS,
   LOCK_NOTE,

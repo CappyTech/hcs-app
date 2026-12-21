@@ -36,6 +36,7 @@ import __cisCheckService from './paperless/cisCheckService.js';
 import __staffologyRateSyncService from './staffologyRateSyncService.js';
 import __attendanceRateService from './attendanceRateService.js';
 import __licenceCheckInService from './licenceCheckInService.js';
+import __licenceAlertService from './licenceAlertService.js';
 import __companyReminderService from './companyReminderService.js';
 import __alertService from '../../services/alertService.js';
 import __alertRules from '../../services/alertRules.js';
@@ -138,7 +139,7 @@ function registerAll() {
       + 'of its lines are used.',
     intervalMs: 6 * HOUR,
     initialDelayMs: 60_000,
-    run: () => __bankStatementIngestService.ingestStatements(),
+    run: () => __bankStatementIngestService.ingestStatements({ throwOnFailure: true }),
   });
 
   scheduler.register('bank-statement-reconcile', {
@@ -306,6 +307,10 @@ function registerAll() {
     run: async () => {
       const rates = await __staffologyRateSyncService.syncRates();
       const { conflictIds, ...payRun } = await __attendanceRateService.correctFromPayRuns();
+      // Rates are still copied from what is there, but a missing or stale copy
+      // of Staffology fails the job so it alerts (does nothing outside
+      // Staffology mode).
+      await __staffologyRateSyncService.assertMirrorFresh();
       return { rates, payRun };
     },
   });
@@ -426,6 +431,13 @@ function registerAll() {
     intervalMs: DAY,
     initialDelayMs: MINUTE,
     run: () => __licenceCheckInService.checkIn(),
+  });
+
+  scheduler.register('licence-alerts', {
+    description: 'Raise a "licence running out" alert once at each stage: 30 days before the licence runs out, when it has run out (grace period), and when the system becomes read-only. Does nothing where licensing is off.',
+    intervalMs: 6 * HOUR,
+    initialDelayMs: 2 * MINUTE,
+    run: () => __licenceAlertService.checkLicence(),
   });
 }
 

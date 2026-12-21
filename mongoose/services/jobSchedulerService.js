@@ -13,6 +13,19 @@ import modules from '../../services/moduleService.js';
 
 const jobs = new Map();
 let started = false;
+let watchdog = null;
+
+// A run still going after this long is stuck: 3× the job's interval, never
+// less than 15 minutes and never more than 6 hours (a daily job hung for
+// three days would otherwise go unnoticed). Manual-only jobs use 6 hours.
+const MINUTE = 60_000;
+const STUCK_MIN_MS = 15 * MINUTE;
+const STUCK_MAX_MS = 6 * 60 * MINUTE;
+function stuckLimitMs(job) {
+  if (!job.intervalMs) return STUCK_MAX_MS;
+  return Math.min(STUCK_MAX_MS, Math.max(STUCK_MIN_MS, 3 * job.intervalMs));
+}
+const isStuck = (job, now) => job.running && job.runStartedAt != null && now - job.runStartedAt > stuckLimitMs(job);
 
 /**
  * Register a job. Must be called before start().
@@ -41,6 +54,8 @@ function register(name, { description, intervalMs = null, initialDelayMs = 10_00
     handle: null,
     initialHandle: null,
     running: false,
+    runStartedAt: null,
+    stuckReported: false,
     lastRunAt: null,
     lastDurationMs: null,
     lastOutcome: null, // 'ok' | 'error'
@@ -79,11 +94,13 @@ async function execute(job, trigger = 'interval') {
   }
   if (job.running) {
     logger.warn(`[jobScheduler] ${job.name}: previous run still in progress — skipping ${trigger} run`);
+    checkStuckJob(job, Date.now());
     return { skipped: true };
   }
   job.running = true;
   job.lastRunAt = new Date();
   const startedAt = Date.now();
+  job.runStartedAt = startedAt;
   try {
     // Attribute any DB writes this job makes to a named System actor in the audit log.
     const result = await auditContext.runAs(
@@ -107,10 +124,47 @@ async function execute(job, trigger = 'interval') {
     return { ok: false, error: job.lastError };
   } finally {
     job.running = false;
+    job.runStartedAt = null;
+    job.stuckReported = false;
     if (started && job.handle) {
       job.nextRunAt = new Date(Date.now() + job.intervalMs);
     }
   }
+}
+
+// A hung run keeps `running` set, so every later run is skipped and nothing
+// ever fails. Once it has run past its limit, report it to the run listener as
+// a failure, once per hung run; the run finishing (ok or not) reports again as
+// usual, so the alert says it recovered.
+function checkStuckJob(job, now) {
+  if (!isStuck(job, now) || job.stuckReported) return false;
+  job.stuckReported = true;
+  const minutes = Math.round((now - job.runStartedAt) / MINUTE);
+  const error = `Still running after ${minutes} minutes; later runs are being skipped until it finishes`;
+  logger.error(`[jobScheduler] ${job.name}: ${error}`);
+  report(job.name, false, error);
+  return true;
+}
+
+/** Report every job that has become stuck since the last check. Returns how many were reported. */
+function checkStuck(now = Date.now()) {
+  let n = 0;
+  for (const job of jobs.values()) if (checkStuckJob(job, now)) n++;
+  return n;
+}
+
+/**
+ * Counts only, for the public /health route: whether the scheduler has
+ * started, how many jobs' last run failed, and how many are stuck. No names.
+ */
+function healthSummary(now = Date.now()) {
+  let failing = 0;
+  let stuck = 0;
+  for (const job of jobs.values()) {
+    if (job.lastOutcome === 'error') failing++;
+    if (isStuck(job, now)) stuck++;
+  }
+  return { started, failing, stuck };
 }
 
 // Keep stored results small and JSON-safe for the admin UI
@@ -139,6 +193,10 @@ function start() {
     if (job.initialHandle.unref) job.initialHandle.unref();
     job.nextRunAt = new Date(Date.now() + job.initialDelayMs);
   }
+  // Daily jobs only tick once a day, so a separate watchdog notices a stuck
+  // run within a minute of it passing its limit.
+  watchdog = setInterval(() => checkStuck(), MINUTE);
+  if (watchdog.unref) watchdog.unref();
   logger.info(`[jobScheduler] Started ${jobs.size} job(s): ${[...jobs.keys()].join(', ')}`);
 }
 
@@ -151,6 +209,8 @@ function stop() {
     job.initialHandle = null;
     job.nextRunAt = null;
   }
+  if (watchdog) clearInterval(watchdog);
+  watchdog = null;
   started = false;
 }
 
@@ -168,6 +228,7 @@ function getStatus() {
     description: j.description,
     intervalMs: j.intervalMs,
     running: j.running,
+    stuck: isStuck(j, Date.now()),
     lastRunAt: j.lastRunAt,
     lastDurationMs: j.lastDurationMs,
     lastOutcome: j.lastOutcome,
@@ -185,4 +246,4 @@ function _reset() {
   jobs.clear();
 }
 
-export default { register, start, stop, runNow, getStatus, setRunListener, _reset };
+export default { register, start, stop, runNow, getStatus, setRunListener, checkStuck, healthSummary, stuckLimitMs, _reset };

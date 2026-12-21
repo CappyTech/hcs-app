@@ -2,6 +2,17 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.225.0] - 2026-12-21
+
+### Added
+- **Public `GET /health` for an outside uptime monitor.** Answers `{ "status": "ok" | "degraded", "checks": { ... } }` with only booleans and counts: database connections up, job scheduler started, how many jobs' last run failed, how many are stuck, and whether the notification outbox is behind (an item due more than `ALERT_OUTBOX_LATE_MINUTES`, default 30, still pending). It answers 503 only when the app itself is down or wedged (a database down, the scheduler not started, a job stuck, or the outbox behind); a job whose last run failed is counted but stays 200, because it raises its own alert and a monitor shouldn't page for a one-off feed error. No job names, hosts, versions or error text. Answered before the request blocklist, session and rate limiter, and cached for 30 seconds. `/healthz` is unchanged (loopback only, used by the Docker healthcheck).
+- **Licence alerts** (`alert-licence`, on Settings → System → Alerts): sent once when the licence runs out within 30 days, once when it has run out and is in its grace period, and once when the system becomes read-only. A new `licence-alerts` job checks every 6 hours and saves the last stage sent, so a restart never repeats one; a renewed licence starts again. Nothing is sent where licensing is off.
+- Alert thresholds `ALERT_OUTBOX_LATE_MINUTES` (default 30) and `ALERT_STAFFOLOGY_STALE_HOURS` (default 24).
+
+### Fixed
+- **A hung background job now alerts.** A run still going after 3× its interval (at least 15 minutes, at most 6 hours) counts as a failure once, raising the usual "background job failing" alert, and as stuck on `/health`; when it finally finishes the alert says it recovered. A one-minute watchdog catches it even for daily jobs.
+- **Jobs that reported ok while failing now fail and alert:** `licence-check-in` when hcs-control is set up but can't be reached (the Licence page note is kept); `paperless-mail-rules` and `bank-statement-grab` when Paperless is set up but can't be read; `session-cleanup` on a database error; `staffology-rate-sync` in Staffology payroll mode when the copy of Staffology is missing, empty or not refreshed for `ALERT_STAFFOLOGY_STALE_HOURS` (rates are still copied first). Where the feature isn't set up, the module is off or the app isn't in Staffology mode, they still skip quietly.
+
 ## [6.224.0] - 2026-12-21
 
 ### Added
