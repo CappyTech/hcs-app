@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.223.5] - 2026-12-21
+
+### Fixed
+- "Dismiss Holiday Notice" did nothing: the button sent no CSRF token, the holiday check answered the dismiss request with the notice instead of letting it reach its route, and bank holidays had no id to record the dismissal against. All three fixed; the page reloads without the notice once dismissed.
+
 ## [6.223.4] - 2026-12-21
 
 ### Fixed

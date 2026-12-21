@@ -56,15 +56,18 @@
 </div>
 
 <script nonce="<%= locals.cspNonce %>">
-  document.getElementById('dismissHolidayBtn').addEventListener('click', async () => {
+  document.getElementById('dismissHolidayBtn')?.addEventListener('click', async () => {
     try {
-      const res = await fetch('/holiday/dismiss', { method: 'POST', credentials: 'same-origin' });
+      const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+      const res = await fetch('/holiday/dismiss', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'X-CSRF-Token': csrf },
+      });
       if (res.ok) {
-        alert('Holiday dismissed. You will no longer see this notice.');
         window.location.reload();
       } else {
-        const data = await res.json();
-        alert('Error: ' + (data.error || 'Unknown error'));
+        alert('Could not dismiss the holiday notice (' + res.status + '). Please try again.');
       }
     } catch (err) {
       alert('Failed to dismiss holiday: ' + err.message);

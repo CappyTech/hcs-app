@@ -77,6 +77,7 @@ describe('holidayService company holidays (Company Holidays list)', () => {
     assert.equal(h.startDate, '25th December 2099');
     assert.equal(h.endDate, '25th December 2099');
     assert.equal(h.returnDate, '26th December 2099');
+    assert.equal(h._id, 'b1'); // so the notice can be dismissed
   });
 
   it('is not a holiday on a day with no entry', async () => {

@@ -55,7 +55,8 @@ const holidayService = {
             endDate: displayDate(holiday.date),
             returnDate: displayDate(new Date(utcDay(`${holiday.date}T00:00:00Z`) + DAY_MS)),
             type: 'Government Holiday',
-            division: holiday.division
+            division: holiday.division,
+            _id: holiday._id
           };
         } else {
           return {
