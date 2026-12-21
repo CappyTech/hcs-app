@@ -1,0 +1,120 @@
+/**
+ * approvalService.js — approval of purchase invoices, subcontractor invoices
+ * and supplier statements before data entry / review.
+ *
+ *   approve    pending, rejected → approved
+ *   reject     pending, rejected → rejected   (reason required)
+ *   unapprove  approved          → pending    (Documents approve; not once entered)
+ *
+ * Every write is a compare-and-set on the current status, so two people
+ * deciding at once cannot both apply; every decision is appended to
+ * processingHistory with field 'approval'.
+ */
+
+import rbac from '../../config/rolePermissionsConfig.js';
+import { isDocumentType } from '../../config/paperlessTypesConfig.js';
+import { isInvoiceDocument } from './documentStateService.js';
+
+export const APPROVAL_TRANSITIONS = {
+  approve:   { from: ['pending', 'rejected'], to: 'approved' },
+  reject:    { from: ['pending', 'rejected'], to: 'rejected', needsReason: true },
+  unapprove: { from: ['approved'], to: 'pending', needsApprove: true },
+};
+
+const isStatement = (doc) => isDocumentType(doc?.documentType, 'supplierStatement');
+
+/** Purchase invoice, subcontractor invoice or supplier statement. */
+export function isApprovable(doc) {
+  return isInvoiceDocument(doc) || isStatement(doc);
+}
+
+/** 'invoice' | 'statement' | null */
+export function approvalKindFor(doc) {
+  if (isInvoiceDocument(doc)) return 'invoice';
+  if (isStatement(doc)) return 'statement';
+  return null;
+}
+
+/** Lower-cased addresses configured to approve this kind of document. */
+export function recipientEmailsFor(doc) {
+  const kind = approvalKindFor(doc);
+  const raw = kind === 'invoice' ? process.env.NOTIFY_INVOICE_EMAIL
+    : kind === 'statement' ? process.env.NOTIFY_STATEMENT_EMAIL : '';
+  return String(raw || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+}
+
+const isAdminUser = (user) => user?.role === 'admin';
+
+/** Documents approve, admin, or the configured recipient for this kind of document. */
+export function canDecide(user, doc) {
+  if (!user || !isApprovable(doc)) return false;
+  if (isAdminUser(user) || rbac.hasGroup(user, 'documents', 'approve')) return true;
+  const email = String(user.email || '').trim().toLowerCase();
+  return !!email && recipientEmailsFor(doc).includes(email);
+}
+
+/** Why entry is blocked, or null when it may go ahead. */
+export function approvalBlock(doc) {
+  if (!isApprovable(doc)) return null;
+  const status = doc?.approval?.status ?? null;
+  if (status === 'approved') return null;
+  if (status === 'rejected') return 'Approve it first: this document was rejected.';
+  return 'Approve it first: this document is waiting for approval.';
+}
+
+const storedActor = (actor) => (actor ? { userId: actor.userId ?? null, name: actor.name ?? null } : null);
+const entered = (doc) => (isInvoiceDocument(doc) ? doc.processingState !== 'awaiting_entry' : doc.statementReviewed === true);
+
+/**
+ * Apply an approval decision.
+ * @returns {Promise<{ok: true, from, to} | {ok: false, reason, message}>}
+ */
+export async function decide(OcrDocument, paperlessId, action, actor, { reason = null, now = new Date() } = {}) {
+  const rule = APPROVAL_TRANSITIONS[action];
+  if (!rule) return { ok: false, reason: 'unknown-action', message: `Unknown action "${action}".` };
+
+  const doc = await OcrDocument.findOne({ paperlessId })
+    .select('paperlessId documentType approval processingState statementReviewed')
+    .lean();
+  if (!doc) return { ok: false, reason: 'not-found', message: 'Document not found.' };
+  if (!isApprovable(doc)) return { ok: false, reason: 'not-applicable', message: "This type of document isn't approved." };
+
+  if (rule.needsApprove && !(actor?.isAdmin || actor?.canApprove)) {
+    return { ok: false, reason: 'forbidden', message: 'This needs Documents approve.' };
+  }
+  const note = typeof reason === 'string' ? reason.trim() : '';
+  if (rule.needsReason && !note) {
+    return { ok: false, reason: 'reason-required', message: 'Say why it is rejected.' };
+  }
+  if (action === 'unapprove' && entered(doc)) {
+    return { ok: false, reason: 'already-entered', message: "It has already been entered, so it can't be unapproved." };
+  }
+
+  const from = doc.approval?.status ?? null;
+  const by = storedActor(actor);
+  const updated = await OcrDocument.findOneAndUpdate(
+    { paperlessId, 'approval.status': { $in: rule.from } },
+    {
+      $set: {
+        'approval.status': rule.to,
+        'approval.by': by,
+        'approval.at': now,
+        'approval.reason': rule.needsReason ? note : null,
+      },
+      $push: { processingHistory: { field: 'approval', from, to: rule.to, action, at: now, by, note: note || null } },
+    },
+    { returnDocument: 'after' },
+  ).lean();
+
+  if (!updated) {
+    const current = await OcrDocument.findOne({ paperlessId }).select('approval').lean();
+    if (!current) return { ok: false, reason: 'not-found', message: 'Document not found.' };
+    return { ok: false, reason: 'already-decided', message: 'Already decided.' };
+  }
+  return { ok: true, from, to: rule.to, doc: updated };
+}
+
+export default {
+  APPROVAL_TRANSITIONS, isApprovable, approvalKindFor, recipientEmailsFor,
+  canDecide, approvalBlock, decide,
+};
