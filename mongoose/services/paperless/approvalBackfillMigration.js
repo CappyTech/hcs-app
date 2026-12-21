@@ -27,12 +27,12 @@ export async function backfillApprovals({
   const filter = {
     $and: [
       { $or: APPROVABLE.flatMap((key) => documentTypeQuery(key).$or) },
-      { $or: [{ approval: null }, { approval: { $exists: false } }] },
+      { 'approval.status': null },
       { $or: [{ processingState: { $ne: null } }, { classifiedAt: { $ne: null } }] },
     ],
   };
   const res = await OcrDocument.updateMany(filter, {
-    $set: { 'approval.status': 'approved', 'approval.by': by, 'approval.at': now, 'approval.reason': REASON },
+    $set: { approval: { status: 'approved', by, at: now, reason: REASON } },
     $push: { processingHistory: { field: 'approval', from: null, to: 'approved', action: 'backfill', at: now, by, note: REASON } },
   });
   const approved = res?.modifiedCount ?? 0;

@@ -2,6 +2,7 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 
+import { PAPERLESS_DOCUMENT_TYPES } from '../mongoose/config/paperlessTypesConfig.js';
 import approval from '../mongoose/services/paperless/approvalService.js';
 import { actorFromUser } from '../mongoose/services/paperless/documentStateService.js';
 
@@ -223,13 +224,17 @@ describe('approval backfill (one-off)', () => {
     assert.deepEqual(r, { approved: 3 });
     assert.equal(calls.updates.length, 1);
     const { filter, update } = calls.updates[0];
-    const text = JSON.stringify(filter);
-    assert.ok(text.includes('"documentType.id":1') && text.includes('"documentType.id":2') && text.includes('"documentType.id":3'));
-    assert.ok(!text.includes('"documentType.id":4'));
-    assert.ok(text.includes('processingState') && text.includes('classifiedAt') && text.includes('approval'));
-    assert.equal(update.$set['approval.status'], 'approved');
-    assert.equal(update.$set['approval.reason'], 'Before approval existed');
-    assert.equal(update.$set['approval.by'].name, 'system');
+    const [types, noApproval, classified] = filter.$and;
+    const ids = types.$or.filter((c) => 'documentType.id' in c).map((c) => c['documentType.id']).sort();
+    assert.deepEqual(ids, [PAPERLESS_DOCUMENT_TYPES.purchaseInvoice.id, PAPERLESS_DOCUMENT_TYPES.supplierStatement.id, PAPERLESS_DOCUMENT_TYPES.subcontractorInvoice.id].sort());
+    assert.ok(!ids.includes(PAPERLESS_DOCUMENT_TYPES.bankStatement.id));
+    assert.deepEqual(noApproval, { 'approval.status': null });
+    assert.deepEqual(classified, { $or: [{ processingState: { $ne: null } }, { classifiedAt: { $ne: null } }] });
+    assert.deepEqual(Object.keys(update.$set), ['approval']);
+    assert.equal(update.$set.approval.status, 'approved');
+    assert.equal(update.$set.approval.reason, 'Before approval existed');
+    assert.equal(update.$set.approval.by.name, 'system');
+    assert.equal(update.$set.approval.at, deps.now);
     assert.equal(update.$push.processingHistory.field, 'approval');
     assert.equal(update.$push.processingHistory.to, 'approved');
     assert.deepEqual(calls.records, [{ name: JOB_NAME, data: { outcome: 'ok', result: { approved: 3 } } }]);
