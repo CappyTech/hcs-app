@@ -329,8 +329,8 @@ export const postResendInvoice = async (req, res, next) => {
       req.flash('error', r.message);
     } else {
       req.flash('success', r.notification?.status === 'sent'
-        ? 'Invoice email re-sent.'
-        : 'Re-send requested. Paperless sends the invoice email until cutover.');
+        ? 'Approval request re-sent.'
+        : 'Approval request re-send recorded.');
       if (r.paperlessWarning) req.flash('error', r.paperlessWarning);
     }
     return res.redirect(entryUrl(id));

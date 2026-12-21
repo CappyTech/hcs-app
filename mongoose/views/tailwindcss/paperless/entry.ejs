@@ -109,7 +109,7 @@ const CHECK_CARD = {
 };
 
 // ── Notifications (H6) ──
-const KIND_LABELS = { new_doc: 'New document (Discord)', invoice: 'Invoice emailed', invoice_resend: 'Invoice email re-sent', kashflow: 'Added to KashFlow (Discord)', statement: 'Statement emailed', credit_note: 'Credit note emailed' };
+const KIND_LABELS = { new_doc: 'New document (Discord)', invoice: 'Invoice emailed', invoice_resend: 'Invoice email re-sent', kashflow: 'Added to KashFlow (Discord)', statement: 'Statement emailed', credit_note: 'Credit note emailed', approval_request_invoice: 'Sent for approval', approval_request_statement: 'Sent for approval', approval_request_resend: 'Approval request re-sent', approved: 'Approved (Discord)', rejected: 'Rejected (Discord)' };
 const STATUS_LABEL = { shadow: 'would send', recorded: 'from Paperless', claimed: 'sending' };
 const STATUS_COLOUR = { sent: 'green', shadow: 'slate', failed: 'red', claimed: 'amber', recorded: 'blue' };
 const notifyList = locals.notifications || [];
@@ -313,11 +313,11 @@ const AUDIT_DOT = { state: 'bg-blue-500', entry: 'bg-green-500', read: 'bg-slate
             </details>
           <% } %>
 
-          <% if (locals.canManage && /purchase/i.test(doc.documentType?.name || '') && (state === 'entered' || state === 'sent')) { %>
+          <% if (locals.canManage && ['pending', 'rejected'].includes(doc.approval?.status)) { %>
             <form method="POST" action="/paperless/ocr/<%= doc.paperlessId %>/resend-invoice" class="space-y-1">
               <%- include('../partials/csrfHidden') %>
-              <button type="submit" class="<%= smallBtn %>"><i class="bi bi-envelope"></i> Resend invoice email</button>
-              <p class="text-gray-400">Sends the invoice email again, every time it's clicked.</p>
+              <button type="submit" class="<%= smallBtn %>"><i class="bi bi-envelope"></i> Resend approval request</button>
+              <p class="text-gray-400">Emails the approval request again, every time it's clicked.</p>
             </form>
           <% } %>
 

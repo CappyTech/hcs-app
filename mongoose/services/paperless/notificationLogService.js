@@ -24,7 +24,7 @@ const storedActor = (actor) => (actor ? { userId: actor.userId ?? null, name: ac
  * Claim a one-shot notification for a document.
  * @returns {Promise<{claimed: true, entry} | {claimed: false, existing}>}
  */
-export async function claimOneShot(NotificationLog, paperlessId, kind, { actor = null, mode = null, source = 'app', status = 'claimed' } = {}) {
+export async function claimOneShot(NotificationLog, paperlessId, kind, { actor = null, mode = null, source = 'app', status = 'claimed', values = null } = {}) {
   if (!ONE_SHOT_KINDS.includes(kind)) throw new Error(`"${kind}" is not a one-shot notification kind`);
   try {
     const entry = await NotificationLog.create({
@@ -34,6 +34,7 @@ export async function claimOneShot(NotificationLog, paperlessId, kind, { actor =
       mode,
       source,
       triggeredBy: storedActor(actor),
+      values,
     });
     return { claimed: true, entry };
   } catch (err) {
@@ -44,9 +45,9 @@ export async function claimOneShot(NotificationLog, paperlessId, kind, { actor =
 }
 
 /** Record a repeatable notification (e.g. an invoice re-send). Always inserts. */
-export async function recordRepeatable(NotificationLog, paperlessId, kind, { actor = null, mode = null, source = 'app' } = {}) {
+export async function recordRepeatable(NotificationLog, paperlessId, kind, { actor = null, mode = null, source = 'app', values = null } = {}) {
   if (!REPEATABLE_KINDS.includes(kind)) throw new Error(`"${kind}" is not a repeatable notification kind`);
-  return NotificationLog.create({ paperlessId, kind, mode, source, triggeredBy: storedActor(actor) });
+  return NotificationLog.create({ paperlessId, kind, mode, source, triggeredBy: storedActor(actor), values });
 }
 
 /** Record how a claimed/recorded notification went. */

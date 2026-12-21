@@ -28,7 +28,7 @@ const setPath = (o, p, v) => {
 function model(rows) {
   const docs = rows.map((r) => ({
     tags: [], customFields: [], processingState: 'entered', creditNote: false, excludedReason: null, excludedNote: null,
-    deletedInPaperlessAt: null, documentType: PI, ...structuredClone(r),
+    deletedInPaperlessAt: null, documentType: PI, approval: { status: 'approved' }, ...structuredClone(r),
   }));
   const q = (fn) => ({ select: () => q(fn), sort: () => q(fn), lean: async () => structuredClone(fn() ?? null) });
   return {

@@ -20,6 +20,14 @@
  * A live send that fails stays `failed` with per-channel results, and
  * retryFailed() (the paperless-notification-retry job) resends only the
  * channels that failed, a few times, with backoff.
+ *
+ * Document approval (6.225.0): purchase invoices, subcontractor invoices and
+ * supplier statements are emailed for approval when they are classified
+ * (`approval_request_*`), and approvals and rejections are posted to Discord.
+ * Every link points at hcs-app (BASE_URL), never the Paperless UI. Completing
+ * entry and marking a statement reviewed no longer send anything, so
+ * `invoice`, `invoice_resend` and `statement` are kept only so failed rows
+ * written before can still be retried.
  */
 
 import axios from 'axios';
@@ -27,7 +35,8 @@ import mdb from '../mongooseDatabaseService.js';
 import { claimOneShot, recordRepeatable } from './notificationLogService.js';
 import { ONE_SHOT_KINDS } from '../../models/mongoose/PAPERLESS/NotificationLog.js';
 import { isDocumentType } from '../../config/paperlessTypesConfig.js';
-import { paperlessUiBase } from './documentQueueService.js';
+import { isApprovable, approvalKindFor } from './approvalService.js';
+import { isInvoiceDocument } from './documentStateService.js';
 import __paperlessClient from './paperlessClient.js';
 import emailService from '../../../services/emailService.js';
 import logger from '../../../services/loggerService.js';
@@ -45,6 +54,22 @@ export function notifyMode() {
 const isPurchaseInvoice = (doc) => isDocumentType(doc?.documentType, 'purchaseInvoice');
 const isStatement = (doc) => isDocumentType(doc?.documentType, 'supplierStatement');
 const anyDocument = () => true;
+
+/** The approval request email: one shape, invoice or statement recipient. */
+const approvalEmail = (to, heading) => ({
+  to,
+  subject: 'Approve: {{filename}} from {{correspondent}}',
+  heading,
+  body: [
+    'A new {{document_type}} from {{correspondent}} needs your approval.',
+    '',
+    'Title: {{filename}}',
+    'Date: {{created}}',
+  ].join('\n'),
+  button: { text: 'Review and approve', url: '{{approve_url}}' },
+});
+const INVOICE_APPROVAL_EMAIL = approvalEmail(() => process.env.NOTIFY_INVOICE_EMAIL, 'Invoice to approve');
+const STATEMENT_APPROVAL_EMAIL = approvalEmail(() => process.env.NOTIFY_STATEMENT_EMAIL, 'Statement to approve');
 
 const INVOICE_EMAIL = {
   to: () => process.env.NOTIFY_INVOICE_EMAIL,
@@ -108,17 +133,41 @@ export const KINDS = {
     email: {
       to: () => process.env.NOTIFY_CREDIT_NOTE_EMAIL,
       subject: 'New credit note: {{filename}} from {{correspondent}}',
+      heading: 'New credit note',
       body: [
-        'A new credit note has been added to {{docs_url}}',
+        'A new credit note has been added to {{sender}}.',
         '',
         'Title: {{filename}}',
         'Type: {{document_type}}',
         'Date: {{created}}',
-        '',
-        'Credit note: {{doc_url}}',
       ].join('\n'),
+      button: { text: 'Open the document', url: '{{doc_url}}' },
     },
     discord: 'Emailed credit note to {{credit_note_recipient}}: {{filename}} - {{doc_url}}',
+  },
+  approval_request_invoice: {
+    workflow: 'approval', appliesTo: isInvoiceDocument,
+    email: INVOICE_APPROVAL_EMAIL,
+    discord: 'Sent {{document_type}} to {{invoice_recipient}} for approval: {{filename}} - {{approve_url}}',
+  },
+  approval_request_statement: {
+    workflow: 'approval', appliesTo: isStatement,
+    email: STATEMENT_APPROVAL_EMAIL,
+    discord: 'Sent {{document_type}} to {{statement_recipient}} for approval: {{filename}} - {{approve_url}}',
+  },
+  approval_request_resend: {
+    workflow: 'approval', appliesTo: isApprovable,
+    // The invoice or statement request, by kind of document
+    email: (doc) => (approvalKindFor(doc) === 'statement' ? STATEMENT_APPROVAL_EMAIL : INVOICE_APPROVAL_EMAIL),
+    discord: 'Re-sent {{document_type}} for approval: {{filename}} - {{approve_url}}',
+  },
+  approved: {
+    workflow: 'approval', appliesTo: isApprovable,
+    discord: 'Approved by {{approver}}: {{filename}} - {{doc_url}}',
+  },
+  rejected: {
+    workflow: 'approval', appliesTo: isApprovable,
+    discord: 'Rejected by {{approver}}: {{filename}} — {{reason}} - {{doc_url}}',
   },
 };
 
@@ -128,23 +177,31 @@ const isoDate = (d) => {
   return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
 };
 
+/** This app's public URL (BASE_URL) without a trailing slash; '' when unset, so links are relative. */
+const appBase = () => String(process.env.BASE_URL || '').trim().replace(/\/+$/, '');
+
 /**
  * The section 3a placeholder values for a document, plus the configurable
- * wording: `sender`, `docs_url` and the three `*_recipient` names. Pure apart
- * from reading configuration.
+ * wording: `sender`, the three `*_recipient` names, and the hcs-app links
+ * (`doc_url`, `approve_url`, `docs_url`). `approver` and `reason` are blank
+ * unless a notice passes them. Pure apart from reading configuration.
  */
-export function placeholders(doc, { uiBase = paperlessUiBase() } = {}) {
+export function placeholders(doc) {
+  const base = appBase();
   return {
     filename: doc.title || doc.originalFileName || `Document ${doc.paperlessId}`,
     correspondent: doc.correspondent?.name || 'None',
     document_type: doc.documentType?.name || 'None',
     created: isoDate(doc.created),
-    doc_url: uiBase ? `${uiBase}/documents/${doc.paperlessId}/details` : `/paperless/ocr/${doc.paperlessId}`,
-    docs_url: uiBase ? `${uiBase}/` : '/paperless/ocr',
+    doc_url: `${base}/paperless/ocr/${doc.paperlessId}`,
+    approve_url: `${base}/paperless/ocr/${doc.paperlessId}/approve`,
+    docs_url: `${base}/paperless/queues`,
     sender: senderName(),
     invoice_recipient: org.notifyRecipientName('invoice'),
     statement_recipient: org.notifyRecipientName('statement'),
     credit_note_recipient: org.notifyRecipientName('credit_note'),
+    approver: '',
+    reason: '',
   };
 }
 
@@ -153,16 +210,22 @@ export function fill(template, values) {
   return String(template).replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in values ? String(values[k]) : m));
 }
 
-/** The email and Discord message a kind would send for a document. Pure. */
-export function buildMessages(kind, doc, opts = {}) {
+/**
+ * The email and Discord message a kind would send for a document. Pure.
+ * @param {{extra?: object}} [opts] - fill-in values on top of placeholders() (approver, reason)
+ */
+export function buildMessages(kind, doc, { extra = {} } = {}) {
   const spec = KINDS[kind];
   if (!spec) throw new Error(`Unknown notification kind "${kind}"`);
-  const v = placeholders(doc, opts);
+  const v = { ...placeholders(doc), ...(extra || {}) };
+  const email = typeof spec.email === 'function' ? spec.email(doc) : spec.email;
   return {
-    email: spec.email ? {
-      to: spec.email.to() || null,
-      subject: fill(spec.email.subject, v),
-      text: fill(spec.email.body, v),
+    email: email ? {
+      to: email.to() || null,
+      subject: fill(email.subject, v),
+      heading: email.heading ? fill(email.heading, v) : null,
+      text: fill(email.body, v),
+      button: email.button ? { text: fill(email.button.text, v), url: fill(email.button.url, v) } : null,
     } : null,
     discord: spec.discord ? {
       username: senderName(),
@@ -246,10 +309,11 @@ const overallStatus = (mode, channels) => {
  * one-shot kind that was already claimed is a no-op.
  * @param {string} kind - a key of KINDS
  * @param {number} paperlessId
- * @param {{actor?, source?: 'app'|'paperless', deps?, mode?}} [opts]
+ * @param {{actor?, source?: 'app'|'paperless', deps?, mode?, extra?: object}} [opts]
+ *   extra: fill-in values for the message (approver, reason); kept on the log row for retries
  * @returns {Promise<{fired: boolean, reason?: string, status?: string, channels?: Array}>}
  */
-export async function notify(kind, paperlessId, { actor = null, source = 'app', deps = {}, mode = notifyMode() } = {}) {
+export async function notify(kind, paperlessId, { actor = null, source = 'app', deps = {}, mode = notifyMode(), extra = {} } = {}) {
   const spec = KINDS[kind];
   if (!spec) throw new Error(`Unknown notification kind "${kind}"`);
   const d = { ...defaultDeps(), ...deps };
@@ -264,16 +328,17 @@ export async function notify(kind, paperlessId, { actor = null, source = 'app', 
   if (!doc) return { fired: false, reason: 'not-found' };
   if (!spec.appliesTo(doc)) return { fired: false, reason: 'not-applicable' };
 
+  const values = extra && Object.keys(extra).length ? { ...extra } : null;
   let entry;
   if (ONE_SHOT_KINDS.includes(kind)) {
-    const claim = await claimOneShot(d.NotificationLog, paperlessId, kind, { actor, mode, source });
+    const claim = await claimOneShot(d.NotificationLog, paperlessId, kind, { actor, mode, source, values });
     if (!claim.claimed) return { fired: false, reason: 'already-sent' };
     entry = claim.entry;
   } else {
-    entry = await recordRepeatable(d.NotificationLog, paperlessId, kind, { actor, mode, source });
+    entry = await recordRepeatable(d.NotificationLog, paperlessId, kind, { actor, mode, source, values });
   }
 
-  const messages = buildMessages(kind, doc);
+  const messages = buildMessages(kind, doc, { extra: values || {} });
   const channels = await deliver(messages, doc, d, { mode });
   const status = overallStatus(mode, channels);
   await d.NotificationLog.updateOne(
@@ -326,7 +391,7 @@ export async function retryFailed({ deps = {}, now = new Date(), limit = 20 } = 
     const only = (row.channels || []).filter((c) => c.status === 'failed').map((c) => c.channel);
     if (!only.length) continue;
     retried++;
-    const fresh = await deliver(buildMessages(row.kind, doc), doc, d, { mode: 'live', only });
+    const fresh = await deliver(buildMessages(row.kind, doc, { extra: row.values || {} }), doc, d, { mode: 'live', only });
     const channels = (row.channels || []).map((c) => fresh.find((f) => f.channel === c.channel) || c);
     const status = overallStatus('live', channels);
     if (status === 'sent') sent++; else failed++;

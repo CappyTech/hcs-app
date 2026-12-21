@@ -6,7 +6,7 @@ import mongoose from 'mongoose';
 
 process.env.PAPERLESS_URL = 'mock';
 
-import NotificationLogDef from '../mongoose/models/mongoose/PAPERLESS/NotificationLog.js';
+import NotificationLogDef, { ONE_SHOT_KINDS, REPEATABLE_KINDS } from '../mongoose/models/mongoose/PAPERLESS/NotificationLog.js';
 import notifySvc from '../mongoose/services/paperless/documentNotifyService.js';
 import ingest from '../mongoose/services/paperless/documentIngestService.js';
 import entrySvc from '../mongoose/services/paperless/documentEntryService.js';
@@ -29,11 +29,11 @@ const tag = (id, name) => ({ id, name });
 const T = { dataEntryDone: tag(1, 'data entry done'), added: tag(2, 'added'), notifiedStatement: tag(21, 'notified/admin-statement'), notifiedCredit: tag(22, 'notified/credit-note') };
 const user = { userId: new mongoose.Types.ObjectId(), name: 'bev', isAdmin: false };
 
-const ENV_KEYS = ['NOTIFY_MODE', 'NOTIFY_SENDER_NAME', 'NOTIFY_INVOICE_RECIPIENT_NAME', 'NOTIFY_STATEMENT_RECIPIENT_NAME', 'NOTIFY_CREDIT_NOTE_RECIPIENT_NAME', 'COMPANY_SHORT_NAME', 'NOTIFY_INVOICE_EMAIL', 'NOTIFY_STATEMENT_EMAIL', 'NOTIFY_CREDIT_NOTE_EMAIL', 'DISCORD_WEBHOOK_URL', 'PAPERLESS_UI_URL', 'PAPERLESS_BASE_URL', 'PAPERLESS_FOLLOW_TAGS'];
+const ENV_KEYS = ['NOTIFY_MODE', 'NOTIFY_SENDER_NAME', 'NOTIFY_INVOICE_RECIPIENT_NAME', 'NOTIFY_STATEMENT_RECIPIENT_NAME', 'NOTIFY_CREDIT_NOTE_RECIPIENT_NAME', 'COMPANY_SHORT_NAME', 'NOTIFY_INVOICE_EMAIL', 'NOTIFY_STATEMENT_EMAIL', 'NOTIFY_CREDIT_NOTE_EMAIL', 'DISCORD_WEBHOOK_URL', 'PAPERLESS_UI_URL', 'PAPERLESS_BASE_URL', 'PAPERLESS_FOLLOW_TAGS', 'BASE_URL'];
 let savedEnv;
 beforeEach(() => {
   savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
-  Object.assign(process.env, { NOTIFY_INVOICE_EMAIL: 'john@example.test', NOTIFY_STATEMENT_EMAIL: 'bev@example.test', NOTIFY_CREDIT_NOTE_EMAIL: 'credits@example.test', PAPERLESS_UI_URL: 'https://docs.heroncs.co.uk',
+  Object.assign(process.env, { NOTIFY_INVOICE_EMAIL: 'john@example.test', NOTIFY_STATEMENT_EMAIL: 'bev@example.test', NOTIFY_CREDIT_NOTE_EMAIL: 'credits@example.test', PAPERLESS_UI_URL: 'https://docs.heroncs.co.uk', BASE_URL: 'https://app.example.test',
     NOTIFY_SENDER_NAME: 'Heron CS | Documents', NOTIFY_INVOICE_RECIPIENT_NAME: 'John', NOTIFY_STATEMENT_RECIPIENT_NAME: 'Admin', NOTIFY_CREDIT_NOTE_RECIPIENT_NAME: 'Admin' });
   delete process.env.COMPANY_SHORT_NAME;
   delete process.env.NOTIFY_MODE;
@@ -141,7 +141,7 @@ function harness(docs, { live = false } = {}) {
   return { NotificationLog, OcrDocument, sent, deps, run };
 }
 
-const invoice = (extra = {}) => ({ paperlessId: 1131, title: 'Heron 260832', originalFileName: 'Heron 260832.pdf', correspondent: { name: 'Duttons Builders Merchants Ltd' }, documentType: PI, created: new Date('2026-10-01T00:00:00Z'), ...extra });
+const invoice = (extra = {}) => ({ approval: { status: 'approved' }, paperlessId: 1131, title: 'Heron 260832', originalFileName: 'Heron 260832.pdf', correspondent: { name: 'Duttons Builders Merchants Ltd' }, documentType: PI, created: new Date('2026-10-01T00:00:00Z'), ...extra });
 
 // ── Templates ───────────────────────────────────────────────────────
 
@@ -154,12 +154,15 @@ describe('templates (section 3a, exact)', () => {
       correspondent: 'Duttons Builders Merchants Ltd',
       document_type: 'Purchase Invoice',
       created: '2026-10-01',
-      doc_url: 'https://docs.heroncs.co.uk/documents/1131/details',
-      docs_url: 'https://docs.heroncs.co.uk/',
+      doc_url: 'https://app.example.test/paperless/ocr/1131',
+      approve_url: 'https://app.example.test/paperless/ocr/1131/approve',
+      docs_url: 'https://app.example.test/paperless/queues',
       sender: 'Heron CS | Documents',
       invoice_recipient: 'John',
       statement_recipient: 'Admin',
       credit_note_recipient: 'Admin',
+      approver: '',
+      reason: '',
     });
     assert.equal(placeholders({ paperlessId: 5 }).correspondent, 'None');
   });
@@ -177,7 +180,7 @@ describe('templates (section 3a, exact)', () => {
     assert.equal(v.credit_note_recipient, 'Admin');
     assert.equal(buildMessages('invoice', doc).discord.username, 'Acme | Documents');
     assert.match(buildMessages('statement', doc).discord.content, /^Emailed statement to bev@example\.test: /);
-    assert.match(buildMessages('statement', doc).email.text, /added to https:\/\/docs\.heroncs\.co\.uk\//);
+    assert.match(buildMessages('statement', doc).email.text, /added to https:\/\/app\.example\.test\/paperless\/queues/);
     for (const src of ['mongoose/services/paperless/documentNotifyService.js', 'mongoose/views/tailwindcss/paperless/entry.ejs']) {
       assert.doesNotMatch(fs.readFileSync(path.join(process.cwd(), src), 'utf8'), /\bJohn\b|\bBev\b|Heron/, `${src} names a person or the company`);
     }
@@ -195,7 +198,7 @@ describe('templates (section 3a, exact)', () => {
       'Type: Purchase Invoice',
       'Date: 2026-10-01',
       '',
-      'https://docs.heroncs.co.uk/documents/1131/details',
+      'https://app.example.test/paperless/ocr/1131',
       '',
       'Document Attached.',
     ].join('\n'));
@@ -206,15 +209,18 @@ describe('templates (section 3a, exact)', () => {
     const s = buildMessages('statement', { ...doc, documentType: STATEMENT }).email;
     assert.equal(s.to, 'bev@example.test');
     assert.equal(s.subject, 'New statement: Heron 260832 from Duttons Builders Merchants Ltd');
-    assert.equal(s.text, 'A new statement has been added to https://docs.heroncs.co.uk/\n\nTitle: Heron 260832\nType: Supplier Statement\nDate: 2026-10-01\n\nStatement: https://docs.heroncs.co.uk/documents/1131/details');
+    assert.equal(s.text, 'A new statement has been added to https://app.example.test/paperless/queues\n\nTitle: Heron 260832\nType: Supplier Statement\nDate: 2026-10-01\n\nStatement: https://app.example.test/paperless/ocr/1131');
     const c = buildMessages('credit_note', doc).email;
     assert.equal(c.to, 'credits@example.test', 'credit notes have their own recipient');
     assert.equal(c.subject, 'New credit note: Heron 260832 from Duttons Builders Merchants Ltd');
-    assert.match(c.text, /^A new credit note has been added to https:\/\/docs\.heroncs\.co\.uk\/\n\n[\s\S]*\nCredit note: https:\/\/docs\.heroncs\.co\.uk\/documents\/1131\/details$/);
+    assert.equal(c.text, 'A new credit note has been added to Heron CS | Documents.\n\nTitle: Heron 260832\nType: Purchase Invoice\nDate: 2026-10-01');
+    const cm = buildMessages('credit_note', doc).email;
+    assert.equal(cm.heading, 'New credit note');
+    assert.deepEqual(cm.button, { text: 'Open the document', url: 'https://app.example.test/paperless/ocr/1131' });
   });
 
   it('every Discord message, as the configured sender, naming the configured recipients', () => {
-    const url = 'https://docs.heroncs.co.uk/documents/1131/details';
+    const url = 'https://app.example.test/paperless/ocr/1131';
     const expected = {
       new_doc: `New document: Heron 260832 (Purchase Invoice) from Duttons Builders Merchants Ltd - ${url}`,
       statement: `Emailed statement to Admin: Heron 260832 - ${url}`,
@@ -262,7 +268,7 @@ describe('notify', () => {
     assert.equal(mail.fromName, 'Heron CS | Documents');
     assert.equal(mail.attachments[0].filename, 'Heron 260832.pdf');
     assert.equal(mail.attachments[0].contentType, 'application/pdf');
-    assert.equal(h.sent.discord[0].content, 'Emailed invoice to John: Heron 260832 - https://docs.heroncs.co.uk/documents/1131/details');
+    assert.equal(h.sent.discord[0].content, 'Emailed invoice to John: Heron 260832 - https://app.example.test/paperless/ocr/1131');
     assert.equal(h.NotificationLog.rows[0].status, 'sent');
     assert.equal(h.NotificationLog.rows[0].attempts, 1);
   });
@@ -355,12 +361,141 @@ describe('retryFailed', () => {
   });
 });
 
+// ── Approval notices ───────────────────────────────────────────────
+
+describe('approval notices', () => {
+  const pending = (extra = {}) => invoice({ approval: { status: 'pending' }, ...extra });
+
+  it('approval request for an invoice goes to the invoice recipient with the approve link', () => {
+    const m = buildMessages('approval_request_invoice', pending({ paperlessId: 1 }));
+    assert.equal(m.email.to, 'john@example.test');
+    assert.equal(m.email.subject, 'Approve: Heron 260832 from Duttons Builders Merchants Ltd');
+    assert.equal(m.email.heading, 'Invoice to approve');
+    assert.equal(m.email.text, 'A new Purchase Invoice from Duttons Builders Merchants Ltd needs your approval.\n\nTitle: Heron 260832\nDate: 2026-10-01');
+    assert.deepEqual(m.email.button, { text: 'Review and approve', url: 'https://app.example.test/paperless/ocr/1/approve' });
+    assert.equal(m.discord.content, 'Sent Purchase Invoice to John for approval: Heron 260832 - https://app.example.test/paperless/ocr/1/approve');
+  });
+
+  it('subcontractor invoices get the approval request too', async () => {
+    assert.equal(KINDS.approval_request_invoice.appliesTo({ documentType: SI }), true);
+    assert.equal(KINDS.approval_request_invoice.appliesTo({ documentType: STATEMENT }), false);
+    const h = harness([pending({ documentType: SI })], { live: true });
+    const r = await h.run('approval_request_invoice', 1131);
+    assert.equal(r.fired, true);
+    assert.equal(h.sent.emails[0].to, 'john@example.test');
+  });
+
+  it('statement approval request goes to the statement recipient', () => {
+    assert.equal(KINDS.approval_request_statement.appliesTo({ documentType: PI }), false);
+    const m = buildMessages('approval_request_statement', pending({ documentType: STATEMENT }));
+    assert.equal(m.email.to, 'bev@example.test');
+    assert.equal(m.email.heading, 'Statement to approve');
+    assert.equal(m.email.subject, 'Approve: Heron 260832 from Duttons Builders Merchants Ltd');
+    assert.equal(m.email.button.url, 'https://app.example.test/paperless/ocr/1131/approve');
+    assert.equal(m.discord.content, 'Sent Supplier Statement to Admin for approval: Heron 260832 - https://app.example.test/paperless/ocr/1131/approve');
+  });
+
+  it('approval request fires once', async () => {
+    const h = harness([pending()], { live: true });
+    assert.equal((await h.run('approval_request_invoice', 1131)).fired, true);
+    assert.equal((await h.run('approval_request_invoice', 1131)).reason, 'already-sent');
+    assert.equal(h.sent.emails.length, 1);
+  });
+
+  it('approval request with no recipient is skipped, not failed', async () => {
+    delete process.env.NOTIFY_INVOICE_EMAIL;
+    const h = harness([pending()], { live: true });
+    const r = await h.run('approval_request_invoice', 1131);
+    assert.equal(r.channels.find((c) => c.channel === 'email').status, 'skipped');
+    assert.equal(r.status, 'sent', 'nothing failed');
+    assert.equal(h.sent.emails.length, 0);
+  });
+
+  it('re-send picks the spec by kind of document', () => {
+    const inv = buildMessages('approval_request_resend', pending());
+    assert.equal(inv.email.to, 'john@example.test');
+    assert.equal(inv.email.heading, 'Invoice to approve');
+    assert.equal(inv.discord.content, 'Re-sent Purchase Invoice for approval: Heron 260832 - https://app.example.test/paperless/ocr/1131/approve');
+    const st = buildMessages('approval_request_resend', pending({ documentType: STATEMENT }));
+    assert.equal(st.email.to, 'bev@example.test');
+    assert.equal(st.email.heading, 'Statement to approve');
+    assert.equal(KINDS.approval_request_resend.appliesTo({ documentType: BANK }), false);
+  });
+
+  it('approved and rejected are Discord posts only', () => {
+    const a = buildMessages('approved', pending(), { extra: { approver: 'jack' } });
+    assert.equal(a.email, null);
+    assert.equal(a.discord.content, 'Approved by jack: Heron 260832 - https://app.example.test/paperless/ocr/1131');
+  });
+
+  it('rejected post carries approver and reason', async () => {
+    const h = harness([pending()], { live: true });
+    const r = await h.run('rejected', 1131, { extra: { approver: 'jack', reason: 'Not ours' } });
+    assert.equal(r.fired, true);
+    assert.equal(h.sent.discord[0].content, 'Rejected by jack: Heron 260832 — Not ours - https://app.example.test/paperless/ocr/1131');
+    assert.equal(h.sent.emails.length, 0);
+    assert.deepEqual(h.NotificationLog.rows[0].values, { approver: 'jack', reason: 'Not ours' });
+  });
+
+  it('a retried rejected post keeps the approver and reason', async () => {
+    const h = harness([pending()], { live: true });
+    h.deps.postDiscord = async () => { throw new Error('Discord down'); };
+    const first = await h.run('rejected', 1131, { extra: { approver: 'jack', reason: 'Not ours' } });
+    assert.equal(first.status, 'failed');
+    const posts = [];
+    h.deps.postDiscord = async (p) => { posts.push(p); return { sent: true }; };
+    const r = await retryFailed({ deps: h.deps, now: new Date(Date.now() + 60 * 60 * 1000) });
+    assert.deepEqual(r, { retried: 1, sent: 1, failed: 0 });
+    assert.equal(posts[0].content, 'Rejected by jack: Heron 260832 — Not ours - https://app.example.test/paperless/ocr/1131');
+  });
+
+  it('rows without extra store no values', async () => {
+    const h = harness([pending()]);
+    await h.run('approval_request_invoice', 1131);
+    assert.equal(h.NotificationLog.rows[0].values ?? null, null);
+  });
+
+  it('no link points at the Paperless UI', () => {
+    process.env.PAPERLESS_UI_URL = 'https://docs.heroncs.co.uk';
+    const docs = [pending(), pending({ documentType: SI }), pending({ documentType: STATEMENT }), pending({ documentType: BANK })];
+    for (const kind of Object.keys(KINDS)) {
+      for (const d of docs) {
+        if (!KINDS[kind].appliesTo(d)) continue;
+        const m = buildMessages(kind, d, { extra: { approver: 'a', reason: 'b' } });
+        assert.doesNotMatch(JSON.stringify(m), /docs\.heroncs\.co\.uk/, kind);
+      }
+    }
+  });
+
+  it('BASE_URL unset gives relative links; a trailing slash is trimmed', () => {
+    delete process.env.BASE_URL;
+    let v = placeholders(pending());
+    assert.equal(v.doc_url, '/paperless/ocr/1131');
+    assert.equal(v.approve_url, '/paperless/ocr/1131/approve');
+    assert.equal(v.docs_url, '/paperless/queues');
+    process.env.BASE_URL = 'https://app.example.test/';
+    v = placeholders(pending());
+    assert.equal(v.doc_url, 'https://app.example.test/paperless/ocr/1131');
+  });
+
+  it('the approval kinds are logged: requests once, re-sends and decisions every time', () => {
+    for (const k of ['approval_request_invoice', 'approval_request_statement']) assert.ok(ONE_SHOT_KINDS.includes(k), k);
+    for (const k of ['approval_request_resend', 'approved', 'rejected']) assert.ok(REPEATABLE_KINDS.includes(k), k);
+    for (const k of ['invoice', 'statement']) assert.ok(ONE_SHOT_KINDS.includes(k), `${k} kept for history`);
+  });
+
+  it('following Paperless sends nothing for completed entry or reviewed statements', () => {
+    assert.equal(ingest.STEP_NOTIFICATION.complete_entry, undefined);
+    assert.equal(ingest.STEP_NOTIFICATION.mark_reviewed, undefined);
+    assert.equal(ingest.STEP_NOTIFICATION.mark_sent, 'kashflow');
+  });
+});
+
 // ── Exactly once per PB, across both paths ──────────────────────────
 
 describe('each PB notification fires exactly once', () => {
   // Route entry-service and ingest notifications into one harness
-  // Approval requests get their kinds in the notification service in a later task; skipped here until then
-  const wire = (h) => (kind, id, opts = {}) => (kind.startsWith('approval_request_') ? undefined : notify(kind, id, { deps: h.deps, mode: 'live', ...opts }));
+  const wire = (h) => (kind, id, opts = {}) => notify(kind, id, { deps: h.deps, mode: 'live', ...opts });
   const count = (h, kind) => h.NotificationLog.rows.filter((r) => r.kind === kind).length;
   const fullEntry = { invoiceNumber: '260832', invoiceDate: new Date('2026-10-01'), invoiceTotal: 198.93, lines: [{ description: 'Spoil', total: 20 }], savedAt: new Date() };
 
@@ -385,24 +520,25 @@ describe('each PB notification fires exactly once', () => {
     assert.deepEqual(h.NotificationLog.rows.filter((r) => r.kind === 'new_doc').map((r) => r.paperlessId), [9200]);
   });
 
-  it('PB-5 invoice email: once, whether entry is completed in hcs-app or Paperless is followed afterwards', async () => {
+  it('complete entry no longer sends the invoice email', async () => {
     const h = harness([invoice({ processingState: 'awaiting_entry', entry: fullEntry })]);
-    const r = await entrySvc.completeEntry(h.OcrDocument, 1131, user, { modifyTags: async () => {}, notify: wire(h) });
+    const kinds = [];
+    const spy = (kind, id, opts) => { kinds.push(kind); return wire(h)(kind, id, opts); };
+    const r = await entrySvc.completeEntry(h.OcrDocument, 1131, user, { modifyTags: async () => {}, notify: spy });
     assert.equal(r.ok, true);
     h.OcrDocument.rows[0].tags = [T.dataEntryDone];
-    await syncDocument(h.OcrDocument, 1131, { notify: wire(h) });
-    assert.equal(count(h, 'invoice'), 1);
-    assert.equal(h.sent.emails.length, 1);
+    await syncDocument(h.OcrDocument, 1131, { notify: spy });
+    assert.ok(!kinds.includes('invoice'), kinds.join());
+    assert.equal(count(h, 'invoice'), 0);
+    assert.equal(h.sent.emails.length, 0);
   });
 
-  it('PB-5 invoice email: fired by following Paperless when entry was completed there (source paperless)', async () => {
+  it('following a Paperless "data entry done" tag moves the state but sends no invoice email', async () => {
     const h = harness([invoice({ processingState: 'awaiting_entry', classifiedAt: new Date(), tags: [T.dataEntryDone] })]);
     const res = await syncDocument(h.OcrDocument, 1131, { notify: wire(h) });
     assert.deepEqual(res.followed, ['complete_entry']);
     assert.equal(h.OcrDocument.rows[0].processingState, 'entered');
-    assert.equal(h.NotificationLog.rows[0].source, 'paperless');
-    await syncDocument(h.OcrDocument, 1131, { notify: wire(h) });
-    assert.equal(count(h, 'invoice'), 1);
+    assert.equal(count(h, 'invoice'), 0);
   });
 
   it('PB-8 KashFlow: once across the send and the follow; the state moves to sent', async () => {
@@ -448,45 +584,57 @@ describe('each PB notification fires exactly once', () => {
     assert.equal(count(h, 'credit_note'), 1);
   });
 
-  it('PB-10 statement: once, from Mark reviewed or from following Paperless', async () => {
-    const stmt = { paperlessId: 1124, title: 'CU0091724', correspondent: { name: 'IRIS Software' }, documentType: STATEMENT, created: new Date('2026-09-29'), classifiedAt: new Date() };
+  it('mark reviewed no longer sends the statement email', async () => {
+    const stmt = { paperlessId: 1124, title: 'CU0091724', correspondent: { name: 'IRIS Software' }, documentType: STATEMENT, created: new Date('2026-09-29'), classifiedAt: new Date(), approval: { status: 'approved' } };
     const h = harness([stmt]);
     const tagCalls = [];
-    const d = { modifyTags: async (id, changes) => { tagCalls.push([id, changes]); }, notify: wire(h) };
+    const kinds = [];
+    const d = { modifyTags: async (id, changes) => { tagCalls.push([id, changes]); }, notify: (kind, id, opts) => { kinds.push(kind); return wire(h)(kind, id, opts); } };
     const first = await entrySvc.markReviewed(h.OcrDocument, 1124, user, d);
     assert.equal(first.firstTime, true);
     assert.equal(first.paperlessWarning, null);
     assert.equal((await entrySvc.markReviewed(h.OcrDocument, 1124, user, d)).firstTime, false);
-    // Only the first mark touches Paperless: taking inbox off fires WF2 before cutover, and tag 21 is never added
+    // Only the first mark touches Paperless (takes it out of the inbox)
     assert.deepEqual(tagCalls, [[1124, { remove: ['inbox'] }]]);
     h.OcrDocument.rows[0].tags = [T.notifiedStatement];
-    await syncDocument(h.OcrDocument, 1124, { notify: wire(h) });
-    assert.equal(count(h, 'statement'), 1);
+    await syncDocument(h.OcrDocument, 1124, { notify: d.notify });
+    assert.ok(!kinds.includes('statement'), kinds.join());
+    assert.equal(count(h, 'statement'), 0);
 
     const h2 = harness([{ ...stmt, tags: [T.notifiedStatement] }]);
     const res = await syncDocument(h2.OcrDocument, 1124, { notify: wire(h2) });
     assert.deepEqual(res.followed, ['mark_reviewed']);
-    assert.equal(count(h2, 'statement'), 1);
+    assert.equal(count(h2, 'statement'), 0);
   });
 
-  it('PB-10 statement: a Paperless failure still marks it reviewed and says what to do by hand', async () => {
-    const stmt = { paperlessId: 1125, title: 'S1', correspondent: { name: 'X' }, documentType: STATEMENT, created: new Date('2026-09-29'), classifiedAt: new Date() };
+  it('mark reviewed: a Paperless failure still marks it reviewed and says what to do by hand', async () => {
+    const stmt = { paperlessId: 1125, title: 'S1', correspondent: { name: 'X' }, documentType: STATEMENT, created: new Date('2026-09-29'), classifiedAt: new Date(), approval: { status: 'approved' } };
     const h = harness([stmt]);
     const d = { modifyTags: async () => { throw new Error('down'); }, notify: wire(h) };
     const res = await entrySvc.markReviewed(h.OcrDocument, 1125, user, d);
     assert.equal(res.ok, true);
     assert.equal(h.OcrDocument.rows[0].statementReviewed, true);
     assert.match(res.paperlessWarning, /inbox tag/);
-    assert.equal(count(h, 'statement'), 1);
   });
 
-  it('PB-6 Resend invoice adds the notify tag until cutover and logs every click', async () => {
-    const h = harness([invoice({ paperlessId: 9002, processingState: 'entered' })]);
-    for (let i = 0; i < 2; i++) await entrySvc.resendInvoice(h.OcrDocument, 9002, user, { notify: wire(h) });
-    assert.equal(count(h, 'invoice_resend'), 2);
-    assert.ok(mockPaperlessState().documents.find((d) => d.id === 9002).tags.includes(10));
+  it('resend repeats the approval request and adds no Paperless tag', async () => {
+    const h = harness([invoice({ paperlessId: 9002, processingState: 'awaiting_entry', approval: { status: 'pending' } })]);
+    const tagCalls = [];
+    const d = { notify: wire(h), modifyTags: async (...a) => { tagCalls.push(a); } };
+    for (let i = 0; i < 2; i++) assert.equal((await entrySvc.resendInvoice(h.OcrDocument, 9002, user, d)).ok, true);
+    assert.equal(count(h, 'approval_request_resend'), 2);
+    assert.equal(h.sent.emails.length, 2);
+    assert.equal(h.sent.emails[0].to, 'john@example.test');
+    assert.deepEqual(tagCalls, []);
+    assert.ok(!mockPaperlessState().calls.some((c) => c.method !== 'GET'), 'nothing written to Paperless');
+    assert.equal(entrySvc.resendApprovalRequest, entrySvc.resendInvoice);
     const si = harness([invoice({ documentType: SI })]);
-    assert.equal((await entrySvc.resendInvoice(si.OcrDocument, 1131, user, { notify: wire(si) })).reason, 'not-applicable');
+    assert.equal((await entrySvc.resendInvoice(si.OcrDocument, 1131, user, { notify: wire(si) })).ok, true, 'subcontractor invoices too');
+    const stmt = harness([invoice({ documentType: STATEMENT })]);
+    await entrySvc.resendInvoice(stmt.OcrDocument, 1131, user, { notify: wire(stmt) });
+    assert.equal(stmt.sent.emails[0].to, 'bev@example.test', 'statements go to the statement recipient');
+    const bank = harness([invoice({ documentType: BANK })]);
+    assert.equal((await entrySvc.resendInvoice(bank.OcrDocument, 1131, user, { notify: wire(bank) })).reason, 'not-applicable');
   });
 });
 

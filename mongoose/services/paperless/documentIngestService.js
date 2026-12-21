@@ -227,12 +227,14 @@ export function followEnabled() {
 
 const FORWARD = ['awaiting_entry', 'entered', 'sent'];
 
-/** Which notification each followed step fires. */
+/**
+ * Which notification each followed step fires. Completing entry and marking a
+ * statement reviewed send nothing since document approval (6.225.0): the
+ * approval request goes out when the document is classified instead.
+ */
 export const STEP_NOTIFICATION = {
-  complete_entry: 'invoice',
   mark_sent: 'kashflow',
   flag_credit_note: 'credit_note',
-  mark_reviewed: 'statement',
 };
 
 /**
@@ -360,7 +362,9 @@ export async function syncDocument(OcrDocument, paperlessId, { now = new Date(),
   });
   if (isNew) await notify('new_doc', paperlessId, { source: 'app' });
   if (classification.state?.approvalKind) await notify(`approval_request_${classification.state.approvalKind}`, paperlessId, { source: 'app' });
-  for (const step of followed) await notify(STEP_NOTIFICATION[step], paperlessId, { source: 'paperless' });
+  for (const step of followed) {
+    if (STEP_NOTIFICATION[step]) await notify(STEP_NOTIFICATION[step], paperlessId, { source: 'paperless' });
+  }
   return { ...classification, followed, exclusion };
 }
 
@@ -484,6 +488,7 @@ export async function reconcileRecentDocuments(deps = {}) {
 }
 
 export default {
+  STEP_NOTIFICATION,
   initialStateFromPaperless,
   buildClassifyUpdate,
   classifyDocument,
