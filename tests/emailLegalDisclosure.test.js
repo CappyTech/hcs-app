@@ -123,16 +123,8 @@ describe('legal disclosure — every email', () => {
 });
 
 describe('legal disclosure — website footer', () => {
-  it('the footer shows where the company is registered and its registered office', () => {
+  it('the footer does not carry the legal line (email only)', () => {
     const src = fs.readFileSync(new URL('../mongoose/views/tailwindcss/partials/footer.ejs', import.meta.url), 'utf8');
-    assert.match(src, /Registered in <%= registeredIn %>/);
-    assert.match(src, /Registered office: <%= registeredOffice %>/);
-  });
-
-  it('views receive the values', () => {
-    acme();
-    const v = org.viewLocals();
-    assert.equal(v.registeredIn, 'England and Wales');
-    assert.equal(v.registeredOffice, '1 Example St, Town, AB1 2CD');
+    assert.doesNotMatch(src, /registeredOffice|registeredIn/);
   });
 });

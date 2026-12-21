@@ -138,8 +138,6 @@ export function viewLocals() {
     companyAddress: companyAddress(),
     companyNumber: companyNumber(),
     companyVatNumber: companyVatNumber(),
-    registeredIn: registeredIn(),
-    registeredOffice: registeredOffice(),
     contactEmail: supportEmail(),
     websiteUrl: websiteUrl(),
     websiteHost: websiteHost(),

@@ -21,12 +21,11 @@
       <span class="whitespace-nowrap"><%= companyName %></span>
       <% } %>
     </div>
-    <% if (locals.companyVatNumber || locals.companyNumber || locals.registeredOffice) { %>
+    <% if (locals.companyVatNumber || locals.companyNumber) { %>
     <div>
       <span>
         <% if (locals.companyVatNumber) { %>VAT: <span class="whitespace-nowrap"><%= companyVatNumber %></span><% } %>
-        <% if (locals.companyNumber) { %><% if (locals.registeredIn) { %>Registered in <%= registeredIn %>, company<% } else { %>Company<% } %>: <a href="https://find-and-update.company-information.service.gov.uk/company/<%= encodeURIComponent(companyNumber) %>" class="inline-block py-1 text-green-600 dark:text-green-400 hover:underline" rel="noopener"><%= companyNumber %></a><% } %>
-        <% if (locals.registeredOffice) { %><span class="mx-1 text-gray-300 dark:text-gray-600" aria-hidden="true">&bull;</span>Registered office: <%= registeredOffice %><% } %>
+        <% if (locals.companyNumber) { %>Company: <a href="https://find-and-update.company-information.service.gov.uk/company/<%= encodeURIComponent(companyNumber) %>" class="inline-block py-1 text-green-600 dark:text-green-400 hover:underline" rel="noopener"><%= companyNumber %></a><% } %>
       </span>
     </div>
     <% } %>
