@@ -10,7 +10,7 @@
  * The two actions that change a document's state also tell Paperless, so its
  * workflows keep sending the emails until cutover (H8):
  *
- *   Complete entry   awaiting_entry → entered, then adds `data entry done`  (WF3 sends the invoice email)
+ *   Complete entry   awaiting_entry → entered, then adds `data entry done`
  *   Credit note on   → manual_kashflow, then sets Credit Note = true         (WF5 sends the credit note email)
  *   Credit note off  → awaiting_entry (admin), then sets Credit Note = false
  *   Reopen entry     entered → awaiting_entry (admin), removes `data entry done`
@@ -18,10 +18,15 @@
  * The state change is made first and is what counts. If Paperless then can't
  * be updated, the action still succeeds and returns a `paperlessWarning`
  * saying what to do by hand.
+ *
+ * Document approval (6.225.0): Complete entry, Credit note on, Not for
+ * KashFlow on and Mark reviewed are refused (`not-approved`) until the
+ * document is approved, and none of them sends an email any more.
  */
 
 import { transition, isInvoiceDocument, markStatementReviewed, notForEntryMessage, setExcludedReason } from './documentStateService.js';
 import { notifySafely } from './documentNotifyService.js';
+import { approvalBlock, isApprovable } from './approvalService.js';
 import { classifyDocument } from './documentIngestService.js';
 import { isDocumentType } from '../../config/paperlessTypesConfig.js';
 import __paperlessUpdateService from './paperlessUpdateService.js';
@@ -586,8 +591,16 @@ const ACTION_WORDS = {
 const NOTIFICATION_WORDS = {
   new_doc: 'New document posted', invoice: 'Invoice emailed', invoice_resend: 'Invoice email re-sent', kashflow: 'Added to KashFlow posted',
   statement: 'Statement emailed', credit_note: 'Credit note emailed',
+  approval_request_invoice: 'Sent for approval', approval_request_statement: 'Sent for approval',
+  approval_request_resend: 'Approval request re-sent', approved: 'Approval posted', rejected: 'Rejection posted',
 };
 const word = (table, v) => table[v == null ? 'null' : v] ?? String(v);
+
+/** The refusal an entry action returns before approval, or null. */
+function notApproved(doc) {
+  const message = approvalBlock(doc);
+  return message ? { ok: false, reason: 'not-approved', message } : null;
+}
 
 // ── KashFlow sync changes to the linked purchase ──────────────────────
 // hcs-sync writes one audit_log row per run that creates or changes a REST
@@ -739,10 +752,12 @@ async function tellPaperless(label, fn, manual) {
 /** Complete entry (PB-5): requires the core fields, then tags Paperless. */
 export async function completeEntry(OcrDocument, paperlessId, actor, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
-  const doc = await OcrDocument.findOne({ paperlessId }).select('documentType processingState excludedReason entry').lean();
+  const doc = await OcrDocument.findOne({ paperlessId }).select('documentType processingState excludedReason entry approval').lean();
   if (!doc) return { ok: false, reason: 'not-found', message: 'Document not found.' };
   const excluded = notForEntryMessage(doc);
   if (excluded) return { ok: false, reason: 'excluded', message: excluded };
+  const blocked = notApproved(doc);
+  if (blocked) return blocked;
   const errors = completionErrors(doc.entry?.savedAt ? doc.entry : null);
   if (Object.keys(errors).length) {
     return { ok: false, reason: 'incomplete', errors, message: Object.values(errors).join(' ') };
@@ -753,15 +768,20 @@ export async function completeEntry(OcrDocument, paperlessId, actor, deps = {}) 
     `Adding "data entry done" to ${paperlessId}`,
     // Out of the Paperless inbox too: saving in Paperless used to do that
     () => d.modifyTags(paperlessId, { add: ['dataEntryDone'], remove: ['inbox'] }),
-    'Add the "data entry done" tag in Paperless so the invoice email is sent.',
+    'Add the "data entry done" tag in Paperless.',
   );
-  const notification = await d.notify('invoice', paperlessId, { actor });
-  return { ...res, paperlessWarning, notification };
+  // No invoice email: the approval request went out when it was classified
+  return { ...res, paperlessWarning, notification: null };
 }
 
 /** Credit Note checkbox (PB-9, PB-12). Unticking is admin-only. */
 export async function setCreditNote(OcrDocument, paperlessId, flag, actor, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
+  if (flag) {
+    const doc = await OcrDocument.findOne({ paperlessId }).select('documentType approval').lean();
+    const blocked = doc && notApproved(doc);
+    if (blocked) return blocked;
+  }
   const res = await transition(OcrDocument, paperlessId, flag ? 'flag_credit_note' : 'unflag_credit_note', actor);
   if (!res.ok) return res;
   const paperlessWarning = await tellPaperless(
@@ -786,7 +806,7 @@ export const NOT_FOR_KASHFLOW_NOTE_MAX = 300;
 export async function setNotForKashflow(OcrDocument, paperlessId, { flag, note = '' }, actor, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
   const doc = await OcrDocument.findOne({ paperlessId })
-    .select('documentType processingState excludedReason excludedNote creditNote deletedInPaperlessAt').lean();
+    .select('documentType processingState excludedReason excludedNote creditNote deletedInPaperlessAt approval').lean();
   if (!doc) return { ok: false, reason: 'not-found', message: 'Document not found.' };
 
   if (flag) {
@@ -803,6 +823,8 @@ export async function setNotForKashflow(OcrDocument, paperlessId, { flag, note =
     if (reason.length > NOT_FOR_KASHFLOW_NOTE_MAX) {
       return { ok: false, reason: 'long-note', message: `Keep the reason under ${NOT_FOR_KASHFLOW_NOTE_MAX} characters.` };
     }
+    const blocked = notApproved(doc);
+    if (blocked) return blocked;
     const res = await setExcludedReason(OcrDocument, paperlessId, 'not_for_kashflow', actor, { note: reason, excludedNote: reason });
     if (!res.ok) return res;
     const paperlessWarning = await tellPaperless(
@@ -841,37 +863,34 @@ export async function reopenEntry(OcrDocument, paperlessId, actor, deps = {}) {
 }
 
 /**
- * Resend the invoice email (PB-6): always sends and is logged every time.
- * Until cutover it also adds the `notify` tag, so Paperless (WF9) does the sending.
+ * Re-send the approval request (PB-6, since 6.225.0): for any purchase
+ * invoice, subcontractor invoice or supplier statement, to the invoice or
+ * statement recipient. Logged every time. Paperless is not touched.
+ * Exported under its old name too, which the route handler still uses.
  */
 export async function resendInvoice(OcrDocument, paperlessId, actor, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
   const doc = await OcrDocument.findOne({ paperlessId }).select('documentType').lean();
   if (!doc) return { ok: false, reason: 'not-found', message: 'Document not found.' };
-  if (!isDocumentType(doc.documentType, 'purchaseInvoice')) {
-    return { ok: false, reason: 'not-applicable', message: 'Only purchase invoices have an invoice email.' };
+  if (!isApprovable(doc)) {
+    return { ok: false, reason: 'not-applicable', message: 'Only invoices and supplier statements are sent for approval.' };
   }
-  const paperlessWarning = await tellPaperless(
-    `Adding "notify" to ${paperlessId}`,
-    () => d.modifyTags(paperlessId, { add: ['notify'] }),
-    'Add the "notify" tag in Paperless to re-send it.',
-  );
-  const notification = await d.notify('invoice_resend', paperlessId, { actor });
-  return { ok: true, paperlessWarning, notification };
+  const notification = await d.notify('approval_request_resend', paperlessId, { actor });
+  return { ok: true, paperlessWarning: null, notification };
 }
+export const resendApprovalRequest = resendInvoice;
 
 /**
- * Mark a supplier statement reviewed (PB-10). The first time sends the
- * statement email. Until cutover, Paperless's WF2 is what really sends it, and
- * WF2 runs when the statement is updated in Paperless. Nobody saves it there
- * now that review is in hcs-app, so the first mark takes `inbox` off in
- * Paperless, as Complete entry does: that update fires WF2. Tag 21 is never
- * added from here, because WF2 only sends to statements that lack it.
+ * Mark a supplier statement reviewed (PB-10), once it is approved. The first
+ * mark takes `inbox` off in Paperless, as Complete entry does. No email is
+ * sent: since 6.225.0 the approval request replaces the statement email.
  */
 export async function markReviewed(OcrDocument, paperlessId, actor, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
   // What the reviewer saw against KashFlow goes into the history with the mark
-  const current = await OcrDocument.findOne({ paperlessId }).select('statement.summaryText statement.at').lean();
+  const current = await OcrDocument.findOne({ paperlessId }).select('documentType approval statement.summaryText statement.at').lean();
+  const blocked = current && notApproved(current);
+  if (blocked) return blocked;
   const note = reviewNote(current?.statement);
   const res = await markStatementReviewed(OcrDocument, paperlessId, actor, { note });
   if (!res.ok) return res;
@@ -879,10 +898,10 @@ export async function markReviewed(OcrDocument, paperlessId, actor, deps = {}) {
   const paperlessWarning = await tellPaperless(
     `Taking "inbox" off statement ${paperlessId}`,
     () => d.modifyTags(paperlessId, { remove: ['inbox'] }),
-    'Save the statement in Paperless (or take its inbox tag off) so the statement email is sent.',
+    'Take its inbox tag off in Paperless.',
   );
-  const notification = await d.notify('statement', paperlessId, { actor });
-  return { ...res, paperlessWarning, notification };
+  // No statement email: the approval request went out when it was classified
+  return { ...res, paperlessWarning, notification: null };
 }
 
 /** The history note for a mark reviewed: how the statement stood against KashFlow at the time. */
@@ -990,6 +1009,7 @@ export default {
   NOT_FOR_KASHFLOW_NOTE_MAX,
   reopenEntry,
   resendInvoice,
+  resendApprovalRequest,
   markReviewed,
   reviewNote,
   recordSentToKashflow,

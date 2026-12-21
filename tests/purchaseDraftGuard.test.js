@@ -84,6 +84,18 @@ describe('KashFlow draft and send are for invoices only', () => {
     assert.equal(res.redirectedTo, '/paperless/ocr/77/entry');
   });
 
+  it('an invoice waiting for approval is sent to the approve page before anything is claimed', async () => {
+    for (const dryRun of [undefined, 'on']) {
+      const calls = useDoc({ ...INVOICE, processingState: 'entered', approval: { status: 'pending' } });
+      const req = fakeReq(78, dryRun ? { dryRun } : {});
+      const res = fakeRes();
+      await sendDraftToKashflow(req, res, () => assert.fail('should not reach the error handler'));
+      assert.equal(calls.claims, 0);
+      assert.equal(res.redirectedTo, '/paperless/ocr/78/approve');
+      assert.deepEqual(req.flashes, [['error', 'Approve it first: this document is waiting for approval.']]);
+    }
+  });
+
   it('an invoice gets past the check', async () => {
     useDoc(INVOICE);
     const res = fakeRes();

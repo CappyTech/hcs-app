@@ -76,7 +76,7 @@ describe('wiring', () => {
 
   it('documents: sending refuses whoever saved the entry, except on a dry run', () => {
     const s = src('mongoose/controllers/paperlessController.js');
-    assert.match(s, /select\('documentType processingState excludedReason entry\.savedBy'\)/);
+    assert.match(s, /select\('documentType processingState excludedReason entry\.savedBy approval'\)/);
     assert.match(s, /!dryRun && typed && sod\.blocks\(req\.user, typed\.entry\?\.savedBy\) \? sod\.MESSAGES\.sendInvoice/);
   });
 

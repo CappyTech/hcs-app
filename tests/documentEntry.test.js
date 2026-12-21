@@ -384,7 +384,7 @@ describe('actions against the mock Paperless', () => {
   const cfOf = (id, fid) => mockPaperlessState().documents.find((d) => d.id === id).custom_fields.find((e) => e.field === fid)?.value;
 
   it('Complete entry moves to entered, adds "data entry done" and takes it out of the inbox, leaving other tags (PB-5)', async () => {
-    const M = fakeOcrDocument([{ paperlessId: 9001, documentType: PI, processingState: 'awaiting_entry', entry: fullEntry() }]);
+    const M = fakeOcrDocument([{ paperlessId: 9001, documentType: PI, approval: { status: 'approved' }, processingState: 'awaiting_entry', entry: fullEntry() }]);
     const r = await completeEntry(M, 9001, user);
     assert.equal(r.ok, true);
     assert.equal(r.paperlessWarning, null);
@@ -394,7 +394,7 @@ describe('actions against the mock Paperless', () => {
   });
 
   it('Complete entry refuses an incomplete entry', async () => {
-    const M = fakeOcrDocument([{ paperlessId: 9001, documentType: PI, processingState: 'awaiting_entry', entry: { invoiceNumber: 'X', savedAt: new Date() } }]);
+    const M = fakeOcrDocument([{ paperlessId: 9001, documentType: PI, approval: { status: 'approved' }, processingState: 'awaiting_entry', entry: { invoiceNumber: 'X', savedAt: new Date() } }]);
     const r = await completeEntry(M, 9001, user);
     assert.equal(r.reason, 'incomplete');
     assert.ok(r.errors.invoiceDate);
@@ -403,15 +403,15 @@ describe('actions against the mock Paperless', () => {
   });
 
   it('keeps the state change and warns when Paperless cannot be tagged', async () => {
-    const M = fakeOcrDocument([{ paperlessId: 9001, documentType: PI, processingState: 'awaiting_entry', entry: fullEntry() }]);
+    const M = fakeOcrDocument([{ paperlessId: 9001, documentType: PI, approval: { status: 'approved' }, processingState: 'awaiting_entry', entry: fullEntry() }]);
     const r = await completeEntry(M, 9001, user, { modifyTags: async () => { throw new Error('down'); } });
     assert.equal(r.ok, true);
     assert.equal(M.rows[0].processingState, 'entered');
-    assert.match(r.paperlessWarning, /Add the "data entry done" tag in Paperless so the invoice email is sent/);
+    assert.match(r.paperlessWarning, /Add the "data entry done" tag in Paperless/);
   });
 
   it('Credit note sets manual_kashflow and Credit Note in Paperless; only an admin can undo it (PB-9, PB-12)', async () => {
-    const M = fakeOcrDocument([{ paperlessId: 9003, documentType: PI, processingState: 'awaiting_entry' }]);
+    const M = fakeOcrDocument([{ paperlessId: 9003, documentType: PI, approval: { status: 'approved' }, processingState: 'awaiting_entry' }]);
     const on = await setCreditNote(M, 9003, true, user);
     assert.equal(on.ok, true);
     assert.equal(M.rows[0].processingState, 'manual_kashflow');
@@ -426,18 +426,53 @@ describe('actions against the mock Paperless', () => {
   });
 
   it('will not flag an invoice already in KashFlow', async () => {
-    const M = fakeOcrDocument([{ paperlessId: 9003, documentType: PI, processingState: 'sent' }]);
+    const M = fakeOcrDocument([{ paperlessId: 9003, documentType: PI, approval: { status: 'approved' }, processingState: 'sent' }]);
     assert.equal((await setCreditNote(M, 9003, true, user)).reason, 'invalid-state');
   });
 
   it('Reopen (admin) sends it back and removes "data entry done"', async () => {
-    const M = fakeOcrDocument([{ paperlessId: 9002, documentType: PI, processingState: 'entered' }]);
+    const M = fakeOcrDocument([{ paperlessId: 9002, documentType: PI, approval: { status: 'approved' }, processingState: 'entered' }]);
     assert.equal((await reopenEntry(M, 9002, user)).reason, 'forbidden');
     const r = await reopenEntry(M, 9002, admin);
     assert.equal(r.ok, true);
     assert.equal(M.rows[0].processingState, 'awaiting_entry');
     assert.ok(!tagsOf(9002).includes(1));
     assert.ok(tagsOf(9002).includes(19), 'notified/john kept, so the invoice is not emailed twice');
+  });
+
+  it('entry actions are refused before approval', async () => {
+    const { markReviewed, setNotForKashflow } = entrySvc;
+    for (const approval of [{ status: 'pending' }, { status: 'rejected', reason: 'Not ours' }, undefined]) {
+      const M = fakeOcrDocument([
+        { paperlessId: 9001, documentType: PI, approval, processingState: 'awaiting_entry', entry: fullEntry(), excludedReason: null, creditNote: false },
+        { paperlessId: 9010, documentType: STATEMENT, approval, statementReviewed: false },
+      ]);
+      const before = structuredClone(M.rows);
+      const calls = [];
+      const deps = { modifyTags: async (...a) => { calls.push(a); }, setFields: async (...a) => { calls.push(a); }, notify: async (...a) => { calls.push(a); } };
+      const results = [
+        await completeEntry(M, 9001, user, deps),
+        await setCreditNote(M, 9001, true, user, deps),
+        await setNotForKashflow(M, 9001, { flag: true, note: 'Paid with store credit' }, admin, deps),
+        await markReviewed(M, 9010, user, deps),
+      ];
+      for (const r of results) {
+        assert.equal(r.ok, false);
+        assert.equal(r.reason, 'not-approved');
+        assert.match(r.message, /^Approve it first/);
+      }
+      assert.deepEqual(M.rows, before, 'nothing written');
+      assert.deepEqual(calls, [], 'nothing sent to Paperless');
+    }
+    assert.match((await completeEntry(fakeOcrDocument([{ paperlessId: 1, documentType: PI, approval: { status: 'rejected' }, processingState: 'awaiting_entry' }]), 1, user)).message, /rejected/);
+  });
+
+  it('unticking a credit note is not held back by approval', async () => {
+    const M = fakeOcrDocument([{ paperlessId: 9001, documentType: PI, approval: null, processingState: 'entered' }]);
+    // Unflagging a credit note (admin) is not guarded
+    M.rows[0].processingState = 'manual_kashflow'; M.rows[0].creditNote = true;
+    const r = await setCreditNote(M, 9001, false, admin, { setFields: async () => {}, notify: async () => {} });
+    assert.equal(r.ok, true);
   });
 });
 
@@ -802,6 +837,16 @@ describe('wording', () => {
 
 describe('H5 wiring', () => {
   const read = (p) => fs.readFileSync(path.resolve(p), 'utf8');
+  it('the KashFlow send and Match Purchase wait for approval', () => {
+    const ctrl = read('mongoose/controllers/paperlessController.js');
+    for (const fn of ['sendDraftToKashflow', 'getMatchPurchase', 'postMatchPurchase']) {
+      const start = ctrl.indexOf(`export const ${fn} = `);
+      assert.ok(start >= 0, fn);
+      const body = ctrl.slice(start, ctrl.indexOf('\nexport ', start + 10));
+      assert.match(body, /approvalBlock\(/, `${fn} checks approval`);
+      assert.match(body, /res\.redirect\(`\/paperless\/ocr\/\$\{paperlessId\}\/approve`\)/, `${fn} sends to the approve page`);
+    }
+  });
   it('routes are behind the Paperless guard and in the RBAC table', () => {
     const routes = read('mongoose/routes/paperlessRoutes.js');
     // Levels of the Documents permission group (paperlessRoutes `docs`)

@@ -11,10 +11,16 @@
 // migrateLegacyKinds() renames stored rows at startup.
 import mongoose from 'mongoose';
 
+//
+// Document approval (6.225.0): `approval_request_*` ask for approval once;
+// `approval_request_resend`, `approved` and `rejected` are logged every time.
+// `invoice`, `invoice_resend` and `statement` are no longer fired, but stay
+// so rows already written still validate.
+
 /** Kinds that may be sent at most once per document. */
-export const ONE_SHOT_KINDS = ['new_doc', 'invoice', 'kashflow', 'statement', 'credit_note'];
+export const ONE_SHOT_KINDS = ['new_doc', 'invoice', 'kashflow', 'statement', 'credit_note', 'approval_request_invoice', 'approval_request_statement'];
 /** Kinds logged on every send. */
-export const REPEATABLE_KINDS = ['invoice_resend'];
+export const REPEATABLE_KINDS = ['invoice_resend', 'approval_request_resend', 'approved', 'rejected'];
 /** Old kind names still found in rows written before the rename. */
 export const LEGACY_KINDS = { john: 'invoice', john_resend: 'invoice_resend' };
 
@@ -47,6 +53,9 @@ const NotificationLogSchema = new mongoose.Schema({
   error: { type: String, default: null },
   // Live sends that failed are retried by the paperless-notification-retry job
   attempts: { type: Number, default: 0 },
+  // Fill-in values passed with the notice (e.g. approver, reason), so a retry
+  // rebuilds the same message
+  values: { type: mongoose.Schema.Types.Mixed, default: null },
   lastAttemptAt: { type: Date, default: null },
 }, { timestamps: true });
 

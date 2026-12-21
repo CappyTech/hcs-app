@@ -53,6 +53,7 @@ import cisCheckSvc from '../services/paperless/cisCheckService.js';
 import readingSvc from '../services/paperless/documentReadingService.js';
 import { actorFromUser, isInvoiceDocument, notForEntryMessage } from '../services/paperless/documentStateService.js';
 import { documentTypeOptions } from '../services/paperless/documentTypeService.js';
+import { approvalBlock } from '../services/paperless/approvalService.js';
 import { paperlessUiBase } from '../services/paperless/documentQueueService.js';
 import { purchaseHeldElsewhere } from '../services/grabServicePaperless.js';
 import { parseCorrespondentName } from '../services/paperless/correspondentName.js';
@@ -853,7 +854,7 @@ export const sendDraftToKashflow = async (req, res, next) => {
 
     // Before claiming anything: only invoices go to KashFlow
     await mdb.connect();
-    const typed = await mdb.PAPERLESS.OcrDocument.findOne({ paperlessId }).select('documentType processingState excludedReason entry.savedBy').lean();
+    const typed = await mdb.PAPERLESS.OcrDocument.findOne({ paperlessId }).select('documentType processingState excludedReason entry.savedBy approval').lean();
     // Separation of duties: whoever saved the entry can't send it (a dry run
     // only previews, so it stays open to them)
     const blocked = (typed && sendBlockedMessage(typed))
@@ -862,6 +863,12 @@ export const sendDraftToKashflow = async (req, res, next) => {
       logger.warn(`[paperless] send refused for ${paperlessId}: ${blocked}`);
       req.flash('error', blocked);
       return res.redirect(`/paperless/ocr/${paperlessId}/entry`);
+    }
+    // Approved before anything goes to KashFlow (a dry run included)
+    const notApproved = typed && approvalBlock(typed);
+    if (notApproved) {
+      req.flash('error', notApproved);
+      return res.redirect(`/paperless/ocr/${paperlessId}/approve`);
     }
 
     // Server-side double-submit guard — atomically claim the document.
@@ -1843,6 +1850,11 @@ export const getMatchPurchase = async (req, res, next) => {
 
     const doc = await OcrDocument.findOne({ paperlessId }).lean();
     if (!doc) return res.status(404).render(path.join('tailwindcss', 'error'), { title: '404 - Not Found', error: { title: '404 - Not Found', message: 'OCR document not found.' } });
+    const notApproved = approvalBlock(doc);
+    if (notApproved) {
+      req.flash('error', notApproved);
+      return res.redirect(`/paperless/ocr/${paperlessId}/approve`);
+    }
 
     // Resolve existing linked purchase from REST (null if not found / deleted)
     let currentPurchase = null;
@@ -1897,6 +1909,13 @@ export const postMatchPurchase = async (req, res, next) => {
     const { OcrDocument } = mdb.PAPERLESS;
     const paperlessId = parseInt(req.params.paperlessId, 10);
     if (!Number.isFinite(paperlessId)) return res.status(400).render(path.join('tailwindcss', 'error'), { title: '400 - Bad Request', error: { title: '400 - Bad Request', message: 'Invalid paperlessId' } });
+
+    const approvalDoc = await OcrDocument.findOne({ paperlessId }).select('documentType approval').lean();
+    const notApproved = approvalDoc && approvalBlock(approvalDoc);
+    if (notApproved) {
+      req.flash('error', notApproved);
+      return res.redirect(`/paperless/ocr/${paperlessId}/approve`);
+    }
 
     const purchaseNumber = parseInt(req.body.purchaseNumber, 10);
     const purchaseId     = parseInt(req.body.purchaseId, 10);
