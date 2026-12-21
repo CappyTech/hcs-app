@@ -61,6 +61,7 @@ import __passwordResetDraft from './services/passwordResetDraft.js';
 import __auditContextService from './mongoose/services/auditContextService.js';
 import __logRequestDetailsService from './services/logRequestDetailsService.js';
 import __rateLimiterService from './services/rateLimiterService.js';
+import __healthService from './services/healthService.js';
 import __sessionActivityService from './mongoose/services/sessionActivityService.js';
 import __authService from './services/authService.js';
 import __ipService from './services/ipService.js';
@@ -357,6 +358,12 @@ const main = async () => {
       res.status(500).json({ ok: false, error: err.message });
     }
   });
+
+  // Public health check for an outside uptime monitor (services/healthService.js):
+  // 200 { status: 'ok' } or 503 with booleans and counts only. Answered here,
+  // before the blocklist, session and rate limiter, and cached for 30 seconds.
+  // /healthz above stays loopback-only for the Docker healthcheck.
+  app.get('/health', __healthService.handler);
 
   // Service status page — renders the current availability state in place
   // (503 + Retry-After while degraded, redirect home when healthy).

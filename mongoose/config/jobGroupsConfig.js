@@ -82,6 +82,7 @@ export const JOB_GROUPS = [
       'unsubscribe-token-rotation': 'Rotate unsubscribe links',
       'deleted-items-purge': 'Purge old deleted items',
       'licence-check-in': 'Licence check-in',
+      'licence-alerts': 'Licence running-out alerts',
     },
   },
 ];

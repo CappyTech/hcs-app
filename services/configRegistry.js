@@ -377,6 +377,8 @@ export const GROUPS = [
       { key: 'ALERT_BURST_MINUTES', label: '…within (minutes)', type: 'number', help: 'The time those failed sign-ins are counted over. Default 10.' },
       { key: 'ALERT_NEW_IP_DAYS', label: 'New address look-back (days)', type: 'number', help: 'A sign-in counts as from a new address when that account has not used it in this many days. Default 90.' },
       { key: 'ALERT_JOB_REMINDER_HOURS', label: 'Failing job reminder (hours)', type: 'number', help: 'While a background job keeps failing, remind this often. Default 6.' },
+      { key: 'ALERT_OUTBOX_LATE_MINUTES', label: 'Outbox late after (minutes)', type: 'number', help: 'The public /health check reports a problem when a queued email, text or alert has been due this long without going out. Default 30.' },
+      { key: 'ALERT_STAFFOLOGY_STALE_HOURS', label: 'Staffology copy stale after (hours)', type: 'number', help: 'In Staffology payroll mode, the hourly pay rate job fails (and alerts) when the copy of Staffology has not been refreshed for this long. Default 24.' },
     ],
   },
   {

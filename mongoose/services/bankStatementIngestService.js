@@ -50,13 +50,17 @@ function toCustomFields(doc, fieldNames) {
  * last parse is skipped outright, and importStatement itself no-ops on an
  * unchanged source hash. Re-running costs API calls and nothing else.
  */
-export async function ingestStatements({ limit = 50, force = false } = {}) {
+export async function ingestStatements({ limit = 50, force = false, throwOnFailure = false, api: givenApi = null, configured = paperlessClient.isConfigured } = {}) {
   const { BankStatementDocument, StatementImport } = models();
   if (!BankStatementDocument || !StatementImport) {
     return { fetched: 0, parsed: 0, needsReview: 0, failed: 0, skipped: 0, unattributed: 0 };
   }
+  // No Paperless connection set up: nothing to grab, and nothing has failed.
+  if (!givenApi && !configured()) {
+    return { fetched: 0, parsed: 0, needsReview: 0, failed: 0, skipped: 0, unattributed: 0, notConfigured: true };
+  }
 
-  const api = paperlessClient.makeClient();
+  const api = givenApi || paperlessClient.makeClient();
   const tagId = PAPERLESS_TAGS.bankStatement.id;
 
   // Field id -> name, so the account custom field can be found by name.
@@ -74,6 +78,9 @@ export async function ingestStatements({ limit = 50, force = false } = {}) {
     docs = data?.results || [];
   } catch (err) {
     logger.error(`[bankStatementIngest] listing documents failed: ${err.message}`);
+    // The scheduled job passes throwOnFailure so an unreachable Paperless
+    // fails the job and alerts; the Grab button gets the error back to show.
+    if (throwOnFailure) throw new Error(`Could not list bank statements in Paperless: ${err.message}`);
     return { fetched: 0, parsed: 0, needsReview: 0, failed: 0, skipped: 0, unattributed: 0, error: err.message };
   }
 

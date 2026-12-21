@@ -89,7 +89,7 @@ const banStats = new Map();  // ip -> { count, firstPath } — requests blocked 
 export default function requestBlocklistService(req, res, next) {
   try {
     // Allow health probes through
-    if (req.path === "/healthz") return next();
+    if (req.path === "/healthz" || req.path === "/health") return next();
 
     const p = (req.path || "").trim();
 

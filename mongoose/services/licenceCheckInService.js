@@ -100,8 +100,14 @@ export async function acceptLicence(token, by = 'hcs-control') {
   return true;
 }
 
-/** One check-in. Never throws: the result is logged and kept for the Licence page. */
-export async function checkIn() {
+/**
+ * One check-in. The result is logged and kept for the Licence page. Does
+ * nothing (and returns { skipped: true }) when hcs-control isn't configured.
+ * When it is configured but the check-in fails, the result is still kept and
+ * then the error is thrown, so the licence-check-in job fails and alerts.
+ * Pass { throwOnFailure: false } to only get the result back.
+ */
+export async function checkIn({ throwOnFailure = true } = {}) {
   const { url, token, configured } = settings();
   if (!configured) return { skipped: true };
   const at = new Date();
@@ -123,6 +129,7 @@ export async function checkIn() {
   } catch (err) {
     logger.warn('[licence] check-in failed: ' + err.message);
     last = { at, ok: false, error: err.message, renewed: false };
+    if (throwOnFailure) throw new Error(`Licence check-in with hcs-control failed: ${err.message}`);
   }
   return last;
 }

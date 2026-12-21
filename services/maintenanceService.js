@@ -38,7 +38,7 @@ const REASONS = {
 };
 
 // Paths that must always pass through (probes, static assets, the page itself)
-const PASS_PATHS = ["/healthz", "/service-unavailable", "/i-am-stuck", "/favicon.ico", "/robots.txt"];
+const PASS_PATHS = ["/healthz", "/health", "/service-unavailable", "/i-am-stuck", "/favicon.ico", "/robots.txt"];
 const PASS_PREFIXES = ["/resources/"];
 
 // Throttle the "DB unavailable" warning so a restart doesn't flood the logs
