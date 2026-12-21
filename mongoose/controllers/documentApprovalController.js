@@ -91,10 +91,12 @@ export function makeApprovalController(deps = {}) {
     return true;
   }
 
-  const nextAfter = async (OcrDocument, id) => {
+  /** The next pending document this user may decide (documentType is in the queue's fields). */
+  const nextAfter = async (OcrDocument, id, user) => {
     try {
       const q = await loadQueue(OcrDocument, 'needs-approval', { pageSize: 10 });
-      const next = (q.docs || []).find((d) => d.paperlessId !== id && d.approval?.status === 'pending');
+      const next = (q.docs || []).find((d) => d.paperlessId !== id && d.approval?.status === 'pending'
+        && approval.canDecide(user, d));
       return next ? approveUrl(next.paperlessId) : QUEUE_URL;
     } catch {
       return QUEUE_URL;
@@ -120,7 +122,7 @@ export function makeApprovalController(deps = {}) {
       });
       if (action === 'approve') {
         req.flash('success', 'Approved.');
-        return res.redirect(await nextAfter(OcrDocument, id));
+        return res.redirect(await nextAfter(OcrDocument, id, req.user));
       }
       req.flash('success', 'Rejected. Delete it in Paperless once it is dealt with.');
       return res.redirect(approveUrl(id));

@@ -12,6 +12,7 @@ All notable changes to hcs-app will be documented here. Format follows [Keep a C
 - Data entry, credit-note flagging, Not for KashFlow, matching, sending to KashFlow and statement review wait until the document is approved. Existing documents count as approved.
 - Document emails and Discord posts link to hcs-app instead of the Paperless web UI, and the document emails use the branded layout.
 - The invoice email after data entry and the statement email after review are replaced by the approval request; Resend re-sends the approval request.
+- An invoice that was excluded when it arrived (original/multiple, manually added, Not for KashFlow) is sent for approval once the exclusion is removed. Rejection reasons are limited to 500 characters, Discord posts no longer ping anyone, and Resend says when no email went out because no recipient is set.
 
 ## [6.226.0] - 2026-12-21
 

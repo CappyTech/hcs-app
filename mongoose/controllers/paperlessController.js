@@ -2473,7 +2473,8 @@ export const repairDrift = async (req, res) => {
         }},
         { $match: { deletedInPaperlessAt: null, $or: [
           { kashflowPurchaseId: { $ne: null }, $or: [{ _cfKfId: null }, { _cfKfId: '' }] },
-          { kashflowPurchaseId: null, _cfKfId: { $nin: [null, ''] } },
+          // Restoring a link: never onto a document waiting for approval or rejected
+          { kashflowPurchaseId: null, _cfKfId: { $nin: [null, ''] }, ...LINKABLE_APPROVAL_QUERY },
         ]}},
         { $project: {
           paperlessId: 1,
@@ -2529,7 +2530,7 @@ export const repairDrift = async (req, res) => {
             } else if (activePurchase) {
               // Purchase still exists → restore the MongoDB link
               await OcrDocument.updateOne(
-                { paperlessId: doc.paperlessId },
+                { paperlessId: doc.paperlessId, kashflowPurchaseId: null, ...LINKABLE_APPROVAL_QUERY },
                 { $set: {
                   kashflowPurchaseId:     cfId,
                   kashflowPurchaseNumber: activePurchase.Number ?? null,

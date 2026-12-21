@@ -306,6 +306,15 @@ export const postReopen = async (req, res, next) => {
   }
 };
 
+/** The flash after a re-send: [type, message]. Says so when no email went out for want of a recipient. */
+export function resendFlash(notification) {
+  const email = (notification?.channels || []).find((c) => c.channel === 'email');
+  if (email && email.status === 'skipped' && !email.to) {
+    return ['error', 'No email went out: no approval recipient is set for this kind of document. Set one in Settings, then re-send.'];
+  }
+  return ['success', notification?.status === 'sent' ? 'Approval request re-sent.' : 'Approval request re-send recorded.'];
+}
+
 export const postResendInvoice = async (req, res, next) => {
   try {
     const id = idParam(req);
@@ -315,9 +324,7 @@ export const postResendInvoice = async (req, res, next) => {
     if (!r.ok) {
       req.flash('error', r.message);
     } else {
-      req.flash('success', r.notification?.status === 'sent'
-        ? 'Approval request re-sent.'
-        : 'Approval request re-send recorded.');
+      req.flash(...resendFlash(r.notification));
       if (r.paperlessWarning) req.flash('error', r.paperlessWarning);
     }
     return res.redirect(entryUrl(id));

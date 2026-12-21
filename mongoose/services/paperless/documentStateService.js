@@ -29,6 +29,8 @@ import { isDocumentType } from '../../config/paperlessTypesConfig.js';
 import { EXCLUDED_REASONS } from '../../models/mongoose/PAPERLESS/OcrDocument.js';
 // Circular (documentTypeCheck imports isInvoiceDocument from here); only used at call time
 import { refreshTypeCheck } from './documentTypeCheck.js';
+// Circular too (approvalService imports isInvoiceDocument from here); only used at call time
+import { requestApprovalIfUnset } from './approvalService.js';
 
 export const TRANSITIONS = {
   initialise:         { from: [null],                       to: 'awaiting_entry' },
@@ -184,9 +186,14 @@ export function notForEntryMessage(doc) {
  * Set or clear why a document is kept out of the invoice queues.
  * @param {'original_multiple'|'manually_added'|'not_for_kashflow'|null} reason
  * @param {object} [opts] note: for the history; excludedNote: why it's not for
- *   KashFlow, kept on the document (cleared with the exclusion)
+ *   KashFlow, kept on the document (cleared with the exclusion); notify: sends
+ *   the approval request when clearing lets an invoice in that was never sent
+ *   for approval (it was excluded when it arrived)
+ * @returns {Promise<{ok: true, changed: boolean, approvalRequested?: object|null} | {ok: false, reason, message}>}
  */
-export async function setExcludedReason(OcrDocument, paperlessId, reason, actor, { now = new Date(), note = null, excludedNote = null } = {}) {
+export async function setExcludedReason(OcrDocument, paperlessId, reason, actor, {
+  now = new Date(), note = null, excludedNote = null, notify = null,
+} = {}) {
   if (reason != null && !EXCLUDED_REASONS.includes(reason)) {
     return { ok: false, reason: 'invalid-reason', message: `Unknown exclusion reason "${reason}".` };
   }
@@ -207,7 +214,11 @@ export async function setExcludedReason(OcrDocument, paperlessId, reason, actor,
   if (!updated) {
     return { ok: false, reason: 'conflict', message: 'The document changed while you were working on it — reload and try again.' };
   }
-  return { ok: true, changed: true };
+  if (reason != null) return { ok: true, changed: true };
+  // Let back in: an invoice excluded on arrival has no approval yet, so it
+  // would sit in no queue with entry and Approve both refused (R8)
+  const approvalRequested = await requestApprovalIfUnset(OcrDocument, paperlessId, { now, notify, note: 'No longer excluded' });
+  return approvalRequested ? { ok: true, changed: true, approvalRequested } : { ok: true, changed: true };
 }
 
 export default {

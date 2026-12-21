@@ -789,3 +789,59 @@ describe('branded document emails', () => {
     assert.match(mails[0].html, /Invoice to approve/);
   });
 });
+
+// ── Review fixes (6.226.0) ──────────────────────────────────────────
+
+describe('approval notice safeguards', () => {
+  const saved = { url: process.env.DISCORD_WEBHOOK_URL, inv: process.env.NOTIFY_INVOICE_EMAIL };
+  afterEach(() => {
+    for (const [k, v] of [['DISCORD_WEBHOOK_URL', saved.url], ['NOTIFY_INVOICE_EMAIL', saved.inv]]) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  });
+
+  it('Discord posts ping nobody, whatever the name or reason says', async () => {
+    const { default: axios } = await import('axios');
+    const realPost = axios.post;
+    const posts = [];
+    axios.post = async (url, body) => { posts.push({ url, body }); return { status: 204 }; };
+    try {
+      process.env.DISCORD_WEBHOOK_URL = 'https://discord.invalid/webhook';
+      const h = harness([invoice()], { live: true });
+      delete h.deps.postDiscord; // the real one, with axios stubbed
+      const r = await h.run('rejected', 1131, { extra: { approver: '@everyone', reason: '@here look' } });
+      assert.equal(r.status, 'sent');
+      assert.equal(posts.length, 1);
+      assert.deepEqual(posts[0].body.allowed_mentions, { parse: [] });
+      assert.match(posts[0].body.content, /@everyone/);
+    } finally {
+      axios.post = realPost;
+    }
+  });
+
+  it('warns when no email recipient is set', async () => {
+    const { default: logger } = await import('../services/loggerService.js');
+    const realWarn = logger.warn;
+    const warnings = [];
+    logger.warn = (m) => { warnings.push(String(m)); };
+    try {
+      delete process.env.NOTIFY_INVOICE_EMAIL;
+      const h = harness([invoice()], { live: true });
+      const r = await h.run('approval_request_resend', 1131);
+      assert.equal(r.channels.find((c) => c.channel === 'email').status, 'skipped');
+      assert.ok(warnings.some((w) => /No email recipient is set for paperlessId=1131/.test(w)), warnings.join('\n'));
+    } finally {
+      logger.warn = realWarn;
+    }
+  });
+
+  it('the re-send flash says when no email went out for want of a recipient', async () => {
+    const { resendFlash } = await import('../mongoose/controllers/documentEntryController.js');
+    const skipped = { status: 'sent', channels: [{ channel: 'email', status: 'skipped', to: null }, { channel: 'discord', status: 'sent' }] };
+    const [type, message] = resendFlash(skipped);
+    assert.equal(type, 'error');
+    assert.match(message, /No email went out: no approval recipient is set/);
+    assert.deepEqual(resendFlash({ status: 'sent', channels: [{ channel: 'email', status: 'sent', to: 'a@x.test' }] }), ['success', 'Approval request re-sent.']);
+    assert.deepEqual(resendFlash({ status: 'shadow', channels: [{ channel: 'email', status: 'shadow', to: 'a@x.test' }] }), ['success', 'Approval request re-send recorded.']);
+  });
+});

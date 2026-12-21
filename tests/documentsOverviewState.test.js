@@ -52,4 +52,13 @@ describe('documents overview', () => {
     assert.match(repair, /else if \(!activePurchase && !deletedPurchase\) \{[\s\S]*?left as it is/);
     assert.ok(repair.indexOf('!activePurchase && !deletedPurchase') < repair.indexOf('clearPaperlessKashFlowFields'));
   });
+
+  it('Fix All never restores a link onto a document waiting for approval or rejected', () => {
+    const ctrl = fs.readFileSync(path.resolve('mongoose/controllers/paperlessController.js'), 'utf8');
+    const repair = ctrl.slice(ctrl.indexOf('export const repairDrift'), ctrl.indexOf('export const syncPaperlessFields'));
+    // In the match for the restore case, alongside its own keys
+    assert.match(repair, /\{ kashflowPurchaseId: null, _cfKfId: \{ \$nin: \[null, ''\] \}, \.\.\.LINKABLE_APPROVAL_QUERY \}/);
+    // And on the write itself
+    assert.match(repair, /updateOne\(\s*\{ paperlessId: doc\.paperlessId, kashflowPurchaseId: null, \.\.\.LINKABLE_APPROVAL_QUERY \},\s*\{ \$set: \{\s*kashflowPurchaseId:\s+cfId/);
+  });
 });

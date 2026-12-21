@@ -12,7 +12,7 @@
 import mongoose from 'mongoose';
 
 //
-// Document approval (6.225.0): `approval_request_*` ask for approval once;
+// Document approval (6.226.0): `approval_request_*` ask for approval once;
 // `approval_request_resend`, `approved` and `rejected` are logged every time.
 // `invoice`, `invoice_resend` and `statement` are no longer fired, but stay
 // so rows already written still validate.

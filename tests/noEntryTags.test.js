@@ -77,13 +77,19 @@ describe('following the no-entry tags', () => {
       { paperlessId: 5, processingState: 'sent', tags: [T.manual] },
       { paperlessId: 6, tags: [{ id: 99, name: 'Manually Added to KashFlow' }] }, // recreated tag, new id
     ]);
-    const r = await ingest.applyExclusionTags(m);
+    const sent = [];
+    const notify = async (kind, id) => { sent.push([kind, id]); };
+    const r = await ingest.applyExclusionTags(m, { notify });
     assert.deepEqual(r, { excluded: [1, 2, 6], cleared: [4] });
+    // 4 was excluded on arrival, so never sent for approval: it is now
+    assert.equal(m.docs[3].approval.status, 'pending');
+    assert.deepEqual(sent, [['approval_request_invoice', 4]]);
     assert.deepEqual(m.docs.map((d) => d.excludedReason), ['original_multiple', 'manually_added', null, null, null, 'manually_added']);
     const h = m.docs[0].processingHistory.at(-1);
     assert.equal(h.action, 'set_excluded');
     assert.equal(h.by.name, 'system');
-    assert.deepEqual(await ingest.applyExclusionTags(m), { excluded: [], cleared: [] });
+    assert.deepEqual(await ingest.applyExclusionTags(m, { notify }), { excluded: [], cleared: [] });
+    assert.equal(sent.length, 1);
   });
 
   it('runs on every ingest of a document hcs-app already has, and as a job', async () => {
