@@ -1,6 +1,7 @@
 import { describe, it, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
 process.env.PAPERLESS_URL = 'mock';
@@ -38,6 +39,7 @@ const registry = (await import('../services/configRegistry.js')).default;
 const { getGroup, postGroup, postRevert } = await import('../mongoose/controllers/appConfigController.js');
 const { wordingView } = await import('../mongoose/controllers/documentWordingController.js');
 const notifySvc = (await import('../mongoose/services/paperless/documentNotifyService.js')).default;
+const { AREAS } = await import('../mongoose/config/settingsAreasConfig.js');
 const ejs = createRequire(import.meta.url)('ejs');
 
 const VIEW = path.resolve('mongoose/views/tailwindcss/admin/configGroup.ejs');
@@ -170,4 +172,54 @@ describe('Wording card', () => {
     const { html } = await renderGroup('document-notifications');
     assert.match(section(html, 'invoice_approval'), new RegExp(`<button[^>]*formaction="/admin/config/document-notifications/revert"[^>]*data-confirm="[^"]*unsaved[^"]*"[^>]*value="${SUBJECT}"|<button[^>]*formaction="/admin/config/document-notifications/revert"[^>]*value="${SUBJECT}"[^>]*data-confirm="[^"]*unsaved`));
   });
+
+  it('says in plain words what going back did', async () => {
+    process.env[SUBJECT] = 'Saved';
+    storedKeys.add(SUBJECT);
+    const flashes = [];
+    await postRevert({ params: { group: 'document-notifications' }, body: { key: SUBJECT }, session: { user: { username: 'admin' } }, flash: (t, m) => flashes.push([t, m]) }, { redirect: () => {} }, (e) => { throw e; });
+    assert.deepEqual(flashes, [['success', 'Invoice approval request: subject is back to the standard wording.']]);
+  });
+
+  it('wording set on the server has no Go back button, and says where it comes from', async () => {
+    process.env[SUBJECT] = 'From the server';
+    const { html } = await renderGroup('document-notifications');
+    const s = section(html, 'invoice_approval');
+    assert.match(s, /Edited/);
+    assert.doesNotMatch(s, new RegExp(`formaction="/admin/config/document-notifications/revert"[^>]*value="${SUBJECT}"`));
+    assert.match(s, /Set on the server/);
+  });
+
+  it('standard text saved with Windows line breaks is not Edited', async () => {
+    process.env.NOTIFY_TPL_INVOICE_APPROVAL_BODY = 'A new {{document_type}} from {{correspondent}} needs your approval.\r\n\r\nTitle: {{filename}}\r\nDate: {{created}}';
+    storedKeys.add('NOTIFY_TPL_INVOICE_APPROVAL_BODY');
+    const { html } = await renderGroup('document-notifications');
+    assert.match(section(html, 'invoice_approval'), /Standard wording/);
+    assert.doesNotMatch(section(html, 'invoice_approval'), /Edited/);
+  });
+
+  it('the page opening asks for one preview, not two', () => {
+    const src = fs.readFileSync(path.resolve('public/js/document-wording.js'), 'utf8');
+    // Both the open notice on load and its toggle event go through the same
+    // per-notice delay, so they merge into one request
+    assert.doesNotMatch(src, /if \(section\.open\) refresh\(section\)/);
+    assert.doesNotMatch(src, /if \(first\) refresh\(first\)/);
+  });
 });
+
+describe('settings index entry', () => {
+  it('describes the approval emails and their wording', () => {
+    const find = (node) => {
+      if (!node || typeof node !== 'object') return null;
+      if (node.key === 'document-emails') return node;
+      for (const v of Object.values(node)) { const hit = find(v); if (hit) return hit; }
+      return null;
+    };
+    const entry = find(AREAS);
+    assert.ok(entry, 'entry exists');
+    assert.doesNotMatch(`${entry.label} ${entry.description}`, /processed/);
+    assert.match(entry.label, /wording/i);
+    assert.match(entry.description, /approv/);
+  });
+});
+

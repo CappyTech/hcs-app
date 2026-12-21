@@ -148,8 +148,8 @@ export const AREAS = [
               { from: '/admin/emails/compose', href: '/settings/how-things-work/emails/compose' },
               { from: '/admin/emails/outbox', href: '/settings/how-things-work/emails/outbox' },
             ] },
-          { key: 'document-emails', label: 'Who gets processed documents', icon: 'bi-send-fill', from: cfg('document-notifications'), href: '/settings/how-things-work/document-emails',
-            description: 'Who is emailed each purchase invoice, supplier statement and credit note once it has been processed.' },
+          { key: 'document-emails', label: 'Document emails and their wording', icon: 'bi-send-fill', from: cfg('document-notifications'), href: '/settings/how-things-work/document-emails',
+            description: 'Who is sent each purchase invoice and supplier statement to approve when it arrives, who gets credit notes, and what those emails and the Discord posts say.' },
         ],
       },
       {

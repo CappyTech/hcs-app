@@ -20,9 +20,11 @@ if (card) {
     const button = section.querySelector('[data-preview-button]');
     if (form && button && typeof form.requestSubmit === 'function') form.requestSubmit(button);
   };
-  const refreshSoon = (section) => {
+  // One timer per notice, so requests close together (typing, or the open
+  // notice's toggle event and the first look on load) merge into one
+  const refreshSoon = (section, delay = 600) => {
     clearTimeout(timers.get(section));
-    timers.set(section, setTimeout(() => refresh(section), 600));
+    timers.set(section, setTimeout(() => refresh(section), delay));
   };
 
   card.querySelectorAll('details[data-notice]').forEach((section) => {
@@ -36,7 +38,7 @@ if (card) {
       if (e.target.matches('select')) refresh(section);
     });
     section.addEventListener('toggle', () => {
-      if (section.open) refresh(section);
+      if (section.open) refreshSoon(section, 50);
     });
 
     section.querySelectorAll('[data-fill-in]').forEach((chip) => {
@@ -56,5 +58,5 @@ if (card) {
 
   // First look: preview the notice that starts open
   const first = card.querySelector('details[data-notice][open]');
-  if (first) refresh(first);
+  if (first) refreshSoon(first, 50);
 }

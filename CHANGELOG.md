@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.228.1] - 2026-12-21
+
+### Fixed
+- Going back to the standard wording now says so in plain words ("Invoice approval request: subject is back to the standard wording.") instead of naming the setting's internal key.
+- Settings → How things work names the page "Document emails and their wording" and describes the approval emails, rather than emails sent once a document has been processed.
+- Wording that comes from the server's settings file is marked "Set on the server", without a Go back button that couldn't change it.
+- The wording preview loads once when the page opens, not twice.
+- A message box saved with exactly the standard wording no longer shows as Edited because of how browsers send line breaks.
+
 ## [6.228.0] - 2026-12-21
 
 ### Added
