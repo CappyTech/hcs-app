@@ -27,4 +27,9 @@ describe('holiday notice view', () => {
     assert.ok(!html.includes('from <span'));
     assert.match(html, /back on <span[^>]*>26th December 2099<\/span>/);
   });
+
+  it('sends the CSRF token when dismissing', async () => {
+    const html = await render({ reason: 'Christmas Day', startDate: '25th December 2099', endDate: '25th December 2099', returnDate: '26th December 2099' });
+    assert.match(html, /'X-CSRF-Token': csrf/);
+  });
 });

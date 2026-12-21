@@ -4,7 +4,9 @@ import holidayService from '../services/holidayService.js';
 import mdb from '../services/mongooseDatabaseService.js';
 
 async function checkHoliday(req, res, next) {
-  const skipPaths = ["/", "/user/login", "/user/register"];
+  // /holiday/dismiss must reach its route: this check runs first, and would
+  // otherwise answer the dismiss request with the notice again.
+  const skipPaths = ["/", "/user/login", "/user/register", "/holiday/dismiss"];
   if (!res.locals.isAuthenticated) {
     return next();
   }
