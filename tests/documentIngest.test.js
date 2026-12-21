@@ -180,12 +180,95 @@ describe('buildClassifyUpdate', () => {
     assert.equal(buildClassifyUpdate({ paperlessId: 1, documentType: PI, tags: [] }, { now }).update.$set.classifiedAt, now);
     const unreviewed = buildClassifyUpdate({ paperlessId: 2, documentType: STATEMENT, tags: [] }, { now });
     assert.deepEqual(unreviewed.filter, { paperlessId: 2, classifiedAt: null });
-    assert.deepEqual(unreviewed.update, { $set: { classifiedAt: now } }, 'no review recorded');
+    assert.equal(unreviewed.update.$set.classifiedAt, now);
+    assert.equal(unreviewed.update.$set.statementReviewed, undefined, 'no review recorded');
   });
 
   it('does not record a second review for a statement already marked reviewed', () => {
     const b = buildClassifyUpdate({ paperlessId: 3, documentType: STATEMENT, tags: [T.notifiedStatement], statementReviewed: true }, { now });
-    assert.deepEqual(b.update, { $set: { classifiedAt: now } });
+    assert.equal(b.update.$set.classifiedAt, now);
+    assert.equal(b.update.$set.statementReviewed, undefined);
+    assert.equal(b.update.$push.processingHistory.$each.some((h) => h.field === 'statementReviewed'), false);
+  });
+});
+
+describe('classification sets approval', () => {
+  const now = new Date('2026-10-02T12:00:00Z');
+  const SYSTEM_REASON = 'Already past approval when it arrived';
+  const classify = (documentType, tags, extra = {}) => buildClassifyUpdate({ paperlessId: 1, documentType, tags, ...extra }, { now });
+  const history = (b) => b.update.$push.processingHistory.$each.filter((h) => h.field === 'approval');
+
+  it('a fresh invoice classifies as pending', () => {
+    const b = classify(PI, []);
+    assert.equal(b.update.$set['approval.status'], 'pending');
+    assert.equal(b.result.approval, 'pending');
+    assert.deepEqual(history(b).map((h) => [h.from, h.to, h.action]), [[null, 'pending', 'classify']]);
+  });
+
+  it('a fresh statement classifies as pending', () => {
+    const b = classify(STATEMENT, []);
+    assert.equal(b.update.$set['approval.status'], 'pending');
+    assert.equal(b.result.approval, 'pending');
+    assert.equal(history(b).length, 1);
+  });
+
+  it('a subcontractor invoice classifies as pending', () => {
+    assert.equal(classify(SI, []).update.$set['approval.status'], 'pending');
+  });
+
+  it('an invoice arriving past approval is approved by the system', () => {
+    const cases = [
+      [PI, [T.dataEntryDone]],
+      [PI, [T.added], { kashflowPurchaseId: 5 }],
+      [PI, [T.notifiedCredit]],
+      [STATEMENT, [T.notifiedStatement]],
+    ];
+    for (const [type, tags, extra] of cases) {
+      const b = buildClassifyUpdate({ paperlessId: 1, documentType: type, tags, ...extra }, { now, requireLink: true });
+      assert.equal(b.update.$set['approval.status'], 'approved', JSON.stringify(tags));
+      assert.equal(b.update.$set['approval.reason'], SYSTEM_REASON);
+      assert.equal(b.update.$set['approval.by'].name, 'system');
+      assert.equal(b.update.$set['approval.at'], now);
+      assert.equal(b.result.approval, 'approved');
+      assert.deepEqual(history(b).map((h) => [h.from, h.to]), [[null, 'approved']]);
+    }
+  });
+
+  it('an excluded invoice gets no approval', () => {
+    const b = classify(PI, [T.originalMulti]);
+    assert.equal(b.update.$set['approval.status'], undefined);
+    assert.equal(b.result.approval ?? null, null);
+    assert.equal(history(b).length, 0);
+  });
+
+  it('a bank statement gets no approval', () => {
+    assert.equal(classify(BANK, []), null);
+  });
+});
+
+describe('followPaperlessTags never moves an unapproved document', () => {
+  it('a pending invoice tagged data entry done stays awaiting entry', async () => {
+    delete process.env.PAPERLESS_FOLLOW_TAGS;
+    const M = fakeOcrDocument([{ paperlessId: 1, documentType: PI, tags: [T.dataEntryDone], processingState: 'awaiting_entry', classifiedAt: new Date(), approval: { status: 'pending' } }]);
+    assert.deepEqual(await ingest.followPaperlessTags(M, 1), []);
+    assert.equal(M.rows[0].processingState, 'awaiting_entry');
+    M.rows[0].approval = { status: 'rejected' };
+    assert.deepEqual(await ingest.followPaperlessTags(M, 1), []);
+  });
+});
+
+describe('syncDocument requests approval', () => {
+  it('a new pending invoice or statement fires its approval request once', async () => {
+    const sent = [];
+    const notify = async (kind, id, opts) => { sent.push([kind, id, opts.source]); };
+    const M = fakeOcrDocument([
+      { paperlessId: 1, documentType: PI, tags: [], processingState: null },
+      { paperlessId: 2, documentType: STATEMENT, tags: [], processingState: null },
+      { paperlessId: 3, documentType: PI, tags: [T.dataEntryDone], processingState: null },
+    ]);
+    for (const id of [1, 2, 3]) await ingest.syncDocument(M, id, { notify });
+    await ingest.syncDocument(M, 1, { notify });
+    assert.deepEqual(sent, [['approval_request_invoice', 1, 'app'], ['approval_request_statement', 2, 'app']]);
   });
 });
 
@@ -196,7 +279,7 @@ describe('classifyDocument', () => {
     assert.equal(M.rows[0].processingState, 'awaiting_entry');
     const again = await classifyDocument(M, 1);
     assert.deepEqual([again.classified, again.reason], [false, 'already-classified']);
-    assert.equal(M.rows[0].processingHistory.length, 1);
+    assert.equal(M.rows[0].processingHistory.length, 2, 'state + approval, once');
   });
 
   it('never overwrites a state set by a person', async () => {
@@ -216,7 +299,7 @@ describe('classifyDocument', () => {
     assert.equal((await classifyDocument(M, 6)).classified, true);
     assert.ok(M.rows[0].classifiedAt instanceof Date);
     assert.equal(M.rows[0].statementReviewed, false);
-    assert.equal(M.rows[0].processingHistory, undefined, 'nothing reviewed, so no history');
+    assert.deepEqual(M.rows[0].processingHistory.map((h) => h.field), ['approval'], 'nothing reviewed, only the approval');
     assert.equal((await classifyDocument(M, 6)).reason, 'already-classified');
   });
 
@@ -264,7 +347,7 @@ describe('handleDocumentAdded (webhook path, mock Paperless)', () => {
 
     assert.equal(M.rows.length, 1);
     assert.equal(M.rows[0].processingState, 'awaiting_entry');
-    assert.equal(M.rows[0].processingHistory.length, 1, 'classified exactly once');
+    assert.equal(M.rows[0].processingHistory.length, 2, 'classified exactly once (state + approval)');
   });
 
   it('derives the state of fixture documents from their tags', async () => {
@@ -312,7 +395,7 @@ describe('reconcileRecentDocuments (missed webhook)', () => {
     const second = await reconcileRecentDocuments(deps);
     assert.deepEqual([second.ingested, second.classified], [0, 0]);
     assert.deepEqual(ingestOne.calls, [9100]);
-    assert.equal(M.rows[0].processingHistory.length, 1);
+    assert.equal(M.rows[0].processingHistory.length, 2);
   });
 
   it('re-ingests a stale copy before classifying it', async () => {

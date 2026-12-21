@@ -52,6 +52,7 @@ import __paperlessClient from './paperlessClient.js';
 import __grabServicePaperless from '../grabServicePaperless.js';
 import { hasTag, PAPERLESS_TAGS, tagNamePatterns } from '../../config/paperlessTagsConfig.js';
 import { isDocumentType } from '../../config/paperlessTypesConfig.js';
+import { isApprovable, approvalKindFor } from './approvalService.js';
 import { isInvoiceDocument, actorFromUser, transition, markStatementReviewed, setExcludedReason } from './documentStateService.js';
 import { notifySafely } from './documentNotifyService.js';
 import { readSoon } from './documentReadingService.js';
@@ -62,6 +63,7 @@ import logger from '../../../services/loggerService.js';
 const SYSTEM = actorFromUser(null);
 const storedSystem = { userId: SYSTEM.userId, name: SYSTEM.name };
 const CLASSIFY_NOTE = 'Derived from Paperless tags at ingest';
+const PAST_APPROVAL_REASON = 'Already past approval when it arrived';
 
 const CREDIT_NOTE_FIELD_ID = 58;
 
@@ -113,11 +115,40 @@ export function initialStateFromPaperless(doc, { requireLink = false } = {}) {
 }
 
 /**
+ * The approval a document starts with. Pure.
+ * pending: an invoice waiting for entry, or a statement not yet reviewed.
+ * approved (by the system): arrived further on. Null: excluded or not approvable.
+ */
+function approvalPlan(doc, plan) {
+  if (!isApprovable(doc) || plan.excludedReason) return null;
+  const waiting = plan.processingState
+    ? plan.processingState === 'awaiting_entry'
+    : !(plan.statementReviewed || doc.statementReviewed === true);
+  return waiting ? 'pending' : 'approved';
+}
+
+/** Dotted $set fields (and history entry) for a new approval. Pure. */
+function approvalFields(status, { now, entry }) {
+  const approved = status === 'approved';
+  return {
+    $set: {
+      'approval.status': status,
+      'approval.by': storedSystem,
+      'approval.at': now,
+      'approval.reason': approved ? PAST_APPROVAL_REASON : null,
+    },
+    history: entry('approval', null, status),
+  };
+}
+
+/**
  * The compare-and-set filter and update that classify `doc`, or null when
  * there is nothing to set. Pure.
  */
 export function buildClassifyUpdate(doc, { now = new Date(), action = 'classify', note = CLASSIFY_NOTE, requireLink = false } = {}) {
   const plan = initialStateFromPaperless(doc, { requireLink });
+  const approval = approvalPlan(doc, plan);
+  const result = { ...plan, approval, approvalKind: approval === 'pending' ? approvalKindFor(doc) : null };
   const stamp = { at: now, by: storedSystem };
   const entry = (field, from, to) => ({ field, from, to, action, at: now, by: storedSystem, note });
 
@@ -132,10 +163,15 @@ export function buildClassifyUpdate(doc, { now = new Date(), action = 'classify'
       Object.assign($set, { excludedReason: plan.excludedReason, excludedReasonChanged: stamp });
       history.push(entry('excludedReason', null, plan.excludedReason));
     }
+    if (approval) {
+      const a = approvalFields(approval, { now, entry });
+      Object.assign($set, a.$set);
+      history.push(a.history);
+    }
     return {
       filter: { paperlessId: doc.paperlessId, processingState: null },
       update: { $set, $push: { processingHistory: { $each: history } } },
-      result: plan,
+      result,
     };
   }
 
@@ -143,12 +179,19 @@ export function buildClassifyUpdate(doc, { now = new Date(), action = 'classify'
   // Statements to Review queue only holds statements that were classified.
   if (isDocumentType(doc?.documentType, 'supplierStatement')) {
     const $set = { classifiedAt: now };
-    const update = { $set };
+    const history = [];
     if (plan.statementReviewed && doc.statementReviewed !== true) {
       Object.assign($set, { statementReviewed: true, statementReviewedChanged: stamp });
-      update.$push = { processingHistory: { $each: [entry('statementReviewed', false, true)] } };
+      history.push(entry('statementReviewed', false, true));
     }
-    return { filter: { paperlessId: doc.paperlessId, classifiedAt: null }, update, result: plan };
+    if (approval) {
+      const a = approvalFields(approval, { now, entry });
+      Object.assign($set, a.$set);
+      history.push(a.history);
+    }
+    const update = { $set };
+    if (history.length) update.$push = { processingHistory: { $each: history } };
+    return { filter: { paperlessId: doc.paperlessId, classifiedAt: null }, update, result };
   }
 
   return null;
@@ -225,9 +268,11 @@ export function followSteps(doc) {
 export async function followPaperlessTags(OcrDocument, paperlessId, { now = new Date() } = {}) {
   if (!followEnabled()) return [];
   const doc = await OcrDocument.findOne({ paperlessId })
-    .select('paperlessId documentType tags customFields processingState statementReviewed classifiedAt deletedInPaperlessAt kashflowPurchaseId')
+    .select('paperlessId documentType tags customFields processingState statementReviewed classifiedAt deletedInPaperlessAt kashflowPurchaseId approval')
     .lean();
   if (!doc || doc.deletedInPaperlessAt) return [];
+  // Nothing moves on until someone has approved it
+  if (['pending', 'rejected'].includes(doc.approval?.status)) return [];
   const applied = [];
   for (const step of followSteps(doc)) {
     const note = 'Followed a Paperless tag change';
@@ -314,6 +359,7 @@ export async function syncDocument(OcrDocument, paperlessId, { now = new Date(),
     logger.warn(`[paperless-ingest] Type check for ${paperlessId} failed: ${err.message}`);
   });
   if (isNew) await notify('new_doc', paperlessId, { source: 'app' });
+  if (classification.state?.approvalKind) await notify(`approval_request_${classification.state.approvalKind}`, paperlessId, { source: 'app' });
   for (const step of followed) await notify(STEP_NOTIFICATION[step], paperlessId, { source: 'paperless' });
   return { ...classification, followed, exclusion };
 }
