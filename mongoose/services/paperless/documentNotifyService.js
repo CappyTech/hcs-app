@@ -21,7 +21,7 @@
  * retryFailed() (the paperless-notification-retry job) resends only the
  * channels that failed, a few times, with backoff.
  *
- * Document approval (6.225.0): purchase invoices, subcontractor invoices and
+ * Document approval (6.226.0): purchase invoices, subcontractor invoices and
  * supplier statements are emailed for approval when they are classified
  * (`approval_request_*`), and approvals and rejections are posted to Discord.
  * Every link points at hcs-app (BASE_URL), never the Paperless UI. Completing
@@ -262,7 +262,8 @@ const defaultDeps = () => ({
   postDiscord: async (payload) => {
     const url = process.env.DISCORD_WEBHOOK_URL;
     if (!url) return { skipped: true };
-    await axios.post(url, payload, { headers: { 'Content-Type': 'application/json' }, timeout: 10_000 });
+    // No pings: a name or rejection reason containing @everyone stays plain text
+    await axios.post(url, { ...payload, allowed_mentions: { parse: [] } }, { headers: { 'Content-Type': 'application/json' }, timeout: 10_000 });
     return { sent: true };
   },
   getPdf: async (paperlessId) => {
@@ -283,6 +284,7 @@ async function deliver(messages, doc, d, { mode, only = null }) {
   if (messages.email && (!only || only.includes('email'))) {
     const to = messages.email.to;
     if (!to) {
+      logger.warn(`[documentNotify] No email recipient is set for paperlessId=${doc.paperlessId}, so no email went out`);
       results.push({ channel: 'email', status: 'skipped', to: null, error: 'No recipient configured', at: now() });
     } else if (mode === 'shadow') {
       results.push({ channel: 'email', status: 'shadow', to, error: null, at: now() });

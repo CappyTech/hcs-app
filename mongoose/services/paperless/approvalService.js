@@ -59,6 +59,9 @@ export function canDecide(user, doc) {
  * waiting for approval and not rejected. Documents from before approval
  * (null) and approved ones match.
  */
+/** Longest rejection reason kept (it goes into emails and Discord posts). */
+export const REASON_MAX = 500;
+
 export const LINKABLE_APPROVAL_QUERY = Object.freeze({ 'approval.status': { $nin: ['pending', 'rejected'] } });
 
 /** Why entry is blocked, or null when it may go ahead. */
@@ -71,6 +74,47 @@ export function approvalBlock(doc) {
 }
 
 const storedActor = (actor) => (actor ? { userId: actor.userId ?? null, name: actor.name ?? null } : null);
+const SYSTEM_ACTOR = Object.freeze({ userId: null, name: 'system' });
+const PAST_APPROVAL_REASON = 'Already past approval when it was let back in';
+
+/**
+ * Give an approvable document with no approval yet (it was excluded when it
+ * arrived, so classification left approval null) the approval it would have
+ * had: pending while it is still waiting for entry or review, and the
+ * approval request is sent; approved by the system once it is further on.
+ * Called whenever an exclusion is cleared (documentStateService.setExcludedReason).
+ * Compare-and-set on approval.status null, so it only ever happens once.
+ * @param {{now?: Date, notify?: Function|null, note?: string|null}} [opts]
+ * @returns {Promise<{status, kind}|null>} null when nothing changed
+ */
+export async function requestApprovalIfUnset(OcrDocument, paperlessId, { now = new Date(), notify = null, note = null } = {}) {
+  const doc = await OcrDocument.findOne({ paperlessId })
+    .select('paperlessId documentType approval processingState statementReviewed excludedReason')
+    .lean();
+  if (!doc || !isApprovable(doc) || doc.excludedReason) return null;
+  if ((doc.approval?.status ?? null) !== null) return null;
+  // Not classified yet: classification decides its approval
+  if (isInvoiceDocument(doc) && !doc.processingState) return null;
+
+  const waiting = isInvoiceDocument(doc) ? doc.processingState === 'awaiting_entry' : doc.statementReviewed !== true;
+  const status = waiting ? 'pending' : 'approved';
+  const by = { ...SYSTEM_ACTOR };
+  // Whole object: a dotted $set under a null `approval` fails in MongoDB
+  const updated = await OcrDocument.findOneAndUpdate(
+    { paperlessId, excludedReason: null, 'approval.status': null },
+    {
+      $set: { approval: { status, by, at: now, reason: waiting ? null : PAST_APPROVAL_REASON } },
+      $push: { processingHistory: { field: 'approval', from: null, to: status, action: 'request_approval', at: now, by, note } },
+    },
+    { returnDocument: 'after' },
+  ).lean();
+  if (!updated) return null;
+
+  const kind = approvalKindFor(doc);
+  if (waiting && notify) await notify(`approval_request_${kind}`, paperlessId, { source: 'app' });
+  return { status, kind };
+}
+
 const entered = (doc) => (isInvoiceDocument(doc) ? doc.processingState !== 'awaiting_entry' : doc.statementReviewed === true);
 
 /**
@@ -93,6 +137,9 @@ export async function decide(OcrDocument, paperlessId, action, actor, { reason =
   const note = typeof reason === 'string' ? reason.trim() : '';
   if (rule.needsReason && !note) {
     return { ok: false, reason: 'reason-required', message: 'Say why it is rejected.' };
+  }
+  if (rule.needsReason && note.length > REASON_MAX) {
+    return { ok: false, reason: 'reason-too-long', message: `Keep the reason to ${REASON_MAX} characters or fewer.` };
   }
   if (action === 'unapprove' && entered(doc)) {
     return { ok: false, reason: 'already-entered', message: "It has already been entered, so it can't be unapproved." };
@@ -136,5 +183,5 @@ export async function decide(OcrDocument, paperlessId, action, actor, { reason =
 
 export default {
   APPROVAL_TRANSITIONS, LINKABLE_APPROVAL_QUERY, isApprovable, approvalKindFor, recipientEmailsFor,
-  canDecide, approvalBlock, decide,
+  canDecide, approvalBlock, decide, requestApprovalIfUnset, REASON_MAX,
 };

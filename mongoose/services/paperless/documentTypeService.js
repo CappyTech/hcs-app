@@ -109,7 +109,7 @@ export async function changeDocumentType(OcrDocument, paperlessId, typeId, actor
   await OcrDocument.findOneAndUpdate({ paperlessId }, { $set, $push: { processingHistory: { $each: history } } }).lean();
   const classified = keepsState ? null : await classifyDocument(OcrDocument, paperlessId, { now });
   // No statement email, even when Paperless's tag 21 makes it reviewed:
-  // the `statement` kind is not fired since document approval (6.225.0).
+  // the `statement` kind is not fired since document approval (6.226.0).
   if (classified?.classified && classified.state?.approvalKind) {
     await d.notify(`approval_request_${classified.state.approvalKind}`, paperlessId, { source: 'app' });
   }

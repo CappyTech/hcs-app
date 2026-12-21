@@ -170,12 +170,43 @@ describe('approval page', () => {
   });
 
   it('approve moves on to the next waiting document, else the queue', async () => {
-    let s = setup([row()], { next: [{ paperlessId: 7 }, { paperlessId: 12, approval: { status: 'pending' } }] });
+    const q = (paperlessId, status = null, documentType = PI) => ({ paperlessId, documentType, approval: status ? { status } : null });
+    let s = setup([row()], { next: [q(7), q(12, 'pending')] });
     assert.equal((await call(s.ctrl.postApprove, { user: director })).redirect, '/paperless/ocr/12/approve');
-    s = setup([row()], { next: [{ paperlessId: 3, approval: { status: 'rejected' } }, { paperlessId: 7 }, { paperlessId: 9, approval: { status: 'pending' } }] });
+    s = setup([row()], { next: [q(3, 'rejected'), q(7), q(9, 'pending')] });
     assert.equal((await call(s.ctrl.postApprove, { user: director })).redirect, '/paperless/ocr/9/approve');
-    s = setup([row()], { next: [{ paperlessId: 7 }] });
+    s = setup([row()], { next: [q(7)] });
     assert.equal((await call(s.ctrl.postApprove, { user: director })).redirect, '/paperless/queues/needs-approval');
+  });
+
+  it('approve skips next documents this user cannot decide', async () => {
+    // The invoice recipient may decide invoices, not statements
+    const STATEMENT = { id: 2, name: 'Supplier Statement' };
+    const next = [
+      { paperlessId: 20, documentType: STATEMENT, approval: { status: 'pending' } },
+      { paperlessId: 21, documentType: PI, approval: { status: 'pending' } },
+    ];
+    let s = setup([row()], { next });
+    assert.equal((await call(s.ctrl.postApprove, { user: recipient })).redirect, '/paperless/ocr/21/approve');
+    s = setup([row()], { next: next.slice(0, 1) });
+    assert.equal((await call(s.ctrl.postApprove, { user: recipient })).redirect, '/paperless/queues/needs-approval');
+  });
+
+  it('POST reject refuses a reason over 500 characters', async () => {
+    const { ctrl, notified, OcrDocument } = setup([row()]);
+    const out = await call(ctrl.postReject, { user: director, body: { reason: 'x'.repeat(501) } });
+    assert.equal(OcrDocument.rows[0].approval.status, 'pending');
+    assert.equal(notified.length, 0);
+    assert.equal(out.flashes[0][0], 'error');
+    assert.match(out.flashes[0][1], /500 characters/);
+    const ok = await call(ctrl.postReject, { user: director, body: { reason: 'y'.repeat(500) } });
+    assert.equal(ok.flashes[0][0], 'success');
+    assert.equal(OcrDocument.rows[0].approval.reason.length, 500);
+  });
+
+  it('the reason box is capped at 500 characters', () => {
+    const view = fs.readFileSync(path.resolve('mongoose/views/tailwindcss/paperless/approve.ejs'), 'utf8');
+    assert.match(view, /<textarea[^>]*name="reason"[^>]*maxlength="500"/);
   });
 
   it('undo approval puts it back to pending for Documents approve', async () => {

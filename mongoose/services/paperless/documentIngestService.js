@@ -229,7 +229,7 @@ const FORWARD = ['awaiting_entry', 'entered', 'sent'];
 
 /**
  * Which notification each followed step fires. Completing entry and marking a
- * statement reviewed send nothing since document approval (6.225.0): the
+ * statement reviewed send nothing since document approval (6.226.0): the
  * approval request goes out when the document is classified instead.
  */
 export const STEP_NOTIFICATION = {
@@ -309,14 +309,17 @@ export function exclusionChange(doc) {
   return bySystem ? { from, to: null } : null;
 }
 
-/** Bring one invoice's exclusion level with its Paperless tags. */
-export async function followExclusionTags(OcrDocument, paperlessId, { now = new Date() } = {}) {
+/**
+ * Bring one invoice's exclusion level with its Paperless tags. Clearing one
+ * on an invoice that was excluded on arrival sends it for approval.
+ */
+export async function followExclusionTags(OcrDocument, paperlessId, { now = new Date(), notify = notifySafely } = {}) {
   const doc = await OcrDocument.findOne({ paperlessId })
     .select('paperlessId documentType tags customFields processingState excludedReason excludedReasonChanged deletedInPaperlessAt')
     .lean();
   const change = exclusionChange(doc);
   if (!change) return null;
-  const res = await setExcludedReason(OcrDocument, paperlessId, change.to, SYSTEM, { now, note: EXCLUSION_NOTE });
+  const res = await setExcludedReason(OcrDocument, paperlessId, change.to, SYSTEM, { now, note: EXCLUSION_NOTE, notify });
   if (!res.ok || !res.changed) return null;
   logger.info(`[paperless-ingest] paperlessId=${paperlessId} ${change.to ? `excluded (${change.to})` : 'no longer excluded'}: followed its Paperless tags`);
   return change;
@@ -327,7 +330,7 @@ export async function followExclusionTags(OcrDocument, paperlessId, { now = new 
  * its cached tags, put right. Catches tags added in Paperless after the
  * invoice arrived and outside the reconciliation window. Idempotent.
  */
-export async function applyExclusionTags(OcrDocument, { now = new Date() } = {}) {
+export async function applyExclusionTags(OcrDocument, { now = new Date(), notify = notifySafely } = {}) {
   const docs = await OcrDocument.find({
     processingState: { $in: EXCLUDABLE_STATES },
     deletedInPaperlessAt: null,
@@ -340,7 +343,7 @@ export async function applyExclusionTags(OcrDocument, { now = new Date() } = {})
   const cleared = [];
   for (const { paperlessId } of docs) {
     try {
-      const change = await followExclusionTags(OcrDocument, paperlessId, { now });
+      const change = await followExclusionTags(OcrDocument, paperlessId, { now, notify });
       if (change) (change.to ? excluded : cleared).push(paperlessId);
     } catch (err) {
       logger.warn(`[paperless-ingest] Following the exclusion tags on ${paperlessId} failed: ${err.message}`);
@@ -356,7 +359,7 @@ export async function applyExclusionTags(OcrDocument, { now = new Date() } = {})
 export async function syncDocument(OcrDocument, paperlessId, { now = new Date(), isNew = false, notify = notifySafely } = {}) {
   const classification = await classifyDocument(OcrDocument, paperlessId, { now });
   const followed = classification.classified ? [] : await followPaperlessTags(OcrDocument, paperlessId, { now });
-  const exclusion = classification.classified ? null : await followExclusionTags(OcrDocument, paperlessId, { now });
+  const exclusion = classification.classified ? null : await followExclusionTags(OcrDocument, paperlessId, { now, notify });
   await refreshTypeCheck(OcrDocument, paperlessId, { now }).catch((err) => {
     logger.warn(`[paperless-ingest] Type check for ${paperlessId} failed: ${err.message}`);
   });
