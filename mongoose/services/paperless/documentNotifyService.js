@@ -269,10 +269,10 @@ export function emailDocumentHtml(messages, branding) {
 const esc = (s) => emailLayout.escapeHtml(String(s ?? ''));
 
 /**
- * A standalone preview page for one notice with unsaved wording: a box with
- * who it goes to, the subject, the attachment, the Discord post and any
- * {{names}} that are not fill-ins, then the email exactly as it would be sent.
- * Sends and records nothing. Serve it with notificationService.PREVIEW_CSP.
+ * The preview of one notice with unsaved wording: `box` says who it goes to,
+ * the subject, the attachment, the Discord post and any {{names}} that are
+ * not fill-ins; `emailHtml` is the email exactly as it would be sent with the
+ * box on top, or null for a Discord-only notice. Sends and records nothing.
  */
 export function previewHtml({ noticeId, doc, wording = null, branding = null }) {
   const m = buildMessages(wordingSvc.previewKind(noticeId), doc, { extra: wordingSvc.PREVIEW_EXTRA, wording });
@@ -288,10 +288,9 @@ export function previewHtml({ noticeId, doc, wording = null, branding = null }) 
   ].join('');
   const warnings = unknown.map((n) => `<p style="margin:6px 0 0;color:#b45309;">⚠ {{${esc(n)}}} isn't a fill-in, so it will be sent as written.</p>`).join('');
   const box = `<div style="font-family:Arial,sans-serif;font-size:13px;line-height:18px;max-width:600px;margin:12px auto;padding:10px 14px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;color:#111827;"><table role="presentation" style="border-collapse:collapse;">${rows}</table>${warnings}</div>`;
-  if (!withEmail) {
-    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Preview</title></head><body style="margin:0;background:#ffffff;">${box}</body></html>`;
-  }
-  return emailDocumentHtml(m, branding).replace(/<body([^>]*)>/i, (tag) => `${tag}${box}`);
+  // A Discord-only notice has no email: the caller wraps the box in a page
+  if (!withEmail) return { box, emailHtml: null };
+  return { box, emailHtml: emailDocumentHtml(m, branding).replace(/<body([^>]*)>/i, (tag) => `${tag}${box}`) };
 }
 
 const defaultDeps = () => ({
