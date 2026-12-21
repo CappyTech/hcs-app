@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import mdb from '../mongoose/services/mongooseDatabaseService.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getPurchaseDraft, sendDraftToKashflow, notDraftableMessage, lineTotalsProblem } from '../mongoose/controllers/paperlessController.js';
+import sift from 'sift';
+import { getPurchaseDraft, sendDraftToKashflow, notDraftableMessage, lineTotalsProblem, reassignPaperlessDocument } from '../mongoose/controllers/paperlessController.js';
+import { LINKABLE_APPROVAL_QUERY } from '../mongoose/services/paperless/approvalService.js';
 import { buildPurchaseDraftFromOcr, buildKashFlowPayloadFromDraft, kashflowQuantityAndRate, kashflowLineTotals } from '../mongoose/services/paperless/purchaseDraftService.js';
 
 // Only purchase and subcontractor invoices become KashFlow purchases. A
@@ -259,5 +261,61 @@ describe('lines sent to KashFlow match the invoice line totals', () => {
     // The draft page only offers the override when the lines don't add up
     const view = fs.readFileSync(path.resolve('mongoose/views/tailwindcss/paperless/draft.ejs'), 'utf8');
     assert.match(view, /<% if \(locals\.linesProblem\) \{ %>\s*<label[^]*?name="acceptLineMismatch"/);
+  });
+});
+
+describe('linking to a KashFlow purchase waits for approval, whatever the path (R6)', () => {
+  const saved = {};
+  before(() => {
+    saved.connect = mdb.connect;
+    saved.PAPERLESS = mdb.PAPERLESS;
+    saved.REST = mdb.REST;
+    mdb.connect = async () => {};
+  });
+  after(() => {
+    mdb.connect = saved.connect;
+    mdb.PAPERLESS = saved.PAPERLESS;
+    mdb.REST = saved.REST;
+  });
+
+  it('the bulk-link filter leaves out pending and rejected documents, keeping old and approved ones', () => {
+    const rows = [
+      { id: 1, approval: { status: 'pending' } }, { id: 2, approval: { status: 'rejected' } },
+      { id: 3, approval: { status: 'approved' } }, { id: 4, approval: null }, { id: 5 },
+    ];
+    assert.deepEqual(rows.filter(sift(LINKABLE_APPROVAL_QUERY)).map((r) => r.id), [3, 4, 5]);
+  });
+
+  it('Resolve numbers and Match references only look at linkable documents', () => {
+    const ctrl = fs.readFileSync(path.resolve('mongoose/controllers/paperlessController.js'), 'utf8');
+    for (const fn of ['resolveNumbers', 'matchReferences']) {
+      const start = ctrl.indexOf(`export const ${fn} = `);
+      assert.ok(start >= 0, fn);
+      const body = ctrl.slice(start, ctrl.indexOf('\nexport ', start + 10));
+      assert.match(body, /\.find\(\{[^;]*?\.\.\.LINKABLE_APPROVAL_QUERY,?\s*\}\)\s*\.select\(/, `${fn} filters on approval`);
+    }
+  });
+
+  it('reassigning onto a document waiting for approval is refused before anything is written', async () => {
+    const docs = {
+      10: { paperlessId: 10, documentType: INVOICE.documentType, kashflowPurchaseId: 5, deletedInPaperlessAt: null },
+      11: { paperlessId: 11, documentType: INVOICE.documentType, deletedInPaperlessAt: null, approval: { status: 'pending' } },
+    };
+    let writes = 0;
+    mdb.PAPERLESS = {
+      OcrDocument: {
+        findOne: (f) => query(docs[f.paperlessId] || null),
+        updateOne: async () => { writes += 1; return {}; },
+        findOneAndUpdate: () => { writes += 1; return query(null); },
+      },
+      OcrDocumentIngest: { updateOne: async () => { writes += 1; return {}; } },
+    };
+    mdb.REST = {};
+    const req = fakeReq(10, { newPaperlessId: '11' });
+    const res = fakeRes();
+    await reassignPaperlessDocument(req, res, (err) => assert.fail(err));
+    assert.equal(writes, 0);
+    assert.equal(res.redirectedTo, '/paperless/ocr/10/match');
+    assert.deepEqual(req.flashes, [['error', 'Approve it first: this document is waiting for approval.']]);
   });
 });

@@ -155,6 +155,17 @@ describe('repairing sends that were never recorded', () => {
     assert.deepEqual((await entry.repairUnmarkedSends(m)).repaired, []);
   });
 
+  it('never moves a document waiting for approval, or rejected, on to sent', async () => {
+    const m = model([
+      { paperlessId: 1, documentType: PI, processingState: 'entered', kashflowPurchaseId: 1, lastSendStatus: 200, deletedInPaperlessAt: null, approval: { status: 'pending' } },
+      { paperlessId: 2, documentType: PI, processingState: 'entered', kashflowPurchaseId: 2, lastSendStatus: 200, deletedInPaperlessAt: null, approval: { status: 'rejected' } },
+      { paperlessId: 3, documentType: PI, processingState: 'entered', kashflowPurchaseId: 3, lastSendStatus: 200, deletedInPaperlessAt: null, approval: { status: 'approved' } },
+      { paperlessId: 4, documentType: PI, processingState: 'entered', kashflowPurchaseId: 4, lastSendStatus: 200, deletedInPaperlessAt: null, approval: null },
+    ]);
+    assert.deepEqual((await entry.repairUnmarkedSends(m)).repaired.sort(), [3, 4]);
+    assert.deepEqual(m.docs.map((d) => d.processingState), ['entered', 'entered', 'sent', 'sent']);
+  });
+
   it('can be limited to one document, as Match Purchase does', async () => {
     const m = model([
       { paperlessId: 6, documentType: PI, processingState: 'entered', kashflowPurchaseId: 1, lastSendStatus: 200, deletedInPaperlessAt: null },
