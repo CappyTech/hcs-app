@@ -517,9 +517,10 @@ export default {
   wrapTemplate,
   buildFooter,
   resolveBranding,
+  automatedNoticeHtml,
   baseUrl,
   renderPreviewDocument,
   PREVIEW_CSP,
 };
 
-export { enqueue, enqueueSms, enqueueAlert, enqueueForRoles, processOutbox, wrapTemplate, buildFooter, resolveBranding, baseUrl, renderPreviewDocument, PREVIEW_CSP };
+export { enqueue, enqueueSms, enqueueAlert, enqueueForRoles, processOutbox, wrapTemplate, buildFooter, automatedNoticeHtml, resolveBranding, baseUrl, renderPreviewDocument, PREVIEW_CSP };

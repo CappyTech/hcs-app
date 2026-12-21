@@ -41,6 +41,9 @@ import __paperlessClient from './paperlessClient.js';
 import emailService from '../../../services/emailService.js';
 import logger from '../../../services/loggerService.js';
 import org from '../../../services/organisationService.js';
+import emailLayout from '../../../services/emailLayout.js';
+import notificationService from '../../../services/notificationService.js';
+import emailBrandingService from '../emailBrandingService.js';
 
 /** Display name on emails and Discord posts (NOTIFY_SENDER_NAME, or "<short name> | Documents"). */
 export const senderName = () => org.documentsSenderName();
@@ -210,6 +213,15 @@ export function fill(template, values) {
   return String(template).replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in values ? String(values[k]) : m));
 }
 
+/** Blank-line-separated blocks become paragraphs, single newlines <br>; everything escaped. Pure. */
+export function bodyToParagraphsHtml(text) {
+  return String(text ?? '')
+    .split(/\n\s*\n/)
+    .filter((b) => b.trim())
+    .map((b) => `<p style="margin:0 0 14px;">${emailLayout.escapeHtml(b.trim()).replace(/\r?\n/g, '<br>')}</p>`)
+    .join('');
+}
+
 /**
  * The email and Discord message a kind would send for a document. Pure.
  * @param {{extra?: object}} [opts] - fill-in values on top of placeholders() (approver, reason)
@@ -219,14 +231,22 @@ export function buildMessages(kind, doc, { extra = {} } = {}) {
   if (!spec) throw new Error(`Unknown notification kind "${kind}"`);
   const v = { ...placeholders(doc), ...(extra || {}) };
   const email = typeof spec.email === 'function' ? spec.email(doc) : spec.email;
+  const built = email ? {
+    to: email.to() || null,
+    subject: fill(email.subject, v),
+    heading: email.heading ? fill(email.heading, v) : null,
+    text: fill(email.body, v),
+    button: email.button ? { text: fill(email.button.text, v), url: fill(email.button.url, v) } : null,
+  } : null;
+  if (built) {
+    built.html = notificationService.wrapTemplate({
+      heading: built.heading || built.subject,
+      bodyHtml: bodyToParagraphsHtml(built.text),
+      ...(built.button && built.button.url ? { ctaText: built.button.text, ctaUrl: built.button.url } : {}),
+    });
+  }
   return {
-    email: email ? {
-      to: email.to() || null,
-      subject: fill(email.subject, v),
-      heading: email.heading ? fill(email.heading, v) : null,
-      text: fill(email.body, v),
-      button: email.button ? { text: fill(email.button.text, v), url: fill(email.button.url, v) } : null,
-    } : null,
+    email: built,
     discord: spec.discord ? {
       username: senderName(),
       content: fill(spec.discord, v),
@@ -238,6 +258,7 @@ const defaultDeps = () => ({
   NotificationLog: mdb.PAPERLESS?.NotificationLog,
   OcrDocument: mdb.PAPERLESS?.OcrDocument,
   sendMail: (msg) => emailService.sendMail(msg),
+  getBranding: () => emailBrandingService.get(),
   postDiscord: async (payload) => {
     const url = process.env.DISCORD_WEBHOOK_URL;
     if (!url) return { skipped: true };
@@ -269,10 +290,21 @@ async function deliver(messages, doc, d, { mode, only = null }) {
       try {
         const pdf = await d.getPdf(doc.paperlessId);
         const filename = doc.originalFileName || `${doc.title || doc.paperlessId}.pdf`;
+        let branding = null;
+        try { branding = await d.getBranding(); } catch (err) { logger.warn(`Document email branding unavailable, using defaults: ${err.message}`); }
+        const brand = notificationService.resolveBranding(branding, null);
+        const btn = messages.email.button;
+        const text = btn && btn.url ? `${messages.email.text}\n\n${btn.text}: ${btn.url}` : messages.email.text;
+        const html = emailLayout.renderDocument({
+          title: messages.email.subject,
+          contentHtml: `${brand.header}${messages.email.html}${brand.footer}`,
+          afterHtml: notificationService.automatedNoticeHtml(),
+        });
         const res = await d.sendMail({
           to,
           subject: messages.email.subject,
-          text: messages.email.text,
+          text,
+          html,
           fromName: senderName(),
           attachments: [{ filename, content: pdf.content, contentType: /pdf/i.test(pdf.contentType || '') ? 'application/pdf' : pdf.contentType }],
         });
@@ -411,5 +443,5 @@ export async function historyFor(NotificationLog, paperlessId) {
 }
 
 export default {
-  senderName, MAX_ATTEMPTS, KINDS, notifyMode, placeholders, fill, buildMessages, notify, notifySafely, retryFailed, historyFor,
+  senderName, bodyToParagraphsHtml, MAX_ATTEMPTS, KINDS, notifyMode, placeholders, fill, buildMessages, notify, notifySafely, retryFailed, historyFor,
 };

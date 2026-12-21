@@ -136,6 +136,7 @@ function harness(docs, { live = false } = {}) {
     sendMail: async (m) => { sent.emails.push(m); return { accepted: [m.to] }; },
     postDiscord: async (p) => { sent.discord.push(p); return { sent: true }; },
     getPdf: async () => ({ content: Buffer.from('%PDF-1.4 fake'), contentType: 'application/pdf' }),
+    getBranding: async () => ({}),
   };
   const run = (kind, id, opts = {}) => notify(kind, id, { deps, mode: live ? 'live' : 'shadow', ...opts });
   return { NotificationLog, OcrDocument, sent, deps, run };
@@ -720,5 +721,71 @@ describe('H6 wiring', () => {
     assert.equal((ctrl.match(/documentEntry\.recordSentToKashflow\(/g) || []).length, 2, 'direct and webhook paths');
     assert.match(ctrl, /documentEntry\.recordUnlinked\(/);
     assert.match(ctrl, /modifyPaperlessDocumentTags\(paperlessId, \{ remove: \['added'\] \}\)/);
+  });
+});
+
+describe('branded document emails', () => {
+  const pending = (extra = {}) => invoice({ approval: { status: 'pending' }, ...extra });
+  const send = async (docExtra = {}, tweak = () => {}) => {
+    const h = harness([pending(docExtra)], { live: true });
+    tweak(h);
+    await h.run('approval_request_invoice', 1131);
+    return h.sent.emails[0];
+  };
+
+  it('branded email has the heading, body and button', async () => {
+    const m = await send();
+    assert.match(m.html, /Invoice to approve/);
+    assert.match(m.html, /needs your approval\./);
+    assert.match(m.html, /Review and approve/);
+    assert.match(m.html, /href="https:\/\/app\.example\.test\/paperless\/ocr\/1131\/approve"/);
+    assert.match(m.html, /automated message/);
+    assert.match(m.text, /\n\nReview and approve: https:\/\/app\.example\.test\/paperless\/ocr\/1131\/approve$/);
+  });
+
+  it('bodyToParagraphsHtml splits blocks and escapes', () => {
+    assert.equal(notifySvc.bodyToParagraphsHtml('a <b>\nc\n\nd & e'), '<p style="margin:0 0 14px;">a &lt;b&gt;<br>c</p><p style="margin:0 0 14px;">d &amp; e</p>');
+  });
+
+  it('branded body escapes fill-ins', async () => {
+    const m = await send({ correspondent: { name: 'A & B <Ltd>' }, title: `O'Neil "x"` });
+    assert.match(m.html, /A &amp; B &lt;Ltd&gt;/);
+    assert.doesNotMatch(m.html, /A & B <Ltd>/);
+    assert.match(m.text, /A & B <Ltd>/);
+    assert.match(m.text, /O'Neil "x"/);
+  });
+
+  it('branding header and footer are included when enabled', async () => {
+    const m = await send({}, (h) => { h.deps.getBranding = async () => ({ headerEnabled: true, headerHtml: '<p>HDR</p>', footerEnabled: true, footerHtml: '<p>FTR</p>' }); });
+    assert.match(m.html, /<p>HDR<\/p>[\s\S]*Invoice to approve[\s\S]*<p>FTR<\/p>/);
+  });
+
+  it('a branding lookup failure still sends the email', async () => {
+    const m = await send({}, (h) => { h.deps.getBranding = async () => { throw new Error('db down'); }; });
+    assert.ok(m);
+    assert.match(m.html, /Invoice to approve/);
+  });
+
+  it('the PDF is still attached and a text part is sent', async () => {
+    const m = await send();
+    assert.equal(m.attachments.length, 1);
+    assert.ok(m.text.length > 0);
+    assert.match(m.html, /^\s*<!doctype html/i);
+  });
+
+  it('no unsubscribe footer', async () => {
+    const m = await send();
+    assert.doesNotMatch(m.html, /unsubscribe/i);
+    assert.doesNotMatch(m.text, /unsubscribe/i);
+  });
+
+  it('retried emails get the same HTML', async () => {
+    const h = harness([pending()], { live: true });
+    h.deps.sendMail = async () => { throw new Error('SMTP down'); };
+    await h.run('approval_request_invoice', 1131);
+    const mails = [];
+    h.deps.sendMail = async (m) => { mails.push(m); return { accepted: [m.to] }; };
+    await retryFailed({ deps: h.deps, now: new Date(Date.now() + 60 * 60 * 1000) });
+    assert.match(mails[0].html, /Invoice to approve/);
   });
 });
