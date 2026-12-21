@@ -2,6 +2,17 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.227.0] - 2026-12-21
+
+### Added
+- Approval step for purchase invoices, subcontractor invoices and supplier statements: a Needs Approval queue and an approval page with Approve and Reject (with a reason). Rejected documents stay in Needs Approval, flagged, until approved or deleted in Paperless.
+- Branded approval emails, sent when a document arrives, with a Review and approve button; approvals and rejections are posted to Discord.
+
+### Changed
+- Data entry, credit-note flagging, Not for KashFlow, matching, sending to KashFlow and statement review wait until the document is approved. Existing documents count as approved.
+- Document emails and Discord posts link to hcs-app instead of the Paperless web UI, and the document emails use the branded layout.
+- The invoice email after data entry and the statement email after review are replaced by the approval request; Resend re-sends the approval request.
+
 ## [6.226.0] - 2026-12-21
 
 ### Added

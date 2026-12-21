@@ -134,8 +134,8 @@ Resends reuse the approval request's subject, heading and body. `buildMessages()
 
 Two pull requests, each a MINOR bump with a CHANGELOG entry:
 
-1. **6.225.0 — Approval step.** §1, §2, §3 with the standard wording. Includes the backfill migration and the stopped/added kinds. Deploy, then the owner checks John's and Bev's Documents access and watches the first approval requests.
-2. **6.226.0 — Wording editor.** §4.
+1. **6.226.0 — Approval step.** §1, §2, §3 with the standard wording. Includes the backfill migration and the stopped/added kinds. Deploy, then the owner checks John's and Bev's Documents access and watches the first approval requests.
+2. **6.227.0 — Wording editor.** §4.
 
 ## Tests (builder)
 
