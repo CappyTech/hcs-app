@@ -28,6 +28,10 @@
  * entry and marking a statement reviewed no longer send anything, so
  * `invoice`, `invoice_resend` and `statement` are kept only so failed rows
  * written before can still be retried.
+ *
+ * Wording (6.228.0): the approval requests, the credit note email and the
+ * Discord posts take their words from documentWordingService (Settings →
+ * Document notifications → Wording), falling back to the standard wording.
  */
 
 import axios from 'axios';
@@ -44,6 +48,7 @@ import org from '../../../services/organisationService.js';
 import emailLayout from '../../../services/emailLayout.js';
 import notificationService from '../../../services/notificationService.js';
 import emailBrandingService from '../emailBrandingService.js';
+import { resolve as resolveWording, DISCORD_MAX } from './documentWordingService.js';
 
 /** Display name on emails and Discord posts (NOTIFY_SENDER_NAME, or "<short name> | Documents"). */
 export const senderName = () => org.documentsSenderName();
@@ -58,21 +63,17 @@ const isPurchaseInvoice = (doc) => isDocumentType(doc?.documentType, 'purchaseIn
 const isStatement = (doc) => isDocumentType(doc?.documentType, 'supplierStatement');
 const anyDocument = () => true;
 
-/** The approval request email: one shape, invoice or statement recipient. */
-const approvalEmail = (to, heading) => ({
+/**
+ * The approval request email: one shape, invoice or statement recipient. Its
+ * subject, heading and body come from the wording settings (`wording`).
+ */
+const approvalEmail = (to, wording) => ({
   to,
-  subject: 'Approve: {{filename}} from {{correspondent}}',
-  heading,
-  body: [
-    'A new {{document_type}} from {{correspondent}} needs your approval.',
-    '',
-    'Title: {{filename}}',
-    'Date: {{created}}',
-  ].join('\n'),
+  wording,
   button: { text: 'Review and approve', url: '{{approve_url}}' },
 });
-const INVOICE_APPROVAL_EMAIL = approvalEmail(() => process.env.NOTIFY_INVOICE_EMAIL, 'Invoice to approve');
-const STATEMENT_APPROVAL_EMAIL = approvalEmail(() => process.env.NOTIFY_STATEMENT_EMAIL, 'Statement to approve');
+const INVOICE_APPROVAL_EMAIL = approvalEmail(() => process.env.NOTIFY_INVOICE_EMAIL, 'invoice_approval');
+const STATEMENT_APPROVAL_EMAIL = approvalEmail(() => process.env.NOTIFY_STATEMENT_EMAIL, 'statement_approval');
 
 const INVOICE_EMAIL = {
   to: () => process.env.NOTIFY_INVOICE_EMAIL,
@@ -98,7 +99,7 @@ const INVOICE_EMAIL = {
 export const KINDS = {
   new_doc: {
     workflow: 'WF8', appliesTo: anyDocument,
-    discord: 'New document: {{filename}} ({{document_type}}) from {{correspondent}} - {{doc_url}}',
+    discordWording: 'new_doc',
   },
   invoice: {
     workflow: 'WF3', appliesTo: isPurchaseInvoice,
@@ -112,7 +113,7 @@ export const KINDS = {
   },
   kashflow: {
     workflow: 'WF4', appliesTo: anyDocument,
-    discord: 'Document added to kashflow: {{filename}} - {{doc_url}}',
+    discordWording: 'kashflow',
   },
   statement: {
     workflow: 'WF2', appliesTo: isStatement,
@@ -135,42 +136,34 @@ export const KINDS = {
     workflow: 'WF5', appliesTo: isPurchaseInvoice,
     email: {
       to: () => process.env.NOTIFY_CREDIT_NOTE_EMAIL,
-      subject: 'New credit note: {{filename}} from {{correspondent}}',
-      heading: 'New credit note',
-      body: [
-        'A new credit note has been added to {{sender}}.',
-        '',
-        'Title: {{filename}}',
-        'Type: {{document_type}}',
-        'Date: {{created}}',
-      ].join('\n'),
+      wording: 'credit_note',
       button: { text: 'Open the document', url: '{{doc_url}}' },
     },
-    discord: 'Emailed credit note to {{credit_note_recipient}}: {{filename}} - {{doc_url}}',
+    discordWording: 'credit_note',
   },
   approval_request_invoice: {
     workflow: 'approval', appliesTo: isInvoiceDocument,
     email: INVOICE_APPROVAL_EMAIL,
-    discord: 'Sent {{document_type}} to {{invoice_recipient}} for approval: {{filename}} - {{approve_url}}',
+    discordWording: 'invoice_approval',
   },
   approval_request_statement: {
     workflow: 'approval', appliesTo: isStatement,
     email: STATEMENT_APPROVAL_EMAIL,
-    discord: 'Sent {{document_type}} to {{statement_recipient}} for approval: {{filename}} - {{approve_url}}',
+    discordWording: 'statement_approval',
   },
   approval_request_resend: {
     workflow: 'approval', appliesTo: isApprovable,
     // The invoice or statement request, by kind of document
     email: (doc) => (approvalKindFor(doc) === 'statement' ? STATEMENT_APPROVAL_EMAIL : INVOICE_APPROVAL_EMAIL),
-    discord: 'Re-sent {{document_type}} for approval: {{filename}} - {{approve_url}}',
+    discordWording: 'resend',
   },
   approved: {
     workflow: 'approval', appliesTo: isApprovable,
-    discord: 'Approved by {{approver}}: {{filename}} - {{doc_url}}',
+    discordWording: 'approved',
   },
   rejected: {
     workflow: 'approval', appliesTo: isApprovable,
-    discord: 'Rejected by {{approver}}: {{filename}} — {{reason}} - {{doc_url}}',
+    discordWording: 'rejected',
   },
 };
 
@@ -226,16 +219,20 @@ export function bodyToParagraphsHtml(text) {
  * The email and Discord message a kind would send for a document. Pure.
  * @param {{extra?: object}} [opts] - fill-in values on top of placeholders() (approver, reason)
  */
-export function buildMessages(kind, doc, { extra = {} } = {}) {
+export function buildMessages(kind, doc, { extra = {}, wording = null } = {}) {
   const spec = KINDS[kind];
   if (!spec) throw new Error(`Unknown notification kind "${kind}"`);
   const v = { ...placeholders(doc), ...(extra || {}) };
   const email = typeof spec.email === 'function' ? spec.email(doc) : spec.email;
+  // Editable notices take their words from the wording settings (or the
+  // preview's unsaved boxes); the legacy kinds keep their fixed wording.
+  const words = (name, fixed) => (email.wording ? resolveWording(email.wording, name, wording) : fixed);
+  const heading = email ? words('heading', email.heading) : null;
   const built = email ? {
     to: email.to() || null,
-    subject: fill(email.subject, v),
-    heading: email.heading ? fill(email.heading, v) : null,
-    text: fill(email.body, v),
+    subject: fill(words('subject', email.subject), v),
+    heading: heading ? fill(heading, v) : null,
+    text: fill(words('body', email.body), v),
     button: email.button ? { text: fill(email.button.text, v), url: fill(email.button.url, v) } : null,
   } : null;
   if (built) {
@@ -247,9 +244,9 @@ export function buildMessages(kind, doc, { extra = {} } = {}) {
   }
   return {
     email: built,
-    discord: spec.discord ? {
+    discord: spec.discord || spec.discordWording ? {
       username: senderName(),
-      content: fill(spec.discord, v),
+      content: fill(spec.discordWording ? resolveWording(spec.discordWording, 'discord', wording) : spec.discord, v).slice(0, DISCORD_MAX),
     } : null,
   };
 }
