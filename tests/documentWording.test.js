@@ -5,6 +5,7 @@ process.env.PAPERLESS_URL = 'mock';
 
 import notifySvc from '../mongoose/services/paperless/documentNotifyService.js';
 import wordingSvc from '../mongoose/services/paperless/documentWordingService.js';
+import registry from '../services/configRegistry.js';
 
 /** 6.228.0: the document notice wording comes from settings, standard wording otherwise. */
 
@@ -126,5 +127,29 @@ describe('document notice wording', () => {
     process.env.NOTIFY_TPL_INVOICE_APPROVAL_SUBJECT = 'Changed';
     assert.equal(buildMessages('invoice', doc).email.subject, 'New purchase invoice: Example invoice from Example Supplier');
     assert.equal(buildMessages('statement', stmt).email.subject, 'New statement: Example statement from Example Supplier');
+  });
+});
+
+describe('wording settings keys', () => {
+  const group = registry.findGroup('document-notifications');
+
+  it('puts every wording key in the Document notifications group', () => {
+    for (const key of wordingKeys()) {
+      const entry = group.keys.find((k) => k.key === key);
+      assert.ok(entry, key);
+      assert.ok(WORDING[entry.wording], `${key} names its notice`);
+      assert.ok(WORDING[entry.wording].fields[entry.field], `${key} names its field`);
+      assert.equal(entry.type, entry.field === 'body' ? 'textarea' : 'text', key);
+      assert.match(entry.help, /standard wording/, key);
+    }
+  });
+
+  it('says how the recipient emails work now', () => {
+    const help = (k) => registry.findKey(k).help;
+    assert.match(help('NOTIFY_INVOICE_EMAIL'), /approve/);
+    assert.doesNotMatch(help('NOTIFY_INVOICE_EMAIL'), /data entry is complete/);
+    assert.match(help('NOTIFY_STATEMENT_EMAIL'), /approve/);
+    assert.doesNotMatch(help('NOTIFY_STATEMENT_EMAIL'), /marked reviewed/);
+    assert.doesNotMatch(group.description, /migration H6/);
   });
 });
