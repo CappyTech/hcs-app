@@ -1,80 +1,151 @@
-# Document email wording editor — short design
+# Document approval, branded document emails and the wording editor — design
 
 **Date:** 21 December 2026
-**Area:** Settings → How things work → Document notifications (`/settings/how-things-work/document-emails`, config group `document-notifications`)
+**Owner decisions:** Jack, in conversation on 21 Dec 2026 (marked *owner*). Everything else is marked as the builder's call.
 
 ## Why
 
-Since the H8 cutover (21 Dec 2026) hcs-app sends the document emails and Discord posts itself. Their wording is fixed in `mongoose/services/paperless/documentNotifyService.js` (`KINDS`), copied word for word from the Paperless workflows. The owner wants to change that wording without a code release, and see what an email will look like before it goes out.
+Since the H8 cutover (21 Dec 2026) hcs-app, not Paperless, sends the document emails and Discord posts. Three things follow from that:
+
+1. **Approval comes first.** A purchase invoice, subcontractor invoice or supplier statement should be approved by the right person *before* anyone types its details in or it reaches KashFlow (*owner*: "Approve is before Data Entry which is before KashFlow"). Today there is no approval step: the invoice email to John is only a copy sent after data entry.
+2. **The emails should be branded and link to hcs-app** (*owner*), not plain text linking to the Paperless web UI (docs.heroncs.co.uk).
+3. **The wording should be editable** from settings, with a preview (*owner*, option 1 of the mockup).
 
 ## Goals
 
-- Edit the subject and body of each document email, and the text of each Discord post, from the Document notifications page.
-- See a preview of the finished email and Discord post using a real document, as you type.
-- An empty box means the standard wording (today's text), so nothing changes until someone edits it.
-- Go back to the standard wording with one click.
-- **Links go to hcs-app, not Paperless** (owner, 21 Dec 2026): no email or Discord post links to the Paperless web UI any more.
-- **Branded emails** (owner, 21 Dec 2026): the document emails go out in the same branded layout as the rest of hcs-app's emails, not as bare plain text.
+- A **document preview page** in hcs-app where the approver sees the document and approves it (*owner*).
+- The approval email links to that page (*owner*).
+- A document that isn't approved is **flagged Rejected inside Needs Approval** (*owner*), with the reason, and can still be approved later.
+- Only approved documents reach Needs Data Entry (invoices) or Statements to Review (statements).
+- Document emails use the branded hcs-app layout (*owner*).
+- No email or Discord post links to the Paperless web UI (*owner*).
+- Subject, heading, body and Discord text are editable on the Document notifications settings page with a live preview of the real branded email (*owner*).
 
 ## Non-goals
 
-- Who gets the emails, the mode and the Discord link: unchanged, already on this page.
-- Writing HTML: the wording is still typed as plain text; the layout does the styling.
-- A "send a test to me" button: Resend already does that for the invoice email.
-- Per-person choices of channel (the notifyService system): separate, later.
+- Changing data entry, the KashFlow draft or the KashFlow send.
+- Approving anything other than purchase invoices, subcontractor invoices and supplier statements (bank statements, remittances: no approval).
+- Per-person channel choices (notifyService) for document notices.
+- Writing HTML in the editor: wording is plain text; the layout styles it.
+- A "send a test to me" button: Resend covers it.
 
 ## Anti-goals
 
-- A wording change must never stop an email going out. A broken or unknown fill-in still sends.
-- No change to when notices fire or to whom (the one-shot rules in NotificationLog stay as they are).
+- Nothing already in the queues today may get stuck behind the new step.
+- A wording change must never stop an email going out.
+- Approval must not be silently skippable: the only way past it is Approve (or the backfill for existing documents).
 
 ## Approaches considered
 
-1. **Boxes on the Document notifications page with a live preview — chosen** (owner, 21 Dec 2026, after seeing the mockup). Smallest build that is still pleasant to use; reuses the config store, so "Saved here", revert and the audit of who saved what come for free.
-2. A separate Wording page with one notice open at a time and a test-send button. Tidier for lots of text, but more to build; the test button duplicates Resend.
-3. Plain boxes, no preview. Quickest, but a typo in a fill-in only shows up in a real email.
+**Where approval lives in the data:**
+1. **A separate `approval` field on `OcrDocument` — chosen (builder's call).** Statements have no `processingState`, so a shared field serves invoices and statements alike; the queues gain one filter; the existing invoice state machine (`documentStateService`) is untouched.
+2. A new `processingState` value (`awaiting_approval`, `rejected`) before `awaiting_entry`. Fits invoices but not statements, and every transition, query and test that assumes `awaiting_entry` is the first state would change.
+
+**Wording editor** (*owner* chose 1 after a clickable mockup):
+1. **Boxes on the Document notifications page with a server-rendered preview — chosen.**
+2. A separate Wording page with a test-send button. More to build; the test duplicates Resend.
+3. Boxes only, no preview. A typo shows only in a real email.
 
 ## Design
 
-**Storage.** Fourteen new keys in the `document-notifications` config group, all optional; blank = standard wording:
+### 1. The approval step
+
+**Data.** New field on `OcrDocument` (PAPERLESS namespace):
+
+```
+approval: {
+  status: 'pending' | 'approved' | 'rejected' | null   // null = not an approvable type, or not classified yet
+  by: { userId, name }, at: Date,                       // last decision
+  reason: String                                        // required for rejected; kept after a later approve
+}
+```
+Every decision is also appended to `processingHistory` (who, when, from → to, reason), as other changes are.
+
+**When it is set.**
+- On classification (ingest webhook or reconciliation, `documentIngestService`): a purchase or subcontractor invoice whose first state is `awaiting_entry`, or a supplier statement that is not yet reviewed, gets `approval.status = 'pending'`. *Builder's call (from the builder check):* a document that arrives already further on according to its Paperless tags (`entered`, `sent`, `manual_kashflow`, or a reviewed statement) is recorded `approved` by the system with reason "Already past approval when it arrived", and an invoice excluded by tag (`excludedReason` set) gets null; neither is sent an approval request.
+- **Type changes** (*builder's call*): purchase ↔ subcontractor invoice keeps the approval (same recipient). Invoice ↔ statement resets to `pending` and the new type's recipient is sent a request. Changing to any other type clears it to null.
+- **Tag-following** is off live since the cutover (checked 21 Dec 2026). As a guard anyway, `followPaperlessTags` never moves a document whose approval is `pending` or `rejected`.
+- **Existing documents** (anything classified before the release): a start-up migration sets `approved`, by the system user, reason "Before approval existed". So the current Needs Data Entry, Ready for KashFlow and Statements to Review contents are unchanged (*anti-goal*). Idempotent: only documents with `approval.status` unset are touched.
+
+**Queues** (`documentQueueService.QUEUES`):
+- **New: Needs Approval** — first in the list. Invoices and statements with `approval.status` `pending` or `rejected`, not deleted, oldest first. Rejected rows show a red **Rejected** badge and the reason, and sort after the pending ones (*owner*: "Flag within Needs Approval as Rejected").
+- **Needs Data Entry** — adds `approval.status: 'approved'`.
+- **Statements to Review** — adds `approval.status: 'approved'`.
+- Ready for KashFlow is unchanged (an entered invoice was necessarily approved first).
+
+**Who can approve** (builder's call, proposed to the owner and not objected to): anyone with Documents at `approve` level, plus any user whose email is the recipient for that type (`NOTIFY_INVOICE_EMAIL` for invoices, `NOTIFY_STATEMENT_EMAIL` for statements), compared case-insensitively, with a comma-separated setting split into its addresses. A shared mailbox that matches no user gives nobody the buttons by that route, so the pre-release check confirms John and Bev each match their recipient address or hold Documents approve. Everyone with Documents view sees the page without the buttons. Approving a document you uploaded yourself is allowed (Bev handles statements end to end).
+
+**The preview page** — `GET /paperless/ocr/:paperlessId/approve` (Documents view; the buttons need the rule above):
+- Left: the PDF viewer (the same PDF.js viewer and file route as the entry screen).
+- Right: what is known before data entry — supplier (correspondent), document type, document date, and what hcs-app has read from the PDF (invoice number, totals, for statements the statement-vs-KashFlow summary), plus the existing checks shown on the entry screen (e.g. "may not be a valid invoice", possible duplicate, type check). The status: Pending / Approved by … at … / Rejected by … at … with reason.
+- Buttons: **Approve** (primary) and **Reject** (danger) with a required reason box.
+  - Approve: `pending|rejected → approved`. Redirects to the next document in Needs Approval, or to the queue when it is empty.
+  - Reject: `pending → rejected` (and `rejected → rejected` to change the reason). Stays in Needs Approval.
+  - An approved document can be sent back to pending by an admin or Documents approve ("Undo approval"), only while it has not been entered (invoice `awaiting_entry`, statement not reviewed). Builder's call, so a mis-click is recoverable.
+- Every write is compare-and-set on `approval.status`, so two people pressing at once can't both win.
+- Routes: `POST /paperless/ocr/:paperlessId/approve`, `/reject`, `/unapprove`. CSRF as usual. Run `npm run sitemap`.
+- The entry screen and the details page show the approval status and link to this page.
+- **Blocked until approved** (*builder's call*): Complete entry, Mark as credit note, match to a KashFlow purchase, the KashFlow send, and Mark reviewed for statements — each refused with "Approve it first" in the service, not just hidden. **Still allowed before approval:** change type (a wrongly typed document must be fixed before the right person can approve it), and Not for KashFlow (see the rejected-document rule below).
+
+### 2. Which emails go out, and when
+
+| Notice | Before | After |
+|---|---|---|
+| **Approval request** — purchase *and subcontractor* invoices, to the invoice recipient (John) | (none) — John got a copy after data entry | On classification, once. Button **Review and approve** → the preview page. PDF attached. One-shot kind `approval_request`. |
+| **Approval request** — supplier statements, to the statement recipient (Bev) | Statement email after Mark reviewed | On classification, once. Same as above. Bev now approves *before* the statement is reviewed against KashFlow (the order changes). |
+| Invoice email after Complete entry (`invoice`) | Sent | **Stopped** — replaced by the approval request (builder's call: John would otherwise get every invoice twice). |
+| Statement email after Mark reviewed (`statement`) | Sent | **Stopped** — replaced by the approval request (same reason). |
+| Resend (button on entry screen and preview page) | Re-sends the invoice email | Re-sends the approval request, for invoices and statements. |
+| Credit note email (`credit_note`) | Sent when flagged | Unchanged. |
+| Discord: new document, added to KashFlow, credit note | Sent | Unchanged (links change, see §3). |
+| Discord: approved / rejected | — | New: "Approved by {{approver}}: {{filename}}" / "Rejected by {{approver}}: {{filename}} — {{reason}}". Builder's call, so the channel shows the step happening. |
+
+`NOTIFY_MODE` applies to the new kinds as to the old (shadow records only). `NotificationLog` gains the kinds `approval_request_invoice` and `approval_request_statement` (each one-shot, so a document re-typed from invoice to statement still reaches the new recipient), `approval_request_resend`, `approved`, `rejected` (repeatable — a document can be rejected, then approved). Existing documents get no approval request (they are backfilled as approved).
+
+### 3. Links and branding
+
+**Links.** `{{doc_url}}` = `<BASE_URL>/paperless/ocr/<paperlessId>` (the details page); `{{approve_url}}` = `<BASE_URL>/paperless/ocr/<paperlessId>/approve`; `{{docs_url}}` = `<BASE_URL>/paperless/queues`. No notice uses `PAPERLESS_UI_URL` any more (it still drives "Open in Paperless" elsewhere). Without `BASE_URL` they fall back to relative paths. **Recipients must be able to sign in to hcs-app with Documents view access** — the owner checks John and Bev before release.
+
+**Branded layout.** Each email is built like hcs-app's other system emails: `emailLayout.renderDocument()` around `notificationService.wrapTemplate({ heading, bodyLines, ctaText, ctaUrl })`, with the company's email header/footer blocks (`resolveBranding`) and the "automated message" line; no unsubscribe footer (fixed role addresses, as alert emails). A plain-text part is still sent, the PDF is still attached, and sending stays on `emailService.sendMail` with the existing retry job (the outbox has no attachments).
+- **Heading** (editable). Standard: "Invoice to approve" / "Statement to approve" / "New credit note".
+- **Body** (editable plain text). Blank-line-separated blocks become paragraphs; single line breaks are kept; fill-ins are HTML-escaped. Standard: "A new {{document_type}} from {{correspondent}} needs your approval." then Title / Date.
+- **Button** (fixed text): "Review and approve" → `{{approve_url}}` on approval requests; "Open the document" → `{{doc_url}}` on the credit note email.
+
+### 4. Wording editor
+
+**Storage.** Optional keys in the `document-notifications` config group; blank = standard wording:
 
 | Notice | Keys |
 |---|---|
-| Purchase invoice email (on complete entry and on Resend) | `NOTIFY_TPL_INVOICE_SUBJECT`, `NOTIFY_TPL_INVOICE_HEADING`, `NOTIFY_TPL_INVOICE_BODY` (textarea), `NOTIFY_TPL_INVOICE_DISCORD` |
-| Invoice re-sent (Discord) | `NOTIFY_TPL_INVOICE_RESEND_DISCORD` |
-| Supplier statement email | `NOTIFY_TPL_STATEMENT_SUBJECT`, `NOTIFY_TPL_STATEMENT_HEADING`, `NOTIFY_TPL_STATEMENT_BODY`, `NOTIFY_TPL_STATEMENT_DISCORD` |
-| Credit note email | `NOTIFY_TPL_CREDIT_NOTE_SUBJECT`, `NOTIFY_TPL_CREDIT_NOTE_HEADING`, `NOTIFY_TPL_CREDIT_NOTE_BODY`, `NOTIFY_TPL_CREDIT_NOTE_DISCORD` |
-| New document (Discord) | `NOTIFY_TPL_NEW_DOC_DISCORD` |
-| Added to KashFlow (Discord) | `NOTIFY_TPL_KASHFLOW_DISCORD` |
+| Invoice approval request | `NOTIFY_TPL_INVOICE_APPROVAL_SUBJECT`, `_HEADING`, `_BODY` (textarea), `_DISCORD` |
+| Statement approval request | `NOTIFY_TPL_STATEMENT_APPROVAL_SUBJECT`, `_HEADING`, `_BODY`, `_DISCORD` |
+| Credit note email | `NOTIFY_TPL_CREDIT_NOTE_SUBJECT`, `_HEADING`, `_BODY`, `_DISCORD` |
+| Discord only | `NOTIFY_TPL_NEW_DOC_DISCORD`, `NOTIFY_TPL_KASHFLOW_DISCORD`, `NOTIFY_TPL_APPROVED_DISCORD`, `NOTIFY_TPL_REJECTED_DISCORD`, `NOTIFY_TPL_RESEND_DISCORD` |
 
-The Resend email keeps using the invoice email's subject, heading and body, as today.
+Resends reuse the approval request's subject, heading and body. `buildMessages()` reads each key, falling back to the standard wording in `KINDS`. Fill-ins: `{{filename}} {{correspondent}} {{document_type}} {{created}} {{doc_url}} {{approve_url}} {{docs_url}} {{sender}} {{approver}} {{reason}}` and the three `*_recipient` names. Unknown fill-ins are left as written; the email still sends.
 
-**Links.** `{{doc_url}}` becomes the document's page in hcs-app, `<BASE_URL>/paperless/ocr/<paperlessId>` (the details page with the PDF viewer; needs the Documents permission at view level), for both emails and Discord posts, whether or not the template is edited. `{{docs_url}}` becomes `<BASE_URL>/paperless/queues`. `PAPERLESS_UI_URL` is no longer used by notifications (it still drives "Open in Paperless" elsewhere). Without `BASE_URL` the link falls back to the relative path, as `doc_url` already does when Paperless's URL is unset. Recipients must be able to sign in to hcs-app and hold Documents view access, or the button lands on an access-denied page: the owner checks this for the three recipient addresses before release.
+**Page.** When the group is `document-notifications`, the generic config page draws these keys as a **Wording** card (like the Paperless page's mail-rules extra). Per notice, a folding section with the boxes (standard wording as placeholder text; a "Standard wording" / "Edited" badge), fill-in chips that insert at the cursor, "Go back to the standard wording" (the existing per-key revert), and a preview:
+- `POST /admin/config/document-notifications/preview` (admin) takes the unsaved boxes and a chosen document (picker of the last 10 of that type) and returns a standalone HTML page with `PREVIEW_CSP`, shown in an iframe, plus the Discord line and an attachment note. Unknown fill-ins show a ⚠ marker in the preview only.
+- `public/js/document-wording.js` re-posts the form to the iframe shortly after typing stops (no inline script).
+- Saving is the page's existing Save (values are trimmed).
 
-**Branded layout.** Each document email is built like hcs-app's other system emails: `emailLayout.renderDocument()` around `notificationService.wrapTemplate({ heading, bodyLines, ctaText, ctaUrl })`, with the company's email header and footer blocks (Settings → Emails → look, via `resolveBranding`) and the standard "automated message" line. Nothing personal is added: no unsubscribe footer, because these go to fixed role addresses, not to a person's own notices (the same as alert emails).
-- **Heading:** the big green title. Standard: "New purchase invoice" / "New supplier statement" / "New credit note".
-- **Body:** typed as plain text; each blank-line-separated block becomes a paragraph, and single line breaks are kept. Fill-ins are escaped, so a supplier name can't inject HTML.
-- **Button:** "Open the document", linking to `{{doc_url}}`. Not editable (keeps the box count down).
-- **Standard body** (when the box is empty): today's lines minus the bare link and "Document Attached." (the button and the attachment now say those), i.e. "A new purchase invoice has been added to {{sender}}." then Title / Type / Date. The statement and credit-note bodies say "…has been added to {{sender}}." instead of naming the Paperless web address.
-- **Plain-text part:** still sent alongside, as today's text, so text-only mail clients get the same content.
-- **Attachment:** the PDF is still attached, as now. Sending stays on `emailService.sendMail` and the existing retry job.
+## Release order
 
-**Sending.** `buildMessages()` takes each template from config when set, otherwise from `KINDS` (the standard wording, unchanged). `fill()` and the fill-in values (`placeholders()`) are unchanged: `{{filename}} {{correspondent}} {{document_type}} {{created}} {{doc_url}} {{docs_url}} {{sender}}` plus the three `*_recipient` names. An unknown fill-in is left as written, as today, so the email still sends.
+Two pull requests, each a MINOR bump with a CHANGELOG entry:
 
-**Page.** The generic config page draws the fourteen keys as a **Wording** card instead of plain fields when the group is `document-notifications` (the same kind of group-specific extra the Paperless page has for mail rules). Per notice, a folding section with:
-- the boxes, each showing the standard wording as its placeholder text, and a badge: "Standard wording" or "Edited";
-- the fill-ins it can use, as chips that insert at the cursor;
-- a preview of the branded email exactly as it will look (header, heading, body, button, footer), plus a note of the attachment and the Discord post, using a recent real document of the right type (a picker of the last 10). A fill-in the preview doesn't know shows a ⚠ marker so typos are caught before saving;
-- "Go back to the standard wording" = the existing per-key revert.
+1. **6.225.0 — Approval step.** §1, §2, §3 with the standard wording. Includes the backfill migration and the stopped/added kinds. Deploy, then the owner checks John's and Bev's Documents access and watches the first approval requests.
+2. **6.226.0 — Wording editor.** §4.
 
-The preview is rendered by the server, so it is the real layout: a new admin-only `POST /admin/config/document-notifications/preview` takes the unsaved boxes plus the chosen document and returns a standalone HTML page with `PREVIEW_CSP`, shown in an iframe (as the existing email-type preview does). A small file under `public/js/` (no inline script) re-posts the form to the iframe a moment after typing stops. Saving is the page's existing Save.
+## Tests (builder)
 
-**Builder's calls (not discussed with the owner):**
-- The preview uses the same `placeholders()` and the same email builder as the sender, so it matches what is sent.
-- Sending stays direct (not through the outbox), because the outbox has no attachments and the document emails already have their own retry.
-- Saved values are trimmed by the existing save, so leading and trailing blank lines are dropped.
-- A textarea starts empty (not pre-filled with the standard text), so an unedited notice keeps following any future change to the standard wording.
+- Classification sets `pending` for the three types only; type change sets/clears it; backfill marks existing documents approved once and is idempotent.
+- Queue filters: Needs Approval holds pending and rejected (rejected last); Needs Data Entry and Statements to Review hold approved only; nothing currently queued moves.
+- Approve/reject/undo: permissions (approve level, matching recipient, others refused), reason required, compare-and-set, history entries; Complete entry refused when not approved.
+- Notices: approval request fires once on classification for each type, to the right recipient, with `approve_url`; `invoice` and `statement` no longer fire; resend repeats; approved/rejected Discord posts; shadow mode sends nothing.
+- Links never contain the Paperless UI host.
+- Branded HTML: heading, escaped fill-ins, button URL, branding blocks, text part, PDF attached.
+- Wording: config overrides and blank fallback; preview route is admin-only and sets the CSP.
 
-## Release
+## Left to the builder
 
-MINOR (new settings and page section): hcs-app 6.225.0, with a CHANGELOG entry. Run `npm run sitemap` for the new preview route. Tests: links point at BASE_URL + `/paperless/ocr/<id>` and never at the Paperless UI; the template override in `buildMessages`, the blank-means-standard rule, the branded HTML (heading, escaped fill-ins, button, branding blocks, PDF still attached, text part kept), and the preview route (admin only, CSP header).
+File layout inside `mongoose/services/paperless/`, the view structure of the preview page (follow `docs/UI-GUIDELINES.md`; reuse the entry screen's viewer partial), exact standard wording beyond what is written above, and copy on the new queue's empty state.
