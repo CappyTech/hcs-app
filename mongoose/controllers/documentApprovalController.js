@@ -16,9 +16,8 @@ import approval from '../services/paperless/approvalService.js';
 import { actorFromUser } from '../services/paperless/documentStateService.js';
 import { loadQueue as defaultLoadQueue } from '../services/paperless/documentQueueService.js';
 import { notifySafely } from '../services/paperless/documentNotifyService.js';
-import notifySvc from '../services/paperless/documentNotifyService.js';
 import rbac from '../config/rolePermissionsConfig.js';
-import * as organisation from '../../services/organisationService.js';
+import { supplierVatNumbers, companyForChecks } from '../services/paperless/documentCheckContext.js';
 import logger from '../../services/loggerService.js';
 
 const approveUrl = (id) => `/paperless/ocr/${id}/approve`;
@@ -36,7 +35,7 @@ const idParam = (req) => {
 
 async function defaultGetModels() {
   await mdb.connect();
-  return { OcrDocument: mdb.PAPERLESS.OcrDocument, NotificationLog: mdb.PAPERLESS.NotificationLog };
+  return { OcrDocument: mdb.PAPERLESS.OcrDocument };
 }
 
 export function makeApprovalController(deps = {}) {
@@ -49,7 +48,7 @@ export function makeApprovalController(deps = {}) {
     try {
       const id = idParam(req);
       if (!id) return notFound(res);
-      const { OcrDocument, NotificationLog } = await getModels();
+      const { OcrDocument } = await getModels();
       const doc = await OcrDocument.findOne({ paperlessId: id }).lean();
       if (!doc || !approval.isApprovable(doc)) return notFound(res);
 
@@ -58,16 +57,11 @@ export function makeApprovalController(deps = {}) {
       const legal = kind === 'invoice' ? entry.invoiceProblems({
         ocrText: doc.ocrText,
         reading: doc.reading,
-        docVatNumbers: entry.documentVatNumbers(doc, organisation.companyVatNumber()),
+        docVatNumbers: supplierVatNumbers(doc),
         values,
-        company: {
-          names: organisation.companyName() !== 'This company'
-            ? [...new Set([organisation.companyName(), organisation.companyShortName()])] : [],
-          address: organisation.companyAddress(),
-        },
+        company: companyForChecks(),
       }) : [];
       const canApprove = rbac.hasGroup(req.user, 'documents', 'approve');
-      const notifications = NotificationLog ? await notifySvc.historyFor(NotificationLog, id).catch(() => []) : [];
       res.render(path.join('tailwindcss', 'paperless', 'approve'), {
         title: doc.title || `Document #${doc.paperlessId}`,
         doc,
@@ -78,8 +72,6 @@ export function makeApprovalController(deps = {}) {
         canDecide: approval.canDecide(req.user, doc),
         canUndo: canApprove || req.user?.role === 'admin',
         canManage: rbac.hasGroup(req.user, 'documents', 'manage'),
-        blocked: approval.approvalBlock(doc),
-        notifications,
       });
     } catch (err) {
       logger.error(`[documentApproval] GET ${req.params.paperlessId}: ${err.message}`);
@@ -93,7 +85,7 @@ export function makeApprovalController(deps = {}) {
     if (!doc) { notFound(res); return false; }
     if (!approval.canDecide(req.user, doc)) {
       req.flash('error', "You can't approve or reject this document. It needs Documents approve, or to be the person it was sent to.");
-      res.status(403).redirect(approveUrl(id));
+      res.redirect(approveUrl(id));
       return false;
     }
     return true;
@@ -101,8 +93,8 @@ export function makeApprovalController(deps = {}) {
 
   const nextAfter = async (OcrDocument, id) => {
     try {
-      const q = await loadQueue(OcrDocument, 'needs-approval', { pageSize: 5 });
-      const next = (q.docs || []).find((d) => d.paperlessId !== id && d.approval?.status !== 'rejected');
+      const q = await loadQueue(OcrDocument, 'needs-approval', { pageSize: 10 });
+      const next = (q.docs || []).find((d) => d.paperlessId !== id && d.approval?.status === 'pending');
       return next ? approveUrl(next.paperlessId) : QUEUE_URL;
     } catch {
       return QUEUE_URL;
