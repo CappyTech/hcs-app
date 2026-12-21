@@ -29,6 +29,7 @@ async function checkHoliday(req, res, next) {
           reason: holidayDetails.reason,
           startDate: holidayDetails.startDate,
           endDate: holidayDetails.endDate,
+          returnDate: holidayDetails.returnDate,
         });
       }
       return next();
