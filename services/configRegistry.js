@@ -78,6 +78,16 @@ export const GROUPS = [
       { key: 'COMPANY_WEBSITE_URL', label: 'Website', type: 'text', help: 'The public website, e.g. https://www.example.com. Used for the footer link and the Website area\'s public URLs.' },
       { key: 'ONEDRIVE_URL', label: 'OneDrive URL', type: 'text', help: 'Where the Microsoft OneDrive dashboard tile links to. Blank hides the tile.' },
       { key: 'COMPANY_NUMBER', label: 'Company registration number', type: 'text', help: 'Companies House number. Shown in the footer (linked to the Companies House register) and the privacy policy. Blank hides it.' },
+      {
+        key: 'COMPANY_REGISTERED_IN', label: 'Registered in', type: 'select',
+        options: [
+          { value: 'england-wales', label: 'England and Wales' },
+          { value: 'scotland', label: 'Scotland' },
+          { value: 'northern-ireland', label: 'Northern Ireland' },
+        ],
+        help: 'The part of the UK the company is registered in, as the law requires on every email and on the website. Unset works it out from the company number: SC means Scotland, NI means Northern Ireland, anything else England and Wales.',
+      },
+      { key: 'COMPANY_REGISTERED_OFFICE', label: 'Registered office address', type: 'text', help: 'One line, exactly as Companies House has it. The law requires it on every email and on the website. Blank uses the postal address.' },
       { key: 'COMPANY_VAT_NUMBER', label: 'VAT registration number', type: 'text', help: 'Shown in the footer and the privacy policy. Blank hides it.' },
       { key: 'ICO_NUMBER', label: 'ICO registration number', type: 'text', help: 'Shown in the privacy policy.' },
       { key: 'INCORPORATION_YEAR', label: 'Incorporation year', type: 'number', help: 'First year of the copyright range in the footer.' },

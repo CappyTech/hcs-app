@@ -230,6 +230,18 @@ function getTransporter() {
   return _transporter;
 }
 
+/**
+ * The plain-text part with the company's legal details appended (the HTML
+ * shell carries its own copy, see emailLayout). Left alone when there is no
+ * text part, when the company has no name set, or when it already ends with
+ * them (a message replayed out of the outbox).
+ */
+function withLegalText(text) {
+  const legal = org.legalDisclosure();
+  if (text == null || !legal || String(text).includes(legal)) return text;
+  return `${String(text).replace(/\s+$/, "")}\n\n—\n${legal}`;
+}
+
 // ── Send an email ────────────────────────────────────────────────────
 /**
  * Every outgoing email passes through here, so this is where the responsive
@@ -247,6 +259,8 @@ async function sendMail({ to, subject, html, text, preheader, attachments = [], 
     `noreply@${baseHost()}`;
   // `fromName` sets the display name only, e.g. "<company> | Documents"
   const fromHeader = fromName ? { name: fromName, address: String(from).replace(/^.*<([^>]+)>.*$/, "$1") } : from;
+
+  text = withLegalText(text);
 
   if (html != null && !emailLayout.isDocument(html)) {
     html = emailLayout.renderDocument({
@@ -369,4 +383,4 @@ export default {
   verifyGraphAuth,
 };
 
-export { sendMail, sendVerificationEmail, sendPasswordResetEmail, buildActionEmail, resetTransporter, verifyGraphAuth };
+export { sendMail, withLegalText, sendVerificationEmail, sendPasswordResetEmail, buildActionEmail, resetTransporter, verifyGraphAuth };
