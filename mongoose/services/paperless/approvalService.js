@@ -25,7 +25,7 @@ const isStatement = (doc) => isDocumentType(doc?.documentType, 'supplierStatemen
 
 /** Purchase invoice, subcontractor invoice or supplier statement. */
 export function isApprovable(doc) {
-  return isInvoiceDocument(doc) || isStatement(doc);
+  return !!(isInvoiceDocument(doc) || isStatement(doc));
 }
 
 /** 'invoice' | 'statement' | null */
@@ -91,9 +91,18 @@ export async function decide(OcrDocument, paperlessId, action, actor, { reason =
   }
 
   const from = doc.approval?.status ?? null;
+  if (from === null) {
+    return { ok: false, reason: 'not-requested', message: 'This document has not been sent for approval yet.' };
+  }
   const by = storedActor(actor);
+  const filter = { paperlessId, 'approval.status': { $in: rule.from } };
+  if (action === 'unapprove') {
+    // Entry may complete between the read above and this write
+    if (isInvoiceDocument(doc)) filter.processingState = 'awaiting_entry';
+    else filter.statementReviewed = { $ne: true };
+  }
   const updated = await OcrDocument.findOneAndUpdate(
-    { paperlessId, 'approval.status': { $in: rule.from } },
+    filter,
     {
       $set: {
         'approval.status': rule.to,
@@ -109,6 +118,9 @@ export async function decide(OcrDocument, paperlessId, action, actor, { reason =
   if (!updated) {
     const current = await OcrDocument.findOne({ paperlessId }).select('approval').lean();
     if (!current) return { ok: false, reason: 'not-found', message: 'Document not found.' };
+    if (action === 'unapprove' && current.approval?.status === 'approved') {
+      return { ok: false, reason: 'already-entered', message: "It has already been entered, so it can't be unapproved." };
+    }
     return { ok: false, reason: 'already-decided', message: 'Already decided.' };
   }
   return { ok: true, from, to: rule.to, doc: updated };
