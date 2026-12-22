@@ -25,13 +25,14 @@ export const getHub = async (req, res, next) => {
   try {
     const types = await emailTypeService.list();
     const counts = { total: types.length, enabled: types.filter((t) => t.enabled).length };
+    const documents = await documentOutbox.hubFigures({ NotificationLog: mdb.PAPERLESS?.NotificationLog });
     const [rotation, stats] = await Promise.all([
       unsubscribeRotationService.getState(),
-      emailHub.hubStats({ Notification: mdb.INTERNAL.notification, EmailPreference: mdb.INTERNAL.emailPreference }),
+      emailHub.hubStats({ Notification: mdb.INTERNAL.notification, EmailPreference: mdb.INTERNAL.emailPreference, documents }),
     ]);
     res.render(VIEW('email-hub'), {
       title: 'Email & Notifications',
-      types,
+      types: [...types, documentOutbox.hubType()],
       counts,
       rotation,
       stats,
