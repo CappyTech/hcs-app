@@ -8,12 +8,13 @@ function statusBadge(s) {
   };
   return map[s] || map.cancelled;
 }
+const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { timeZone: 'Europe/London', dateStyle: 'short', timeStyle: 'short' }) : '—');
 %>
 <div class="hcs-page space-y-6">
   <%- include('../partials/_page-header', { pageHeader: { crumbs: [{ label: 'Email hub', href: '/settings/how-things-work/emails' }],
     title: 'Email outbox',
     icon: 'bi-inboxes',
-    introHtml: `The 100 most recent${(typeof status !== 'undefined' && status) || (typeof type !== 'undefined' && type) ? ' matching' : ''} notifications. Delivery runs on the <code>notification-outbox</code> job.`,
+    introHtml: `The 100 most recent${(typeof status !== 'undefined' && status) || (typeof type !== 'undefined' && type) ? ' matching' : ''} emails and notifications, including the document emails for invoices, statements and credit notes. Document emails are sent and retried on their own; open the document to see its history.`,
     slot: true,
   } }) %>
     <% if (typeof failedCount !== 'undefined' && failedCount > 0) {
@@ -60,6 +61,7 @@ function statusBadge(s) {
         <table class="min-w-full text-sm">
           <thead class="bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
             <tr>
+              <th class="text-left px-4 py-2 font-medium">When</th>
               <th class="text-left px-4 py-2 font-medium">To</th>
               <th class="text-left px-4 py-2 font-medium">Subject</th>
               <th class="text-left px-4 py-2 font-medium">Type</th>
@@ -71,10 +73,11 @@ function statusBadge(s) {
           </thead>
           <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
             <% if (!notifications.length) { %>
-              <tr><td colspan="7" class="px-4 py-6 text-center text-gray-400"><%= (typeof status !== 'undefined' && status) || (typeof type !== 'undefined' && type) ? 'Nothing matches these filters.' : 'No notifications yet.' %></td></tr>
+              <tr><td colspan="8" class="px-4 py-6 text-center text-gray-400"><%= (typeof status !== 'undefined' && status) || (typeof type !== 'undefined' && type) ? 'Nothing matches these filters.' : 'No notifications yet.' %></td></tr>
             <% } %>
             <% notifications.forEach(function (n) { %>
             <tr class="text-gray-800 dark:text-gray-200 align-top">
+              <td class="px-4 py-2 whitespace-nowrap text-gray-500 dark:text-gray-400"><%= when(n.createdAt) %></td>
               <td class="px-4 py-2 whitespace-nowrap"><%= n.to %></td>
               <td class="px-4 py-2"><%= n.subject %><% if (n.lastError) { %><br><span class="text-xs text-red-500"><%= n.lastError %></span><% } %></td>
               <td class="px-4 py-2"><code class="text-xs text-gray-400"><%= n.typeKey || n.category || '—' %></code></td>
@@ -83,7 +86,9 @@ function statusBadge(s) {
               <td class="px-4 py-2"><%= n.attempts %>/<%= n.maxAttempts %></td>
               <td class="px-4 py-2 whitespace-nowrap">
                 <div class="flex gap-2">
-                  <% if (n.status === 'failed' || n.status === 'cancelled' || n.status === 'sent') { %>
+                  <% if (n.documentHref) { %>
+                  <a href="<%= n.documentHref %>" class="hcs-btn hcs-btn-secondary hcs-btn-sm">Open document</a>
+                  <% } else if (n.status === 'failed' || n.status === 'cancelled' || n.status === 'sent') { %>
                   <% const age = typeof staleAge === 'function' ? staleAge(n) : null; %>
                   <form method="POST" action="/admin/emails/outbox/<%= n.uuid %>/resend"
                         <% if (age !== null) { %>data-confirm="This email gave up <%= age %> days ago, so what it says may be out of date. Send it anyway?"<% } %>>
@@ -91,7 +96,7 @@ function statusBadge(s) {
                     <button type="submit" class="hcs-btn hcs-btn-secondary hcs-btn-sm">Resend</button>
                   </form>
                   <% } %>
-                  <% if (n.status === 'pending') { %>
+                  <% if (n.status === 'pending' && !n.documentHref) { %>
                   <form method="POST" action="/admin/emails/outbox/<%= n.uuid %>/cancel">
                     <%- include('../partials/csrfHidden.ejs') %>
                     <button type="submit" class="px-2.5 py-1 rounded text-xs font-medium bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200">Cancel</button>

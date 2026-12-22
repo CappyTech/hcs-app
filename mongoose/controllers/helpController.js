@@ -1891,7 +1891,7 @@ const helpContent = [
           'Under Types, turn each kind of email on or off, edit its wording and buttons, and preview it.',
           'Under Branding (/admin/emails/branding), set the header and footer added to every email. A type can opt out of them.',
           'Use Compose to email one user or everyone with a given role.',
-          'The Outbox shows each email\'s delivery status, and lets you resend or cancel.',
+          'The Outbox shows each email\'s delivery status, and lets you resend or cancel. Document emails (invoices, statements, credit notes) are listed there too, with a link to the document.',
         ],
         notes: [
           'People can turn off optional emails in their own preferences, and can stop admins emailing them directly.',

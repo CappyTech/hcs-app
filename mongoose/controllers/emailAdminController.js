@@ -11,6 +11,7 @@ import unsubscribeRotationService from '../services/unsubscribeRotationService.j
 import configService from '../../services/configService.js';
 import configStore from '../../services/configStoreService.js';
 import emailHub from '../services/emailHubService.js';
+import documentOutbox from '../services/paperless/documentOutboxService.js';
 import { formatRelative } from '../services/jobsPageService.js';
 
 const VIEW = (name) => path.join('tailwindcss', 'settings', name);
@@ -274,6 +275,8 @@ export const postCompose = async (req, res) => {
 
 const OUTBOX_STATUSES = ['pending', 'sent', 'failed', 'cancelled'];
 
+// The document emails are sent and logged by documentNotifyService, so they are
+// read from its log and merged in by date (documentOutboxService).
 // ── Outbox ──────────────────────────────────────────────────────────────
 export const getOutbox = async (req, res, next) => {
   try {
@@ -284,22 +287,31 @@ export const getOutbox = async (req, res, next) => {
     if (status) filter.status = status;
     if (type) filter.$or = [{ typeKey: type }, { typeKey: null, category: type }];
     const now = new Date();
-    const [notifications, failedCount, statusCounts, failedOld, types] = await Promise.all([
+    const documents = !type || type === documentOutbox.TYPE_KEY;
+    const { NotificationLog, OcrDocument } = mdb.PAPERLESS || {};
+    const [queued, failedCount, statusCounts, failedOld, types, documentRows, documentCounts] = await Promise.all([
       mdb.INTERNAL.notification.find(filter)
         .sort({ createdAt: -1 }).limit(100).lean(),
       mdb.INTERNAL.notification.countDocuments({ status: 'failed' }),
       mdb.INTERNAL.notification.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
       mdb.INTERNAL.notification.countDocuments(emailHub.failedFilter('old', now)),
       emailTypeService.list(),
+      documents ? documentOutbox.list({ NotificationLog, OcrDocument, status, limit: 100 }) : [],
+      documentOutbox.counts({ NotificationLog }),
     ]);
+    const notifications = [...queued, ...documentRows]
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+      .slice(0, 100);
+    const totals = Object.fromEntries(statusCounts.map((r) => [r._id, r.count]));
+    for (const [k, n] of Object.entries(documentCounts)) totals[k] = (totals[k] || 0) + n;
     res.render(VIEW('email-outbox'), {
       title: 'Email Outbox',
       notifications,
       failedCount,
       status,
       type,
-      statusCounts: Object.fromEntries(statusCounts.map((r) => [r._id, r.count])),
-      types,
+      statusCounts: totals,
+      types: [...types, { key: documentOutbox.TYPE_KEY, label: documentOutbox.TYPE_LABEL }],
       failedOld,
       staleDays: emailHub.STALE_DAYS,
       staleAge: (n) => emailHub.staleAge(n, now),

@@ -324,9 +324,9 @@ async function deliver(messages, doc, d, { mode, only = null }) {
     const to = messages.email.to;
     if (!to) {
       logger.warn(`[documentNotify] No email recipient is set for paperlessId=${doc.paperlessId}, so no email went out`);
-      results.push({ channel: 'email', status: 'skipped', to: null, error: 'No recipient configured', at: now() });
+      results.push({ channel: 'email', status: 'skipped', to: null, subject: messages.email.subject, error: 'No recipient configured', at: now() });
     } else if (mode === 'shadow') {
-      results.push({ channel: 'email', status: 'shadow', to, error: null, at: now() });
+      results.push({ channel: 'email', status: 'shadow', to, subject: messages.email.subject, error: null, at: now() });
     } else {
       try {
         const pdf = await d.getPdf(doc.paperlessId);
@@ -345,9 +345,9 @@ async function deliver(messages, doc, d, { mode, only = null }) {
           attachments: [{ filename, content: pdf.content, contentType: /pdf/i.test(pdf.contentType || '') ? 'application/pdf' : pdf.contentType }],
         });
         if (res && res.fallback) throw new Error('No email transport is configured (SMTP or Microsoft Graph).');
-        results.push({ channel: 'email', status: 'sent', to, error: null, at: now() });
+        results.push({ channel: 'email', status: 'sent', to, subject: messages.email.subject, error: null, at: now() });
       } catch (err) {
-        results.push({ channel: 'email', status: 'failed', to, error: truncate(err.message), at: now() });
+        results.push({ channel: 'email', status: 'failed', to, subject: messages.email.subject, error: truncate(err.message), at: now() });
       }
     }
   }
