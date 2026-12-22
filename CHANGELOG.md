@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.230.0] - 2026-12-22
+
+### Added
+- The Email hub's figures include the document emails: waiting, sent in the last 24 hours and 7 days, gave up and why. "Document emails (Paperless)" has its own row in the type table, linking to its wording and recipients. Try again and Cancel old ones still cover only the other emails, and the page says so when a document email has given up.
+
 ## [6.229.0] - 2026-12-22
 
 ### Added

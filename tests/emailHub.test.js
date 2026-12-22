@@ -80,7 +80,7 @@ describe('hubStats', () => {
     const EmailPreference = { aggregate: async (p) => { assert.deepEqual(p[0], { $match: { subscribed: false } }); return [{ _id: 'cis', count: 1 }]; } };
     const r = await hub.hubStats({ Notification, EmailPreference, now: new Date('2026-12-06T12:00:00Z') });
     assert.equal(seen.length, 5);
-    assert.deepEqual(r.outbox, { pending: 2, sent24h: 2, sent7d: 2, failed: 2, failedOld: 2, failedRecent: 0 });
+    assert.deepEqual(r.outbox, { pending: 2, sent24h: 2, sent7d: 2, failed: 2, failedOld: 2, failedRecent: 0, failedDocuments: 0 });
     assert.equal(r.byType.cis.optedOut, 1);
     assert.equal(r.byType.cis.failed, 2);
   });
