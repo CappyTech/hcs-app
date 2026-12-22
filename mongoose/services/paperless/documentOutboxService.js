@@ -10,7 +10,7 @@
  * went out is Sent here, and Discord-only notices are not listed. Shadow rows
  * and the backfill's history never sent an email, so they are left out.
  */
-import { KINDS, MAX_ATTEMPTS } from './documentNotifyService.js';
+import { KINDS, MAX_ATTEMPTS, notifyMode } from './documentNotifyService.js';
 
 export const TYPE_KEY = 'document-emails';
 export const TYPE_LABEL = 'Document emails (Paperless)';
@@ -90,4 +90,51 @@ export async function counts({ NotificationLog }) {
   return Object.fromEntries(keys.map((k, i) => [k, n[i]]));
 }
 
-export default { TYPE_KEY, TYPE_LABEL, filterFor, toRow, list, counts };
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * The document emails' share of the Email hub's figures, or null without the
+ * Paperless models. Times are the email's own (`channels.at`): retrying a
+ * Discord post must not make an old email look newly sent.
+ */
+export async function hubFigures({ NotificationLog, now = new Date() }) {
+  if (!NotificationLog) return null;
+  const sentSince = (days) => ({
+    mode: 'live',
+    channels: { $elemMatch: { channel: 'email', status: 'sent', at: { $gte: new Date(now.getTime() - days * DAY) } } },
+  });
+  const onlyEmail = [{ $unwind: '$channels' }, { $match: { 'channels.channel': 'email' } }];
+  const [pending, sent24h, sent7d, failed, sentRows, failedRows] = await Promise.all([
+    NotificationLog.countDocuments(filterFor('pending')),
+    NotificationLog.countDocuments(sentSince(1)),
+    NotificationLog.countDocuments(sentSince(7)),
+    NotificationLog.countDocuments(filterFor('failed')),
+    NotificationLog.aggregate([{ $match: sentSince(30) }, ...onlyEmail,
+      { $group: { _id: null, sent30: { $sum: 1 }, lastSentAt: { $max: '$channels.at' } } }]),
+    NotificationLog.aggregate([{ $match: filterFor('failed') }, ...onlyEmail,
+      { $group: { _id: '$channels.error', count: { $sum: 1 }, lastAt: { $max: '$channels.at' } } }]),
+  ]);
+  return {
+    pending, sent24h, sent7d, failed,
+    byTypeRows: sentRows.map((r) => ({ ...r, _id: TYPE_KEY })),
+    failedRows: failedRows.map((r) => ({ ...r, _id: { type: TYPE_KEY, error: r._id } })),
+  };
+}
+
+/**
+ * Document emails as a row of the hub's type table. They are not an email
+ * type anyone can edit there: wording, recipients and the on/off mode are on
+ * the Document emails settings page.
+ */
+export function hubType() {
+  return {
+    key: TYPE_KEY,
+    label: TYPE_LABEL,
+    senderType: 'system',
+    subscribable: false,
+    enabled: notifyMode() === 'live',
+    settingsHref: '/settings/how-things-work/document-emails',
+  };
+}
+
+export default { TYPE_KEY, TYPE_LABEL, filterFor, toRow, list, counts, hubFigures, hubType };

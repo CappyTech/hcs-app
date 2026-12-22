@@ -4,6 +4,7 @@ import path from 'node:path';
 import ejs from 'ejs';
 import svc from '../mongoose/services/paperless/documentOutboxService.js';
 import { MAX_ATTEMPTS } from '../mongoose/services/paperless/documentNotifyService.js';
+import hub from '../mongoose/services/emailHubService.js';
 import mdb from '../mongoose/services/mongooseDatabaseService.js';
 import emailTypeService from '../mongoose/services/emailTypeService.js';
 import ctrl from '../mongoose/controllers/emailAdminController.js';
@@ -81,6 +82,52 @@ describe('document emails as outbox rows', () => {
 
   it('the log keeps the subject', () => {
     assert.ok(LogDef.schema.path('channels').schema.path('subject'));
+  });
+});
+
+describe('the Email hub', () => {
+  const now = new Date('2026-12-22T18:00:00Z');
+  const figures = (log = {}) => svc.hubFigures({ now, NotificationLog: {
+    countDocuments: async () => 1,
+    aggregate: async (p) => (p.at(-1).$group._id === null
+      ? [{ _id: null, sent30: 8, lastSentAt: now }]
+      : [{ _id: 'No recipient configured', count: 1, lastAt: now }]),
+    ...log,
+  } });
+  const queue = { countDocuments: async (q) => (q.$or ? 2 : 3), aggregate: async () => [] };
+
+  it('counts by when the email itself went, not a later Discord retry', async () => {
+    const seen = [];
+    await figures({ countDocuments: async (q) => { seen.push(q); return 0; } });
+    const since = seen.filter((q) => q.channels?.$elemMatch.at).map((q) => q.channels.$elemMatch);
+    assert.deepEqual(since.map((m) => [m.channel, m.status, m.at.$gte.toISOString()]), [
+      ['email', 'sent', '2026-12-21T18:00:00.000Z'], ['email', 'sent', '2026-12-15T18:00:00.000Z'],
+    ]);
+  });
+
+  it('adds them to the totals but not to what the buttons act on', async () => {
+    const s = await hub.hubStats({ Notification: queue, documents: await figures(), now });
+    assert.deepEqual(s.outbox, { pending: 4, sent24h: 4, sent7d: 4, failed: 4, failedOld: 2, failedRecent: 1, failedDocuments: 1 });
+    assert.equal(s.byType[svc.TYPE_KEY].sent30, 8);
+    assert.equal(s.byType[svc.TYPE_KEY].failed, 1);
+    assert.equal(s.topErrors[0].error, 'No recipient configured');
+  });
+
+  it('is unchanged without the Paperless models', async () => {
+    assert.equal(await svc.hubFigures({}), null);
+    assert.equal((await hub.hubStats({ Notification: queue, documents: null, now })).outbox.failed, 3);
+  });
+
+  it('shows the row with a link to its own settings, and says the buttons leave it out', async () => {
+    const html = await ejs.renderFile(path.resolve('mongoose/views/tailwindcss/settings/email-hub.ejs'), {
+      types: [svc.hubType()], counts: { total: 1, enabled: 1 }, staleDays: 7, csrfToken: 't',
+      stats: await hub.hubStats({ Notification: queue, documents: await figures(), now }),
+      rotation: { enabled: true }, rotationEnvLocked: false,
+    });
+    assert.match(html, /href="\/settings\/how-things-work\/document-emails"/);
+    assert.doesNotMatch(html, /types\?edit=document-emails|types\/document-emails\/preview/);
+    assert.match(html, /1 of them is a document email/);
+    assert.match(html, /Try again \(1\)/);
   });
 });
 

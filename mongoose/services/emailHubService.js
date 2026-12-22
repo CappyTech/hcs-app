@@ -62,9 +62,12 @@ export function errorGroup(message) {
 }
 
 /**
- * @param {{ Notification: object, EmailPreference?: object, now?: Date }} deps
+ * `documents` is documentOutboxService.hubFigures(): the document emails, which
+ * have their own log. They count in every total, but not in failedOld or
+ * failedRecent, which are what Cancel old ones and Try again act on.
+ * @param {{ Notification: object, EmailPreference?: object, documents?: object|null, now?: Date }} deps
  */
-export async function hubStats({ Notification, EmailPreference = null, now = new Date() }) {
+export async function hubStats({ Notification, EmailPreference = null, documents = null, now = new Date() }) {
   const since30 = new Date(now.getTime() - 30 * DAY);
   const [pending, sent24h, sent7d, failed, failedOld, byTypeRows, failedRows, optOutRows] = await Promise.all([
     Notification.countDocuments({ status: 'pending' }),
@@ -87,7 +90,16 @@ export async function hubStats({ Notification, EmailPreference = null, now = new
       ])
       : [],
   ]);
-  return summarise({ pending, sent24h, sent7d, failed, failedOld, failedRecent: Math.max(0, failed - failedOld) }, byTypeRows, failedRows, optOutRows);
+  const d = documents || { pending: 0, sent24h: 0, sent7d: 0, failed: 0, byTypeRows: [], failedRows: [] };
+  return summarise({
+    pending: pending + d.pending,
+    sent24h: sent24h + d.sent24h,
+    sent7d: sent7d + d.sent7d,
+    failed: failed + d.failed,
+    failedOld,
+    failedRecent: Math.max(0, failed - failedOld),
+    failedDocuments: d.failed,
+  }, [...byTypeRows, ...d.byTypeRows], [...failedRows, ...d.failedRows], optOutRows);
 }
 
 /** Pure: shape the query results. */

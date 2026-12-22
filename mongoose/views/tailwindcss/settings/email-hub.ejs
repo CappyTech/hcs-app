@@ -6,6 +6,7 @@
   const days = typeof staleDays !== 'undefined' ? staleDays : 7;
   const recent = s.outbox.failedRecent ?? s.outbox.failed;
   const old = s.outbox.failedOld ?? 0;
+  const docsFailed = s.outbox.failedDocuments ?? 0;
 %>
 <div class="hcs-page space-y-6">
 
@@ -63,7 +64,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
           <p class="text-sm text-gray-700 dark:text-gray-300">
             <i class="bi bi-exclamation-triangle-fill text-amber-600"></i>
-            <%= fmt(s.outbox.failed) %> email<%= s.outbox.failed === 1 ? '' : 's' %> ran out of retries and were never delivered. Most common reasons:
+            <%= fmt(s.outbox.failed) %> email<%= s.outbox.failed === 1 ? '' : 's' %> ran out of retries<%= docsFailed ? ', or had nobody to go to,' : '' %> and were never delivered. Most common reasons:
           </p>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <a href="/settings/how-things-work/emails/outbox?status=failed" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">See them</a>
@@ -73,6 +74,11 @@
         <% if (old) { %>
           <p class="text-xs text-gray-600 dark:text-gray-400 mb-2">
             <%= fmt(old) %> of them gave up more than <%= days %> days ago. Reminders in them are out of date, so Try again leaves them out; cancel them, or resend one from the outbox if it still matters.
+          </p>
+        <% } %>
+        <% if (docsFailed) { %>
+          <p class="text-xs text-gray-600 dark:text-gray-400 mb-2">
+            <%= fmt(docsFailed) %> of them <%= docsFailed === 1 ? 'is a document email' : 'are document emails' %>, which the buttons here don't cover. <a href="/settings/how-things-work/emails/outbox?status=failed&amp;type=document-emails" class="text-green-700 dark:text-green-400 hover:underline">See the documents</a>
           </p>
         <% } %>
         <ul class="space-y-1.5">
@@ -137,8 +143,12 @@
               <% } %>
             </td>
             <td class="px-4 py-2.5 text-right whitespace-nowrap text-xs">
+              <% if (t.settingsHref) { %>
+              <a href="<%= t.settingsHref %>" class="text-blue-600 dark:text-blue-400 hover:underline"><i class="bi bi-pencil"></i> Wording and recipients</a>
+              <% } else { %>
               <a href="/settings/how-things-work/emails/types?edit=<%= encodeURIComponent(t.key) %>#type-<%= encodeURIComponent(t.key) %>" class="text-blue-600 dark:text-blue-400 hover:underline mr-3"><i class="bi bi-pencil"></i> Edit</a>
               <a href="/admin/emails/types/<%= encodeURIComponent(t.key) %>/preview" target="_blank" rel="noopener" class="text-gray-500 dark:text-gray-400 hover:underline"><i class="bi bi-eye"></i> Preview</a>
+              <% } %>
             </td>
           </tr>
           <% }); %>
