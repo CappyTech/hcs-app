@@ -33,6 +33,8 @@ const ChannelResultSchema = new mongoose.Schema({
   channel: { type: String, enum: ['email', 'discord'] },
   status: { type: String, enum: ['sent', 'shadow', 'skipped', 'failed'] },
   to: { type: String, default: null },
+  // Email only: the subject as sent (the wording can be edited later)
+  subject: { type: String, default: null },
   error: { type: String, default: null },
   at: Date,
 }, { _id: false });

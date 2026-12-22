@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.229.0] - 2026-12-22
+
+### Added
+- The Email outbox lists the document emails (invoice and statement approval requests, credit notes) with everything else: who each went to, the subject, whether it was sent, is being retried or gave up, and a link to the document. The status counts include them, and "Document emails (Paperless)" is in the Type filter. A document email with nobody set to receive it shows under Gave up.
+- A When column on the Email outbox.
+
+### Changed
+- The subject of each document email is recorded when it is sent. Older ones show the kind of email and the document's name instead. How document emails are sent and retried has not changed.
+
 ## [6.228.1] - 2026-12-21
 
 ### Fixed
