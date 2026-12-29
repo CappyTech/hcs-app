@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.231.2] - 2026-12-29
+
+### Fixed
+- The entry screen warns when lines have no VAT % and the invoice charges VAT that the lines leave out, and names the lines. Before, a blank VAT % switched the VAT check off, so an entry could be saved and completed without a warning and was only refused on the KashFlow draft.
+
 ## [6.231.1] - 2026-12-29
 
 ### Fixed
