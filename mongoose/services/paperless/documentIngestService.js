@@ -4,8 +4,9 @@
  *
  * Two routes in, both idempotent:
  *
- *   - Webhook. A Paperless "Document added" workflow posts to
- *     POST /api/paperless/webhook, which ingests the document straight away.
+ *   - Webhook. Paperless "Document added" and "Document updated" workflows
+ *     post to POST /api/paperless/webhook, which ingests the document straight
+ *     away, so a tag changed in Paperless takes effect here within seconds.
  *   - Reconciliation. A scheduled job lists documents modified in the last
  *     PAPERLESS_RECONCILE_LOOKBACK_HOURS and ingests any that hcs-app is
  *     missing or holds a stale copy of, so a lost webhook is caught.
@@ -400,8 +401,23 @@ const defaultDeps = () => ({
 });
 
 /**
- * Webhook path: ingest one document fresh from Paperless, then classify it.
- * Safe to call any number of times for the same document.
+ * When a document has to have been added to Paperless to count as new:
+ * within PAPERLESS_RECONCILE_LOOKBACK_HOURS (default 48) of `now`.
+ */
+function newSince(now, lookbackHours) {
+  const hours = Number(lookbackHours ?? process.env.PAPERLESS_RECONCILE_LOOKBACK_HOURS ?? 48);
+  const window = Number.isFinite(hours) && hours > 0 ? hours : 48;
+  return { lookbackHours: window, since: new Date(now.getTime() - window * 3600 * 1000) };
+}
+
+/** No added date counts as not new: a missed post beats a false one. */
+const isNewDocument = (doc, since) => Boolean(doc?.added && new Date(doc.added) >= since);
+
+/**
+ * Webhook path, for a document added or updated: ingest it fresh from
+ * Paperless, then classify it or follow its tags. Safe to call any number of
+ * times for the same document. Both workflows send the same message, so its
+ * own added date says whether it is new.
  */
 export async function handleDocumentAdded(paperlessId, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
@@ -410,14 +426,17 @@ export async function handleDocumentAdded(paperlessId, deps = {}) {
   if (!OcrDocument) throw new Error('PAPERLESS models not loaded.');
 
   await d.ingestOne(paperlessId);
-  // "Document added" is the new-document event itself; the one-shot claim
-  // stops a repeated delivery announcing it twice
-  const classification = await syncDocument(OcrDocument, paperlessId, { now: d.now, isNew: true, notify: d.notify });
-  logger.info(`[paperless-ingest] Document added: paperlessId=${paperlessId} classified=${classification.classified}${classification.state?.processingState ? ` state=${classification.state.processingState}` : ''}`);
+  const now = d.now ?? new Date();
+  const doc = await OcrDocument.findOne({ paperlessId }).select('added statementReviewed').lean();
+  // The one-shot claim stops a repeated delivery announcing it twice
+  const isNew = isNewDocument(doc, newSince(now).since);
+  const classification = await syncDocument(OcrDocument, paperlessId, { now, isNew, notify: d.notify });
+  logger.info(`[paperless-ingest] Webhook: paperlessId=${paperlessId} new=${isNew} classified=${classification.classified}${classification.state?.processingState ? ` state=${classification.state.processingState}` : ''}`);
   // Read the invoice's PDF in the background, so the queue shows what's on it
   if (classification.state?.processingState === 'awaiting_entry') (d.readSoon ?? readSoon)(paperlessId).catch(() => {});
-  // A supplier statement is set against KashFlow, so the queue shows how it stands (a no-op for any other type)
-  else if (!classification.state?.processingState) (d.readStatementSoon ?? readStatementSoon)(paperlessId).catch(() => {});
+  // A supplier statement is set against KashFlow, so the queue shows how it stands (a no-op for any other type).
+  // Not once it's reviewed: an update would replace the comparison the reviewer saw
+  else if (!classification.state?.processingState && (classification.classified || doc?.statementReviewed !== true)) (d.readStatementSoon ?? readStatementSoon)(paperlessId).catch(() => {});
   return { paperlessId, ...classification };
 }
 
@@ -445,13 +464,11 @@ export async function reconcileRecentDocuments(deps = {}) {
     const api = d.api ?? __paperlessClient.makeClient();
 
     const now = d.now ?? new Date();
-    const hours = Number(d.lookbackHours ?? process.env.PAPERLESS_RECONCILE_LOOKBACK_HOURS ?? 48);
-    const lookbackHours = Number.isFinite(hours) && hours > 0 ? hours : 48;
-    const since = new Date(now.getTime() - lookbackHours * 3600 * 1000).toISOString();
+    const { lookbackHours, since } = newSince(now, d.lookbackHours);
 
     const recent = [];
     for (let page = 1; ; page += 1) {
-      const data = await api.listDocuments({ page, pageSize: 100, modified__gte: since, fields: 'id,modified,added' });
+      const data = await api.listDocuments({ page, pageSize: 100, modified__gte: since.toISOString(), fields: 'id,modified,added' });
       const results = Array.isArray(data?.results) ? data.results : [];
       for (const r of results) if (Number.isInteger(r?.id)) recent.push(r);
       if (!data?.next || results.length === 0) break;
@@ -470,7 +487,7 @@ export async function reconcileRecentDocuments(deps = {}) {
         }
         // Added inside the window = new; if its webhook was missed, this
         // announces it, and the one-shot claim stops a second announcement
-        const isNew = Boolean(r.added && new Date(r.added) >= new Date(since));
+        const isNew = isNewDocument(r, since);
         const c = await syncDocument(OcrDocument, r.id, { now, isNew, notify: d.notify });
         if (c.classified) classified++;
         followed += c.followed.length;

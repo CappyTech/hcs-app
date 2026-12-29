@@ -166,7 +166,7 @@ function registerAll() {
 
   scheduler.register('paperless-ingest-reconcile', {
     description:
-      'Backstop for the Paperless "Document added" webhook: ingest any document '
+      'Backstop for the Paperless "Document added" and "Document updated" webhooks: ingest any document '
       + 'modified in the last PAPERLESS_RECONCILE_LOOKBACK_HOURS (default 48) that '
       + 'hcs-app is missing or holds an older copy of, and give new invoices their '
       + 'first processing state from their Paperless tags. Sends nothing.',

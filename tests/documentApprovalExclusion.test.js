@@ -129,3 +129,51 @@ describe('an invoice excluded on arrival is sent for approval once let back in (
     assert.deepEqual(sent, []);
   });
 });
+
+describe('a Paperless "Document updated" message lets the invoice back in', () => {
+  const noReads = { readSoon: async () => {}, readStatementSoon: async () => {} };
+  const now = new Date('2026-12-01T12:00:00Z');
+
+  it('tag taken off a split copy: in Needs Approval at once, asked once, however many updates arrive', async () => {
+    const M = model([{ paperlessId: 1, tags: [T.originalMulti], added: new Date('2026-12-01T11:58:00Z') }]);
+    const { sent, notify } = spy();
+    let tags = [T.originalMulti];
+    const ingestOne = async () => { M.docs[0].tags = tags; };
+    const deliver = () => ingest.handleDocumentAdded(1, { OcrDocument: M, ingestOne, connect: null, notify, now, ...noReads });
+
+    await deliver();
+    assert.equal(M.docs[0].excludedReason, 'original_multiple');
+    assert.deepEqual(inQueue(M, 'needs-approval'), []);
+
+    tags = [];
+    await deliver();
+    assert.equal(M.docs[0].excludedReason, null);
+    assert.deepEqual(inQueue(M, 'needs-approval'), [1]);
+    const history = M.docs[0].processingHistory.length;
+    await deliver();
+    await deliver();
+    assert.equal(M.docs[0].processingHistory.length, history, 'later updates change nothing');
+    assert.deepEqual(sent.filter(([k]) => k !== 'new_doc'), [['approval_request_invoice', 1]]);
+  });
+
+  it('tag put on the original: out of the queues at once, and nothing is sent', async () => {
+    const M = model([{ paperlessId: 2, processingState: 'awaiting_entry', classifiedAt: new Date('2026-11-01'), added: new Date('2026-11-01'), approval: { status: 'pending' } }]);
+    const { sent, notify } = spy();
+    const ingestOne = async () => { M.docs[0].tags = [T.originalMulti]; };
+    assert.deepEqual(inQueue(M, 'needs-approval'), [2]);
+    await ingest.handleDocumentAdded(2, { OcrDocument: M, ingestOne, connect: null, notify, now, ...noReads });
+    assert.deepEqual(inQueue(M, 'needs-approval'), []);
+    assert.deepEqual(sent, []);
+  });
+
+  it('a reviewed statement is not read again; one still waiting is', async () => {
+    const STATEMENT = { id: 2, name: 'Supplier Statement' };
+    const old = { documentType: STATEMENT, classifiedAt: new Date('2026-11-01'), added: new Date('2026-11-01') };
+    const M = model([{ paperlessId: 3, ...old, statementReviewed: true }, { paperlessId: 4, ...old }]);
+    const read = [];
+    const deps = { OcrDocument: M, ingestOne: async () => {}, connect: null, notify: spy().notify, now, readSoon: async () => {}, readStatementSoon: async (id) => { read.push(id); } };
+    await ingest.handleDocumentAdded(3, deps);
+    await ingest.handleDocumentAdded(4, deps);
+    assert.deepEqual(read, [4]);
+  });
+});

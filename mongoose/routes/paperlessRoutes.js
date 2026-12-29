@@ -15,7 +15,7 @@ import mailRuleCtrl from '../controllers/mailRuleController.js';
 import kfUpdateCtrl from '../controllers/kashflowPurchaseUpdateController.js';
 import kfCheckCtrl from '../controllers/kashflowMismatchController.js';
 
-// Machine-to-machine: Paperless's "Document added" webhook. No session or CSRF
+// Machine-to-machine: Paperless's "Document added" and "Document updated" webhooks. No session or CSRF
 // token (both exempted for this path); it authenticates with the shared secret.
 const webhookLimiter = rateLimit({
   windowMs: 60 * 1000,

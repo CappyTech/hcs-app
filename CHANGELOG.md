@@ -2,6 +2,15 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.231.0] - 2026-12-29
+
+### Added
+- hcs-app can be told when a document changes in Paperless, not only when one is added. Taking the "original/multiple invoice one pdf" tag off a split copy then puts it in Needs Approval within seconds instead of at the next 15-minute refresh. It needs one new workflow in Paperless, "hcs-app: Document updated", added after this version is live (PAPERLESS-MIGRATION.md, section 0b).
+
+### Changed
+- The Paperless webhook announces a document as new only if it was added to Paperless in the last 48 hours (`PAPERLESS_RECONCILE_LOOKBACK_HOURS`), as the 15-minute refresh already does. A change to an older document no longer counts as a new one.
+- A supplier statement that has been reviewed keeps the KashFlow comparison its reviewer saw when the document changes in Paperless.
+
 ## [6.230.0] - 2026-12-22
 
 ### Added
