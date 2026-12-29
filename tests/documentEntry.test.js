@@ -183,10 +183,11 @@ describe('completion rules and totals', () => {
     assert.deepEqual(consistencyWarnings(fullEntry()), []);
     const bad = { ...fullEntry(), totalGoods: 60, invoiceTotal: 80, lines: [{ quantity: 10, price: 6.5, total: 64 }] };
     const w = consistencyWarnings(bad);
-    assert.equal(w.length, 3);
+    assert.equal(w.length, 4);
     assert.match(w[0], /Line 1: 10 × 6\.50 is 65\.00, not 64\.00/);
     assert.match(w[1], /Line totals add up to 64\.00, but total goods is 60\.00/);
-    assert.match(w[2], /not the invoice total 80\.00/);
+    assert.match(w[2], /Line 1 has no VAT %/);
+    assert.match(w[3], /not the invoice total 80\.00/);
   });
 
   it('allows for a per-thousand price kept to 4 places', () => {
@@ -205,8 +206,11 @@ describe('completion rules and totals', () => {
     assert.deepEqual(consistencyWarnings({ ...base, totalVat: 7.65, invoiceTotal: 45.83 }), []); // rounded per line
     const w = consistencyWarnings({ ...base, totalVat: 6.36, invoiceTotal: 44.54 });
     assert.deepEqual(w, ['VAT at the line rates comes to 7.64, but total VAT is 6.36.']);
-    // A line with no rate: nothing to compare
-    assert.deepEqual(consistencyWarnings({ ...base, totalVat: 6.36, invoiceTotal: 44.54, lines: [lines[0], { total: 15.74 }] }), []);
+    // A line with no rate goes to KashFlow at 0%, so it is named when that leaves VAT out
+    assert.deepEqual(consistencyWarnings({ ...base, totalVat: 7.64, lines: [lines[0], { total: 15.74, vatRate: null }] }), [
+      'Line 2 has no VAT %, so it counts as 0%. VAT at the line rates comes to 4.49, but total VAT is 7.64.',
+    ]);
+    assert.deepEqual(consistencyWarnings({ ...base, totalVat: 4.49, invoiceTotal: 42.67, lines: [lines[0], { total: 15.74, vatRate: null }] }), []);
   });
 
   it('accepts a credit note with negative totals', () => {

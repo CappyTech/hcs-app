@@ -30,6 +30,28 @@ export function vatRateProblem(v, lineNo) {
   return `Line ${lineNo} VAT % is "${String(v).trim()}". VAT % is a percentage (${VAT_RATES.join(', ')}), not an amount.`;
 }
 
+/**
+ * VAT at the line rates that misses the total VAT, or null. A line with no
+ * VAT % goes to KashFlow at 0%, so it counts as 0 here and is named when that
+ * leaves VAT out. Shared by the live check and the server.
+ * @param {Array<{no: number, total: number, rate: number|null}>} lines  priced lines, `no` as shown on the form
+ * @param {number} vat  the invoice's total VAT
+ * @param {(n: number) => string} fmt  how to write an amount
+ */
+export function lineVatProblem(lines, vat, fmt) {
+  if (vat == null || !lines.length) return null;
+  const lineVat = lines.reduce((s, l) => s + (l.total * (l.rate ?? 0)) / 100, 0);
+  // Suppliers round VAT per line or on the total, so allow a penny a line
+  if (Math.abs(lineVat - vat) <= Math.max(0.02, 0.01 * lines.length) + 1e-9) return null;
+  const comesTo = `VAT at the line rates comes to ${fmt(lineVat)}, but total VAT is ${fmt(vat)}.`;
+  const blank = lines.filter((l) => l.rate == null).map((l) => l.no);
+  if (!blank.length) return comesTo;
+  // Blank rates only explain VAT that's missing, not a credit note or too much VAT
+  if (!(vat > lineVat)) return null;
+  const names = blank.length === 1 ? `Line ${blank[0]} has` : `Lines ${blank.slice(0, -1).join(', ')} and ${blank.at(-1)} have`;
+  return `${names} no VAT %, so ${blank.length === 1 ? 'it counts' : 'they count'} as 0%. ${comesTo}`;
+}
+
 const isBlank = (l) => ['description', 'quantity', 'price', 'total', 'vatRate'].every((f) => !l[f] && l[f] !== 0);
 
 /**
@@ -86,12 +108,12 @@ export function liveChecks(header, lines, { labour = null, cisPct = null } = {})
     const problem = isBlank(l) ? null : vatRateProblem(l.vatRate, i + 1);
     if (problem) out.push(problem);
   });
-  const ls = lines.filter((l) => !isBlank(l)).map((l) => {
+  const ls = lines.map((l, i) => ({ ...l, no: i + 1 })).filter((l) => !isBlank(l)).map((l) => {
     const q = num(l.quantity);
     const p = num(l.price);
     const t = num(l.total) ?? (q != null && p != null ? Math.round(q * p * 100) / 100 : null);
     const rate = parseVatRate(l.vatRate);
-    return { t, rate: Number.isNaN(rate) ? null : rate };
+    return { no: l.no, t, rate };
   });
   const off = (a, b, tol = 0.01) => Math.abs(a - b) > tol + 1e-9;
   const withTotals = ls.filter((l) => l.t != null && Number.isFinite(l.t));
@@ -103,12 +125,10 @@ export function liveChecks(header, lines, { labour = null, cisPct = null } = {})
     if (incVat) out.push(`Lines add up to ${money(sum)}, which is goods + VAT: the line totals include VAT. Use “Take VAT off the lines” to make each line net, so they add up to total goods ${money(goods)}.`);
     else if (off(sum, goods)) out.push(`Lines add up to ${money(sum)}, but total goods is ${money(goods)}.`);
   }
-  if (vat != null && !incVat && !cis.vatIsCis && withTotals.length && withTotals.every((l) => l.rate != null)) {
-    const lineVat = withTotals.reduce((s, l) => s + (l.t * l.rate) / 100, 0);
-    // Suppliers round VAT per line or on the total, so allow a penny a line
-    if (off(lineVat, vat, Math.max(0.02, 0.01 * withTotals.length))) {
-      out.push(`VAT at the line rates comes to ${money(lineVat)}, but total VAT is ${money(vat)}.`);
-    }
+  // A VAT % that isn't a rate has its own message above
+  if (!incVat && !cis.vatIsCis && !withTotals.some((l) => Number.isNaN(l.rate))) {
+    const problem = lineVatProblem(withTotals.map((l) => ({ no: l.no, total: l.t, rate: l.rate })), vat, money);
+    if (problem) out.push(problem);
   }
   if (goods != null && vat != null && total != null && !cis.vatIsCis && !cis.totalAfterCis && off(goods + vat, total)) {
     out.push(`Goods ${money(goods)} + VAT ${money(vat)} is ${money(goods + vat)}, not the invoice total ${money(total)}.`);
@@ -220,4 +240,4 @@ export function pickValue(field, text, word) {
   return type === 'date' && text ? dateIn(text) : null;
 }
 
-export default { liveChecks, netLines, pickValue, parseVatRate, vatRateProblem, sameLines, VAT_RATES };
+export default { liveChecks, netLines, pickValue, parseVatRate, vatRateProblem, lineVatProblem, sameLines, VAT_RATES };

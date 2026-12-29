@@ -57,9 +57,28 @@ describe('live checks on the entry form', () => {
     assert.equal(netLines({ totalGoods: '17.97', totalVat: '0' }, [{ description: 'a', quantity: '1', price: '', total: '17.97', vatRate: '0' }]), null);
   });
 
-  it('works a line total out from qty × price, and skips the VAT check when a rate is missing', () => {
+  it('works a line total out from qty × price', () => {
     const lines = [{ description: 'x', quantity: '3', price: '4.28', total: '', vatRate: '' }];
-    assert.deepEqual(liveChecks({ totalGoods: '12.84', totalVat: '9.99' }, lines), []);
+    assert.deepEqual(liveChecks({ totalGoods: '12.84', totalVat: '' }, lines), []);
+    assert.deepEqual(liveChecks({ totalGoods: '13.00', totalVat: '' }, lines), ['Lines add up to £12.84, but total goods is £13.00.']);
+  });
+
+  it('names the lines with no VAT % when the invoice charges VAT they leave out', () => {
+    const blank = stark.map((l) => ({ ...l, vatRate: '' }));
+    const header = { totalGoods: '38.18', totalVat: '7.64', invoiceTotal: '45.82' };
+    assert.deepEqual(liveChecks(header, blank), [
+      'Lines 1 and 2 have no VAT %, so they count as 0%. VAT at the line rates comes to £0.00, but total VAT is £7.64.',
+    ]);
+    assert.deepEqual(liveChecks(header, [stark[0], blank[1]]), [
+      'Line 2 has no VAT %, so it counts as 0%. VAT at the line rates comes to £4.49, but total VAT is £7.64.',
+    ]);
+  });
+
+  it('is quiet about a blank VAT % when the other lines carry all the VAT, or none is charged', () => {
+    const lines = [stark[0], { ...stark[1], vatRate: '' }];
+    assert.deepEqual(liveChecks({ totalGoods: '38.18', totalVat: '4.49', invoiceTotal: '42.67' }, lines), []);
+    const blank = lines.map((l) => ({ ...l, vatRate: '' }));
+    assert.deepEqual(liveChecks({ totalGoods: '38.18', totalVat: '0', invoiceTotal: '38.18' }, blank), []);
   });
 
   it('VAT % is a percentage: a VAT amount typed into it is flagged, not counted as a rate', () => {
