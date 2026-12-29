@@ -5,6 +5,7 @@
 import mdb from '../mongooseDatabaseService.js';
 import { customFieldsWithEntry } from './entryOverlay.js';
 import { parseCorrespondentName } from './correspondentName.js';
+import { parseVatRate } from '../../../public/js/entry-checks.js';
 
 // UK VAT rates: standard, reduced and zero. KashFlow has no 10% or 15% level.
 const UK_VAT_RATES = Object.freeze([0, 5, 20]);
@@ -284,19 +285,21 @@ function buildPurchaseDraftFromOcr(ocr, opts = {}) {
       entry.NetAmount = num(c.value);
     else if (
       base === "vat" ||
+      base === "tax"
+    ) {
+      // VAT_LineN is the rate, as VAT % on the entry screen: a percentage, never
+      // pounds. "17%" snaps to the nearest UK rate; anything else that isn't a
+      // rate is left out, so the send guard refuses the lines.
+      const rate = parseVatRate(c.value);
+      if (rate != null && !Number.isNaN(rate)) entry.VATLevel = rate;
+      else if (/^\s*\d+(\.\d+)?\s*%\s*$/.test(String(c.value ?? "")))
+        entry.VATLevel = nearestUkVatRate(parseFloat(c.value));
+    } else if (
       base === "vatamount" ||
-      base === "tax" ||
       base === "taxamount" ||
       base === "totalvat"
     ) {
-      // Capture original string to detect percentage intent (e.g., "20%" or integer 20)
-      const raw = c.value;
-      entry.__VATOrig = raw;
-      entry.__VATHasDecimal =
-        typeof raw === "string" ? /[.,]/.test(raw) : false;
-      entry.__VATHasPercentSymbol =
-        typeof raw === "string" ? /%/.test(raw) : false;
-      entry.VATAmount = num(raw);
+      entry.VATAmount = num(c.value);
     }
     // For enumerated lines, fields named "Total_LineN" typically represent the line NET total.
     // Map ambiguous 'total' to NetAmount here to respect provided per-line totals
@@ -324,39 +327,9 @@ function buildPurchaseDraftFromOcr(ocr, opts = {}) {
     const indices = Array.from(lineGroups.keys()).sort((a, b) => a - b);
     for (const i of indices) {
       const li = lineGroups.get(i) || {};
-      // If VAT is provided as a percent, convert to monetary amount and carry VATLevel.
-      // A whole number with no % sign is usually a whole-pound VAT amount
-      // (£8 on £40), so it only counts as a percent when it is itself a UK
-      // rate and doesn't already read as a UK rate of the line's net.
-      const maybePercent = (v, hasDecimal, hasPct) => {
-        if (hasPct) return true;
-        if (v == null) return false;
-        if (typeof v !== "number" || !Number.isFinite(v)) return false;
-        if (hasDecimal) return false; // likely a monetary value, not integer percent
-        const net = li.NetAmount;
-        if (typeof net === "number" && Number.isFinite(net) && net > 0) {
-          const asMoneyPct = (v / net) * 100;
-          const asRate = UK_VAT_RATES.find((r) => Math.abs(asMoneyPct - r) <= 0.5);
-          if (asRate !== undefined) {
-            // It's money that already works out at a UK rate: keep the amount
-            li.VATLevel = asRate;
-            return false;
-          }
-        }
-        return UK_VAT_RATES.includes(v);
-      };
+      // The VAT rate gives the line's VAT amount
       const asMoney = (x) => (Number.isFinite(x) ? +x.toFixed(2) : undefined);
-      const origVATNumeric = li.VATAmount;
-      if (
-        maybePercent(
-          origVATNumeric,
-          !!li.__VATHasDecimal,
-          !!li.__VATHasPercentSymbol,
-        )
-      ) {
-        // Preserve the VAT percentage as VATLevel for the KashFlow payload,
-        // snapped to the nearest UK rate (0, 5 or 20)
-        li.VATLevel = nearestUkVatRate(origVATNumeric);
+      if (li.VATLevel != null) {
         const pct = li.VATLevel / 100;
         // Prefer Net to compute VAT; derive Net first when possible
         let netBase = li.NetAmount;
