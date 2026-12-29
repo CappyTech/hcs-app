@@ -459,33 +459,36 @@ describe('buildPurchaseDraftFromOcr: VATLevel from percent fields', () => {
     assert.equal(li.VATAmount, 40);
   });
 
-  it('a whole-pound VAT amount stays money, not a percent', () => {
-    // £8 VAT on £40 is 20%. Reading the 8 as "8%" used to give level 10, £4.
-    const d8 = buildPurchaseDraftFromOcr(ocr(
+  it('a VAT that is not a rate is left out, never read as pounds', () => {
+    // £8 of VAT on £40, £19 on £100, "19.80" on £100: no rate, so the send guard refuses the lines
+    for (const [net, vat] of [['40', 8], ['100', 19], ['100.00', '19.80']]) {
+      const d = buildPurchaseDraftFromOcr(ocr(
+        {},
+        [
+          { fieldName: 'Description_Line1', value: 'A' },
+          { fieldName: 'Net_Line1', value: net },
+          { fieldName: 'VAT_Line1', value: vat },
+        ],
+      ));
+      assert.equal(d.LineItems[0].VATLevel, undefined, String(vat));
+      assert.equal(d.LineItems[0].VATAmount, undefined, String(vat));
+    }
+  });
+
+  it('a Paperless rate is a percent even where the pounds would fit a rate', () => {
+    const d = buildPurchaseDraftFromOcr(ocr(
       {},
       [
         { fieldName: 'Description_Line1', value: 'A' },
-        { fieldName: 'Net_Line1', value: '40' },
-        { fieldName: 'VAT_Line1', value: 8 },
+        { fieldName: 'Net_Line1', value: '400' },
+        { fieldName: 'VAT_Line1', value: 20 },
       ],
     ));
-    assert.equal(d8.LineItems[0].VATAmount, 8);
-    assert.equal(d8.LineItems[0].VATLevel, 20);
-
-    // £19 on £100 is no UK rate: the amount is kept as read
-    const d19 = buildPurchaseDraftFromOcr(ocr(
-      {},
-      [
-        { fieldName: 'Description_Line1', value: 'B' },
-        { fieldName: 'Net_Line1', value: '100' },
-        { fieldName: 'VAT_Line1', value: 19 },
-      ],
-    ));
-    assert.equal(d19.LineItems[0].VATAmount, 19);
+    assert.equal(d.LineItems[0].VATLevel, 20);
+    assert.equal(d.LineItems[0].VATAmount, 80);
   });
 
-  it('a whole number that is a UK rate but not one as money is a percent', () => {
-    // 20 on £1000 is 2% as money, so it means 20%
+  it('a whole number that is a UK rate is a percent', () => {
     const d = buildPurchaseDraftFromOcr(ocr(
       {},
       [
@@ -509,21 +512,6 @@ describe('buildPurchaseDraftFromOcr: VATLevel from percent fields', () => {
     ));
     assert.equal(d.LineItems[0].VATLevel, 20);
     assert.equal(d.LineItems[0].VATAmount, 20);
-  });
-
-  it('decimal VAT "19.80" is treated as monetary, not percent', () => {
-    const d = buildPurchaseDraftFromOcr(ocr(
-      {},
-      [
-        { fieldName: 'Description_Line1', value: 'Goods' },
-        { fieldName: 'Net_Line1', value: '100.00' },
-        { fieldName: 'VAT_Line1', value: '19.80' },
-      ],
-    ));
-    const li = d.LineItems[0];
-    // Should NOT set VATLevel (decimal = money, not percent)
-    assert.equal(li.VATLevel, undefined);
-    assert.equal(li.VATAmount, 19.80);
   });
 });
 
@@ -575,5 +563,26 @@ describe('defaultMap export', () => {
     for (const k of expectedKeys) {
       assert.ok(Array.isArray(defaultMap[k]), `defaultMap.${k} should be an array`);
     }
+  });
+});
+
+describe('VAT % from the entry screen is always a rate, never pounds', () => {
+  const entered = (total, vatRate) => buildPurchaseDraftFromOcr({
+    entry: { savedAt: new Date('2026-12-29'), lines: [{ description: 'Bricks', quantity: 1, price: total, total, vatRate }] },
+    customFields: [],
+  }).LineItems[0];
+
+  // As pounds, 20 on 400.00 reads as 5%, 20 on 5,000.00 as 0%, 5 on 25.00 as 20%
+  for (const [total, rate, vat] of [[400, 20, 80], [5000, 20, 1000], [100, 20, 20], [25, 5, 1.25], [2000, 5, 100], [400, 0, 0]]) {
+    it(`${rate}% on ${total.toFixed(2)} is ${vat.toFixed(2)}`, () => {
+      const line = entered(total, rate);
+      assert.equal(line.VATLevel, rate);
+      assert.equal(line.VATAmount, vat);
+      assert.equal(line.GrossAmount, total + vat);
+    });
+  }
+
+  it('an amount saved before VAT % was limited to the rates is left out, not read as pounds', () => {
+    assert.equal(entered(40, 8).VATAmount, undefined);
   });
 });

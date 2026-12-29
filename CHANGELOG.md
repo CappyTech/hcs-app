@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.231.3] - 2026-12-29
+
+### Fixed
+- The KashFlow draft reads a line's VAT as a percentage only, never as an amount in pounds. It used to guess, and on some line totals guessed wrong: 20% on a line of about £364 to £444 came out as 5%, and on a line of £4,000 or more as 0%, so the draft said the lines didn't add up and refused a correct invoice. A line VAT that isn't 0, 5 or 20 is now left out, so the draft asks for it to be corrected.
+
 ## [6.231.2] - 2026-12-29
 
 ### Fixed
