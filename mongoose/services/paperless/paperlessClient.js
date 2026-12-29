@@ -10,6 +10,14 @@ import { customFieldValue } from './customFieldValue.js';
 let sshServer = null;
 let localPort = null;
 
+/**
+ * Waits before each retry of a DNS lookup that got no answer (EAI_AGAIN).
+ * Without this, one missed lookup failed a whole job and raised an alert.
+ * Only EAI_AGAIN: it means "try again", and the request never left, so even a
+ * write is safe to repeat. ENOTFOUND (no such name) fails at once.
+ */
+export const DNS_RETRY_DELAYS_MS = [1000, 3000, 6000];
+
 // Module-level cache for custom field definitions (id-by-name map).
 // Shared across all makeClient() calls to avoid re-paginating on every document
 // during bulk operations like repairDrift. Expires after PAPERLESS_CF_CACHE_MS (default 5 min).
@@ -277,6 +285,17 @@ function makeClient() {
           return await axios(retryCfg);
         } catch (e) {
           throw e;
+        }
+      }
+      if (error?.code === 'EAI_AGAIN' && error.config) {
+        const attempt = error.config.__dnsRetryCount || 0;
+        if (attempt < DNS_RETRY_DELAYS_MS.length) {
+          error.config.__dnsRetryCount = attempt + 1;
+          const delay = DNS_RETRY_DELAYS_MS[attempt];
+          logger.warn(`[paperlessClient] Could not look up the Paperless address; retry ${attempt + 1}/${DNS_RETRY_DELAYS_MS.length} after ${delay}ms`);
+          await new Promise((r) => setTimeout(r, delay));
+          // Through `api`, not bare axios, so another failure comes back here
+          return api(error.config);
         }
       }
       // Retry on rate-limit (429) and transient server errors (502/503/504) with back-off
