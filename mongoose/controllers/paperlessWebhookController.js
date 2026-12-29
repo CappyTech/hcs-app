@@ -2,10 +2,10 @@
  * paperlessWebhookController.js — POST /api/paperless/webhook (Paperless
  * migration H3).
  *
- * Called by a Paperless "Document added" workflow with a webhook action. It
- * has no browser session, so it is public to ensureAuthenticated and exempt
- * from CSRF; it authenticates with the shared secret PAPERLESS_WEBHOOK_SECRET,
- * sent as `Authorization: Bearer <secret>` or `X-Webhook-Secret: <secret>`.
+ * Called by the Paperless "Document added" and "Document updated" workflows,
+ * each with the same webhook action. It has no browser session, so it is
+ * public to ensureAuthenticated and exempt from CSRF; it authenticates with
+ * the shared secret PAPERLESS_WEBHOOK_SECRET, sent as `Authorization: Bearer <secret>` or `X-Webhook-Secret: <secret>`.
  * With no secret configured the endpoint is off and answers 503.
  *
  * The body must identify the document: `doc_url` (the `{{doc_url}}`

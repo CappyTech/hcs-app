@@ -206,7 +206,7 @@ export const GROUPS = [
     id: 'paperless',
     label: 'Paperless-ngx',
     icon: 'bi-file-earmark-text-fill',
-    description: 'OCR document ingestion, the Document added webhook, and the ingest reconciliation job.',
+    description: 'OCR document ingestion, the Document added and Document updated webhook, and the ingest reconciliation job.',
     test: 'paperless',
     // Saving new Paperless settings must drop the cached custom-field
     // definitions, or the next call resolves field ids against the old server.
@@ -229,7 +229,7 @@ export const GROUPS = [
       { key: 'PAPERLESS_REMOTE_HOST', label: 'Paperless host (from SSH box)', type: 'text', restart: true, help: 'Where Paperless listens as seen from the SSH host. Default `127.0.0.1`.' },
       { key: 'PAPERLESS_REMOTE_PORT', label: 'Paperless port (from SSH box)', type: 'number', restart: true, help: 'Default 8000.' },
       // Ingest
-      { key: 'PAPERLESS_WEBHOOK_SECRET', label: 'Webhook secret', type: 'secret', help: 'Shared secret the Paperless "Document added" workflow sends to `POST /api/paperless/webhook`, as `Authorization: Bearer …` or `X-Webhook-Secret`. Unset turns the webhook off (503).' },
+      { key: 'PAPERLESS_WEBHOOK_SECRET', label: 'Webhook secret', type: 'secret', help: 'Shared secret the Paperless "Document added" and "Document updated" workflows send to `POST /api/paperless/webhook`, as `Authorization: Bearer …` or `X-Webhook-Secret`. Unset turns the webhook off (503).' },
       { key: 'PAPERLESS_FOLLOW_TAGS', label: 'Follow Paperless tags', type: 'boolean', help: 'Until cutover, move a document forward when its Paperless tags say it has progressed (data entry done, added, credit note, statement emailed). Default on. Turn off at cutover (H8).' },
       { key: 'PAPERLESS_RECONCILE_LOOKBACK_HOURS', label: 'Reconcile lookback (hours)', type: 'number', help: 'How far back the ingest reconciliation job looks for documents a webhook may have missed. Default 48.' },
       { key: 'PAPERLESS_MAIL_RULES_CACHE_MS', label: 'Mail rules cache (ms)', type: 'number', help: 'How long the mail rules read from Paperless (for Where to send documents and the check on this page) are reused. Default 300000 (5 minutes).' },

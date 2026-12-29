@@ -502,10 +502,23 @@ describe('each PB notification fires exactly once', () => {
 
   it('PB-1 new document: once, however many times the webhook is delivered', async () => {
     const h = harness([]);
-    const ingestOne = async (id) => { if (!h.OcrDocument.rows.some((r) => r.paperlessId === id)) h.OcrDocument.rows.push({ ...invoice({ paperlessId: id }), processingState: null, tags: [], customFields: [], classifiedAt: null, statementReviewed: false }); };
+    const ingestOne = async (id) => { if (!h.OcrDocument.rows.some((r) => r.paperlessId === id)) h.OcrDocument.rows.push({ ...invoice({ paperlessId: id }), processingState: null, tags: [], customFields: [], classifiedAt: null, statementReviewed: false, added: new Date() }); };
     for (let i = 0; i < 3; i++) await handleDocumentAdded(9100, { OcrDocument: h.OcrDocument, ingestOne, connect: null, notify: wire(h), ...noReads });
     assert.equal(count(h, 'new_doc'), 1);
     assert.equal(h.sent.discord.filter((p) => p.content.startsWith('New document:')).length, 1);
+  });
+
+  it('PB-1 an update to an older document is not announced as new', async () => {
+    const old = new Date(Date.now() - 90 * 86_400_000);
+    const h = harness([
+      invoice({ paperlessId: 9101, processingState: 'awaiting_entry', classifiedAt: old, added: old }),
+      invoice({ paperlessId: 9102, processingState: 'awaiting_entry', classifiedAt: old }),
+    ]);
+    for (const id of [9101, 9102]) {
+      await handleDocumentAdded(id, { OcrDocument: h.OcrDocument, ingestOne: async () => {}, connect: null, notify: wire(h), ...noReads });
+    }
+    assert.equal(count(h, 'new_doc'), 0, 'neither the old one nor the one with no added date');
+    assert.deepEqual(h.sent.discord, []);
   });
 
   it('PB-1 reconciliation announces a missed document added inside the window, not older ones', async () => {

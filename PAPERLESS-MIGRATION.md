@@ -106,6 +106,7 @@ Agreed with Jack on 2 Oct 2026, filling gaps this document didn't cover.
    - Use parameters, send as JSON, with one parameter: `doc_url` = `{{doc_url}}`
    - Header: `Authorization` = `Bearer <the secret>`
 3. Check it: upload a test document and confirm it appears in hcs-app with a state, or that the request shows in the hcs-app log. The `paperless-ingest-reconcile` job (every 15 minutes, on `/admin/jobs`) picks up anything the webhook misses.
+4. Once 6.231.0 or later is live, and not before, copy that workflow in Paperless, name the copy **hcs-app: Document updated** and change its trigger to *Document Updated*. Keep everything else, the header included. A tag changed in Paperless, such as taking "original/multiple invoice one pdf" off a split copy, then takes effect in hcs-app within seconds. On an older version, every update counts as a new document and can post a false "New document" notice.
 
 ### 0c. Running the H7 backfill (⏸ Jack)
 

@@ -46,8 +46,8 @@ const PUBLIC_PATHS = new Set([
   // Staffology settings for hcs-sync's payroll sync. No browser session; it
   // authenticates with the X-Sync-Api-Key header in ssoController.
   "/api/sync/staffology-config",
-  // Paperless "Document added" webhook (migration H3). No browser session; it
-  // authenticates with PAPERLESS_WEBHOOK_SECRET in paperlessWebhookController.
+  // Paperless "Document added" and "Document updated" webhooks (migration
+  // H3). No browser session; it authenticates with PAPERLESS_WEBHOOK_SECRET in paperlessWebhookController.
   "/api/paperless/webhook",
 ]);
 // Only the static asset subtrees are public — NOT all of /resources/.
