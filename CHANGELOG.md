@@ -2,6 +2,11 @@
 
 All notable changes to hcs-app will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [6.231.1] - 2026-12-29
+
+### Fixed
+- A brief failure to look up the Paperless address (DNS) no longer fails a background job and sends an alert. The lookup is tried up to three more times, waiting about 10 seconds in all. A longer outage still fails and alerts, and an address that doesn't exist still fails at once.
+
 ## [6.231.0] - 2026-12-29
 
 ### Added
